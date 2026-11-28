@@ -7,9 +7,9 @@
 //! and caches every entity of a linearization (or the Foundation) as the JSON
 //! the API serves, per language; [`cache`] reads such a cache back into
 //! [`entity::Entity`] records; [`expression`] parses postcoordination
-//! expressions. The system URIs are THO's
-//! (<https://terminology.hl7.org/CodeSystem-ICD11MMS.html>) and the test cases
-//! of the HL7 terminology ecosystem IG name the other two.
+//! expressions. The three system URIs are those of the HL7 terminology
+//! ecosystem IG's ICD-11 page (`HL7/fhir-tx-ecosystem-ig` at `9c2bbce`,
+//! `input/pagecontent/icd-11.md`).
 //!
 //! The walker is the only part that speaks HTTP, and only the offline build
 //! reaches it, so the feature is off by default.
