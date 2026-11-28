@@ -182,9 +182,7 @@ impl LoincProvider {
             declaration::declaration(&artifact.keys, manifest.languages),
             Source::new(dir, &manifest.version),
             artifact,
-            Loinc {
-                base_language,
-            },
+            Loinc { base_language },
         ))
     }
 
