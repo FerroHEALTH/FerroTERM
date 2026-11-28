@@ -15,7 +15,7 @@ use fhir_terminology::provider::{CodeSystemProvider, Concept, error::ProviderErr
 fn provider() -> (tempfile::TempDir, LoincProvider) {
     let dir = tempfile::tempdir().expect("tempdir");
     write_artifact(dir.path()).expect("builds");
-    let provider = LoincProvider::open(dir.path()).expect("opens");
+    let provider = LoincProvider::open(dir.path(), "en").expect("opens");
     (dir, provider)
 }
 
@@ -235,6 +235,10 @@ fn filters_follow_the_fhir_page() {
     );
     let hits = provider.search("bloed", Some("nl")).expect("searches");
     assert_eq!(hits.len(), 1);
+    assert!(
+        provider.search("bloed", None).expect("searches").is_empty(),
+        "with no language asked for, the display language is searched"
+    );
 }
 
 #[test]
@@ -284,7 +288,7 @@ fn implicit_value_sets_cover_all_answer_lists_and_parts() {
     let dir = tempfile::tempdir().expect("tempdir");
     ferroterm_testkit::snomed::write(dir.path()).expect("writes");
     assert!(matches!(
-        LoincProvider::open(dir.path()),
+        LoincProvider::open(dir.path(), "en"),
         Err(OpenError::NotLoinc(_))
     ));
 }
@@ -435,6 +439,34 @@ fn a_class_filter_takes_the_class_part_code() {
             .filters
             .iter()
             .all(|f| f.code != "part-type")
+    );
+}
+
+/// The configured default language is the display language, and the language
+/// a text search that names none is in, when the release carries it.
+#[test]
+fn the_configured_default_language_leads_where_the_release_carries_it() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifact(dir.path()).expect("builds");
+    let dutch = LoincProvider::open(dir.path(), "nl-NL").expect("opens");
+    assert_eq!(dutch.language(), Some("nl-NL"));
+    let glucose = dutch
+        .locate(&code(GLUCOSE))
+        .expect("reads")
+        .expect("glucose");
+    assert_eq!(
+        dutch
+            .display(glucose.concept, None)
+            .expect("reads")
+            .as_deref(),
+        Some("Glucose [massa/volume] in bloed")
+    );
+    assert_eq!(dutch.search("bloed", None).expect("searches").len(), 1);
+    let german = LoincProvider::open(dir.path(), "de").expect("opens");
+    assert_eq!(
+        german.language(),
+        Some("en"),
+        "the release carries no German"
     );
 }
 

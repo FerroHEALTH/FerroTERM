@@ -21,6 +21,7 @@ loinc/loinc-expand-scale-type-part-total
 loinc/loinc-expand-scale-type-total
 loinc/loinc-expand-search-de
 loinc/loinc-expand-search-filter-de
+loinc/loinc-expand-search-no-language
 loinc/loinc-subsumes-child
 loinc/loinc-subsumes-equivalent
 loinc/loinc-subsumes-parent

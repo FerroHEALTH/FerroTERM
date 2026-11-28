@@ -1,0 +1,1 @@
+- A text `filter` in `$expand` that names no language searches the code system's display language, the server's configured `terminology.default_language` where the code system carries terms in it, instead of every language at once. A LOINC release now follows `terminology.default_language` for its displays too, where the release carries that language.

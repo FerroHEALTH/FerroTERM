@@ -113,6 +113,28 @@ pub enum OpenError {
     Artifact(#[from] stored::OpenError),
 }
 
+/// The language the displays are in: the configured `default_language` when
+/// the release carries terms in it, else the release's own.
+///
+/// No FHIR spec governs this: our own design, the rule the SNOMED CT provider
+/// follows.
+fn base_language(default_language: &str, manifest: &Manifest) -> String {
+    let own = if manifest.language.is_empty() {
+        DEFAULT_LANGUAGE
+    } else {
+        manifest.language.as_str()
+    };
+    let wanted = stored::primary_subtag(default_language);
+    if stored::primary_subtag(own) == wanted {
+        return own.to_owned();
+    }
+    manifest
+        .languages
+        .iter()
+        .find(|tag| stored::primary_subtag(tag) == wanted)
+        .map_or_else(|| own.to_owned(), Clone::clone)
+}
+
 #[derive(Debug, Deserialize)]
 struct Manifest {
     system: String,
@@ -136,16 +158,19 @@ pub struct Loinc {
 pub type LoincProvider = StoredProvider<Loinc>;
 
 impl LoincProvider {
-    /// Opens the artifact directory `dir`.
+    /// Opens the artifact directory `dir`; `default_language` is the
+    /// server's configured language, which the displays and a text search
+    /// that names none are in when the release carries it.
     ///
     /// # Errors
     ///
     /// Returns [`OpenError`] when the manifest, the store, or a side file
     /// does not read, or the artifact is not a LOINC release.
-    pub fn open(dir: &Path) -> Result<Self, OpenError> {
+    pub fn open(dir: &Path, default_language: &str) -> Result<Self, OpenError> {
         let (artifact, manifest) = Artifact::open(dir, Layout::Tree, |manifest: &Manifest| {
             stored::serves(&manifest.system, SYSTEM, OpenError::NotLoinc)
         })?;
+        let base_language = base_language(default_language, &manifest);
         Ok(Self::new(
             Identity {
                 url: SYSTEM.to_owned(),
@@ -157,13 +182,7 @@ impl LoincProvider {
             declaration::declaration(&artifact.keys, manifest.languages),
             Source::new(dir, &manifest.version),
             artifact,
-            Loinc {
-                base_language: if manifest.language.is_empty() {
-                    String::from(DEFAULT_LANGUAGE)
-                } else {
-                    manifest.language
-                },
-            },
+            Loinc { base_language },
         ))
     }
 
