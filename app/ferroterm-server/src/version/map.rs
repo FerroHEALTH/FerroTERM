@@ -97,9 +97,8 @@ macro_rules! family_map {
             }
             );
 
-            $crate::version::map::family_map!(@update $flavour,
-            /// A `$lookup` property as the response's; R5 adds a `source`, which
-            /// stays empty.
+            /// A `$lookup` property as the response's; its `extension`, and R5's
+            /// `source`, stay empty.
             fn property(property: Property) -> CodeSystemLookupResponseProperty {
                 CodeSystemLookupResponseProperty {
                     code: property.code.into(),
@@ -109,13 +108,11 @@ macro_rules! family_map {
                     ..Default::default()
                 }
             }
-            );
 
             $crate::version::map::family_map!(@subproperty $flavour);
 
-            $crate::version::map::family_map!(@update $flavour,
-            /// A designation of the `$lookup` response; R5 adds an `additionalUse`,
-            /// which stays empty.
+            /// A designation of the `$lookup` response; its `extension`, and R5's
+            /// `additionalUse`, stay empty.
             fn designation(d: Designation) -> CodeSystemLookupResponseDesignation {
                 CodeSystemLookupResponseDesignation {
                     language: d.language.map(Into::into),
@@ -124,7 +121,6 @@ macro_rules! family_map {
                     ..Default::default()
                 }
             }
-            );
 
             /// The use of a designation as a `Coding` of the version.
             fn use_coding(designation_use: DesignationUse) -> Coding {
@@ -431,19 +427,25 @@ macro_rules! family_map {
     (@subproperty r4) => {
         fn subproperty(part: &Subproperty) -> CodeSystemLookupResponsePropertySubproperty {
             CodeSystemLookupResponsePropertySubproperty {
+                extension: Vec::new(),
                 code: part.code.as_str().into(),
                 value: parameter_value(&part.value),
                 description: part.description.as_deref().map(Into::into),
+                // TODO(#1391): a cluster member's own `postcoordination` parts, one level down.
+                subproperty: Vec::new(),
             }
         }
     };
     (@subproperty $flavour:ident) => {
         fn subproperty(part: &Subproperty) -> CodeSystemLookupResponsePropertySubproperty {
             CodeSystemLookupResponsePropertySubproperty {
+                extension: Vec::new(),
                 code: part.code.as_str().into(),
                 source: None,
                 value: parameter_value(&part.value),
                 description: part.description.as_deref().map(Into::into),
+                // TODO(#1391): a cluster member's own `postcoordination` parts, one level down.
+                subproperty: Vec::new(),
             }
         }
     };
@@ -474,6 +476,7 @@ macro_rules! family_map {
             /// match has no `equivalence`.
             fn translation_match(m: &Match) -> ConceptMapTranslateResponseMatch {
                 ConceptMapTranslateResponseMatch {
+                    extension: Vec::new(),
                     equivalence: (!m.origin.no_map).then(|| m.relationship.equivalence().into()),
                     source_concept: m.origin.source_concept.as_ref().map(coding_of),
                     source_comment: m.origin.source_comment.as_deref().map(Into::into),
@@ -485,6 +488,7 @@ macro_rules! family_map {
                         .products
                         .iter()
                         .map(|p| ConceptMapTranslateResponseMatchProduct {
+                            extension: Vec::new(),
                             element: Some(p.element.as_str().into()),
                             concept: Some(coding_of(&p.concept)),
                         })
@@ -502,6 +506,7 @@ macro_rules! family_map {
             /// match has no `relationship`.
             fn translation_match(m: &Match) -> ConceptMapTranslateResponseMatch {
                 ConceptMapTranslateResponseMatch {
+                    extension: Vec::new(),
                     relationship: (!m.origin.no_map).then(|| m.relationship.relationship().into()),
                     source_concept: m.origin.source_concept.as_ref().map(coding_of),
                     source_comment: m.origin.source_comment.as_deref().map(Into::into),
@@ -513,6 +518,7 @@ macro_rules! family_map {
                         .products
                         .iter()
                         .map(|p| ConceptMapTranslateResponseMatchProduct {
+                            extension: Vec::new(),
                             attribute: p.element.as_str().into(),
                             value: ParametersParameterValue::Coding(Box::new(coding_of(&p.concept))),
                         })
