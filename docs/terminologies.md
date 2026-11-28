@@ -316,7 +316,9 @@ and it does so **without reading an openEHR artefact**.
 
 - **Identity.** MMS linearization `http://id.who.int/icd/release/11/mms`;
   release ids are year and month (`2026-01`); foundation entities have their
-  own URIs (<https://terminology.hl7.org/CodeSystem-ICD11MMS.html>,
+  own URIs (the HL7 terminology ecosystem IG's ICD-11 page,
+  <https://github.com/HL7/fhir-tx-ecosystem-ig/blob/9c2bbce57366319d6a5265cbfbf6697f094822e3/input/pagecontent/icd-11.md>,
+  which says it "is temporarily here until it migrates to terminology.hl7.org";
   <https://icd.who.int/docs/icd-api/APIDoc-Version2/>).
 - **Distribution and licence.** CC BY-ND 3.0 IGO: software may embed the
   classification if code, title, and URI travel together; translations and
