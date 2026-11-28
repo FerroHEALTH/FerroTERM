@@ -472,10 +472,15 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
         Ok(crate::provider::every(self.artifact.concepts))
     }
 
+    /// A text search in `language`, else in the system's own display
+    /// language: the terms of one language, never every language at once.
+    ///
+    /// No specification picks the language of a text `filter` that names
+    /// none: our own design, the rule the system's displays follow.
     fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
         let query = Query {
             text: text.to_owned(),
-            language: language.map(primary_subtag),
+            language: language.or_else(|| S::language(self)).map(primary_subtag),
             ..Query::default()
         };
         let mut concepts = ConceptSet::new();

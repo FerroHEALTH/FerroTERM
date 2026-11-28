@@ -263,14 +263,14 @@ pub(super) fn open_artifact(
                 })?
                 .with_scheme_aliases(config.terminology.ecl_scheme_aliases.clone()),
         ),
-        loinc::SYSTEM => {
-            Arc::new(
-                LoincProvider::open(path).map_err(|source| LoadError::OpenLoinc {
+        loinc::SYSTEM => Arc::new(
+            LoincProvider::open(path, &config.terminology.default_language).map_err(|source| {
+                LoadError::OpenLoinc {
                     path: path.to_path_buf(),
                     source: Box::new(source),
-                })?,
-            )
-        }
+                }
+            })?,
+        ),
         rxnorm::SYSTEM => {
             Arc::new(
                 RxNormProvider::open(path).map_err(|source| LoadError::OpenRxNorm {
