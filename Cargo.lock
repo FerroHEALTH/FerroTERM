@@ -1130,9 +1130,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.25.0"
+version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd119a1251b531c6204bd450f5dadfdd12ef07198717e44c38498bfbd5329efa"
+checksum = "f216b52b91148a2eab7ee7e308a0654ff1834b22b67f2a9e58e5eed7e30cb91c"
 dependencies = [
  "async-trait",
  "backon",
