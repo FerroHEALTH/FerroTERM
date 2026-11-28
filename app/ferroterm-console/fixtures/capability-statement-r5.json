@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28T00:14:03.755651Z",
+  "date": "2026-11-28T15:34:19.267573Z",
   "extension": [
     {
       "extension": [
@@ -79,7 +79,7 @@
           "operation": [
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-lookup",
-              "documentation": "Beyond the R5 definition, the server answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R5 definition, the server accepts `post-coordination-metadata` and answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",
@@ -94,7 +94,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-validate-code",
-              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",
@@ -172,7 +172,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/ValueSet-validate-code",
-              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation`, `valueset-membership-only`, `inferSystem`, `system-version`, `check-system-version`, `force-system-version`, `default-valueset-version`, `check-valueset-version`, `force-valueset-version` (pre-adopted from the FHIR R6 ballot for the terminology ecosystem). Beyond the R5 definition, the server accepts `activeOnly` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation`, `valueset-membership-only`, `inferSystem`, `system-version`, `check-system-version`, `force-system-version`, `default-valueset-version`, `check-valueset-version`, `force-valueset-version` (pre-adopted from the FHIR R6 ballot for the terminology ecosystem). Beyond the R5 definition, the server accepts `activeOnly` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",

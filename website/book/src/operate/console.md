@@ -88,7 +88,9 @@ console reads (`ferrohealth-session`). The console reads the provider's
 endpoints from its metadata (`<issuer>/.well-known/openid-configuration`)
 when it starts; set `authorization_endpoint`, `token_endpoint`, `jwks_uri`,
 `end_session_endpoint` or `revocation_endpoint` to use another address, and
-`[oidc.tls] trust_roots_file` to trust a private certificate authority (the
+`[oidc.tls] trust_roots_file` to trust a private certificate authority, or
+`trust_roots_without_revocation_file` for one that publishes no revocation
+service (the
 outbound TLS table of [Configuration](configuration.md#telemetry)).
 `config check` reads no provider, so it works offline. Spans of time are
 durations such as `"30s"` or `"8h"`.

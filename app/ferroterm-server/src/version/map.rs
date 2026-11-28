@@ -200,6 +200,8 @@ macro_rules! family_map {
                     display: outcome.display.map(Into::into),
                     code: outcome.code.map(Into::into),
                     normalized_code: outcome.normalized_code.map(Into::into),
+                    // TODO(#1391): the `classificationCode` output of an ICD-11 or ICF code.
+                    classification_code: None,
                     system: outcome.system.map(Into::into),
                     version: outcome.version.map(Into::into),
                     codeable_concept: outcome.codeable_concept.as_ref().map(concept_of),
@@ -287,6 +289,8 @@ macro_rules! family_map {
                     display: validation.display.as_deref().map(Into::into),
                     code: validation.code.as_deref().map(Into::into),
                     normalized_code: validation.normalized_code.as_deref().map(Into::into),
+                    // TODO(#1391): the `classificationCode` output of an ICD-11 or ICF code.
+                    classification_code: None,
                     system: validation.system.as_deref().map(Into::into),
                     version: validation.version.as_deref().map(Into::into),
                     codeable_concept: validation.codeable_concept.as_ref().map(concept_of),
