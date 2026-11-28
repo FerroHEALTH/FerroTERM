@@ -219,8 +219,10 @@ and it does so **without reading an openEHR artefact**.
   `copyright`, `parent`, and `ancestor`, the three implicit value set forms
   with the LOINC version and, for an answer list or a Part, the `name` and
   `description` of the FHIR page's template, and `LONG_COMMON_NAME` as the
-  display (a translation when
-  the language asks for one); `STATUS = DEPRECATED` is inactive. The server
+  display (a translation when the language asks for one, or when the
+  configured `terminology.default_language` is one the release carries); a
+  text `filter` with no language searches that same display language
+  (our own design); `STATUS = DEPRECATED` is inactive. The server
   opens a LOINC artifact from `FERROTERM__TERMINOLOGY__INDEX` like an edition; the manifest
   says which system a directory serves.
 - **Size.** 108,248 terms in 2.81 (96,241 active).
