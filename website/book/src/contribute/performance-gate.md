@@ -106,39 +106,45 @@ stalled, and a base that fell behind the schedule.
 
 ## Latest numbers
 
-These numbers come from the gate's first run on `ferrohealth-perf` 0.20.0, in the
-pull request that moved it there (#1524, commit `579e96ea`). The runner was a
-4-vCPU hosted runner, an AMD EPYC 9V45 with 15 GiB of memory, holding 50
-requests per second. Each figure is the head's median over its four judged
-pairs, with the base beside it. Both builds are the same code, so the two
-columns show how close two arms on one runner come. Latencies are in
-milliseconds.
+These numbers come from the gate's first run on two instances per side and
+`ferrohealth-perf` 0.22.0, in the pull request that moved it there (#1528,
+commit `0cfd5c7f`). The runner was a 4-vCPU hosted runner, an AMD EPYC
+9V45 with 15 GiB of memory, holding 50 requests per second. Each figure is
+the head's median over its judged pairs, with the base beside it, and the
+ratio is the median over the pairs of the head's value over the base's.
+Both builds are the same code, so the columns show how close two arms on
+one runner come. Latencies are in milliseconds.
 
-The server needed six pairs to get four it could judge. In two of them,
-`lookup` and `ecl` drifted at p95 in the head's second half; 0.20 judges
-steadiness one group at a time.
+The server needed five pairs to get four it could judge: in one, the
+largest group's p50 interval was too wide to tell. In the two server pairs
+on each side's second instance, every group ran slower than in the three
+on its first, in both sides alike: `subsumes` p50 was 0.13 to 0.18 ms on
+the first instances and 0.28 to 0.31 ms on the second. Both arms moved
+together, so the pair ratios held near 1.
 
 | Server group | p50 | p95 | p99 | Base p50 / p95 / p99 |
 |---|---|---|---|---|
-| `lookup` | 0.34 | 0.50 | 0.68 | 0.34 / 0.52 / 1.04 |
-| `validate-code` | 0.37 | 0.59 | 0.88 | 0.38 / 0.60 / 1.05 |
-| `expand-filter` | 1.82 | 2.16 | 3.54 | 1.82 / 2.17 / 3.05 |
-| `ecl` | 0.50 | 0.66 | 1.03 | 0.51 / 0.66 / 1.31 |
-| `translate` | 0.49 | 0.65 | 1.17 | 0.49 / 0.65 / 1.35 |
-| `subsumes` | 0.29 | 0.44 | 0.79 | 0.29 / 0.45 / 0.85 |
+| `lookup` | 0.27 | 0.39 | 0.48 | 0.27 / 0.39 / 0.49 |
+| `validate-code` | 0.31 | 0.46 | 0.55 | 0.31 / 0.48 / 0.72 |
+| `expand-filter` | 1.70 | 1.97 | 2.59 | 1.71 / 2.00 / 2.47 |
+| `ecl` | 0.42 | 0.53 | 0.68 | 0.42 / 0.53 / 0.62 |
+| `translate` | 0.42 | 0.52 | 0.60 | 0.41 / 0.52 / 0.59 |
+| `subsumes` | 0.23 | 0.33 | 0.53 | 0.23 / 0.32 / 0.41 |
 
 | Sync group | p50 | p95 | p99 | Base p50 / p95 / p99 |
 |---|---|---|---|---|
-| `runs` | 0.13 | 0.26 | 0.57 | 0.13 / 0.26 / 0.51 |
-| `readiness` | 0.11 | 0.23 | 0.42 | 0.11 / 0.23 / 0.44 |
+| `runs` | 0.12 | 0.19 | 0.34 | 0.12 / 0.19 / 0.35 |
+| `readiness` | 0.11 | 0.17 | 0.39 | 0.11 / 0.17 / 0.38 |
 
 | Service | CPU per request | Peak memory | Idle CPU | Idle memory |
 |---|---|---|---|---|
-| server | 0.49 ms (base 0.50) | 98.4 MiB (base 100.0) | 0.0 % | 95 MiB |
-| sync | 0.077 ms (base 0.073) | 16.9 MiB (base 16.6) | 0.0 % | 16 MiB |
+| server | 0.43 ms (base 0.43) | 98.3 MiB (base 100.1) | 0.0 % | 95 MiB |
+| sync | 0.070 ms (base 0.068) | 16.6 MiB (base 16.7) | 0.0 % | 16 MiB |
 
-The self-test's sync service, whose schedule never waits, used 7.3 % CPU
-at idle against the 2 % limit, so the gate failed it as it should.
+The widest noise floor was 1.86 on the server and 1.47 on the sync
+service, both on a p99. The self-test's sync service, whose schedule never
+waits, used 7.3 % CPU at idle against the 2 % limit, so the gate failed it
+as it should.
 
 ## Retries
 
