@@ -37,23 +37,24 @@ The base is:
 fixture writer of the base, from `git archive` of the base commit under
 `target/perf-base/`, and of the head. A base must define the server and the
 sync service; a base without the fixture writer builds the two services
-alone. `scripts/perf/gate.sh run` writes the
-scaled synthetic SNOMED CT edition of the testkit, 50,000 invented
-concepts, with each side's `ferroterm-fixture snomed-scaled`, the head's for
-a base without one, and starts
-each side's server over its own edition and its own e2e CodeSystem
-fixtures, with its admin listener on: the head on ports 8080 and 8081, the
-base on 8090 and 8091. It starts each side's sync service against its own
-server with a daily schedule whose next run is twelve hours away, the head
-on 8181 and the base on 8191. Then it runs `ferrohealth-perf ab` once per
-service:
+alone. `scripts/perf/gate.sh run` starts two instances of each side. Each
+instance writes its own copy of the scaled synthetic SNOMED CT edition of
+the testkit, 50,000 invented concepts, with its side's `ferroterm-fixture
+snomed-scaled`, the head's for a base without one. It starts a server over
+that edition and its side's e2e CodeSystem fixtures, with its admin
+listener on: the head's on ports 8080 and 8081 and on 8082 and 8083, the
+base's on 8090 and 8091 and on 8092 and 8093. Against each server it starts
+a sync service with a daily schedule whose next run is twelve hours away:
+the head's on 8181 and 8184, the base's on 8191 and 8192. Then it runs
+`ferrohealth-perf ab` once per service, with both instances of each side:
 
 1. **Idle.** No request for 60 seconds. The head's CPU time must stay under
    2 % of one core. The limit is absolute and compared with nothing.
    Neither service holds a database, so the gate counts no transactions.
 2. **Load, in pairs.** Four pairs of load phases, each phase 50 requests a
    second for 60 seconds after a 10-second warm-up, open loop, against one
-   side. The two phases of a pair run at once, the arrivals of one side half
+   side. The first two pairs take each side's first instance and the next
+   two its second, so each instance meets both sides leading. The two phases of a pair run at once, the arrivals of one side half
    an interval after the other's, so both sides meet the runner in the same
    state; run one after the other, the runner's speed moved by up to a third
    between phases and put an unchanged head up to a third off its base.
@@ -73,11 +74,15 @@ catches a background worker that never waits.
 ## Reading the report
 
 Each load metric (throughput, latency p50, p95 and p99 per group, peak
-memory and CPU time per request) is the median of a side's four phases.
-Its noise floor is the worse of the two sides' spread, how far a side's
-worst phase strayed from its median. A metric breaches when the head's
-median is worse than the base's by more than the larger of its tolerance
-and that floor; the tolerances are each plan's `[tolerance]` table: latency
+memory and CPU time per request) is judged on the median over the pairs of
+the head's value over the base's in that pair. Its noise floor is the
+widest of the two sides' spread, how far a side's worst phase strayed from
+its median, and the spread of those pair ratios. Two instances of one build
+on one runner can differ for a whole run. With two instances a side, that
+difference reaches only the pairs on one instance, so it widens the floor
+and does not fail the head; a regression reaches both head instances, so
+every pair. A metric breaches when the median ratio is worse than the
+larger of its tolerance and that floor; the tolerances are each plan's `[tolerance]` table: latency
 and CPU 25 %, throughput 20 %, memory 20 %. It fails only when the head also
 breaches against the base in most of the pairs, so a stall in one phase
 clears and a regression, which repeats in every pair, fails.
@@ -90,7 +95,7 @@ and fail the gate; those the base answered with another status, such as a
 route the change adds, are notes, and a metric only one side measured is
 noted and not judged. Each attempt uploads its reports as
 `perf-report-attempt-<n>`: the JSON reports under `target/perf/` with every
-phase's histograms, the four services' logs and the base commit, so
+phase's histograms, the eight services' logs and the base commit, so
 `ferrohealth-perf compare --report target/perf/server/latest.json` judges a
 report again without a server.
 
