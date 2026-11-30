@@ -29,8 +29,8 @@ set -euo pipefail
 # target/ and conformance/ are named relative to the repository root, so run there.
 cd "$(dirname "$0")/../.."
 
-VALIDATOR_VERSION=7.0.6
-VALIDATOR_SHA256=2686590539f0b3ba7683149b25d78249f6886c04e2c326e884c5049d8947df89
+VALIDATOR_VERSION=7.0.8
+VALIDATOR_SHA256=c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407
 SUITE_REPO=https://github.com/HL7/fhir-tx-ecosystem-ig
 SUITE_COMMIT=9c2bbce57366319d6a5265cbfbf6697f094822e3
 # Seconds to wait for the started server to answer /health. Generous because it
