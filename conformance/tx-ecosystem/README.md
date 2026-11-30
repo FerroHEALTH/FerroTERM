@@ -33,7 +33,7 @@ shows the pass count alone (the upstream report is #1380).
 
 ## What is committed, per mode
 
-The `general` rows were recorded on 2026-11-24 with validator 7.0.6 and suite
+The `general` rows were recorded on 2026-11-30 with validator 7.0.8 and suite
 `9c2bbce57366319d6a5265cbfbf6697f094822e3` (test cases 1.11.0). Every
 mode run also carries the two mode-independent `metadata` cases and the 11
 `closure` cases, so a mode's count is 13 above the suite's own. The `snomed`,
@@ -42,7 +42,7 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English. The other rows were measured by hand
-on 2026-11-28 on the same pins, over LOINC 2.83.
+on 2026-11-28 on the same suite with validator 7.0.6, over LOINC 2.83.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
