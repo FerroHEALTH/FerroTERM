@@ -129,7 +129,7 @@ argon2 = { version = "0.6.0", default-features = false, features = ["password-ha
 # the one `rustls` already resolves to; the pure-Rust backend would add the
 # `rsa` crate, which carries an unresolved RustSec advisory. Checked against
 # crates.io on 2026-09-22.
-jsonwebtoken = { version = "11.1.0", default-features = false, features = ["aws_lc_rs"] }
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
 # Errors.
 thiserror = "2.0.20"
 anyhow = "1.0.104"
