@@ -10,6 +10,7 @@
 //! paging, and dedup live once above it.
 
 pub mod code_system;
+pub mod coding_extension;
 pub mod compose;
 pub mod concept_map;
 pub mod declaration;
@@ -164,6 +165,10 @@ pub struct Status {
     pub active: bool,
     /// Why it is inactive, as the system states it.
     pub inactive_reason: Option<String>,
+    /// A status the system states for an active concept that warrants a
+    /// warning and leaves it active (LOINC's `TRIAL` and `DISCOURAGED`), which
+    /// `$validate-code` reports as its `status` output.
+    pub noted_status: Option<String>,
     /// Whether the concept is abstract (`notSelectable`).
     pub abstract_concept: bool,
     /// Whether the concept has no code of its own and is addressed by its URI
@@ -391,6 +396,29 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
     /// naming a concept the version does not define. The `$validate-code`
     /// message carries the answer instead of "unknown code" alone.
     fn rejection(&self, _code: &str) -> Option<String> {
+        None
+    }
+
+    /// What the system makes of the extension `url` with `value` on a
+    /// `Coding` that `sent` the code located as `located`; a system that
+    /// defines no coding extensions answers [`coding_extension::Verdict::Undefined`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn coding_extension(
+        &self,
+        _url: &str,
+        _sent: &str,
+        _located: &Located,
+        _value: Option<&str>,
+    ) -> Result<coding_extension::Verdict, ProviderError> {
+        Ok(coding_extension::Verdict::Undefined)
+    }
+
+    /// The codings the extension `url` is defined for, when this system's
+    /// family defines it; a system that defines none answers `None`.
+    fn coding_extension_scope(&self, _url: &str) -> Option<coding_extension::Scope> {
         None
     }
 

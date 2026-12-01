@@ -268,6 +268,7 @@ impl CodeSystemProvider for Fixture {
             standards_status: None,
             active: self.row(concept).is_some_and(|row| row.active),
             inactive_reason: None,
+            noted_status: None,
             abstract_concept: false,
             codeless: false,
         })

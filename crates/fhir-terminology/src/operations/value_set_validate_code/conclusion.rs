@@ -100,7 +100,8 @@ pub(super) fn inactive_outputs(
             concept_status
                 .standards_status
                 .clone()
-                .filter(|s| s == "deprecated"),
+                .filter(|s| s == "deprecated")
+                .or_else(|| concept_status.noted_status.clone()),
         );
     }
     (

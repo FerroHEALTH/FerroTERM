@@ -102,10 +102,10 @@ it:
 <!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->
 | mode | surface | ran | measured | why by hand |
 |---|---|---|---|---|
-| `loinc` | `/r4b` | 110 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `loinc` | `/r5` | 110 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r4b` | 189 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r5` | 189 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r4b` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r5` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r4b` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r5` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
 <!-- end of hand-run.tsv -->
 
 Every tx-ecosystem badge colours by the cases FerroTERM answers for: green
@@ -125,7 +125,7 @@ The table below is written from those files and the pass lists:
 | `mimetypes` `/r4b` | 40 | 51 | 1 | 11 | 0 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
 | `icf` `/r4b` | 79 | 95 | 1 | 13 | 3 |
-| `icd-11` `/r4b` | 28 | 144 | 1 | 11 | 105 |
+| `icd-11` `/r4b` | 34 | 144 | 1 | 11 | 99 |
 | `loinc` `/r4b` | 62 | 109 | 1 | 11 | 36 |
 | `loinc` `/r5` | 63 | 110 | 0 | 11 | 36 |
 | `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |

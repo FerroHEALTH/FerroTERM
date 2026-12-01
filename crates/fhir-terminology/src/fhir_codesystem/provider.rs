@@ -12,7 +12,7 @@ use roaring::RoaringBitmap;
 
 use crate::provider::code_system::{
     CHILD, CodeSystemModel, ConceptEntry, DEPRECATED, DEPRECATION_DATE, INACTIVE, NOT_SELECTABLE,
-    PARENT, RETIRED, RETIREMENT_DATE, STATUS,
+    PARENT, RETIRED, RETIREMENT_DATE, STATUS, WITHDRAWN,
 };
 use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, HierarchyMeaning, PropertyDefinition,
@@ -239,30 +239,38 @@ impl FhirCodeSystem {
         }
     }
 
-    /// The concept's standing, read from the standard status properties.
+    /// The concept's standing, read from the standard status properties and
+    /// the standards-status extension.
     ///
-    /// `inactive = true` says so outright, and "the status property may also
-    /// be used to indicate that a concept is inactive", with `retired` the
-    /// value that ends a concept's life
-    /// (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
+    /// A `status` of `inactive` or `retired` makes a concept inactive and
+    /// `deprecated` does not; with no `status` property the standards-status
+    /// extension may give it, where `withdrawn` makes the concept inactive
+    /// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+    /// Deprecated and Not-Selectable Codes"). `inactive = true` says so
+    /// outright (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
     fn status_of(&self, entry: &ConceptEntry) -> Status {
         let mut abstract_concept = false;
         let mut flagged = false;
-        let mut stated_retired = false;
+        let mut stated = false;
+        let mut stated_inactive: Option<&str> = None;
         let mut retired_by_date = false;
         let mut deprecated = false;
         let mut at: Option<jiff::Timestamp> = None;
         for property in &entry.properties {
             match (property.code.as_str(), &property.value) {
                 (INACTIVE, Some(PropertyValue::Boolean(true))) => flagged = true,
-                // NOTE: a concept "deprecated but not inactive can still be
-                // used", so no deprecation marker retires one
-                // (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
-                (STATUS, Some(PropertyValue::Code(status))) if status == RETIRED => {
-                    stated_retired = true;
-                }
-                (STATUS, Some(PropertyValue::Code(status))) if status == DEPRECATED => {
-                    deprecated = true;
+                (STATUS, Some(PropertyValue::Code(status))) => {
+                    stated = true;
+                    match status.as_str() {
+                        RETIRED => stated_inactive = Some(RETIRED),
+                        INACTIVE => {
+                            stated_inactive = stated_inactive.or(Some(INACTIVE));
+                        }
+                        // NOTE: a `status` of `deprecated` "does not make a concept
+                        // inactive" (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+                        DEPRECATED => deprecated = true,
+                        _ => {}
+                    }
                 }
                 (DEPRECATED | DEPRECATION_DATE, Some(PropertyValue::DateTime(date))) => {
                     let now = *at.get_or_insert_with(crate::clock::now);
@@ -281,11 +289,17 @@ impl FhirCodeSystem {
                 _ => {}
             }
         }
-        // NOTE: no FHIR/SNOMED spec governs this: our own design is that any
-        // marker saying inactive wins, and that a `status` the specification
-        // does not list as ending a concept's life, such as `withdrawn`, does not.
-        let reason = if stated_retired {
-            Some(RETIRED.to_owned())
+        // NOTE: the extension gives the status only "if there is no status property"
+        // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+        let extension = if stated {
+            None
+        } else {
+            entry.standards_status.as_deref()
+        };
+        let reason = if let Some(stated) = stated_inactive {
+            Some(stated.to_owned())
+        } else if extension == Some(WITHDRAWN) {
+            Some(WITHDRAWN.to_owned())
         } else if flagged || retired_by_date {
             // NOTE: the ecosystem's `status` output is the concept's status
             // "when its code system states one", so a date alone names none
@@ -294,17 +308,14 @@ impl FhirCodeSystem {
         } else {
             None
         };
-        // NOTE: a deprecation stated through the standard properties earns the
-        // standards-status extension's note and nothing more, the concept stays
-        // active (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
-        let standards_status = entry
-            .standards_status
-            .clone()
+        let standards_status = extension
+            .map(str::to_owned)
             .or_else(|| (deprecated && reason.is_none()).then(|| DEPRECATED.to_owned()));
         Status {
             standards_status,
             active: reason.is_none(),
             inactive_reason: reason,
+            noted_status: None,
             abstract_concept,
             codeless: false,
         }

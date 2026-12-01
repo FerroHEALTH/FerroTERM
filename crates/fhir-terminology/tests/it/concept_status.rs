@@ -165,10 +165,10 @@ fn a_deprecated_concept_stays_active() {
     assert_eq!(standing(&world, "active"), (false, None));
 }
 
-// `status` carries "typical values active, experimental, deprecated, and
-// retired" and binds to no value set, so no FHIR specification says what
-// another value means; only `retired` ends a concept's life here
-// (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
+// Of the `status` values, "a concept that has a ... status property value of
+// 'inactive' or 'retired' is inactive" and no other value makes it so
+// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+// Deprecated and Not-Selectable Codes").
 #[test]
 fn a_status_the_specification_does_not_list_leaves_the_concept_active() {
     assert_eq!(standing(&world(), "withdrawn-status"), (false, None));
@@ -513,4 +513,136 @@ fn a_concept_whose_code_has_no_value_is_refused() {
         ),
         "{error:?}"
     );
+}
+
+const STANDING: &str = "http://example.org/fhir/CodeSystem/standing";
+const STANDING_SET: &str = "http://example.org/fhir/ValueSet/standing";
+const STANDARDS_STATUS: &str =
+    "http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status";
+
+/// A system whose concepts state their standing through a `status` of
+/// `inactive` and through the standards-status extension, alone and beside a
+/// `status` property.
+fn standing_world() -> World {
+    let extension = |code: &str| serde_json::json!([{"url": STANDARDS_STATUS, "valueCode": code}]);
+    let status = |code: &str| serde_json::json!([{"code": "status", "valueCode": code}]);
+    let system = serde_json::json!({
+      "resourceType": "CodeSystem",
+      "url": STANDING, "version": "1.0", "name": "Standing",
+      "status": "active", "content": "complete", "caseSensitive": true,
+      "property": [{"code": "status", "uri": "http://hl7.org/fhir/concept-properties#status",
+                    "type": "code"}],
+      "concept": [
+        {"code": "inactive-status", "display": "Inactive by status", "property": status("inactive")},
+        {"code": "withdrawn", "display": "Withdrawn", "extension": extension("withdrawn")},
+        {"code": "deprecated", "display": "Deprecated", "extension": extension("deprecated")},
+        {"code": "withdrawn-but-active", "display": "Withdrawn but stated active",
+         "extension": extension("withdrawn"), "property": status("active")},
+        {"code": "deprecated-but-retired", "display": "Deprecated but stated retired",
+         "extension": extension("deprecated"), "property": status("retired")}
+      ]
+    });
+    let set = serde_json::json!({
+      "resourceType": "ValueSet", "url": STANDING_SET, "version": "1.0",
+      "name": "Standing", "status": "active",
+      "compose": {"include": [{"system": STANDING}]}
+    });
+    World::of(&[
+        ("CodeSystem-standing.json", system),
+        ("ValueSet-standing.json", set),
+    ])
+}
+
+/// The `$validate-code` answer for `code` in the standing value set.
+fn validated_standing(
+    world: &World,
+    code: &str,
+) -> fhir_terminology::operations::value_set_validate_code::Validation {
+    let request = ValueSetValidateInput {
+        url: Some(STANDING_SET.to_owned()),
+        system: Some(STANDING.to_owned()),
+        code: Some(code.to_owned()),
+        ..ValueSetValidateInput::default()
+    };
+    fhir_terminology::operations::value_set_validate_code::validate_code(&world.sources(), &request)
+        .expect("validates")
+}
+
+// "A concept that has a ... status property value of 'inactive' or 'retired'
+// is inactive", and "if there is no status property for a concept, the
+// standards-status extension ... may provide the status", where "the status
+// codes 'withdrawn' and 'deprecated' mean that the concept ... is inactive"
+// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+// Deprecated and Not-Selectable Codes", "Extensions").
+#[test]
+fn a_stated_inactive_status_and_a_withdrawn_extension_make_a_concept_inactive() {
+    let world = standing_world();
+    for (code, reason) in [("inactive-status", None), ("withdrawn", Some("withdrawn"))] {
+        let outcome = validated_standing(&world, code);
+        assert!(outcome.result, "{code} is valid: {outcome:?}");
+        assert_eq!(outcome.inactive, Some(true), "{code}");
+        assert_eq!(outcome.status.as_deref(), reason, "{code}");
+        assert!(
+            outcome.issues.iter().any(|issue| {
+                issue.message == Some(fhir_terminology::operations::MessageId::InactiveConceptFound)
+                    && issue.severity == "warning"
+            }),
+            "{code} earns INACTIVE_CONCEPT_FOUND: {:?}",
+            outcome.issues
+        );
+    }
+    let request = ExpandInput {
+        url: Some(STANDING_SET.to_owned()),
+        active_only: Some(true),
+        ..ExpandInput::default()
+    };
+    let contains = expand::expand(&world.sources(), &request)
+        .expect("expands")
+        .contains;
+    assert_eq!(
+        codes(&contains),
+        ["deprecated", "withdrawn-but-active"],
+        "activeOnly drops every inactive concept"
+    );
+}
+
+// "A status of 'deprecated' does not make a concept inactive - the concept is
+// still valid to use, though its use is discouraged"
+// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+// Deprecated and Not-Selectable Codes"); the suite's `extensions` cases read a
+// `deprecated` extension the same way.
+#[test]
+fn a_deprecated_extension_leaves_the_concept_active_with_its_note() {
+    let world = standing_world();
+    let outcome = validated_standing(&world, "deprecated");
+    assert!(outcome.result, "{outcome:?}");
+    assert_ne!(outcome.inactive, Some(true));
+    assert_eq!(outcome.status.as_deref(), Some("deprecated"));
+    assert!(
+        outcome.issues.iter().any(|issue| {
+            issue.message == Some(fhir_terminology::operations::MessageId::DeprecatedConceptFound)
+        }),
+        "{:?}",
+        outcome.issues
+    );
+}
+
+// The extension speaks only "if there is no status property for a concept"
+// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+// Deprecated and Not-Selectable Codes"), so a stated `status` decides.
+#[test]
+fn a_status_property_outranks_the_standards_status_extension() {
+    let world = standing_world();
+    let outcome = validated_standing(&world, "withdrawn-but-active");
+    assert!(outcome.result, "{outcome:?}");
+    assert_ne!(
+        outcome.inactive,
+        Some(true),
+        "the stated active status decides"
+    );
+    assert_eq!(outcome.status, None);
+
+    let outcome = validated_standing(&world, "deprecated-but-retired");
+    assert_eq!(outcome.inactive, Some(true));
+    assert_eq!(outcome.status.as_deref(), Some("retired"));
 }

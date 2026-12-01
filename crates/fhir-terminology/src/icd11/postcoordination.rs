@@ -288,7 +288,7 @@ impl Icd11Provider {
     }
 
     /// The normal form in short codes, when every code has one.
-    fn cluster_classification_code(&self, cluster: &Cluster) -> Option<String> {
+    pub(super) fn cluster_classification_code(&self, cluster: &Cluster) -> Option<String> {
         spell(cluster, &|ordinal| self.classification_code(ordinal))
     }
 

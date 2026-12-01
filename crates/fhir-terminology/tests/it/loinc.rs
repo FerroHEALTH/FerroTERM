@@ -100,6 +100,28 @@ fn codes_locate_without_case_and_display_the_long_common_name() {
     let status = provider.status(old.concept).expect("reads");
     assert!(!status.active);
     assert_eq!(status.inactive_reason.as_deref(), Some("DEPRECATED"));
+    assert_eq!(status.noted_status, None, "an inactive code is not noted");
+}
+
+#[test]
+fn a_status_other_than_active_or_deprecated_is_noted_and_stays_active() {
+    // <https://terminology.hl7.org/7.5.0/en/LOINC.html>: only DEPRECATED is inactive.
+    let (_dir, provider) = provider();
+    let survey = provider
+        .locate(&code(SURVEY))
+        .expect("reads")
+        .expect("survey");
+    let status = provider.status(survey.concept).expect("reads");
+    assert!(status.active);
+    assert_eq!(status.inactive_reason, None);
+    assert_eq!(status.noted_status.as_deref(), Some("TRIAL"));
+    let glucose = provider
+        .locate(&code(GLUCOSE))
+        .expect("reads")
+        .expect("glucose");
+    let status = provider.status(glucose.concept).expect("reads");
+    assert!(status.active);
+    assert_eq!(status.noted_status, None, "ACTIVE is not noted");
 }
 
 #[test]

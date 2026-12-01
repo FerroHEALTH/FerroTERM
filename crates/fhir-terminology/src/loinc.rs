@@ -388,6 +388,23 @@ impl LoincProvider {
         Loinc::display(self, Concept::new(ordinal.index()), None)
     }
 
+    /// The `STATUS` the release states for `concept`, when it states one.
+    fn status_text(&self, concept: Concept) -> Result<Option<String>, ProviderError> {
+        let Some(key) = self.stored().key_of("STATUS") else {
+            return Ok(None);
+        };
+        Ok(self
+            .stored()
+            .store
+            .property(Ordinal::new(concept.index()), key)
+            .map_err(storage)?
+            .iter()
+            .find_map(|value| match value {
+                record::PropertyValueRef::String(status) => Some((*status).to_owned()),
+                _ => None,
+            }))
+    }
+
     fn parts_named(&self, filter: &Filter) -> Result<Vec<Concept>, ProviderError> {
         let mut out = Vec::new();
         for code in filter.value.split(',') {
@@ -455,11 +472,23 @@ impl StoredSystem for Loinc {
         )
     }
 
+    /// Inactive when `STATUS = DEPRECATED`, and any other status but `ACTIVE`
+    /// noted beside an active concept.
     fn status(provider: &LoincProvider, concept: Concept) -> Result<Status, ProviderError> {
         let active = provider.stored().active(concept)?;
+        // NOTE: "Codes with Property STATUS = DEPRECATED are considered inactive"
+        // (<https://terminology.hl7.org/7.5.0/en/LOINC.html>); TRIAL and DISCOURAGED stay active.
+        let noted_status = if active {
+            provider
+                .status_text(concept)?
+                .filter(|status| status != "ACTIVE")
+        } else {
+            None
+        };
         Ok(Status {
             active,
             inactive_reason: (!active).then(|| String::from("DEPRECATED")),
+            noted_status,
             ..Status::default()
         })
     }
