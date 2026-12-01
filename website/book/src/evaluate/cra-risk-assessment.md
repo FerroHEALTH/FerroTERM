@@ -398,8 +398,10 @@ on the availability of services provided by other devices or networks"
 - **How:** the server binary links no general HTTP client
   (`scripts/checks/no-client-in-server.sh`, run in CI). Its outbound calls are
   the issuer's metadata and keys, read at most once per
-  `jwks_refresh_interval`, and the usage report, at most one start
-  report per ten minutes and one daily report, each at most 64 KiB. The
+  `jwks_refresh_interval`, the usage report, at most one start
+  report per ten minutes and one daily report, each at most 64 KiB, and the
+  revocation answers (CRL and OCSP) for the chains of the outbound TLS tables
+  the operator configures. The
   synchronisation service calls the terminology service once per scheduled
   run, or when a person asks for one, with the retry its endpoint table
   bounds.
