@@ -74,7 +74,13 @@ impl System {
 fn latest_of<'a>(
     versions: impl Iterator<Item = (&'a String, &'a Arc<dyn CodeSystemProvider>)>,
 ) -> Option<&'a str> {
-    let held: Vec<(&'a String, &'a Arc<dyn CodeSystemProvider>)> = versions.collect();
+    let mut versions = versions.peekable();
+    let first = versions.next()?;
+    if versions.peek().is_none() {
+        return Some(first.0.as_str());
+    }
+    let held: Vec<(&'a String, &'a Arc<dyn CodeSystemProvider>)> =
+        std::iter::once(first).chain(versions).collect();
     let standings: Vec<crate::provider::Standing> = held
         .iter()
         .map(|(_, provider)| provider.standing())

@@ -155,6 +155,9 @@ impl<T: Versioned> VersionedStore<T> {
         }
         // NOTE: a version-less canonical names "the latest version approved for production
         // use" (<https://hl7.org/fhir/R5/references.html#versions>), over every layer.
+        if versions.len() == 1 {
+            return versions.values().next().cloned();
+        }
         let held: Vec<&Arc<T>> = versions.values().collect();
         let candidates: Vec<crate::version_algorithm::Candidate<'_>> = held
             .iter()
