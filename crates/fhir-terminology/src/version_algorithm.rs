@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The latest version of a canonical resource, chosen the way FHIR R5
-//! references.html §2.1.3.0.7 "Choosing the right Canonical Reference" asks:
-//! "the latest version approved for production use", compared by the
-//! algorithm the resource declares in `versionAlgorithm[x]`
+//! The latest version of a canonical resource.
+//!
+//! FHIR R5 references.html §2.1.3.0.7 "Choosing the right Canonical
+//! Reference" asks for "the latest version approved for production use",
+//! compared by the algorithm the resource declares in `versionAlgorithm[x]`
 //! (<https://hl7.org/fhir/R5/references.html#versions>).
 //!
 //! The algorithms are the codes of `http://hl7.org/fhir/version-algorithm`
@@ -16,10 +17,11 @@ use std::cmp::Ordering;
 /// The code system of the `versionAlgorithm[x]` codes.
 pub const SYSTEM: &str = "http://hl7.org/fhir/version-algorithm";
 
-/// The R4 and R4B cross-version extensions that carry `versionAlgorithm[x]`
-/// for the three canonical resources a terminology server holds, under the
-/// `extension-[Path]` pattern whose path is the element id
-/// (<https://hl7.org/fhir/R5/versions.html#extensions>, §2.1.7.0.7).
+/// The R4 and R4B cross-version extensions that carry `versionAlgorithm[x]`.
+///
+/// They follow the `extension-[Path]` pattern, whose path is the element id
+/// (<https://hl7.org/fhir/R5/versions.html#extensions>, §2.1.7.0.7), for the
+/// three canonical resources a terminology server holds.
 pub const EXTENSIONS: [&str; 6] = [
     "http://hl7.org/fhir/5.0/StructureDefinition/extension-CodeSystem.versionAlgorithm[x]",
     "http://hl7.org/fhir/5.0/StructureDefinition/extension-CodeSystem.versionAlgorithm",

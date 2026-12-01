@@ -24,8 +24,10 @@ fn code_system(version: &str, status: &str, algorithm: Option<&str>) -> serde_js
       "concept": [{"code": "a", "display": "A"}]
     });
     if let Some(code) = algorithm {
-        resource["versionAlgorithmCoding"] =
-            serde_json::json!({"system": "http://hl7.org/fhir/version-algorithm", "code": code});
+        resource.as_object_mut().expect("an object").insert(
+            String::from("versionAlgorithmCoding"),
+            serde_json::json!({"system": "http://hl7.org/fhir/version-algorithm", "code": code}),
+        );
     }
     resource
 }
@@ -37,8 +39,10 @@ fn value_set(version: &str, status: &str, algorithm: Option<&str>) -> serde_json
       "compose": {"include": [{"system": SYSTEM}]}
     });
     if let Some(code) = algorithm {
-        resource["versionAlgorithmCoding"] =
-            serde_json::json!({"system": "http://hl7.org/fhir/version-algorithm", "code": code});
+        resource.as_object_mut().expect("an object").insert(
+            String::from("versionAlgorithmCoding"),
+            serde_json::json!({"system": "http://hl7.org/fhir/version-algorithm", "code": code}),
+        );
     }
     resource
 }

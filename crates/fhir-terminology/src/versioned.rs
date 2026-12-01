@@ -148,27 +148,25 @@ impl<T: Versioned> VersionedStore<T> {
             None => (url, None),
         };
         let versions = self.versions_of(url)?;
-        match version.or(embedded) {
-            Some(wanted) => select_version(versions.keys().map(String::as_str), wanted)
+        if let Some(wanted) = version.or(embedded) {
+            return select_version(versions.keys().map(String::as_str), wanted)
                 .and_then(|v| versions.get(v))
-                .cloned(),
-            // NOTE: a version-less canonical names "the latest version approved for production
-            // use" (<https://hl7.org/fhir/R5/references.html#versions>), over every layer.
-            None => {
-                let held: Vec<&Arc<T>> = versions.values().collect();
-                let candidates: Vec<crate::version_algorithm::Candidate<'_>> = held
-                    .iter()
-                    .map(|resource| crate::version_algorithm::Candidate {
-                        version: resource.version().unwrap_or_default(),
-                        status: Some(resource.status()),
-                        algorithm: resource.version_algorithm(),
-                    })
-                    .collect();
-                crate::version_algorithm::latest(&candidates)
-                    .and_then(|index| held.get(index))
-                    .map(|resource| Arc::clone(resource))
-            }
+                .cloned();
         }
+        // NOTE: a version-less canonical names "the latest version approved for production
+        // use" (<https://hl7.org/fhir/R5/references.html#versions>), over every layer.
+        let held: Vec<&Arc<T>> = versions.values().collect();
+        let candidates: Vec<crate::version_algorithm::Candidate<'_>> = held
+            .iter()
+            .map(|resource| crate::version_algorithm::Candidate {
+                version: resource.version().unwrap_or_default(),
+                status: Some(resource.status()),
+                algorithm: resource.version_algorithm(),
+            })
+            .collect();
+        crate::version_algorithm::latest(&candidates)
+            .and_then(|index| held.get(index))
+            .map(|resource| Arc::clone(resource))
     }
 
     /// This store with `overlay`'s resources on top; an overlay version wins.
