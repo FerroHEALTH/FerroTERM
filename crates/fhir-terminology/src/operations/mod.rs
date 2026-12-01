@@ -683,7 +683,7 @@ pub fn standing_word(standing: &crate::provider::Standing) -> Option<&'static st
 #[must_use]
 pub fn standing_note(
     kind: &str,
-    canonical: &str,
+    canonical: impl std::fmt::Display,
     standing: &crate::provider::Standing,
 ) -> Option<Issue> {
     let word = standing_word(standing)?;

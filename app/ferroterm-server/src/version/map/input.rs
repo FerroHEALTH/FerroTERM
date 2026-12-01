@@ -96,13 +96,9 @@ macro_rules! family_input {
 
             /// The `CodeSystem/$validate-code` request as the engine's input.
             #[must_use]
-            pub fn validate_code_input(request: &CodeSystemValidateCodeRequest) -> ValidateCodeInput {
+            pub fn validate_code_input(request: CodeSystemValidateCodeRequest) -> ValidateCodeInput {
                 ValidateCodeInput {
-                    url: request.url.as_ref().and_then(|v| v.value.clone()),
-                    version: request.version.as_ref().and_then(|v| v.value.clone()),
                     inline_code_system: request.code_system.is_some(),
-                    code: request.code.as_ref().and_then(|v| v.value.clone()),
-                    display: request.display.as_ref().and_then(|v| v.value.clone()),
                     coding: request.coding.as_ref().map(coding_ref),
                     codeable_concept: request
                         .codeable_concept
@@ -114,10 +110,11 @@ macro_rules! family_input {
                         .map(coding_extensions)
                         .unwrap_or_default(),
                     concept_extensions: concept_extensions(request.codeable_concept.as_ref()),
-                    display_language: request
-                        .display_language
-                        .as_ref()
-                        .and_then(|v| v.value.clone()),
+                    url: request.url.and_then(|v| v.value),
+                    version: request.version.and_then(|v| v.value),
+                    code: request.code.and_then(|v| v.value),
+                    display: request.display.and_then(|v| v.value),
+                    display_language: request.display_language.and_then(|v| v.value),
 
                     lenient_display: request
                         .lenient_display_validation

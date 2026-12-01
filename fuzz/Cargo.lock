@@ -490,7 +490,7 @@ dependencies = [
  "concept-store",
  "designation-index",
  "dhd-thesaurus",
- "fhir-types 0.4.0",
+ "fhir-types 0.6.0",
  "flate2",
  "gstandaard",
  "icd11",
@@ -555,7 +555,7 @@ dependencies = [
  "concept-store",
  "csv",
  "designation-index",
- "fhir-types 0.4.0",
+ "fhir-types 0.6.0",
  "http",
  "icd11",
  "jiff",
@@ -586,9 +586,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.4.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "780072312884125c474b96982eff506d3531af955091740f683d55afa5795676"
+checksum = "98a31f7a837d45e8e763db614ef686b80e938f799737fb9761ebbf062c00ff87"
 dependencies = [
  "quick-xml",
  "regex",

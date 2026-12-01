@@ -625,9 +625,10 @@ jobs:
       - uses: ./.github/actions/setup-rust
       - run: bash scripts/checks/console-boundary.sh
 
-  # The server answers requests and reads its indexes; it connects to nothing,
-  # so its dependency tree carries no HTTP client. The ICD-API walker is the one
-  # client in the workspace and sits behind the icd11 crate's `api` feature,
+  # The server answers requests and reads its indexes; its dependency tree
+  # carries no HTTP client beyond the family crates' own: the issuer reads of
+  # ferrohealth-smart, the usage report and ferrohealth-server's revocation
+  # fetch. The ICD-API walker sits behind the icd11 crate's `api` feature,
   # which only the offline build tool turns on.
   no-client-in-server:
     name: no-client-in-server

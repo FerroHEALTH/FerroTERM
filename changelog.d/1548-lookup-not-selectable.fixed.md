@@ -1,0 +1,1 @@
+- `$lookup` of a not-selectable code returns the `notSelectable` property, `true`, whether or not the request asks for it, as the terminology ecosystem IG 1.11.0 requires; a selectable code returns it only when asked.
