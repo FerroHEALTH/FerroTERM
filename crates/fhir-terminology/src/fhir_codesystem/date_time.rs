@@ -25,8 +25,9 @@ fn earliest_instant(text: &str) -> Option<jiff::Timestamp> {
     };
     let date = period_start(date_text)?;
     let Some(time_text) = time_text else {
-        // NOTE: no FHIR/SNOMED spec governs this: our own design compares a
-        // partial `dateTime` at the first instant of the period it names.
+        // NOTE: a partial date is the range of its day, month or year
+        // (<https://hl7.org/fhir/R4/search.html#date>, §3.1.1.4.7); a
+        // retirement or deprecation takes effect at the start of that range.
         return date
             .at(0, 0, 0, 0)
             .to_zoned_datetime(jiff::tz::TimeZone::UTC)
