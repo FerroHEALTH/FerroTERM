@@ -379,6 +379,11 @@ pub(crate) const SUBSUMED_BY: &str = "subsumedBy";
 /// values that ends a concept's life
 /// (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
 pub(crate) const RETIRED: &str = "retired";
+/// The standards-status code that makes a concept inactive when the concept
+/// states no `status` property
+/// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+/// Deprecated and Not-Selectable Codes").
+pub(crate) const WITHDRAWN: &str = "withdrawn";
 
 /// The `CodeSystem` resource a provider serves: the one it was built from when
 /// it holds one, else the metadata picture of what it declares.

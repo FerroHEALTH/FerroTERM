@@ -311,13 +311,14 @@ macro_rules! operations {
             ) -> Result<Parameters, Failure> {
                 let request = CodeSystemValidateCodeRequest::from_parameters(parameters)
                     .map_err(|e| parameters::parameters_failure(&e))?;
+                let sent = request.codeable_concept.clone();
                 let outcome = validate_code::validate_code(
                     scope.registry(),
                     invocation,
                     &map::validate_code_input(request),
                 )
                 .map_err(|e| scope.refused(e))?;
-                Ok(map::validate_code_response(outcome).into_parameters())
+                Ok(map::validate_code_response(outcome, sent.as_ref()).into_parameters())
             }
 
             fn run_subsumes(
@@ -408,7 +409,10 @@ macro_rules! operations {
                 let validation =
                     value_set_validate_code::validate_code(&scope.sources(), &input)
                         .map_err(|e| value_set_refused(scope, e, origin))?;
-                Ok(map::value_set_validation_parameters(&validation))
+                Ok(map::value_set_validation_parameters(
+                    &validation,
+                    request.codeable_concept.as_ref(),
+                ))
             }
 
             /// The name of one validation in a batch, in and out.

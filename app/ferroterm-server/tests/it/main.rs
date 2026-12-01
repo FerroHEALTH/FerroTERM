@@ -59,5 +59,6 @@ mod telemetry;
 mod tls;
 mod translate;
 mod usage_report;
+mod validate_echo;
 mod value_set;
 mod xml;

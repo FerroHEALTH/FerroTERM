@@ -22,8 +22,9 @@ mod target;
 
 use std::sync::Arc;
 
+use super::coding_extension::{Sent, faults};
 use super::sources::Sources;
-use super::{CodeableConceptRef, CodingRef, Issue, OperationError};
+use super::{CodeableConceptRef, CodingExtension, CodingRef, Issue, OperationError};
 use crate::compose::negotiation::Negotiation;
 use crate::language;
 use crate::provider::CodeSystemProvider;
@@ -110,6 +111,10 @@ pub struct ValueSetValidateInput {
     pub coding: Option<CodingRef>,
     /// The `codeableConcept`, instead of `code`.
     pub codeable_concept: Option<CodeableConceptRef>,
+    /// The extensions on `coding`.
+    pub coding_extensions: Vec<CodingExtension>,
+    /// The extensions on each coding of `codeableConcept`, by index.
+    pub concept_extensions: Vec<Vec<CodingExtension>>,
     /// The language of the display (a BCP 47 range list).
     pub display_language: Option<String>,
     /// `abstract`: whether an abstract code may be selected; the default is true.
@@ -417,12 +422,28 @@ pub fn validate_code(
             display: coding.display.as_deref().or(input.display.as_deref()),
             expression: "coding",
         };
-        return check(&subject);
+        return with_faults(
+            sources,
+            Sent::coding(code, &input.coding_extensions),
+            check(&subject)?,
+        );
     }
     let concept = input
         .codeable_concept
         .as_ref()
         .ok_or_else(|| OperationError::Invalid(String::from("no code input")))?;
+    concept_validation(sources, &model, concept, &input.concept_extensions, &check)
+}
+
+/// Validates the codings of a `CodeableConcept` against the value set: each
+/// judged, its extensions checked, and the judgements combined.
+fn concept_validation(
+    sources: &Sources<'_>,
+    model: &ValueSetModel,
+    concept: &CodeableConceptRef,
+    extensions: &[Vec<CodingExtension>],
+    check: &dyn Fn(&Subject<'_>) -> Result<Validation, OperationError>,
+) -> Result<Validation, OperationError> {
     let codings = &concept.coding;
     let mut judged = Vec::with_capacity(codings.len());
     let mut codeless = Vec::new();
@@ -439,21 +460,45 @@ pub fn validate_code(
             display: coding.display.as_deref(),
             expression: &base,
         };
-        judged.push((coding, check(&subject)?));
+        let sent = Sent::in_concept(code, extensions, index, &base);
+        let validation = with_faults(sources, sent, check(&subject)?)?;
+        judged.push((coding, validation));
     }
     // NOTE: a `CodeableConcept` with no coding to judge is a valid input that
     // holds no valid code, so it fails against the value set rather than
     // refusing the request (<https://hl7.org/fhir/R4B/datatypes.html#CodeableConcept>).
     let mut validation = if judged.is_empty() {
-        combine::no_valid_coding(&model)
+        combine::no_valid_coding(model)
     } else {
-        combine(&model, &judged)
+        combine(model, &judged)
     };
     if !codeless.is_empty() {
         validation.issues.extend(codeless);
         validation.message = message_of(&validation.issues);
     }
     validation.codeable_concept = Some(concept.clone());
+    Ok(validation)
+}
+
+/// `validation` with the errors the coding's extensions raise in the system
+/// and version it was checked in: each makes the coding invalid.
+fn with_faults(
+    sources: &Sources<'_>,
+    sent: Sent<'_>,
+    mut validation: Validation,
+) -> Result<Validation, OperationError> {
+    let faults = faults(
+        sources.registry,
+        sent,
+        validation.system.as_deref(),
+        validation.version.as_deref(),
+    )?;
+    if faults.is_empty() {
+        return Ok(validation);
+    }
+    validation.result = false;
+    validation.issues.splice(0..0, faults);
+    validation.message = message_of(&validation.issues);
     Ok(validation)
 }
 

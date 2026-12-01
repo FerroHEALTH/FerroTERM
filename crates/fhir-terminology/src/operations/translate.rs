@@ -386,10 +386,12 @@ fn report_source_to_target(matches: &mut [Match]) {
 /// The matches an inactive concept's own historical associations give, when no
 /// concept map translated it and the request named none.
 ///
-/// No FHIR specification asks a server to do this: `$translate` is defined
-/// over the map a request names, and a system's own associations are reached
-/// only by naming their reference set. Answering a retired concept with the
-/// concept that stands in for it is our own design.
+/// A request that names no map leaves the server to find the maps that fit
+/// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Choosing the
+/// `ConceptMap`"), and the `SAME AS` and `REPLACED BY` reference sets are
+/// implicit concept maps (<https://terminology.hl7.org/SNOMEDCT.html>, "SNOMED
+/// CT Implicit Concept Maps"). Reading only those two, and only when no stored
+/// map matched, is our own design.
 fn successors(
     sources: &Sources<'_>,
     subjects: &[Subject],

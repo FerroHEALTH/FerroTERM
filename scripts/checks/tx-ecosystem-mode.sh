@@ -8,7 +8,9 @@
 #   scripts/checks/tx-ecosystem-mode.sh --self-test   # a line outside the allow-list is withheld
 #
 # Build the release binaries first: cargo build --release -p ferroterm-server
-# -p ferroterm-build. The content is checked against the sha256 pinned below,
+# -p ferroterm-build. CONTAINER names the container runtime (default docker;
+# CONTAINER=podman works the same). The icd-11 mode runs WHO's image as
+# linux/amd64, so it needs an amd64 host or amd64 emulation. The content is checked against the sha256 pinned below,
 # built into an artifact, and served for the run. Content, artifact, report and
 # server log all live in one temporary directory outside the repository, which
 # is removed when the script exits: nothing licensed reaches the tree, the
@@ -33,6 +35,9 @@ ICF_SHA256=1de150b9c1d277280309f94ae7bea9e1b57c20685c898c00e10e2938cac46a1a
 # release 2026-01 in English under WHO's ICD-11 Terms of Use and License
 # Agreement (section 2.3). The digest of the walked cache pins the content.
 ICD_API_IMAGE=whoicd/icd-api@sha256:1b77eb6dc43e0c65a12e9e9340ad178493c93488e728d0d936507cc57ada1b7c
+# The platform the image runs as: its arm64 variant aborts while loading the
+# release under podman's arm64 VM (2026-12-01), and CI runs amd64.
+ICD_API_PLATFORM=linux/amd64
 ICD11_RELEASE=2026-01
 ICD11_SHA256=59632f6e71c3c4d7138bd07600c9a18a142dd3492f51d24217d7cbb6a1f47edf
 
@@ -90,10 +95,12 @@ if [[ "$(grep -c "^SUITE_COMMIT=$SUITE_COMMIT\$" scripts/checks/tx-ecosystem.sh)
   exit 1
 fi
 
+# The container runtime, docker unless CONTAINER names another.
+runtime="${CONTAINER:-docker}"
 scratch="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/tx-ecosystem-mode.XXXXXX")"
 # A container a recipe starts is removed with its volumes.
 container=""
-trap '[[ -z "$container" ]] || docker rm -f -v "$container" > /dev/null 2>&1 || true; rm -rf "$scratch"' EXIT
+trap '[[ -z "$container" ]] || "$runtime" rm -f -v "$container" > /dev/null 2>&1 || true; rm -rf "$scratch"' EXIT
 
 # The sha256 of a directory: the sorted listing of its files' digests, hashed.
 tree_digest() {
@@ -148,7 +155,7 @@ case "$mode" in
     # The deployment downloads the release on first start; no request leaves
     # the runner afterwards, and analytics stay off.
     container="tx-ecosystem-icd-api-$$"
-    docker run -d --name "$container" -p 127.0.0.1:8382:80 -e acceptLicense=true \
+    "$runtime" run -d --platform "$ICD_API_PLATFORM" --name "$container" -p 127.0.0.1:8382:80 -e acceptLicense=true \
       -e saveAnalytics=false -e include="${ICD11_RELEASE}_en" "$ICD_API_IMAGE" > /dev/null
     api=http://127.0.0.1:8382
     ready=""
@@ -169,7 +176,7 @@ case "$mode" in
     print_allowed "$scratch/build.log" || status=1
     [[ "$status" == 0 ]] || { echo "tx-ecosystem-mode: the walk and build of ICD-11 failed" >&2; exit 1; }
     echo "tx-ecosystem-mode: walked and built ICD-11 in $((SECONDS - walk_start)) s"
-    docker rm -f -v "$container" > /dev/null
+    "$runtime" rm -f -v "$container" > /dev/null
     container=""
     digest="$(tree_digest "$scratch/cache")"
     if [[ "$digest" != "$ICD11_SHA256" ]]; then

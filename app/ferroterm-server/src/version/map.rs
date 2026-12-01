@@ -188,8 +188,15 @@ macro_rules! family_map {
             /// The `CodeSystem/$validate-code` outcome as the response: `result`,
             /// `message`, `display`, the validated `code`, `system`, and `version`, and
             /// the itemised `issues`.
+            ///
+            /// The `codeableConcept` output echoes `sent`, the request's own input, so
+            /// every element the client wrote comes back, its codings' extensions
+            /// included (<https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>).
             #[must_use]
-            pub fn validate_code_response(outcome: ValidationOutcome) -> CodeSystemValidateCodeResponse {
+            pub fn validate_code_response(
+                outcome: ValidationOutcome,
+                sent: Option<&CodeableConcept>,
+            ) -> CodeSystemValidateCodeResponse {
                 CodeSystemValidateCodeResponse {
                     result: outcome.result.into(),
                     message: outcome.message.map(Into::into),
@@ -200,7 +207,7 @@ macro_rules! family_map {
                     classification_code: None,
                     system: outcome.system.map(Into::into),
                     version: outcome.version.map(Into::into),
-                    codeable_concept: outcome.codeable_concept.as_ref().map(concept_of),
+                    codeable_concept: outcome.codeable_concept.as_ref().and(sent).cloned(),
                     issues: issues(&outcome.issues),
                     x_caused_by_unknown_system: outcome
                         .unknown_systems
@@ -214,15 +221,6 @@ macro_rules! family_map {
                         .collect(),
                     inactive: outcome.inactive.map(Into::into),
                     status: outcome.status.map(Into::into),
-                }
-            }
-
-            /// A neutral `codeableConcept` echoed as the `CodeableConcept` of the version.
-            fn concept_of(concept: &CodeableConceptRef) -> CodeableConcept {
-                CodeableConcept {
-                    coding: concept.coding.iter().map(coding_of).collect(),
-                    text: concept.text.as_deref().map(Into::into),
-                    ..Default::default()
                 }
             }
 
@@ -277,8 +275,14 @@ macro_rules! family_map {
             /// The `ValueSet/$validate-code` outcome as the `Parameters`: `result`,
             /// `message`, `display`, the validated `code`, `system`, and `version`, and
             /// the itemised `issues`.
+            ///
+            /// The `codeableConcept` output echoes `sent`, as [`validate_code_response`]
+            /// does (<https://hl7.org/fhir/R5/valueset-operation-validate-code.html>).
             #[must_use]
-            pub fn value_set_validation_parameters(validation: &Validation) -> Parameters {
+            pub fn value_set_validation_parameters(
+                validation: &Validation,
+                sent: Option<&CodeableConcept>,
+            ) -> Parameters {
                 ValueSetValidateCodeResponse {
                     result: validation.result.into(),
                     message: validation.message.as_deref().map(Into::into),
@@ -289,7 +293,7 @@ macro_rules! family_map {
                     classification_code: None,
                     system: validation.system.as_deref().map(Into::into),
                     version: validation.version.as_deref().map(Into::into),
-                    codeable_concept: validation.codeable_concept.as_ref().map(concept_of),
+                    codeable_concept: validation.codeable_concept.as_ref().and(sent).cloned(),
                     issues: issues(&validation.issues),
                     x_caused_by_unknown_system: validation
                         .unknown_systems
