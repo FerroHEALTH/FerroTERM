@@ -10,6 +10,7 @@
 //! server maps to an `OperationOutcome` issue and an HTTP status.
 
 pub mod closure;
+mod coding_extension;
 pub mod display;
 pub mod expand;
 pub mod lookup;
@@ -39,6 +40,19 @@ pub struct CodingRef {
     pub code: Option<String>,
     /// The display the client sent.
     pub display: Option<String>,
+}
+
+/// One extension on an input `Coding`: its URL and its `valueCode`.
+///
+/// The validations carry them beside their codings, so a [`CodingRef`] stays
+/// as small as every other operation needs it
+/// (<https://hl7.org/fhir/R4B/extensibility.html>).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CodingExtension {
+    /// `Extension.url`.
+    pub url: String,
+    /// `Extension.valueCode`; `None` for a value of any other type.
+    pub value_code: Option<String>,
 }
 
 /// A `CodeableConcept` as an operation input names it, in no FHIR version's
@@ -385,6 +399,9 @@ pub enum MessageId {
     TxGeneralError,
     /// The code is valid and is not in its system's normal form.
     CodeNotInNormalForm,
+    /// A rule of the code system's own, under the message id the system
+    /// declares for it (an ICD-11 extension check, for one).
+    Declared(&'static str),
 }
 
 impl MessageId {
@@ -444,6 +461,7 @@ impl MessageId {
             Self::CodeSystemNotEnumerable => "CODESYSTEM_NOT_ENUMERABLE",
             Self::ValueSetTooCostly => "VALUESET_TOO_COSTLY",
             Self::TxGeneralError => "TX_GENERAL_ERROR",
+            Self::Declared(key) => key,
         }
     }
 }

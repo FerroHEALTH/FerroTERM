@@ -9,7 +9,10 @@
 //! (<https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>,
 //! <https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>).
 
-use super::{CodeableConceptRef, CodingRef, Invocation, Issue, OperationError, resolve};
+use super::coding_extension::{Sent, faults_in};
+use super::{
+    CodeableConceptRef, CodingExtension, CodingRef, Invocation, Issue, OperationError, resolve,
+};
 use crate::language;
 use crate::provider::CodeSystemProvider;
 use crate::provider::declaration::ContentMode;
@@ -32,6 +35,10 @@ pub struct ValidateCodeInput {
     pub coding: Option<CodingRef>,
     /// The `codeableConcept`, instead of `code`.
     pub codeable_concept: Option<CodeableConceptRef>,
+    /// The extensions on `coding`.
+    pub coding_extensions: Vec<CodingExtension>,
+    /// The extensions on each coding of `codeableConcept`, by index.
+    pub concept_extensions: Vec<Vec<CodingExtension>>,
     /// The language of the display (a BCP 47 range list).
     pub display_language: Option<String>,
     /// `lenient-display-validation`: a wrong display is a warning and the
@@ -260,14 +267,17 @@ pub fn validate_code(
             Ok(resolved) => resolved,
             Err(unserved) => return Ok(unserved),
         };
-        return check(
+        let outcome = check(
             &resolved.provider,
             code,
             coding.display.as_deref().or(input.display.as_deref()),
             language,
             input.lenient_display,
             "coding",
-        );
+        )?;
+        let sent = Sent::coding(code, &input.coding_extensions);
+        let faults = faults_in(registry, &resolved.provider, sent)?;
+        return Ok(with_faults(outcome, faults));
     }
     let Some(concept) = &input.codeable_concept else {
         return Err(OperationError::Invalid(String::from(
@@ -281,7 +291,13 @@ pub fn validate_code(
         Ok(resolved) => resolved,
         Err(unserved) => return Ok(unserved),
     };
-    let mut outcome = check_codeable_concept(&resolved.provider, &concept.coding, language)?;
+    let mut outcome = check_codeable_concept(
+        registry,
+        &resolved.provider,
+        &concept.coding,
+        &input.concept_extensions,
+        language,
+    )?;
     outcome.codeable_concept = Some(concept.clone());
     Ok(outcome)
 }
@@ -337,8 +353,10 @@ fn incomplete(system: Option<String>, issues: Vec<Issue>) -> ValidationOutcome {
 /// Validates the codings of a `CodeableConcept` that name the system: the
 /// first valid one answers, else the failures are joined.
 fn check_codeable_concept(
+    registry: &Registry,
     provider: &std::sync::Arc<dyn CodeSystemProvider>,
     codings: &[CodingRef],
+    extensions: &[Vec<CodingExtension>],
     language: Option<&str>,
 ) -> Result<ValidationOutcome, OperationError> {
     let identity = provider.identity();
@@ -362,6 +380,9 @@ fn check_codeable_concept(
             false,
             &base,
         )?;
+        let sent = Sent::in_concept(code, extensions, index, &base);
+        let faults = faults_in(registry, provider, sent)?;
+        let outcome = with_faults(outcome, faults);
         if outcome.result {
             return Ok(outcome);
         }
@@ -400,6 +421,24 @@ fn check_codeable_concept(
         inactive: None,
         status: None,
     })
+}
+
+/// `outcome` with the errors the coding's extensions raise in front: each
+/// makes the coding invalid and speaks first in the message.
+fn with_faults(mut outcome: ValidationOutcome, faults: Vec<Issue>) -> ValidationOutcome {
+    if faults.is_empty() {
+        return outcome;
+    }
+    outcome.result = false;
+    let message = faults
+        .iter()
+        .map(|issue| issue.text.as_str())
+        .chain(outcome.message.as_deref())
+        .collect::<Vec<_>>()
+        .join("; ");
+    outcome.message = Some(message);
+    outcome.issues.splice(0..0, faults);
+    outcome
 }
 
 /// The validation of a code the system does not have: an `invalid-code`
