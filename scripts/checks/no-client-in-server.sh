@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: BUSL-1.1
 # The server binary carries no general HTTP client. Its outbound calls are the
 # authorization server [auth] names (its metadata and key set, read by the
-# family resource-server crate `ferrohealth-smart`) and the usage report to
-# FerroPULSE (sent by the family crate `ferrohealth-usage-report`); the
-# `reqwest` of those two crates is the one client the server links. The tree
-# is read with both pruned, so a client any other edge brings in still fails
-# the check.
-# `reqwest` reaches the workspace only through the WHO ICD-API walker, which the
-# offline build tool turns on with the `icd11/api` feature; a manifest edit that
-# puts it back on a default path would restore the dependency with nothing
-# saying so, and this is the check that fails instead.
+# family resource-server crate `ferrohealth-smart`), the usage report to
+# FerroPULSE (sent by the family crate `ferrohealth-usage-report`), and the
+# revocation fetch of an outbound TLS table (the CRL and OCSP answers the
+# `revocation` feature of the family crate `ferrohealth-server` fetches before
+# it trusts a chain). The `reqwest` of those three crates is the one client
+# the server links. The tree is read with all three pruned, so a client any
+# other edge brings in still fails the check.
+# Elsewhere in the workspace `reqwest` reaches the WHO ICD-API walker, which
+# the offline build tool turns on with the `icd11/api` feature; a manifest
+# edit that put it on the server's path would restore the dependency with
+# nothing saying so, and this is the check that fails instead.
 #
 #   scripts/checks/no-client-in-server.sh [--package NAME]
 #
@@ -47,10 +49,10 @@ if ! cargo metadata --format-version 1 --no-deps --locked \
   exit 0
 fi
 
-# NOTE: no specification governs this: our own design; the two family crates reach
-# only the issuer [auth] names and the collector, so their client is the one allowed.
+# NOTE: no specification governs this: our own design (owner decision on #1523); the three family crates
+# reach only the issuer [auth] names, the collector and a chain's revocation sources.
 tree="$(cargo tree --package "$package" --edges normal --locked --prefix none \
-  --prune ferrohealth-smart --prune ferrohealth-usage-report)"
+  --prune ferrohealth-smart --prune ferrohealth-usage-report --prune ferrohealth-server)"
 
 fail=0
 for client in "${clients[@]}"; do
@@ -61,9 +63,9 @@ for client in "${clients[@]}"; do
 done
 
 if [[ "$fail" -ne 0 ]]; then
-  echo "The server answers requests and reads its indexes; its outbound calls are the authorization server [auth] names, through ferrohealth-smart, and the usage report, through ferrohealth-usage-report." >&2
+  echo "The server answers requests and reads its indexes; its outbound calls are the authorization server [auth] names, through ferrohealth-smart, the usage report, through ferrohealth-usage-report, and the revocation fetch of an outbound TLS table, through ferrohealth-server." >&2
   echo "Put the client behind a cargo feature the server does not enable." >&2
   exit 1
 fi
 
-echo "ok: $package links no HTTP client outside ferrohealth-smart and ferrohealth-usage-report."
+echo "ok: $package links no HTTP client outside ferrohealth-smart, ferrohealth-usage-report and ferrohealth-server."
