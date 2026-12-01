@@ -153,12 +153,12 @@ macro_rules! metadata {
 
             /// The terminology ecosystem overlay of `operation`, for the operation's
             /// `documentation`: what the server accepts and answers beyond the version's
-            /// own definition, by source; `None` when the overlay adds nothing.
+            /// own definition, by source; `None` when the overlay adds nothing. Only the
+            /// overlay parameters the server implements are named, never every one the
+            /// contract declares.
             fn overlay_documentation(operation: &Operation) -> Option<String> {
                 let names = |usage: ParameterUse, source: ParameterSource| -> Vec<String> {
-                    operation
-                        .parameters_of(usage)
-                        .filter(|p| p.source == source)
+                    crate::version::overlay::implemented(operation, usage, source)
                         .map(|p| format!("`{}`", p.name))
                         .collect()
                 };
