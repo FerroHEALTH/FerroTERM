@@ -485,22 +485,6 @@ fn contributes(
     })
 }
 
-/// Whether the value set lists `item` as deprecated (`valueset-deprecated`, or a
-/// `deprecated` standards status, on `compose.include.concept`).
-fn deprecated_by(compose: &Compose, item: &Item) -> bool {
-    compose
-        .include
-        .iter()
-        .filter(|include| {
-            include
-                .system
-                .as_ref()
-                .is_some_and(|s| s.url == item.system)
-        })
-        .flat_map(|include| &include.concepts)
-        .any(|concept| concept.code == item.code && concept.deprecated)
-}
-
 fn contains(
     sources: &Sources<'_>,
     expansion: &Expansion,
@@ -540,18 +524,7 @@ fn contains(
                 ..Property::default()
             });
         }
-        // NOTE: tx-ecosystem requirements, Inactive, Deprecated and Not-Selectable Codes: a concept the
-        // value set deprecates SHALL be reported "in the same way" as one its code system deprecates.
-        if asked.iter().any(|p| p == "status" || p == "*")
-            && !properties.iter().any(|p| p.code == "status")
-            && deprecated_by(compose, item)
-        {
-            properties.push(Property {
-                code: String::from("status"),
-                value: Some(PropertyValue::Code(String::from("deprecated"))),
-                ..Property::default()
-            });
-        }
+        echo::value_set_status(&mut properties, &asked, compose, item);
         out.push((
             item.depth,
             Contains {
