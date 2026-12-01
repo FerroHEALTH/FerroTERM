@@ -18,6 +18,7 @@ pub(crate) mod closure;
 pub(crate) mod map;
 pub(crate) mod metadata;
 pub(crate) mod operations;
+pub(crate) mod overlay;
 pub(crate) mod parameters;
 pub mod r4;
 pub mod r4b;

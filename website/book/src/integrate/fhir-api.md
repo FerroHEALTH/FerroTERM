@@ -60,7 +60,10 @@ and the text without one. The parameter set of each operation is what the
 served version's `OperationDefinition` declares, plus the parameters the HL7
 terminology ecosystem requires of every server
 (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>); a parameter outside
-that set is refused.
+that set is refused. Of the ecosystem's parameters, the `CapabilityStatement`
+names in each operation's `documentation` only those the server implements, and
+an ecosystem input the server does not implement is refused with
+`not-supported`.
 
 A `$validate-code` against a code system the server does not hold answers `200`
 with `result = false` and one `x-caused-by-unknown-system` per missing system,
