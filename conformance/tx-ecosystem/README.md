@@ -101,7 +101,9 @@ lists are refreshed in the same change.
   local deployment (`--mode icd-11 --index <mms>,<icf>,<entity>`);
   `scripts/checks/tx-ecosystem-mode.sh --mode icd-11` starts the container by
   digest under WHO's terms (section 2.3 of the ICD-11 Terms of Use and License
-  Agreement), walks it and deletes the cache. Test cases 1.11.0 rewrite it (132
+  Agreement), walks it and deletes the cache. It runs the image as
+  `linux/amd64`, so a hand run needs an amd64 host or amd64 emulation;
+  `CONTAINER=podman` picks podman over docker. Test cases 1.11.0 rewrite it (132
   cases) against the IG's own `icd-11.md`. The 44 cases the 1.9.3 suite
   passed now expect `post-coordination-metadata` and the `classificationCode`
   output, which #1391 builds.
