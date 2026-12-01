@@ -303,7 +303,7 @@ fn apply(form: &Posted, opened: &Draft, draft: &mut Draft) {
             let status = field(&fields, "lifecycle");
             let on = match held {
                 Some(held) if held.lifecycle.status() == status => held.lifecycle.on().to_owned(),
-                _ => jiff::Zoned::now().date().to_string(),
+                _ => jiff::ZonedDateTime::now().date().to_string(),
             };
             concept.lifecycle = Lifecycle::of(&status, &on);
             concept

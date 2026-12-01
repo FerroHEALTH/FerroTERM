@@ -144,7 +144,7 @@ impl Plan {
         at: jiff::civil::Time,
         anchor: jiff::Timestamp,
     ) -> Result<jiff::Timestamp, ScheduleError> {
-        let zoned = anchor.to_zoned(self.zone.clone());
+        let zoned = anchor.to_zoned_datetime(self.zone.clone());
         let today = zoned
             .with()
             .time(at)
