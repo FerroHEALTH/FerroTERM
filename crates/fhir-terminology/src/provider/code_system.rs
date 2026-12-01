@@ -140,6 +140,9 @@ pub struct CodeSystemModel {
     pub language: Option<String>,
     /// `CodeSystem.status`.
     pub status: String,
+    /// `versionAlgorithm[x]`, when it is a coded algorithm (R5 and R6, and the
+    /// cross-version extension in R4 and R4B).
+    pub version_algorithm: Option<crate::version_algorithm::VersionAlgorithm>,
     /// `CodeSystem.experimental`, when stated.
     pub experimental: Option<bool>,
     /// `CodeSystem.date`: when the resource last changed.
@@ -299,6 +302,7 @@ impl CodeSystemModel {
             title: identity.title.clone(),
             language: provider.language().map(str::to_owned),
             status: standing.status,
+            version_algorithm: None,
             experimental: Some(standing.experimental),
             date: None,
             publisher: None,

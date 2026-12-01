@@ -18,6 +18,7 @@ mod classification;
 mod compose;
 mod concept_map;
 mod concept_status;
+mod default_version;
 mod ecl;
 mod fhir_codesystem;
 mod fhir_core;

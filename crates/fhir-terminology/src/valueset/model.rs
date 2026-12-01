@@ -34,6 +34,9 @@ pub struct ValueSetModel {
     pub title: Option<String>,
     /// `status`.
     pub status: String,
+    /// `versionAlgorithm[x]`, when it is a coded algorithm (R5 and R6, and the
+    /// cross-version extension in R4 and R4B).
+    pub version_algorithm: Option<crate::version_algorithm::VersionAlgorithm>,
     /// `experimental`.
     pub experimental: Option<bool>,
     /// `date`.
@@ -72,6 +75,14 @@ impl crate::versioned::Versioned for ValueSetModel {
 
     fn version(&self) -> Option<&str> {
         self.version.as_deref()
+    }
+
+    fn status(&self) -> &str {
+        &self.status
+    }
+
+    fn version_algorithm(&self) -> Option<crate::version_algorithm::VersionAlgorithm> {
+        self.version_algorithm
     }
 }
 

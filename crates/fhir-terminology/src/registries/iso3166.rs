@@ -176,6 +176,7 @@ fn from_json(
         title: Some(String::from("ISO 3166-1 country codes")),
         language: Some(String::from("en")),
         status: String::from("active"),
+        version_algorithm: None,
         experimental: None,
         date: None,
         publisher: None,

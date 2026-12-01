@@ -311,6 +311,7 @@ pub(crate) fn concept_map(
             .map(|name| format!("SNOMED CT {name} Concept Map")),
         title: None,
         status: String::from("active"),
+        version_algorithm: None,
         experimental: None,
         date: None,
         publisher: None,
