@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use ::loinc::release::{Release, ReleaseError};
-use ::loinc::{answer, part, term, variant};
+use ::loinc::{answer, mapping, part, term, variant};
 use concept_graph::ordinal::Ordinal;
 use concept_store::builder::StoreBuilder;
 use concept_store::record::{Concept, Designation, PropertyValue};
@@ -56,6 +56,11 @@ pub const ANSWERS_KEY: &str = "answers";
 pub const KIND_KEY: &str = "kind";
 /// A part's `PartTypeName` (`COMPONENT`, `CLASS`, …).
 pub const PART_TYPE_KEY: &str = "part-type";
+/// The side file holding the maps the release publishes, which the provider
+/// serves as implicit concept maps.
+pub const MAPS_FILE: &str = "maps.json";
+/// The SNOMED CT system, the target of the Part maps the artifact keeps.
+const SNOMED_SYSTEM: &str = "http://snomed.info/sct";
 
 /// What the build wrote.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,6 +155,10 @@ struct Tables {
     lists: BTreeMap<String, answer::AnswerList>,
     links: Vec<part::Link>,
     variants: Vec<variant::Variant>,
+    /// The Part to SNOMED CT rows of `PartRelatedCodeMapping.csv`.
+    sct_maps: Vec<mapping::Mapping>,
+    /// The LOINC/IEEE Medical Device Code Mapping Table.
+    mdc_maps: Vec<mapping::Mapping>,
 }
 
 /// The counts the manifest and the report record.
@@ -279,6 +288,8 @@ fn read_tables(root: &Path) -> Result<Tables, Error> {
     let lists = answer::read(&release)?;
     let links = part::read_links(&release)?;
     let variants = variant::read(&release)?;
+    let sct_maps = mapping::read_part_mappings(&release, SNOMED_SYSTEM)?;
+    let mdc_maps = mapping::read_ieee_mappings(&release)?;
     Ok(Tables {
         terms,
         parts,
@@ -286,6 +297,8 @@ fn read_tables(root: &Path) -> Result<Tables, Error> {
         lists,
         links,
         variants,
+        sct_maps,
+        mdc_maps,
     })
 }
 
@@ -645,7 +658,39 @@ fn write_manifest(
             "designations": counts.designations,
             "words": counts.words,
             "languages": languages,
+            "maps": MAPS_FILE,
         }),
+    )
+}
+
+/// The rows of one map as the side file holds them.
+fn map_rows(rows: &[mapping::Mapping]) -> Vec<serde_json::Value> {
+    rows.iter()
+        .map(|row| {
+            json!({
+                "source": row.source.to_ascii_uppercase(),
+                "target": row.target,
+                "display": row.target_display,
+                "equivalence": row.equivalence,
+            })
+        })
+        .collect()
+}
+
+/// Writes the side file of the release's maps: the Part to SNOMED CT rows
+/// and the term to IEEE 11073 rows.
+///
+/// # Errors
+///
+/// Returns [`artifact::Error`] when the file cannot be written.
+fn write_maps(out: &Path, tables: &Tables) -> Result<(), artifact::Error> {
+    artifact::write_json(
+        &out.join(MAPS_FILE),
+        &json!({
+            "sct": map_rows(&tables.sct_maps),
+            "mdc": map_rows(&tables.mdc_maps),
+        }),
+        artifact::Layout::Compact,
     )
 }
 
@@ -708,6 +753,7 @@ pub fn build(root: &Path, version: Option<&str>, out: &Path) -> Result<Report, E
         designations: designations.placed.len(),
         words,
     };
+    write_maps(out, &tables)?;
     write_manifest(out, &version, &tables.variants, &counts)?;
     Ok(Report {
         version,

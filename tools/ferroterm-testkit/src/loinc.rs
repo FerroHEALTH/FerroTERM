@@ -19,6 +19,15 @@ pub const VERSION: &str = "2.99";
 pub const GLUCOSE: &str = "90001";
 /// A term: sodium in serum, active, third-party copyright.
 pub const SODIUM: &str = "90002";
+/// The synthetic SNOMED CT code the release maps the glucose Part to,
+/// `equivalent`.
+pub const MAPPED_SCT: &str = "999000001";
+/// The synthetic SNOMED CT code the release maps the chemistry Part to, the
+/// target `narrower` than the Part.
+pub const MAPPED_SCT_WIDER: &str = "999000002";
+/// The synthetic IEEE 11073-10101 code the release maps glucose to, the target
+/// `narrower`.
+pub const MAPPED_MDC: &str = "999001";
 /// A deprecated term.
 pub const OLD_GLUCOSE: &str = "90003";
 /// A survey term linked to the answer list.
@@ -523,6 +532,80 @@ pub fn write_release(root: &Path) -> std::io::Result<()> {
                     "Glucose [massa/volume] in bloed",
                     "",
                     "Glucose in bloed",
+                ])],
+            ),
+        ),
+        (
+            "AccessoryFiles/PartFile/PartRelatedCodeMapping.csv",
+            csv(
+                &[
+                    "PartNumber",
+                    "PartName",
+                    "PartTypeName",
+                    "ExtCodeId",
+                    "ExtCodeDisplayName",
+                    "ExtCodeSystem",
+                    "Equivalence",
+                    "ContentOrigin",
+                    "ExtCodeSystemVersion",
+                    "ExtCodeSystemCopyrightNotice",
+                ],
+                &[
+                    s(&[
+                        &code(GLUCOSE_PART),
+                        "Glucose",
+                        "COMPONENT",
+                        MAPPED_SCT,
+                        "Synthetic glucose substance",
+                        "http://snomed.info/sct",
+                        "equivalent",
+                        "Both",
+                        "",
+                        "",
+                    ]),
+                    s(&[
+                        &code(CHEMISTRY_PART),
+                        "Chemistry",
+                        "CLASS",
+                        MAPPED_SCT_WIDER,
+                        "Synthetic chemistry finding",
+                        "http://snomed.info/sct",
+                        "narrower",
+                        "LN",
+                        "",
+                        "",
+                    ]),
+                    s(&[
+                        &code(GLUCOSE_PART),
+                        "Glucose",
+                        "COMPONENT",
+                        "CHEBI:99999",
+                        "Synthetic glucose",
+                        "https://www.ebi.ac.uk/chebi",
+                        "equivalent",
+                        "LN",
+                        "",
+                        "",
+                    ]),
+                ],
+            ),
+        ),
+        (
+            "AccessoryFiles/LoincIeeeMedicalDeviceCodeMappingTable/LoincIeeeMedicalDeviceCodeMappingTable.csv",
+            csv(
+                &[
+                    "LOINC_NUM",
+                    "LOINC_LONG_COMMON_NAME",
+                    "IEEE_CF_CODE10",
+                    "IEEE_REFID",
+                    "EQUIVALENCE",
+                ],
+                &[s(&[
+                    &code(GLUCOSE),
+                    "Glucose [Mass/volume] in Blood",
+                    MAPPED_MDC,
+                    "MDC_SYNTHETIC_GLUCOSE",
+                    "narrower",
                 ])],
             ),
         ),

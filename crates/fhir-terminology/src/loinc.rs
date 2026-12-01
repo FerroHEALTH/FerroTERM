@@ -32,6 +32,7 @@ use crate::stored::system::{StoredProvider, StoredSystem};
 use crate::stored::{self, storage};
 
 mod declaration;
+pub mod maps;
 
 /// The system URI.
 pub const SYSTEM: &str = "http://loinc.org";
@@ -111,6 +112,9 @@ pub enum OpenError {
     /// The artifact's shared files do not read.
     #[error(transparent)]
     Artifact(#[from] stored::OpenError),
+    /// The maps side file does not read.
+    #[error(transparent)]
+    Maps(#[from] maps::MapsError),
 }
 
 /// The language the displays are in: the configured `default_language` when
@@ -152,6 +156,8 @@ struct Manifest {
 pub struct Loinc {
     /// The language the release's own tables are in.
     base_language: String,
+    /// The maps the release publishes.
+    maps: maps::Maps,
 }
 
 /// One LOINC release behind the seam.
@@ -171,6 +177,7 @@ impl LoincProvider {
             stored::serves(&manifest.system, SYSTEM, OpenError::NotLoinc)
         })?;
         let base_language = base_language(default_language, &manifest);
+        let maps = maps::Maps::read(dir)?;
         Ok(Self::new(
             Identity {
                 url: SYSTEM.to_owned(),
@@ -182,7 +189,10 @@ impl LoincProvider {
             declaration::declaration(&artifact.keys, manifest.languages),
             Source::new(dir, &manifest.version),
             artifact,
-            Loinc { base_language },
+            Loinc {
+                base_language,
+                maps,
+            },
         ))
     }
 
@@ -439,6 +449,28 @@ impl StoredSystem for Loinc {
             language,
             |use_ordinal| use_ordinal == LONG_COMMON_NAME || use_ordinal == DISPLAY,
         )
+    }
+
+    /// The maps the release publishes (`http://loinc.org/cm/sct` and
+    /// `http://loinc.org/cm/mdc`).
+    fn implicit_concept_map(
+        provider: &LoincProvider,
+        url: &str,
+        selection: crate::provider::concept_map::MapSelection<'_>,
+    ) -> Option<Result<crate::provider::concept_map::ConceptMapModel, ProviderError>> {
+        maps::concept_map(provider, url, selection)
+    }
+
+    /// The maps between LOINC and SNOMED CT, and from LOINC to IEEE 11073.
+    fn implicit_concept_maps(
+        provider: &LoincProvider,
+        source: &str,
+        target: &str,
+    ) -> Result<Vec<String>, ProviderError> {
+        Ok(provider
+            .system()
+            .maps
+            .urls(source, target, &provider.identity().version))
     }
 
     fn status(provider: &LoincProvider, concept: Concept) -> Result<Status, ProviderError> {

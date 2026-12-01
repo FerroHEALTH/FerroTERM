@@ -28,6 +28,7 @@ mod implicit_forms;
 mod labcodeset;
 mod layering;
 mod loinc;
+mod loinc_maps;
 mod metadata;
 mod operations;
 mod registries;
