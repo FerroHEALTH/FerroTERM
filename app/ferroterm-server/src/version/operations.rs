@@ -317,7 +317,8 @@ macro_rules! operations {
                     &map::validate_code_input(&request),
                 )
                 .map_err(|e| scope.refused(e))?;
-                Ok(map::validate_code_response(outcome).to_parameters())
+                Ok(map::validate_code_response(outcome, request.codeable_concept.as_ref())
+                    .to_parameters())
             }
 
             fn run_subsumes(
@@ -408,7 +409,10 @@ macro_rules! operations {
                 let validation =
                     value_set_validate_code::validate_code(&scope.sources(), &input)
                         .map_err(|e| value_set_refused(scope, e, origin))?;
-                Ok(map::value_set_validation_parameters(&validation))
+                Ok(map::value_set_validation_parameters(
+                    &validation,
+                    request.codeable_concept.as_ref(),
+                ))
             }
 
             /// The name of one validation in a batch, in and out.
