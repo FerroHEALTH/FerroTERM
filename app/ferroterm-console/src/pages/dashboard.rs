@@ -135,7 +135,7 @@ fn dashboard(request: &Request, reads: &Reads) -> Html {
         return unreachable(request, error);
     }
     let version = request.version;
-    let answered_at = jiff::Zoned::now().strftime("%H:%M").to_string();
+    let answered_at = jiff::ZonedDateTime::now().strftime("%H:%M").to_string();
     let subtitle = tr_with(
         locale,
         Msg::DashboardSubtitle,

@@ -140,7 +140,7 @@ syn = { version = "3.0.9", default-features = false, features = ["full", "parsin
 proc-macro2 = { version = "1.0.107", default-features = false, features = ["span-locations"] }
 quote = { version = "1.0.47", default-features = false }
 # Dates and times.
-jiff = "0.2.35"
+jiff = "1.0.3"
 # Expansion identifiers (`ValueSet.expansion.identifier`, a `urn:uuid:`).
 uuid = { version = "1.26.0", features = ["v4"] }
 # The console (app/ferroterm-console): an axum service that draws every page
