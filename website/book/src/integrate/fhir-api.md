@@ -242,8 +242,22 @@ result; this placement is FerroTERM's own design.
 A `$translate` that names no `url` and finds no stored map falls back to the
 historical associations of an inactive concept: the `SAME AS` and `REPLACED BY`
 reference sets name what stands in its place, and each match names the implicit
-map it came from. No specification asks for this fallback; it is FerroTERM's
-own design. An active concept has no successors.
+map it came from. An active concept has no successors. Two published sources
+cover part of this:
+
+- The tx-ecosystem IG says that where a request names no map, the server
+  finds the maps whose scopes fit the request and uses them, or says that it
+  declines to choose
+  ([Requirements for Servers, `$translate`, "Choosing the ConceptMap"](https://hl7.org/fhir/uv/tx-ecosystem/requirements.html)).
+- HL7 Terminology defines the association reference sets as implicit concept
+  maps, with `SAME AS` read as `equal` and `REPLACED BY` as `equivalent`
+  ([SNOMEDCT.html, "SNOMED CT Implicit Concept Maps"](https://terminology.hl7.org/SNOMEDCT.html)).
+
+The rest is FerroTERM's own choice: the fallback reads only the two
+association maps whose relationship is `equal` or `equivalent`, and only when
+the request names no `url` and the stored maps give no match. The `inexact`
+maps, `POSSIBLY EQUIVALENT TO` and `ALTERNATIVE`, answer only a request that
+names them with `?fhir_cm=`.
 
 A `?fhir_cm=` naming a reference set the edition does not hold, or one that
 maps nothing, is a `not-found`; a base that is not the served edition, or an
