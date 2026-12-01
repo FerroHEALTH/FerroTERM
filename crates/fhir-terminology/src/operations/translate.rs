@@ -388,7 +388,7 @@ fn report_source_to_target(matches: &mut [Match]) {
 ///
 /// A request that names no map leaves the server to find the maps that fit
 /// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Choosing the
-/// ConceptMap"), and the `SAME AS` and `REPLACED BY` reference sets are
+/// `ConceptMap`"), and the `SAME AS` and `REPLACED BY` reference sets are
 /// implicit concept maps (<https://terminology.hl7.org/SNOMEDCT.html>, "SNOMED
 /// CT Implicit Concept Maps"). Reading only those two, and only when no stored
 /// map matched, is our own design.
