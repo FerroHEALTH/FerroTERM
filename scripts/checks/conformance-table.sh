@@ -23,10 +23,11 @@ passed() {
   grep -c . "$list"
 }
 
-# The rows of not-applicable.tsv for surface $1 with reason $2 (any when empty).
+# The general rows of not-applicable.tsv for surface $1 with reason $2 (any
+# when empty).
 inapplicable() {
   awk -F'\t' -v surface="$1" -v reason="$2" \
-    '!/^#/ && $1 == surface && (reason == "" || $3 == reason)' "$DIR/not-applicable.tsv" | wc -l | tr -d ' '
+    '!/^#/ && $1 == surface && $2 == "general" && (reason == "" || $4 == reason)' "$DIR/not-applicable.tsv" | wc -l | tr -d ' '
 }
 
 # Checks the page $1 against the lists; prints each disagreement and returns 1

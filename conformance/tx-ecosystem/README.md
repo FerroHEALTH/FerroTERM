@@ -20,16 +20,17 @@ mode tables into the README's badges at site build time, each badge its count
 alone, writes the book's table of hand runs from `hand-run.tsv`, and fails
 when the table below disagrees with them.
 
-`not-applicable.tsv` lists, per surface, the `general` cases the runner
-counts in that total and that do not apply there, each with its reason.
-`gated` rows are the cases whose own `mode` or `version` gate makes the
-runner skip them. `r4b-surface` rows are the cases that fail on `/r4b` only
-because the suite targets R4 and R5 (the IG's `r4.md`) and leaves `$version$`
-unsubstituted there. The script fails a `general` run whose skips differ
-from the `gated` rows, or in which an `r4b-surface` case passes or is
-missing. The book's conformance page names each surface's count of them,
-and the script fails the page when it differs from the file; the badge
-shows the pass count alone (the upstream report is #1380).
+`not-applicable.tsv` lists, per surface and mode, the cases a run counts
+that do not apply there, each with its reason. `gated` rows are the `general`
+cases whose own `mode` or `version` gate makes the runner skip them.
+`r4b-surface` rows are the cases that fail on `/r4b` only because the suite
+targets R4 and R5 (the IG's `r4.md`) and leaves `$version$` unsubstituted
+there: eleven `general` cases, and the `metadata` case of every mode run on
+`/r4b`. The script fails a `general` run whose skips differ from the `gated`
+rows, and any run in which an `r4b-surface` case passes or is missing. Each
+badge counts these cases out of its fraction, and the book's conformance
+page names each surface's count of them; the script fails the page when it
+differs from the file (#1544; the upstream report is #1380).
 
 ## What is committed, per mode
 
@@ -161,7 +162,7 @@ both.
 - **The `metadata` case fails on `/r4b`.** It asserts
   `CapabilityStatement.fhirVersion` is `4.0.1`; `/r4b` correctly reports
   `4.3.0`. It is on the `/r4` and `/r5` lists and off every `/r4b` one, and
-  `not-applicable.tsv` counts it on `/r4b` (#1380).
+  `not-applicable.tsv` counts it out of every badge on `/r4b` (#1380).
 
 ## What the `general` mode still holds open
 
