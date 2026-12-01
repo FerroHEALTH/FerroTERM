@@ -28,7 +28,8 @@ pub(crate) struct Served {
     code: &'static str,
     /// The direction of the parameter.
     usage: ParameterUse,
-    /// The parameter name.
+    /// The parameter name, or for an overlay part under a parameter of the
+    /// version's own definition its dotted path (`match.originMap`).
     name: &'static str,
 }
 
@@ -113,6 +114,39 @@ const SERVED: &[Served] = &[
     served("ConceptMap", "translate", ParameterUse::In, "targetSystem"),
     served("ConceptMap", "translate", ParameterUse::In, "targetcode"),
     served("ConceptMap", "translate", ParameterUse::Out, "error"),
+    served("ConceptMap", "translate", ParameterUse::Out, "match.noMap"),
+    served(
+        "ConceptMap",
+        "translate",
+        ParameterUse::Out,
+        "match.normalized-concept",
+    ),
+    served("ConceptMap", "translate", ParameterUse::Out, "match.note"),
+    served(
+        "ConceptMap",
+        "translate",
+        ParameterUse::Out,
+        "match.originMap",
+    ),
+    served("ConceptMap", "translate", ParameterUse::Out, "match.source"),
+    served(
+        "ConceptMap",
+        "translate",
+        ParameterUse::Out,
+        "match.sourceComment",
+    ),
+    served(
+        "ConceptMap",
+        "translate",
+        ParameterUse::Out,
+        "match.sourceConcept",
+    ),
+    served(
+        "ConceptMap",
+        "translate",
+        ParameterUse::Out,
+        "match.targetComment",
+    ),
     served(
         "ConceptMap",
         "translate",
@@ -228,29 +262,116 @@ const SERVED: &[Served] = &[
     ),
 ];
 
-/// Whether this server implements `parameter` of `operation`: always for a
-/// parameter of the version's own definition, and for an overlay parameter
-/// only when [`SERVED`] names it.
-pub(crate) fn serves(operation: &Operation, parameter: &Parameter) -> bool {
+/// Whether this server implements `parameter` of `operation`, found at
+/// `path` (its name, or the dotted path of a part): always for a parameter of
+/// the version's own definition, and for an overlay parameter only when
+/// [`SERVED`] names it.
+fn serves(operation: &Operation, path: &str, parameter: &Parameter) -> bool {
     parameter.source == ParameterSource::Version
-        || SERVED.contains(&served(
-            operation.resource,
-            operation.code,
-            parameter.usage,
-            parameter.name,
-        ))
+        || SERVED.iter().any(|entry| {
+            entry.resource == operation.resource
+                && entry.code == operation.code
+                && entry.usage == parameter.usage
+                && entry.name == path
+        })
 }
 
 /// The overlay parameters of `operation` this server implements, of one
-/// direction and one source, in declaration order.
+/// direction and one source, in declaration order: top-level parameters by
+/// name, and overlay parts under a parameter of the version's own definition
+/// by their dotted path (`match.originMap`).
 pub(crate) fn implemented(
     operation: &Operation,
     usage: ParameterUse,
     source: ParameterSource,
-) -> impl Iterator<Item = &'static Parameter> {
-    operation
-        .parameters_of(usage)
-        .filter(move |p| p.source == source && serves(operation, p))
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for parameter in operation.parameters_of(usage) {
+        collect(
+            operation,
+            parameter,
+            parameter.name.to_owned(),
+            source,
+            &mut out,
+        );
+    }
+    out
+}
+
+/// Adds `parameter`, found at `path`, to `out` when it is an implemented
+/// overlay parameter of `source`; walks the parts of a parameter of the
+/// version's own definition. The parts of an overlay parameter follow it.
+fn collect(
+    operation: &Operation,
+    parameter: &Parameter,
+    path: String,
+    source: ParameterSource,
+    out: &mut Vec<String>,
+) {
+    if parameter.source == ParameterSource::Version {
+        for part in parameter.parts {
+            collect(
+                operation,
+                part,
+                format!("{path}.{}", part.name),
+                source,
+                out,
+            );
+        }
+    } else if parameter.source == source && serves(operation, &path, parameter) {
+        out.push(path);
+    }
+}
+
+/// The refusal of an overlay input at `path` this server does not implement.
+fn unimplemented(operation: &Operation, path: &str) -> Failure {
+    Failure::new(
+        StatusCode::BAD_REQUEST,
+        "not-supported",
+        format!(
+            "parameter `{path}` of {}/${} is defined by the terminology ecosystem and not implemented by this server",
+            operation.resource, operation.code
+        ),
+    )
+}
+
+/// Refuses an overlay part among `given`, the parts a request sent under
+/// `declared` at `path`, that this server does not implement, at any depth
+/// under parameters of the version's own definition.
+///
+/// `name` and `parts` read a sent part, so one walk serves every version's
+/// `Parameters`. A part `declared` does not declare is left to the decoder,
+/// which refuses it as undeclared.
+///
+/// # Errors
+///
+/// Returns a `400` failure with `not-supported` naming the first such part by
+/// its dotted path.
+pub(crate) fn refuse_unimplemented_parts<P>(
+    operation: &Operation,
+    declared: &Parameter,
+    path: &str,
+    given: &[P],
+    name: fn(&P) -> Option<&str>,
+    parts: fn(&P) -> &[P],
+) -> Result<(), Failure> {
+    if declared.source != ParameterSource::Version {
+        return Ok(());
+    }
+    for sent in given {
+        let Some(part_name) = name(sent) else {
+            continue;
+        };
+        let Some(part) = declared.part(part_name) else {
+            continue;
+        };
+        let part_path = format!("{path}.{part_name}");
+        if !serves(operation, &part_path, part) {
+            return Err(unimplemented(operation, &part_path));
+        }
+        refuse_unimplemented_parts(operation, part, &part_path, parts(sent), name, parts)?;
+    }
+    Ok(())
 }
 
 /// The input parameter `name` of `operation`, when the server takes it.
@@ -271,17 +392,10 @@ pub(crate) fn input(operation: &Operation, name: &str) -> Result<&'static Parame
             ),
         ));
     };
-    if serves(operation, declared) {
+    if serves(operation, name, declared) {
         Ok(declared)
     } else {
-        Err(Failure::new(
-            StatusCode::BAD_REQUEST,
-            "not-supported",
-            format!(
-                "parameter `{name}` of {}/${} is defined by the terminology ecosystem and not implemented by this server",
-                operation.resource, operation.code
-            ),
-        ))
+        Err(unimplemented(operation, name))
     }
 }
 
@@ -289,7 +403,7 @@ pub(crate) fn input(operation: &Operation, name: &str) -> Result<&'static Parame
 mod tests {
     use fhir_types::operation::{Cardinality, Operation, Parameter, ParameterSource, ParameterUse};
 
-    use super::{SERVED, Served, implemented, input, serves};
+    use super::{SERVED, Served, implemented, input, refuse_unimplemented_parts, serves};
 
     /// Every terminology operation of every served version.
     const CONTRACTS: &[Operation] = &[
@@ -319,8 +433,9 @@ mod tests {
         fhir_types::r6::operations::concept_map_translate::CONCEPT_MAP_TRANSLATE,
     ];
 
-    /// An operation declaring one parameter of each source, none of them in
-    /// [`SERVED`] but the version's own.
+    /// An operation declaring one parameter of each source, top-level and as
+    /// a part of a parameter of its own definition, none of them in
+    /// [`SERVED`] but its own.
     const PROBE: Operation = Operation {
         url: "http://example.org/OperationDefinition/probe",
         resource: "CodeSystem",
@@ -329,17 +444,54 @@ mod tests {
         type_level: true,
         instance: false,
         parameters: &[
-            parameter("own", ParameterUse::In, ParameterSource::Version),
-            parameter("ecosystem-in", ParameterUse::In, ParameterSource::Ecosystem),
+            parameter("own", ParameterUse::In, ParameterSource::Version, &[]),
+            parameter(
+                "ecosystem-in",
+                ParameterUse::In,
+                ParameterSource::Ecosystem,
+                &[],
+            ),
             parameter(
                 "pre-adopted-in",
                 ParameterUse::In,
                 ParameterSource::PreAdopted,
+                &[],
             ),
             parameter(
                 "ecosystem-out",
                 ParameterUse::Out,
                 ParameterSource::Ecosystem,
+                &[],
+            ),
+            parameter(
+                "group",
+                ParameterUse::In,
+                ParameterSource::Version,
+                &[
+                    parameter("own-part", ParameterUse::In, ParameterSource::Version, &[]),
+                    parameter(
+                        "ecosystem-part",
+                        ParameterUse::In,
+                        ParameterSource::Ecosystem,
+                        &[],
+                    ),
+                ],
+            ),
+            parameter(
+                "result",
+                ParameterUse::Out,
+                ParameterSource::Version,
+                &[parameter(
+                    "nested",
+                    ParameterUse::Out,
+                    ParameterSource::Version,
+                    &[parameter(
+                        "ecosystem-part",
+                        ParameterUse::Out,
+                        ParameterSource::Ecosystem,
+                        &[],
+                    )],
+                )],
             ),
         ],
     };
@@ -348,6 +500,7 @@ mod tests {
         name: &'static str,
         usage: ParameterUse,
         source: ParameterSource,
+        parts: &'static [Parameter],
     ) -> Parameter {
         Parameter {
             name,
@@ -358,9 +511,60 @@ mod tests {
             },
             type_code: Some("boolean"),
             scope: &[],
-            parts: &[],
+            parts,
             source,
         }
+    }
+
+    /// A part as a request sends it.
+    struct Sent {
+        name: &'static str,
+        parts: Vec<Sent>,
+    }
+
+    fn sent(name: &'static str, parts: Vec<Sent>) -> Sent {
+        Sent { name, parts }
+    }
+
+    /// Refuses what the request sent under the parameter at `path` of `operation`.
+    fn refuse_parts(
+        operation: &Operation,
+        usage: ParameterUse,
+        path: &str,
+        given: &[Sent],
+    ) -> Result<(), super::Failure> {
+        let declared = operation.parameter(usage, path).unwrap();
+        refuse_unimplemented_parts(
+            operation,
+            declared,
+            path,
+            given,
+            |s| Some(s.name),
+            |s| &s.parts,
+        )
+    }
+
+    /// The parameter `entry` names in `operation`, when it is an overlay
+    /// parameter there: top-level, or a part whose ancestors are all of the
+    /// version's own definition.
+    fn overlay_entry(operation: &Operation, entry: &Served) -> bool {
+        let mut steps = entry.name.split('.');
+        let Some(first) = steps.next() else {
+            return false;
+        };
+        let Some(mut found) = operation.parameter(entry.usage, first) else {
+            return false;
+        };
+        for step in steps {
+            if found.source != ParameterSource::Version {
+                return false;
+            }
+            let Some(part) = found.part(step) else {
+                return false;
+            };
+            found = part;
+        }
+        found.usage == entry.usage && found.source != ParameterSource::Version
     }
 
     #[test]
@@ -371,9 +575,7 @@ mod tests {
                 !CONTRACTS.iter().any(|operation| {
                     operation.resource == entry.resource
                         && operation.code == entry.code
-                        && operation
-                            .parameter(entry.usage, entry.name)
-                            .is_some_and(|p| p.source != ParameterSource::Version)
+                        && overlay_entry(operation, entry)
                 })
             })
             .collect();
@@ -386,21 +588,13 @@ mod tests {
 
     #[test]
     fn an_overlay_parameter_the_list_does_not_name_is_neither_claimed_nor_taken() {
-        let names = |usage, source| -> Vec<&str> {
-            implemented(&PROBE, usage, source).map(|p| p.name).collect()
-        };
-        assert_eq!(
-            names(ParameterUse::In, ParameterSource::Ecosystem),
-            Vec::<&str>::new()
-        );
-        assert_eq!(
-            names(ParameterUse::In, ParameterSource::PreAdopted),
-            Vec::<&str>::new()
-        );
-        assert_eq!(
-            names(ParameterUse::Out, ParameterSource::Ecosystem),
-            Vec::<&str>::new()
-        );
+        for (usage, source) in [
+            (ParameterUse::In, ParameterSource::Ecosystem),
+            (ParameterUse::In, ParameterSource::PreAdopted),
+            (ParameterUse::Out, ParameterSource::Ecosystem),
+        ] {
+            assert_eq!(implemented(&PROBE, usage, source), Vec::<String>::new());
+        }
         assert_eq!(input(&PROBE, "own").map(|p| p.name).ok(), Some("own"));
         for name in ["ecosystem-in", "pre-adopted-in"] {
             let refused = input(&PROBE, name).err().unwrap();
@@ -412,14 +606,59 @@ mod tests {
     }
 
     #[test]
+    fn an_overlay_part_the_list_does_not_name_is_neither_claimed_nor_taken() {
+        let refused = refuse_parts(
+            &PROBE,
+            ParameterUse::In,
+            "group",
+            &[sent("own-part", vec![]), sent("ecosystem-part", vec![])],
+        )
+        .err()
+        .unwrap();
+        assert_eq!(refused.status, http::StatusCode::BAD_REQUEST);
+        assert_eq!(refused.code, "not-supported");
+        assert!(
+            refused.text.contains("`group.ecosystem-part`"),
+            "{}",
+            refused.text
+        );
+        assert!(
+            refuse_parts(
+                &PROBE,
+                ParameterUse::In,
+                "group",
+                &[sent("own-part", vec![])]
+            )
+            .is_ok()
+        );
+        // A part the contract does not declare is the decoder's to refuse.
+        assert!(refuse_parts(&PROBE, ParameterUse::In, "group", &[sent("absent", vec![])]).is_ok());
+    }
+
+    #[test]
     fn a_served_overlay_parameter_is_claimed_and_taken() {
         let lookup = fhir_types::r4::operations::code_system_lookup::CODE_SYSTEM_LOOKUP;
         let abstract_out = lookup.parameter(ParameterUse::Out, "abstract").unwrap();
-        assert!(serves(&lookup, abstract_out));
+        assert!(serves(&lookup, "abstract", abstract_out));
         assert!(
             implemented(&lookup, ParameterUse::In, ParameterSource::PreAdopted)
-                .any(|p| p.name == "useSupplement")
+                .contains(&String::from("useSupplement"))
         );
         assert!(input(&lookup, "useSupplement").is_ok());
+    }
+
+    #[test]
+    fn a_served_overlay_part_is_claimed_by_its_dotted_path() {
+        let translate = fhir_types::r4::operations::concept_map_translate::CONCEPT_MAP_TRANSLATE;
+        let ecosystem = implemented(&translate, ParameterUse::Out, ParameterSource::Ecosystem);
+        assert!(
+            ecosystem.contains(&String::from("match.noMap")),
+            "{ecosystem:?}"
+        );
+        let pre_adopted = implemented(&translate, ParameterUse::Out, ParameterSource::PreAdopted);
+        assert!(
+            pre_adopted.contains(&String::from("match.originMap")),
+            "{pre_adopted:?}"
+        );
     }
 }
