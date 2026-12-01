@@ -263,6 +263,20 @@ if [[ -n "$missing" || -n "$passing_now" ]]; then
 fi
 echo "tx-ecosystem: $gated gated and $(wc -l < "$out/surface.txt" | tr -d ' ') R4B-surface $mode cases match $inventory"
 
+# A case an open upstream report holds colours the badge as upstream's, so it
+# has to run and fail here (#1545).
+held_rows=conformance/tx-ecosystem/upstream.tsv
+awk -F'\t' -v surface="$fhir" -v mode="$mode" '!/^#/ && $1 == surface && $2 == mode { print $3 }' "$held_rows" | sort > "$out/held.txt"
+missing=$(comm -23 "$out/held.txt" "$out/ran.txt")
+passing_now=$(comm -12 "$out/held.txt" "$out/passing.txt")
+if [[ -n "$missing" || -n "$passing_now" ]]; then
+  echo "tx-ecosystem: $held_rows holds /$fhir $mode rows the run contradicts; drop them:" >&2
+  for name in $missing; do echo "  not in the run: $name" >&2; done
+  for name in $passing_now; do echo "  passes now: $name" >&2; done
+  exit 1
+fi
+echo "tx-ecosystem: $(wc -l < "$out/held.txt" | tr -d ' ') $mode cases held upstream still fail, as $held_rows says"
+
 regressions=$(comm -23 "$PASSING" "$out/passing.txt")
 gains=$(comm -13 "$PASSING" "$out/passing.txt")
 if [[ -n "$gains" ]]; then

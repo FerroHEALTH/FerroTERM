@@ -299,6 +299,7 @@ jobs:
         run: |
           bash scripts/checks/ehds-matrix.sh
           bash scripts/checks/conformance-badges.sh --self-test
+          bash scripts/checks/upstream-rows.sh --self-test
       # A tx-ecosystem mode lane prints only case names and counts, never a
       # line that may quote licensed content into the public log (#1437).
       - name: tree-guards / tx-ecosystem-mode
@@ -642,6 +643,26 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - run: bash scripts/checks/no-client-in-server.sh
+
+  # Every tx-ecosystem case held upstream names an open upstream-report issue
+  # (#1545), so a row whose issue closes counts against its badge again. The
+  # job token reads the issues and nothing else.
+  upstream-rows:
+    name: upstream-rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every upstream row names an open upstream-report issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/checks/upstream-rows.sh
 
   # An add-on is code the sync service compiles in and nothing else links, so
   # the tree stays whole when an add-on is dropped and one add-on never reaches
@@ -1078,6 +1099,7 @@ jobs:
       - addon-boundary
       - console-tokens
       - no-client-in-server
+      - upstream-rows
       - ui-e2e
       - crate-version-guard
       - changelog-guard

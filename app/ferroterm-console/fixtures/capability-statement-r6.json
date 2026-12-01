@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28T00:14:03.767237Z",
+  "date": "2026-12-01T18:10:22.300258Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "extension": [
     {
@@ -217,7 +217,7 @@
           "operation": [
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/ConceptMap-translate",
-              "documentation": "Beyond the R6 ballot definition, the server answers `used-conceptmap`, `used-system`, `error` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R6 ballot definition, the server answers `match.sourceConcept`, `match.sourceComment`, `match.targetComment`, `match.noMap`, `match.note`, `match.normalized-concept`, `used-conceptmap`, `used-system`, `error` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",

@@ -66,8 +66,10 @@ macro_rules! parameters {
                 })
             }
 
-            /// Refuses a parameter the operation does not declare, or declares as an
-            /// overlay parameter this server does not implement.
+            /// Refuses an undeclared parameter and an unimplemented overlay parameter or part.
+            ///
+            /// An overlay parameter is one the terminology ecosystem adds; an overlay
+            /// part is checked under a parameter of the version's own definition.
             ///
             /// A `GET` is checked while its query is decoded; a `POST` carries a
             /// `Parameters` the codec reads without consulting the operation, so
@@ -89,9 +91,18 @@ macro_rules! parameters {
                         continue;
                     };
                     if !also.contains(&name) {
-                        crate::version::overlay::input(operation, name).map_err(|failure| {
-                            failure.at(format!("Parameters.parameter[{index}]"))
-                        })?;
+                        let at = || format!("Parameters.parameter[{index}]");
+                        let declared = crate::version::overlay::input(operation, name)
+                            .map_err(|failure| failure.at(at()))?;
+                        crate::version::overlay::refuse_unimplemented_parts(
+                            operation,
+                            declared,
+                            name,
+                            &parameter.part,
+                            |part| part.name.value.as_deref(),
+                            |part| &part.part,
+                        )
+                        .map_err(|failure| failure.at(at()))?;
                     }
                 }
                 Ok(())

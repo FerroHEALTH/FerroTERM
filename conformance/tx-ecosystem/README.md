@@ -32,6 +32,20 @@ badge counts these cases out of its fraction, and the book's conformance
 page names each surface's count of them; the script fails the page when it
 differs from the file (#1544; the upstream report is #1380).
 
+`upstream.tsv` lists, per surface and mode, the failing cases an open
+`upstream-report` issue holds, each with that issue. A badge whose every
+failing case that applies is held reads yellow-green; any other failing case
+keeps it yellow. The script fails a run in which a held case passes or is
+missing, and `scripts/checks/upstream-rows.sh` fails CI when a row names an
+issue that is closed, unknown or not an `upstream-report` (#1545).
+
+`not-claimed.tsv` lists the modes FerroTERM runs and measures but does not
+claim, each with its reason: `omop`, whose requirements the IG makes
+conditional on the mode while FerroTERM loads no OMOP vocabulary, and
+`tx.fhir.org`, which the suite's own `tests/readme.md` calls the reference
+server's internal QA. Their badges read `n/a` with the reason, and the book's
+table of badge counts gives what each run passed.
+
 ## What is committed, per mode
 
 The `general` rows were recorded on 2026-11-30 with validator 7.0.8 and suite

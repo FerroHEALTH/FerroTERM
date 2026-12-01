@@ -10,7 +10,7 @@ use super::super::OperationError;
 use super::super::sources::Sources;
 use crate::compose::Item;
 use crate::provider::compose::{Compose, Echoes};
-use crate::provider::{Designation, DesignationUse};
+use crate::provider::{Designation, DesignationUse, Property, PropertyValue};
 
 /// The SNOMED CT concept "Inactive value", the use code the ecosystem names for
 /// an inactive designation.
@@ -53,6 +53,41 @@ pub(super) fn echoes_of(
         echoes.definition = None;
     }
     Ok(echoes)
+}
+
+/// Adds the `status` property `deprecated` to the `properties` of `item` when
+/// the request asks for `status` (or `*`), the entry states no status, and the
+/// value set lists the concept as deprecated (`valueset-deprecated`, or a
+/// `deprecated` standards status, on `compose.include.concept`).
+// NOTE: tx-ecosystem requirements, Inactive, Deprecated and Not-Selectable Codes: a concept the
+// value set deprecates SHALL be reported "in the same way" as one its code system deprecates.
+pub(super) fn value_set_status(
+    properties: &mut Vec<Property>,
+    asked: &[String],
+    compose: &Compose,
+    item: &Item,
+) {
+    let deprecated = compose
+        .include
+        .iter()
+        .filter(|include| {
+            include
+                .system
+                .as_ref()
+                .is_some_and(|s| s.url == item.system)
+        })
+        .flat_map(|include| &include.concepts)
+        .any(|concept| concept.code == item.code && concept.deprecated);
+    if deprecated
+        && asked.iter().any(|p| p == "status" || p == "*")
+        && !properties.iter().any(|p| p.code == "status")
+    {
+        properties.push(Property {
+            code: String::from("status"),
+            value: Some(PropertyValue::Code(String::from("deprecated"))),
+            ..Property::default()
+        });
+    }
 }
 
 /// The designations an expansion entry lists, each inactive one marked. A

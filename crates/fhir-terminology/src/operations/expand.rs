@@ -524,6 +524,7 @@ fn contains(
                 ..Property::default()
             });
         }
+        echo::value_set_status(&mut properties, &asked, compose, item);
         out.push((
             item.depth,
             Contains {

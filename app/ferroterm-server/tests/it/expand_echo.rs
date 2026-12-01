@@ -156,3 +156,37 @@ async fn an_inactive_designation_carries_the_inactive_use_code() {
         "{body}"
     );
 }
+
+// NOTE: tx-ecosystem requirements, Inactive, Deprecated and Not-Selectable Codes: a concept the value set deprecates is reported as one its code system deprecates.
+#[tokio::test]
+async fn a_concept_the_value_set_deprecates_answers_its_status_when_asked() {
+    let deprecating = json!({"resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/deprecating", "status": "active",
+    "compose": {"include": [{"system": SYSTEM, "concept": [
+        {"code": "a", "extension": [{"url": format!("{SD}valueset-deprecated"), "valueBoolean": true}]},
+        {"code": "b", "extension": [{"url": format!("{SD}structuredefinition-standards-status"), "valueCode": "deprecated"}]}
+    ]}]}});
+    let server = Server::start();
+    for root in ["/r4b", "/r5"] {
+        for (asked, reported) in [("status", true), ("*", true), ("definition", false)] {
+            let (status, body) = server
+                .post(
+                    &format!("{root}/ValueSet/$expand"),
+                    &parameters(&[
+                        ("valueSet", json!({"resource": deprecating})),
+                        ("tx-resource", json!({"resource": code_system()})),
+                        ("property", json!({"valueCode": asked})),
+                    ]),
+                )
+                .await;
+            assert_eq!(status, StatusCode::OK, "{body}");
+            for code in ["a", "b"] {
+                let text = entry(&body, code).to_string();
+                assert_eq!(
+                    text.contains("\"deprecated\""),
+                    reported,
+                    "{root} property={asked} {code}: {body}"
+                );
+            }
+        }
+    }
+}
