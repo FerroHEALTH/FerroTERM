@@ -558,22 +558,45 @@ pub fn at(base: &str, leaf: &str) -> Option<String> {
     })
 }
 
-/// The `code-comment` warning for an active concept that is deprecated, with
-/// the `status` output it earns (the ecosystem's `DEPRECATED_CONCEPT_FOUND`);
-/// `None` otherwise.
+/// The `code-comment` warning, and the `status` output, an active concept
+/// earns when it is deprecated or carries a noted status.
+///
+/// A deprecated concept gets the ecosystem's `DEPRECATED_CONCEPT_FOUND`; one
+/// whose system notes its status ([`noted_status`]) gets that status. `None`
+/// otherwise.
 ///
 /// A provider states the deprecation through `Status::standards_status`,
 /// from the standards-status extension or from the standard concept
 /// properties (`status = deprecated`, a past `deprecated` or
 /// `deprecationDate`).
+///
+/// [`noted_status`]: crate::provider::Status::noted_status
 #[must_use]
 pub fn deprecated_note(
     code: &str,
     status: &crate::provider::Status,
     expression: Option<String>,
 ) -> Option<(Issue, String)> {
-    if !status.active || status.standards_status.as_deref() != Some("deprecated") {
+    if !status.active {
         return None;
+    }
+    if status.standards_status.as_deref() != Some("deprecated") {
+        let noted = status.noted_status.as_deref()?;
+        // NOTE: no specification gives a message id for a status that is not
+        // inactive; the IG makes `operationoutcome-message-id` a MAY.
+        return Some((
+            Issue {
+                severity: "warning",
+                code: "business-rule",
+                kind: "code-comment",
+                message: None,
+                text: format!(
+                    "The concept '{code}' has a status of {noted} and its use should be reviewed"
+                ),
+                expression,
+            },
+            noted.to_owned(),
+        ));
     }
     Some((
         Issue {
@@ -701,8 +724,36 @@ pub fn valid_versions(versions: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Issue, MessageId, standing_word};
-    use crate::provider::Standing;
+    use super::{Issue, MessageId, deprecated_note, standing_word};
+    use crate::provider::{Standing, Status};
+
+    #[test]
+    fn a_noted_status_earns_a_warning_and_the_status_output() {
+        let status = Status {
+            active: true,
+            noted_status: Some(String::from("DISCOURAGED")),
+            ..Status::default()
+        };
+        let (issue, output) =
+            deprecated_note("90004-1", &status, Some(String::from("Coding"))).expect("noted");
+        assert_eq!(output, "DISCOURAGED");
+        assert_eq!(issue.severity, "warning");
+        assert_eq!(issue.kind, "code-comment");
+        assert!(issue.text.contains("DISCOURAGED"), "{}", issue.text);
+        let plain = Status {
+            active: true,
+            ..Status::default()
+        };
+        assert!(deprecated_note("90001-5", &plain, None).is_none());
+        let inactive = Status {
+            noted_status: Some(String::from("DISCOURAGED")),
+            ..Status::default()
+        };
+        assert!(
+            deprecated_note("90004-1", &inactive, None).is_none(),
+            "an inactive concept earns the inactive note instead"
+        );
+    }
 
     #[test]
     fn a_standards_status_outranks_the_resources_own_status() {

@@ -305,6 +305,7 @@ impl FhirCodeSystem {
             standards_status,
             active: reason.is_none(),
             inactive_reason: reason,
+            noted_status: None,
             abstract_concept,
             codeless: false,
         }

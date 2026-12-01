@@ -410,6 +410,7 @@ impl StoredSystem for Snomed {
                 standards_status: None,
                 active: provider.expression_is_active(&record)?,
                 inactive_reason: None,
+                noted_status: None,
                 abstract_concept: false,
                 codeless: false,
             });

@@ -164,6 +164,10 @@ pub struct Status {
     pub active: bool,
     /// Why it is inactive, as the system states it.
     pub inactive_reason: Option<String>,
+    /// A status the system states for an active concept that warrants a
+    /// warning and leaves it active (LOINC's `TRIAL` and `DISCOURAGED`), which
+    /// `$validate-code` reports as its `status` output.
+    pub noted_status: Option<String>,
     /// Whether the concept is abstract (`notSelectable`).
     pub abstract_concept: bool,
     /// Whether the concept has no code of its own and is addressed by its URI
