@@ -13,6 +13,7 @@ Licensed source data on this machine, never committed (`/data/` is gitignored):
 - `data/snomed/SnomedCT_ManagedServiceNL_PRODUCTION_NL1000146_20260630T120000Z.zip` (and the unpacked directory): the Dutch edition, `http://snomed.info/sct/11000146104/version/20260630`, 548,949 concepts.
 - `data/snomed/SnomedCT_InternationalRF2_PRODUCTION_20260901T120000Z.zip`: the International edition September 2026 (MD5 92e46330b8e04016775ca5dd9b8c64cb), `http://snomed.info/sct/449080006/version/20260901`, 535,502 concepts; the owner added it on 2026-09-03 "for comparison, also for the speed later".
 - `data/loinc/Loinc_2.83.zip`: LOINC 2.83 (MD5 057ddf203164705d5a4c3604257060a4), added 2026-09-03.
+  It is the full release, and the `loinc` and `tx.fhir.org` tx-ecosystem modes are measured by hand over it (`ferroterm-build --loinc <zip> --out <dir>`, then `scripts/checks/tx-ecosystem.sh --mode loinc --index <dir> --names-only`). Never write that those runs lack a release: they ran over it on 2026-11-28 and 2026-12-01. The owner also keeps a copy at `~/Downloads/Loinc_2.83.zip` (same MD5). Read it in place, and never move or modify it.
 - `data/icd11/`, `data/icd10cm/`, `data/rxnorm/` as before.
 
 Built artifacts (gitignored `/artifacts/`): `artifacts/nl`, `artifacts/int` (each about 64 to 67 s to build with the ECL files, above the 60 s ingest bar; see #125), `artifacts/loinc` (112,405 terms), `artifacts/icd11/*`, `artifacts/icd10cm`, `artifacts/rxnorm`.

@@ -232,25 +232,22 @@ suite_version=$(jq -er '.version' "$suite/publication-request.json")
 echo "tx-ecosystem: $passed of $total $mode tests pass on /$fhir (test cases $suite_version at ${SUITE_COMMIT:0:7}, runner $VALIDATOR_VERSION)"
 
 # The cases that do not apply on this surface are counted out of the badge's
-# fraction (#1361, #1544), so the inventory has to be the run's truth: in a
-# `general` run the gated rows are exactly the cases the runner skipped, and in
-# every run a case held as an R4B artefact still runs and still fails.
+# fraction (#1361, #1544), so the inventory has to be the run's truth: in every
+# mode the gated rows are exactly the cases the runner skipped (#1562), and a
+# case held as an R4B artefact still runs and still fails.
 inventory=conformance/tx-ecosystem/not-applicable.tsv
 inventory_rows() {
   awk -F'\t' -v surface="$fhir" -v mode="$mode" -v reason="$1" \
     '!/^#/ && $1 == surface && $2 == mode && $4 == reason { print $3 }' "$inventory" | sort
 }
-gated=0
-if [[ "$mode" = general ]]; then
-  jq -r '.test[] | select(.action[0].operation.result == "skip") | .name' "$report" | sort > "$out/skipped.txt"
-  inventory_rows gated > "$out/gated.txt"
-  if ! diff -u "$out/gated.txt" "$out/skipped.txt" > "$out/gated.diff"; then
-    echo "tx-ecosystem: the runner's skips on /$fhir differ from the gated rows of $inventory (- listed, + skipped):" >&2
-    tail -n +3 "$out/gated.diff" >&2
-    exit 1
-  fi
-  gated=$(wc -l < "$out/gated.txt" | tr -d ' ')
+jq -r '.test[] | select(.action[0].operation.result == "skip") | .name' "$report" | sort > "$out/skipped.txt"
+inventory_rows gated > "$out/gated.txt"
+if ! diff -u "$out/gated.txt" "$out/skipped.txt" > "$out/gated.diff"; then
+  echo "tx-ecosystem: the runner's skips on /$fhir $mode differ from the gated rows of $inventory (- listed, + skipped):" >&2
+  tail -n +3 "$out/gated.diff" >&2
+  exit 1
 fi
+gated=$(wc -l < "$out/gated.txt" | tr -d ' ')
 jq -r '.test[].name' "$report" | sort > "$out/ran.txt"
 inventory_rows r4b-surface > "$out/surface.txt"
 missing=$(comm -23 "$out/surface.txt" "$out/ran.txt")
