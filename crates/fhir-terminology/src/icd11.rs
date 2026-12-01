@@ -13,6 +13,7 @@
 //! (`<uri>/postcoordinationScale/<axis>`), and an expression's `stem` and
 //! `postcoordination` properties report how its codes bound to the axes.
 
+pub mod extension;
 mod postcoordination;
 
 use postcoordination::Cluster;
@@ -29,6 +30,7 @@ use concept_store::record;
 use concept_store::store::{Store, StoreError};
 use serde::Deserialize;
 
+use crate::provider::coding_extension::{Scope, Verdict};
 use crate::provider::compose::{Compose, Include, SystemRef};
 use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, HierarchyMeaning, ImplicitArgument,
@@ -454,6 +456,25 @@ impl StoredSystem for Icd11 {
             .cluster_of(concept)
             .map(|cluster| provider.cluster_advisories(&cluster))
             .unwrap_or_default())
+    }
+
+    fn coding_extension(
+        provider: &Icd11Provider,
+        url: &str,
+        sent: &str,
+        located: &Located,
+        value: Option<&str>,
+    ) -> Result<Verdict, ProviderError> {
+        if url != extension::CLASSIFICATION_CODE
+            || provider.system().linearization == Linearization::Foundation
+        {
+            return Ok(Verdict::Undefined);
+        }
+        Ok(provider.classification_code_extension(sent, located, value))
+    }
+
+    fn coding_extension_scope(_provider: &Icd11Provider, url: &str) -> Option<Scope> {
+        (url == extension::CLASSIFICATION_CODE).then_some(extension::SCOPE)
     }
 
     fn is_postcoordinated(provider: &Icd11Provider, concept: Concept) -> bool {

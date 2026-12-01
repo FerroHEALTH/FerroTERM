@@ -10,6 +10,7 @@ use designation_index::index::Query;
 
 use super::artifact::Artifact;
 use super::primary_subtag;
+use crate::provider::coding_extension::{Scope, Verdict};
 use crate::provider::compose::Compose;
 use crate::provider::concept_map::ConceptMapModel;
 use crate::provider::concept_map::{MapSelection, Successor};
@@ -132,6 +133,26 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
 
     /// As [`CodeSystemProvider::rejection`].
     fn rejection(_provider: &StoredProvider<Self>, _code: &str) -> Option<String> {
+        None
+    }
+
+    /// As [`CodeSystemProvider::coding_extension`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn coding_extension(
+        _provider: &StoredProvider<Self>,
+        _url: &str,
+        _sent: &str,
+        _located: &Located,
+        _value: Option<&str>,
+    ) -> Result<Verdict, ProviderError> {
+        Ok(Verdict::Undefined)
+    }
+
+    /// As [`CodeSystemProvider::coding_extension_scope`].
+    fn coding_extension_scope(_provider: &StoredProvider<Self>, _url: &str) -> Option<Scope> {
         None
     }
 
@@ -409,6 +430,20 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn rejection(&self, code: &str) -> Option<String> {
         S::rejection(self, code)
+    }
+
+    fn coding_extension(
+        &self,
+        url: &str,
+        sent: &str,
+        located: &Located,
+        value: Option<&str>,
+    ) -> Result<Verdict, ProviderError> {
+        S::coding_extension(self, url, sent, located, value)
+    }
+
+    fn coding_extension_scope(&self, url: &str) -> Option<Scope> {
+        S::coding_extension_scope(self, url)
     }
 
     fn advisories(&self, concept: Concept) -> Result<Vec<String>, ProviderError> {

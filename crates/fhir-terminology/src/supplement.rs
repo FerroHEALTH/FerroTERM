@@ -355,6 +355,23 @@ impl CodeSystemProvider for Supplemented {
         self.inner.rejection(code)
     }
 
+    fn coding_extension(
+        &self,
+        url: &str,
+        sent: &str,
+        located: &Located,
+        value: Option<&str>,
+    ) -> Result<crate::provider::coding_extension::Verdict, ProviderError> {
+        self.inner.coding_extension(url, sent, located, value)
+    }
+
+    fn coding_extension_scope(
+        &self,
+        url: &str,
+    ) -> Option<crate::provider::coding_extension::Scope> {
+        self.inner.coding_extension_scope(url)
+    }
+
     fn advisories(&self, concept: Concept) -> Result<Vec<String>, ProviderError> {
         self.inner.advisories(concept)
     }

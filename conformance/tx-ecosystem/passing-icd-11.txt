@@ -1,6 +1,9 @@
 icd-11/cs-validate-bad-code
 icd-11/cs-validate-bad-display
 icd-11/cs-validate-case
+icd-11/cs-validate-coding-cc-foundation
+icd-11/cs-validate-coding-cc-no-short
+icd-11/cs-validate-coding-cc-short
 icd-11/cs-validate-good
 icd-11/cs-validate-good-display
 icd-11/cs-validate-nf-short-codes
@@ -23,6 +26,9 @@ icd-11/translate-ciel3a
 icd-11/vs-validate-adhoc
 icd-11/vs-validate-adhoc-out
 icd-11/vs-validate-adhoc-uri
+icd-11/vs-validate-coding-cc-foundation
+icd-11/vs-validate-coding-cc-no-short
+icd-11/vs-validate-coding-cc-short
 icd-11/vs-validate-in
 icd-11/vs-validate-out
 metadata/term-caps
