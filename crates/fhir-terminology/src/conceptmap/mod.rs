@@ -24,4 +24,12 @@ impl Versioned for ConceptMapModel {
     fn version(&self) -> Option<&str> {
         self.version.as_deref()
     }
+
+    fn status(&self) -> &str {
+        &self.status
+    }
+
+    fn version_algorithm(&self) -> Option<crate::version_algorithm::VersionAlgorithm> {
+        self.version_algorithm
+    }
 }

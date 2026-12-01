@@ -96,6 +96,7 @@ impl<'a> Sources<'a> {
                             name: metadata.name,
                             title: metadata.title,
                             status: String::from("active"),
+                            version_algorithm: None,
                             experimental: metadata.experimental,
                             date: metadata.date,
                             publisher: None,

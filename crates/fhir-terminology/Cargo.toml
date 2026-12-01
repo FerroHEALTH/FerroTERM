@@ -38,6 +38,7 @@ serde.workspace = true
 serde_json.workspace = true
 roaring.workspace = true
 thiserror.workspace = true
+unicode-normalization.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]

@@ -37,4 +37,5 @@ pub mod stored;
 pub mod supplement;
 pub mod text_match;
 pub mod valueset;
+pub mod version_algorithm;
 pub mod versioned;

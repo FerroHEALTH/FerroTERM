@@ -438,6 +438,7 @@ pub(super) fn concept_map(
         name: Some(format!("SNOMED CT edition {module} Concept Map")),
         title: None,
         status: String::from("active"),
+        version_algorithm: None,
         experimental: None,
         date: None,
         publisher: None,

@@ -61,12 +61,39 @@ struct System {
 }
 
 impl System {
-    /// The configured default, else the greatest version string.
+    /// The configured default, else the latest version.
     fn default_version(&self) -> Option<&str> {
         self.default
             .as_deref()
-            .or_else(|| self.versions.keys().next_back().map(String::as_str))
+            .or_else(|| latest_of(self.versions.iter()))
     }
+}
+
+/// The latest of `versions`: the one an active status and the code system's
+/// `versionAlgorithm[x]` choose ([`crate::version_algorithm::latest`]).
+fn latest_of<'a>(
+    versions: impl Iterator<Item = (&'a String, &'a Arc<dyn CodeSystemProvider>)>,
+) -> Option<&'a str> {
+    let held: Vec<(&'a String, &'a Arc<dyn CodeSystemProvider>)> = versions.collect();
+    let standings: Vec<crate::provider::Standing> = held
+        .iter()
+        .map(|(_, provider)| provider.standing())
+        .collect();
+    let candidates: Vec<crate::version_algorithm::Candidate<'_>> = held
+        .iter()
+        .zip(&standings)
+        .map(
+            |((version, provider), standing)| crate::version_algorithm::Candidate {
+                version,
+                status: Some(&standing.status),
+                algorithm: provider
+                    .code_system()
+                    .and_then(|model| model.version_algorithm),
+            },
+        )
+        .collect();
+    let index = crate::version_algorithm::latest(&candidates)?;
+    held.get(index).map(|(version, _)| version.as_str())
 }
 
 /// A loaded supplement a request named as if it were a code system.
@@ -393,28 +420,30 @@ impl Registry {
         Ok(())
     }
 
-    /// The default version of a system: the configured one, else the greatest
-    /// version string, over the versions of every layer.
+    /// The default version of a system: the configured one, else the latest,
+    /// over the versions of every layer.
     ///
-    /// The greatest-string rule is our own design for an unconfigured system;
-    /// the FHIR terminology service only asks that the resolved version is
-    /// echoed (<https://hl7.org/fhir/R4B/terminology-service.html>). Among
-    /// layers the uppermost configured default wins, else the greatest version
-    /// any layer holds, the rule one registry holding them all would apply.
+    /// The latest is "the latest version approved for production use", by
+    /// the code system's `versionAlgorithm[x]`
+    /// (<https://hl7.org/fhir/R5/references.html#versions>,
+    /// [`crate::version_algorithm::latest`]). Among layers the uppermost
+    /// configured default wins, else the latest version any layer holds, the
+    /// rule one registry holding them all would apply.
     #[must_use]
     pub fn default_version(&self, url: &str) -> Option<&str> {
         let layers = self.layers(url);
-        // NOTE: a version-less canonical names the latest (<https://hl7.org/fhir/R4B/references.html#canonical>);
-        // no spec governs the default among layers, our own design: one registry's rule over all of them.
+        // NOTE: no spec governs the default among layers, our own design: one
+        // registry's rule over all of them.
         layers
             .iter()
             .find_map(|layer| layer.default.as_deref())
             .or_else(|| {
-                layers
-                    .iter()
-                    .filter_map(|layer| layer.versions.keys().next_back())
-                    .max()
-                    .map(String::as_str)
+                latest_of(
+                    layers
+                        .iter()
+                        .copied()
+                        .flat_map(|layer| layer.versions.iter()),
+                )
             })
     }
 
@@ -464,12 +493,13 @@ impl Registry {
     /// version of the named SNOMED CT distribution"
     /// (<https://hl7.org/fhir/R4B/snomedct.html>, "Versions").
     fn answering<'a>(system: &'a System, wanted: &str) -> Option<&'a Arc<dyn CodeSystemProvider>> {
-        system
-            .versions
-            .iter()
-            .filter(|(_, provider)| provider.answers_version(wanted))
-            .max_by(|(a, _), (b, _)| crate::versioned::version_order(a, b))
-            .map(|(_, provider)| provider)
+        let latest = latest_of(
+            system
+                .versions
+                .iter()
+                .filter(|(_, provider)| provider.answers_version(wanted)),
+        )?;
+        system.versions.get(latest)
     }
 
     /// The providers to ask about the implicit URI `url`: for every system
