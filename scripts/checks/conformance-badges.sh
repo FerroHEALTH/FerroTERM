@@ -78,6 +78,14 @@ fi
 mkdir -p "$out"
 
 total="$(tr -d '[:space:]' < conformance/tx-ecosystem/total.txt)"
+
+# The cases of mode $2 on surface $1 that do not apply there, from the
+# inventory scripts/checks/tx-ecosystem.sh holds to each run. Each badge counts
+# them out of its fraction, and the book's conformance page names them (#1544).
+not_applicable() {
+  awk -F'\t' -v surface="$1" -v mode="$2" '!/^#/ && $1 == surface && $2 == mode' \
+    conformance/tx-ecosystem/not-applicable.tsv | wc -l | tr -d ' '
+}
 # The suite version the pin table names (docs/VERSIONS.md is the source of truth).
 suite="$(grep -oE 'test cases [0-9]+\.[0-9]+\.[0-9]+' docs/VERSIONS.md | head -1 | sed 's/test cases //')"
 [[ -n "$suite" ]] || { echo "conformance-badges: docs/VERSIONS.md names no suite version" >&2; exit 1; }
@@ -87,11 +95,10 @@ for version in r4 r4b r5 r6; do
   [[ "$version" = r4b ]] || list="conformance/tx-ecosystem/passing-$version.txt"
   [[ -f "$list" ]] || continue
   passed="$(grep -c . "$list" || true)"
-  # The cases the runner counts that do not apply on this surface, from the
-  # inventory scripts/checks/tx-ecosystem.sh holds to each run (#1361).
-  inapplicable="$(awk -F'\t' -v surface="$version" '!/^#/ && $1 == surface' conformance/tx-ecosystem/not-applicable.tsv | wc -l | tr -d ' ')"
-  message="$passed/$total"
-  colour="$(badge_count_color "$passed" "$total")"
+  inapplicable="$(not_applicable "$version" general)"
+  applicable=$((total - inapplicable))
+  message="$passed/$applicable"
+  colour="$(badge_count_color "$passed" "$applicable")"
   label="$(printf '%s' "$version" | tr '[:lower:]' '[:upper:]')"
   jq -cn --arg label "$label" --arg message "$message" --arg color "$colour" \
     --argjson logo "$(badge_logo_fields shield-check)" \
@@ -154,13 +161,14 @@ while IFS=$'\t' read -r surface mode ran measured reason; do
     exit 1
   fi
   passed="$(grep -c . "$list" || true)"
-  if [[ "$passed" -gt "$ran" ]]; then
-    echo "conformance-badges: $list lists $passed cases, more than the $ran its row says ran" >&2
+  applicable=$((ran - $(not_applicable "$surface" "$mode")))
+  if [[ "$passed" -gt "$applicable" ]]; then
+    echo "conformance-badges: $list lists $passed cases, more than the $applicable of its row's $ran that apply" >&2
     exit 1
   fi
   badge "$(printf '%s' "$mode" | tr '.' '-')-$surface.json" \
     "$mode $(printf '%s' "$surface" | tr '[:lower:]' '[:upper:]')" \
-    "$passed" "$ran" "" shield-check
+    "$passed" "$applicable" "" shield-check
 done < <(mode_rows "$ci_modes"; mode_rows "$hand_run")
 if mode_rows "$hand_run" | awk -F'\t' '$4 == "" || $5 == "" { bad = 1 } END { exit !bad }'; then
   echo "conformance-badges: every row of $hand_run names the day it was measured and why CI does not run it" >&2
@@ -266,23 +274,42 @@ if ! grep -qxF "$hand_open" "$book" || ! diff -q <(book_with_table "$rendered") 
 fi
 rm -f "$rendered"
 # The book's conformance page names, per surface, the general cases that do
-# not apply there, as not-applicable.tsv counts them.
-not_applicable() {
-  awk -F'\t' -v surface="$1" '!/^#/ && $1 == surface' conformance/tx-ecosystem/not-applicable.tsv | wc -l | tr -d ' '
-}
-inapplicable_sentence="do not apply on their surface: $(not_applicable r4) cases on R4, $(not_applicable r4b) on R4B and $(not_applicable r5) on R5."
+# not apply there, as not-applicable.tsv counts them, and the fraction each
+# general badge reads, and says each mode badge on /r4b leaves out its R4B
+# surface cases.
+inapplicable_sentence="do not apply on their surface: $(not_applicable r4 general) cases on R4, $(not_applicable r4b general) on R4B and $(not_applicable r5 general) on R5."
 if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$inapplicable_sentence"; then
   echo "conformance-badges: $book does not say the first two rows $inapplicable_sentence" >&2
+  table_failures=$((table_failures + 1))
+fi
+fraction_sentence="R4 reads \`$(jq -r .message "$out/r4.json")\`, R4B \`$(jq -r .message "$out/r4b.json")\` and R5 \`$(jq -r .message "$out/r5.json")\`"
+if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$fraction_sentence"; then
+  echo "conformance-badges: $book does not say $fraction_sentence" >&2
+  table_failures=$((table_failures + 1))
+fi
+mode_sentence="badge on \`/r4b\` leaves the \`metadata\` case out of both numbers"
+while IFS= read -r mode; do
+  if ! { mode_rows "$ci_modes"; mode_rows "$hand_run"; } | awk -F'\t' -v mode="$mode" '$1 == "r4b" && $2 == mode { found = 1 } END { exit !found }'; then
+    echo "conformance-badges: not-applicable.tsv holds an r4b $mode row, and no mode row runs $mode on /r4b" >&2
+    table_failures=$((table_failures + 1))
+  fi
+done < <(awk -F'\t' '!/^#/ && $1 == "r4b" && $2 != "general" && $2 != "mode" { print $2 }' conformance/tx-ecosystem/not-applicable.tsv | sort -u)
+if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$mode_sentence"; then
+  echo "conformance-badges: $book does not say each mode $mode_sentence" >&2
   table_failures=$((table_failures + 1))
 fi
 [[ "$table_failures" -eq 0 ]] || exit 1
 
 if [[ -n "$self_test" ]]; then
-  # Each surface's badge is its count alone; the book page names the cases
-  # that do not apply there.
+  # Each surface's badge is its count alone, over the cases that apply there;
+  # the book page names the cases that do not.
   for version in r4 r4b r5; do
     if ! jq -er '.message | test("^[0-9]+/[0-9]+$")' "$out/$version.json" > /dev/null; then
       echo "conformance-badges: self-test: the $version badge is more than its count" >&2
+      exit 1
+    fi
+    if [[ "$(jq -r '.message | split("/")[1]' "$out/$version.json")" != "$((total - $(not_applicable "$version" general)))" ]]; then
+      echo "conformance-badges: self-test: the $version badge counts a case that does not apply on it" >&2
       exit 1
     fi
   done

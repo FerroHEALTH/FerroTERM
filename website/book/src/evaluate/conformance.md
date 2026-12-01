@@ -57,11 +57,12 @@ the suite's other modes, which are not in these counts.
 | **Total not passing** | | 60 | 75 | 61 |
 
 The first two rows do not apply on their surface: 5 cases on R4, 20 on
-R4B and 9 on R5. Each badge shows the pass count alone, so R4 reads
-`745/805`, and of the 60 cases R4 does not pass, 55 are FerroTERM's to
-answer for, 52 on R5 and 55 on R4B. The cases and
-their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
-which every CI run of the suite checks against the cases the runner skipped.
+R4B and 9 on R5. Each badge counts them out of its fraction, so R4 reads
+`745/800`, R4B `730/785` and R5 `744/796`, and of the 60 cases R4 does not
+pass, 55 are FerroTERM's to answer for, 52 on R5 and 55 on R4B. The cases
+and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
+which every CI run of the suite checks against the cases the runner skipped
+and the cases that fail only on R4B.
 
 The rows marked as having no published definition are upstream reports:
 FerroTERM answers what the published OperationDefinitions and extensions
@@ -72,7 +73,10 @@ Every row is a gate or an upstream report.
 
 Each of the suite's other modes has its own badge, labelled `<mode> <surface>`
 under the README's suite heading, which reads `passed/ran`: `ran` is the number
-of cases the mode runs.
+of cases the mode runs that apply on the surface. Every mode run carries the
+suite's `metadata` case, which on `/r4b` asserts R4's `4.0.1` for the reason
+the R4B-surface row above gives, so each mode's badge on `/r4b` leaves the
+`metadata` case out of both numbers (`not-applicable.tsv` lists it per mode).
 
 A mode whose content CI may fetch runs in CI, weekly and on demand
 (`.github/workflows/tx-ecosystem-modes.yml`), against its committed pass list
