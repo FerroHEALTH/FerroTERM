@@ -1,0 +1,1 @@
+- `$validate-code` reports a LOINC code whose `STATUS` is `TRIAL` or `DISCOURAGED` with that status as its `status` output and a `code-comment` warning. The code stays active: "Using LOINC with HL7 Standards" makes only `STATUS = DEPRECATED` inactive (#1570).
