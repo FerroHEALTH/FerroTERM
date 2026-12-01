@@ -8,9 +8,11 @@
 //! `issue.location` and adds `success` to the severities; a failure never sets
 //! `location` and is always an `error`, so one render serves every version.
 //!
-//! Every failure a client can cause answers with an `OperationOutcome` whose
-//! issue carries `severity`, `code` from the issue-type value set, and
-//! `details.text`; the status is the one the operation layer chose.
+//! Every failure answers with an `OperationOutcome` whose issue carries
+//! `severity`, `code` from the issue-type value set, a `tx-issue-type` coding
+//! in `details.coding`, and `details.text`; the status is the one the
+//! operation layer chose. The terminology ecosystem IG requires the coding of
+//! every issue a server produces (`requirements.md`, Issues and Messages).
 
 use std::sync::Arc;
 
@@ -37,8 +39,8 @@ pub struct Failure {
     pub code: &'static str,
     /// The `issue.details.text`.
     pub text: String,
-    /// The `tx-issue-type` code in `issue.details.coding`, when one applies.
-    pub kind: Option<&'static str>,
+    /// The `tx-issue-type` code in `issue.details.coding`.
+    pub kind: &'static str,
     /// The path of the element at fault, for `issue.expression`.
     pub expression: Option<String>,
     /// The 1-based column in the value `expression` names where the fault is,
@@ -184,14 +186,15 @@ fn form_decoded(text: &str) -> Option<String> {
 }
 
 impl Failure {
-    /// A failure with `status`, `code`, and `text`.
+    /// A failure with `status`, `code`, and `text`, classified by the
+    /// `tx-issue-type` closest to `code` until [`Failure::kind`] names another.
     #[must_use]
     pub fn new(status: StatusCode, code: &'static str, text: impl Into<String>) -> Self {
         Self {
             status,
             code,
             text: text.into(),
-            kind: None,
+            kind: tx_issue_type_of(code),
             expression: None,
             column: None,
         }
@@ -210,10 +213,10 @@ impl Failure {
         failure
     }
 
-    /// This failure with a `tx-issue-type` coding.
+    /// This failure with the `tx-issue-type` code `kind`.
     #[must_use]
     pub fn kind(mut self, kind: &'static str) -> Self {
-        self.kind = Some(kind);
+        self.kind = kind;
         self
     }
 
@@ -226,8 +229,8 @@ impl Failure {
 
     /// The `OperationOutcome` resource.
     ///
-    /// The issue carries `details.text` and, when known, a `tx-issue-type`
-    /// coding, the classification validators read
+    /// The issue carries `details.text` and a `tx-issue-type` coding, the
+    /// classification validators read
     /// (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/requirements.html>).
     #[must_use]
     pub fn outcome(&self) -> OperationOutcome {
@@ -239,7 +242,7 @@ impl Failure {
                 severity: "error".into(),
                 code: self.code.into(),
                 details: Some(CodeableConcept {
-                    coding: self.kind.map(tx_issue_coding).into_iter().collect(),
+                    coding: vec![tx_issue_coding(self.kind)],
                     text: Some(self.text.as_str().into()),
                     ..Default::default()
                 }),
@@ -273,6 +276,24 @@ fn position(column: usize) -> Vec<Extension> {
             ..Default::default()
         },
     ]
+}
+
+/// The `tx-issue-type` closest to the issue type `code`, for a failure the
+/// server layer raises (the codes of `http://hl7.org/fhir/tools/CodeSystem/tx-issue-type`,
+/// FHIR tools IG 1.3.1).
+// NOTE: no specification maps an issue type to a tx-issue-type: our own design, each group by its tx-issue-type definition.
+const fn tx_issue_type_of(code: &str) -> &'static str {
+    match code.as_bytes() {
+        b"invalid" | b"structure" | b"required" | b"value" | b"invariant" | b"code-invalid"
+        | b"extension" => "invalid-data",
+        b"not-supported" => "not-supported",
+        b"not-found" | b"deleted" | b"unknown" => "not-found",
+        b"too-costly" => "too-costly",
+        b"business-rule" | b"conflict" | b"duplicate" | b"multiple-matches" | b"lock-error"
+        | b"processing" | b"security" | b"login" | b"expired" | b"forbidden" | b"suppressed"
+        | b"too-long" | b"throttled" | b"no-store" => "business-rule",
+        _ => "cannot-determine",
+    }
 }
 
 fn tx_issue_coding(kind: &str) -> Coding {
@@ -336,7 +357,36 @@ fn refusal_code(status: StatusCode) -> &'static str {
 mod tests {
     use http::StatusCode;
 
-    use super::{query_value, refusal_code};
+    use super::{Failure, query_value, refusal_code, tx_issue_type_of};
+
+    #[test]
+    fn every_failure_carries_a_tx_issue_type_coding() {
+        let outcome = Failure::new(StatusCode::INTERNAL_SERVER_ERROR, "exception", "x").outcome();
+        let coding = &outcome.issue[0].details.as_ref().expect("details").coding[0];
+        assert_eq!(
+            coding.system.as_ref().and_then(|s| s.value.as_deref()),
+            Some("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type")
+        );
+        assert_eq!(
+            coding.code.as_ref().and_then(|c| c.value.as_deref()),
+            Some("cannot-determine")
+        );
+        for (code, kind) in [
+            ("invalid", "invalid-data"),
+            ("value", "invalid-data"),
+            ("not-supported", "not-supported"),
+            ("deleted", "not-found"),
+            ("conflict", "business-rule"),
+            ("forbidden", "business-rule"),
+            ("throttled", "business-rule"),
+            ("timeout", "cannot-determine"),
+            ("transient", "cannot-determine"),
+        ] {
+            assert_eq!(tx_issue_type_of(code), kind, "{code}");
+        }
+        let named = Failure::new(StatusCode::BAD_REQUEST, "invalid", "x").kind("vs-invalid");
+        assert_eq!(named.kind, "vs-invalid");
+    }
 
     #[test]
     fn each_refusal_of_the_stack_has_its_issue_type() {

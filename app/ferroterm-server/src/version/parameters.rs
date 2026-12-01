@@ -39,18 +39,20 @@ macro_rules! parameters {
             ) -> Result<Parameters, Failure> {
                 let mut parameters = Vec::with_capacity(query.len());
                 for (name, text) in query {
-                    let declared = crate::version::overlay::input(operation, name)?;
+                    let declared = crate::version::overlay::input(operation, name)
+                        .map_err(|failure| failure.at("http.url"))?;
                     let Some(type_code) = declared.type_code else {
-                        return Err(complex(operation, name));
+                        return Err(complex(operation, name).at("http.url"));
                     };
                     let value = primitive(type_code, text)
-                        .ok_or_else(|| complex(operation, name))?
+                        .ok_or_else(|| complex(operation, name).at("http.url"))?
                         .map_err(|reason| {
                             Failure::new(
                                 StatusCode::BAD_REQUEST,
                                 "value",
                                 format!("parameter `{name}` is not a valid {type_code}: {reason}"),
                             )
+                            .at("http.url")
                         })?;
                     parameters.push(ParametersParameter {
                         name: name.as_str().into(),
@@ -82,12 +84,14 @@ macro_rules! parameters {
                 also: &[&str],
                 parameters: &Parameters,
             ) -> Result<(), Failure> {
-                for parameter in &parameters.parameter {
+                for (index, parameter) in parameters.parameter.iter().enumerate() {
                     let Some(name) = parameter.name.value.as_deref() else {
                         continue;
                     };
                     if !also.contains(&name) {
-                        crate::version::overlay::input(operation, name)?;
+                        crate::version::overlay::input(operation, name).map_err(|failure| {
+                            failure.at(format!("Parameters.parameter[{index}]"))
+                        })?;
                     }
                 }
                 Ok(())
