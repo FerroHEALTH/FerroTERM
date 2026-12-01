@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+# The suite modes FerroTERM does not claim, one row per mode: the IG makes the
+# mode conditional, a server claims a mode by asking to be tested in it, and
+# FerroTERM still runs and measures each one (#1357, #1545).
+# scripts/checks/conformance-badges.sh draws its badge as the message below,
+# and the book's conformance page gives its count and the reason.
+mode	badge	why
+omop	n/a: no OMOP loaded	the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary
+tx.fhir.org	n/a: tx.fhir.org QA	the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`)

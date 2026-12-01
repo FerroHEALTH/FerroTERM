@@ -131,9 +131,9 @@ argon2 = { version = "0.6.0", default-features = false, features = ["password-ha
 # The console checks the ID token it signs in with, and the SMART tests mint
 # the access tokens they present. The `aws_lc_rs` backend is
 # the one `rustls` already resolves to; the pure-Rust backend would add the
-# `rsa` crate, which carries an unresolved RustSec advisory. Checked against
-# crates.io on 2026-09-22.
-jsonwebtoken = { version = "11.1.0", default-features = false, features = ["aws_lc_rs"] }
+# `rsa` crate, which carries an unresolved RustSec advisory; 12 refuses an
+# empty HMAC key at construction. Checked against crates.io on 2026-11-30.
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
 # Errors.
 thiserror = "2.0.20"
 anyhow = "1.0.104"
@@ -144,7 +144,7 @@ syn = { version = "3.0.9", default-features = false, features = ["full", "parsin
 proc-macro2 = { version = "1.0.107", default-features = false, features = ["span-locations"] }
 quote = { version = "1.0.47", default-features = false }
 # Dates and times.
-jiff = "0.2.35"
+jiff = "1.0.3"
 # Expansion identifiers (`ValueSet.expansion.identifier`, a `urn:uuid:`).
 uuid = { version = "1.26.0", features = ["v4"] }
 # The console (app/ferroterm-console): an axum service that draws every page
@@ -183,7 +183,7 @@ wiremock = "0.6.5"
 # The usage report tests validate every report against FerroPULSE's vendored
 # JSON Schema; no network or file resolution, so no default features. Checked
 # against crates.io on 2026-10-16.
-jsonschema = { version = "0.61.1", default-features = false }
+jsonschema = { version = "0.63.1", default-features = false }
 # The test issuer generates its own signing key and publishes it as a JWK, so
 # no private key is committed. Checked against crates.io on 2026-09-22.
 ring = "0.17.14"

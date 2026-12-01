@@ -29,7 +29,7 @@ fn earliest_instant(text: &str) -> Option<jiff::Timestamp> {
         // partial `dateTime` at the first instant of the period it names.
         return date
             .at(0, 0, 0, 0)
-            .to_zoned(jiff::tz::TimeZone::UTC)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .ok()
             .map(|zoned| zoned.timestamp());
     };

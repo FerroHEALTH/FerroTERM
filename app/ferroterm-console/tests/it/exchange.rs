@@ -452,7 +452,7 @@ async fn an_id_token_signed_with_a_shared_secret_is_refused() {
     let error = with_id_token(
         &provider,
         &pending,
-        &EncodingKey::from_secret(b"a-secret-anyone-could-know"),
+        &EncodingKey::from_secret(b"a-secret-anyone-could-know").expect("a non-empty HMAC key"),
         &header,
         &provider.claims(pending.nonce()),
     )

@@ -79,7 +79,7 @@ async fn a_symmetric_algorithm_is_never_accepted() {
     let forged = encode(
         &header,
         &claims(&mock.uri(), "system/CodeSystem.cud", 300),
-        &EncodingKey::from_secret(&key.public),
+        &EncodingKey::from_secret(&key.public).expect("a non-empty HMAC key"),
     )
     .expect("signs");
     let response = put_colours(&server, Some(&forged)).await;

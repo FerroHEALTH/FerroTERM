@@ -19,15 +19,18 @@
 #       services; its fixture writer is built when its tree defines one
 #       (#1180).
 #   scripts/perf/gate.sh run
-#       Writes the scaled synthetic SNOMED CT edition with each side's
-#       ferroterm-fixture, the head's for a base older than the writer,
-#       starts each side's ferroterm over it and its own
-#       e2e CodeSystem fixtures with the admin listener on (the head on 8080
-#       and 8081, the base on 8090 and 8091), and each side's ferroterm-sync
-#       with its next scheduled run twelve hours away (the head on 8181, the
-#       base on 8191), and runs `ferrohealth-perf ab` over
-#       perf/server/plan.toml and perf/sync/plan.toml: the head's idle phase,
-#       then pairs of load phases side by side. Then it starts a head
+#       Starts two instances of each side, each over its own data: the
+#       scaled synthetic SNOMED CT edition written with the side's
+#       ferroterm-fixture (the head's for a base older than the writer) and
+#       the side's e2e CodeSystem fixtures under ferroterm with the admin
+#       listener on (the head on 8080 and 8081 and on 8082 and 8083, the
+#       base on 8090 and 8091 and on 8092 and 8093), and a ferroterm-sync
+#       against each server with its next scheduled run twelve hours away
+#       (the head on 8181 and 8184, the base on 8191 and 8192). Then it runs
+#       `ferrohealth-perf ab` over perf/server/plan.toml and
+#       perf/sync/plan.toml with both instances of each side, which the
+#       pairs take in turn: the head's idle phase, then pairs of load phases
+#       side by side. Then it starts a head
 #       ferroterm-sync whose schedule never waits and runs
 #       perf/sync/busy-loop.toml against it, which must fail on idle CPU.
 #       Exit 0 when all three hold, 1 when a gate fails or the busy service
@@ -51,10 +54,11 @@ readonly BINARIES=(ferroterm ferroterm-sync ferroterm-fixture)
 # The binaries the gate measures, which the base must define too.
 readonly SERVICES=(ferroterm ferroterm-sync)
 readonly FIXTURE=ferroterm-fixture
-readonly HEAD_SERVER=http://127.0.0.1:8080
-readonly BASE_SERVER=http://127.0.0.1:8090
-readonly HEAD_SYNC=http://127.0.0.1:8181
-readonly BASE_SYNC=http://127.0.0.1:8191
+# Each side runs two instances, so the spread between two instances of one
+# build reaches the noise floor (FerroHEALTH/FerroSYS#489): the ports of
+# each instance's server, its admin listener and its sync service.
+readonly HEAD_PORTS=("8080 8081 8181" "8082 8083 8184")
+readonly BASE_PORTS=("8090 8091 8191" "8092 8093 8192")
 readonly BUSY=http://127.0.0.1:8183
 # The concepts of the scaled edition the server plan's codes come from.
 readonly CONCEPTS=50000
@@ -238,28 +242,74 @@ start() {
     base_note="The base defines no \`$FIXTURE\`, so the head's writes its edition."
     echo "perf-gate: ${base_note//\`/}"
   fi
-  head_server="$(start_server head-server target/release . 8080 8081 "target/release/$FIXTURE")"
-  pids+=("$head_server")
-  base_server="$(start_server base-server "$BASE_TREE" "$BASE_TREE/src" 8090 8091 "$writer")"
-  pids+=("$base_server")
-  wait_for "the head server" 120 curl --fail --silent "$HEAD_SERVER/health"
-  wait_for "the base server" 120 curl --fail --silent "$BASE_SERVER/health"
+  local i server admin sync
+  for i in 0 1; do
+    read -r server admin _ <<< "${HEAD_PORTS[$i]}"
+    start_instance_server head "$((i + 1))" target/release . "target/release/$FIXTURE" "$server" "$admin"
+    read -r server admin _ <<< "${BASE_PORTS[$i]}"
+    start_instance_server base "$((i + 1))" "$BASE_TREE" "$BASE_TREE/src" "$writer" "$server" "$admin"
+  done
+  for i in 0 1; do
+    for server in "${HEAD_PORTS[$i]%% *}" "${BASE_PORTS[$i]%% *}"; do
+      wait_for "the server on $server" 120 curl --fail --silent "http://127.0.0.1:$server/health"
+    done
+  done
 
   at="FERROTERM_SYNC__SCHEDULE__AT=$(twelve_hours_on "$(date -u +%H)")"
-  head_sync="$(start_sync head-sync target/release 127.0.0.1:8181 http://127.0.0.1:8081 "$at")"
-  pids+=("$head_sync")
-  base_sync="$(start_sync base-sync "$BASE_TREE" 127.0.0.1:8191 http://127.0.0.1:8091 "$at")"
-  pids+=("$base_sync")
-  wait_for "the head sync service" 60 curl --fail --silent "$HEAD_SYNC/health/readiness"
-  wait_for "the base sync service" 60 curl --fail --silent "$BASE_SYNC/health/readiness"
+  for i in 0 1; do
+    read -r _ admin sync <<< "${HEAD_PORTS[$i]}"
+    start_instance_sync head "$((i + 1))" target/release "$admin" "$sync" "$at"
+    read -r _ admin sync <<< "${BASE_PORTS[$i]}"
+    start_instance_sync base "$((i + 1))" "$BASE_TREE" "$admin" "$sync" "$at"
+  done
+  for i in 0 1; do
+    for sync in "${HEAD_PORTS[$i]##* }" "${BASE_PORTS[$i]##* }"; do
+      wait_for "the sync service on $sync" 60 curl --fail --silent "http://127.0.0.1:$sync/health/readiness"
+    done
+  done
 }
 
-# gate NAME BASE_PID BASE_URL HEAD_PID HEAD_URL: runs the A/B mode of
-# perf/NAME/plan.toml against the two sides.
+# Each side's instances, as `ferrohealth-perf ab` flags: the servers' and
+# the sync services' URL and process id flags, in instance order.
+head_server_args=()
+base_server_args=()
+head_sync_args=()
+base_sync_args=()
+
+# start_instance_server SIDE N BIN TREE WRITER SERVER ADMIN: starts the
+# server of instance N of SIDE on SERVER with its admin listener on ADMIN,
+# over its own edition, and records its flags.
+start_instance_server() {
+  local side="$1" n="$2" bin="$3" tree="$4" writer="$5" server="$6" admin="$7" pid
+  pid="$(start_server "$side-server-$n" "$bin" "$tree" "$server" "$admin" "$writer")"
+  pids+=("$pid")
+  if [[ "$side" == head ]]; then
+    head_server_args+=(--head-url "http://127.0.0.1:$server" --head-pid "$pid")
+  else
+    base_server_args+=(--base-url "http://127.0.0.1:$server" --base-pid "$pid")
+  fi
+}
+
+# start_instance_sync SIDE N BIN ADMIN SYNC AT: starts the sync service of
+# instance N of SIDE on SYNC against the admin listener ADMIN, and records
+# its flags.
+start_instance_sync() {
+  local side="$1" n="$2" bin="$3" admin="$4" sync="$5" at="$6" pid
+  pid="$(start_sync "$side-sync-$n" "$bin" "127.0.0.1:$sync" "http://127.0.0.1:$admin" "$at")"
+  pids+=("$pid")
+  if [[ "$side" == head ]]; then
+    head_sync_args+=(--head-url "http://127.0.0.1:$sync" --head-pid "$pid")
+  else
+    base_sync_args+=(--base-url "http://127.0.0.1:$sync" --base-pid "$pid")
+  fi
+}
+
+# gate NAME FLAG...: runs the A/B mode of perf/NAME/plan.toml against both
+# instances of each side, which FLAG names.
 gate() {
-  ferrohealth-perf ab --plan "perf/$1/plan.toml" \
-    --base-url "$3" --base-pid "$2" --head-url "$5" --head-pid "$4" \
-    --out-dir "target/perf/$1"
+  local name="$1"
+  shift
+  ferrohealth-perf ab --plan "perf/$name/plan.toml" "$@" --out-dir "target/perf/$name"
 }
 
 # busy_loop: a head sync whose schedule never waits must fail the idle phase
@@ -302,19 +352,16 @@ run() {
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf "The base is \`%s\`. %s\n\n" "$(< "$BASE_TREE/rev")" "${base_note:-}" >> "$GITHUB_STEP_SUMMARY"
   fi
-  local code=0 step
-  for step in "server $base_server $BASE_SERVER $head_server $HEAD_SERVER" \
-    "sync $base_sync $BASE_SYNC $head_sync $HEAD_SYNC"; do
-    # shellcheck disable=SC2086 # the five words of the step
-    gate $step || {
-      step=$?
-      [[ "$code" -eq 1 ]] || code="$step"
-    }
-  done
+  local code=0 step=0
+  gate server "${base_server_args[@]}" "${head_server_args[@]}" || step=$?
+  [[ "$step" -eq 0 ]] || code="$step"
+  step=0
+  gate sync "${base_sync_args[@]}" "${head_sync_args[@]}" || step=$?
+  [[ "$step" -eq 0 || "$code" -eq 1 ]] || code="$step"
   busy_loop || { [[ "$code" -ne 0 ]] || code=1; }
   if [[ "$code" -ne 0 ]]; then
     echo "perf-gate: the server and sync logs follow" >&2
-    tail -n 30 "$WORK/head-server.log" "$WORK/base-server.log" "$WORK/head-sync.log" "$WORK/base-sync.log" >&2
+    tail -n 30 "$WORK"/*-server-[12].log "$WORK"/*-sync-[12].log >&2
   fi
   exit "$code"
 }
@@ -333,6 +380,9 @@ self_test() {
   }
   check "the base builds into a target directory the head does not read" \
     "separate" "$([[ "${BASE_TARGET%/}" != target ]] && echo separate || echo shared)"
+  check "each side runs two instances" "2 2" "${#HEAD_PORTS[@]} ${#BASE_PORTS[@]}"
+  check "no two listeners share a port" "13" \
+    "$(printf '%s\n' "${HEAD_PORTS[@]}" "${BASE_PORTS[@]}" "${BUSY##*:}" | tr ' ' '\n' | sort -u | wc -l | tr -d ' ')"
   check "the morning turns to the evening" "21:00" "$(twelve_hours_on 09)"
   check "the evening wraps past midnight" "06:00" "$(twelve_hours_on 18)"
   check "midnight turns to noon" "12:00" "$(twelve_hours_on 00)"

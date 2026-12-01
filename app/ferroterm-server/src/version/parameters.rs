@@ -12,7 +12,8 @@ macro_rules! parameters {
             //! `GET` carries the primitive parameters as query parameters, a repeated
             //! parameter as a repeated name; `POST` carries a `Parameters` resource as
             //! FHIR JSON or FHIR XML, by its `Content-Type`. A parameter the operation
-            //! does not declare, or a complex one on `GET`, is refused. Responses go out
+            //! does not declare or this server does not implement, or a complex one on
+            //! `GET`, is refused. Responses go out
             //! in the format the request negotiated (`crate::wire`).
 
             use axum::body::Bytes;
@@ -29,24 +30,16 @@ macro_rules! parameters {
             ///
             /// # Errors
             ///
-            /// Returns a `400` failure for an undeclared parameter, a complex parameter
-            /// (which needs `POST`), or a value that is not of the parameter's type.
+            /// Returns a `400` failure for an undeclared parameter, an overlay parameter
+            /// this server does not implement, a complex parameter (which needs
+            /// `POST`), or a value that is not of the parameter's type.
             pub fn parameters_from_query(
                 operation: &Operation,
                 query: &[(String, String)],
             ) -> Result<Parameters, Failure> {
                 let mut parameters = Vec::with_capacity(query.len());
                 for (name, text) in query {
-                    let declared = operation.parameter(ParameterUse::In, name).ok_or_else(|| {
-                        Failure::new(
-                            StatusCode::BAD_REQUEST,
-                            "invalid",
-                            format!(
-                                "{}/${} does not declare a parameter `{name}`",
-                                operation.resource, operation.code
-                            ),
-                        )
-                    })?;
+                    let declared = crate::version::overlay::input(operation, name)?;
                     let Some(type_code) = declared.type_code else {
                         return Err(complex(operation, name));
                     };
@@ -71,7 +64,10 @@ macro_rules! parameters {
                 })
             }
 
-            /// Refuses a parameter the operation does not declare.
+            /// Refuses an undeclared parameter and an unimplemented overlay parameter or part.
+            ///
+            /// An overlay parameter is one the terminology ecosystem adds; an overlay
+            /// part is checked under a parameter of the version's own definition.
             ///
             /// A `GET` is checked while its query is decoded; a `POST` carries a
             /// `Parameters` the codec reads without consulting the operation, so
@@ -82,7 +78,7 @@ macro_rules! parameters {
             /// # Errors
             ///
             /// Returns a `400` failure naming the first parameter the operation
-            /// does not declare.
+            /// does not declare or this server does not implement.
             pub fn refuse_undeclared(
                 operation: &Operation,
                 also: &[&str],
@@ -92,17 +88,16 @@ macro_rules! parameters {
                     let Some(name) = parameter.name.value.as_deref() else {
                         continue;
                     };
-                    if !also.contains(&name)
-                        && operation.parameter(ParameterUse::In, name).is_none()
-                    {
-                        return Err(Failure::new(
-                            StatusCode::BAD_REQUEST,
-                            "invalid",
-                            format!(
-                                "{}/${} does not declare a parameter `{name}`",
-                                operation.resource, operation.code
-                            ),
-                        ));
+                    if !also.contains(&name) {
+                        let declared = crate::version::overlay::input(operation, name)?;
+                        crate::version::overlay::refuse_unimplemented_parts(
+                            operation,
+                            declared,
+                            name,
+                            &parameter.part,
+                            |part| part.name.value.as_deref(),
+                            |part| &part.part,
+                        )?;
                     }
                 }
                 Ok(())

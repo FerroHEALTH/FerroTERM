@@ -549,6 +549,40 @@ fn lookup_property<'a>(body: &'a Value, code: &str) -> Option<&'a Value> {
     })
 }
 
+// NOTE: tx-ecosystem IG 1.11.0 CHANGELOG, Corrections: a not-selectable code returns `abstract` and the `notSelectable` property, asked for or not.
+#[tokio::test]
+async fn a_not_selectable_code_answers_not_selectable_when_another_property_is_asked() {
+    let server = Server::start_with_resources();
+    for version in VERSIONS {
+        let (status, body) = server
+            .get(&format!(
+                "/{version}/CodeSystem/$lookup?system={ANIMALS}&code=living&property=legs"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{version}: {body}");
+        assert_eq!(
+            parameter(&body, "abstract").unwrap()["valueBoolean"],
+            true,
+            "{version}: {body}"
+        );
+        let not_selectable = lookup_property(&body, "notSelectable").expect("notSelectable");
+        assert_eq!(
+            not_selectable["part"][1]["valueBoolean"], true,
+            "{version}: {body}"
+        );
+        let (status, body) = server
+            .get(&format!(
+                "/{version}/CodeSystem/$lookup?system={ANIMALS}&code=cat&property=legs"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{version}: {body}");
+        assert!(
+            lookup_property(&body, "notSelectable").is_none(),
+            "a selectable code answers `notSelectable` only when asked: {version}: {body}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn every_property_answers_abstract_false_and_not_selectable_on_every_version() {
     let server = Server::start_with_resources();

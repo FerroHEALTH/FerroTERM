@@ -20,20 +20,35 @@ mode tables into the README's badges at site build time, each badge its count
 alone, writes the book's table of hand runs from `hand-run.tsv`, and fails
 when the table below disagrees with them.
 
-`not-applicable.tsv` lists, per surface, the `general` cases the runner
-counts in that total and that do not apply there, each with its reason.
-`gated` rows are the cases whose own `mode` or `version` gate makes the
-runner skip them. `r4b-surface` rows are the cases that fail on `/r4b` only
-because the suite targets R4 and R5 (the IG's `r4.md`) and leaves `$version$`
-unsubstituted there. The script fails a `general` run whose skips differ
-from the `gated` rows, or in which an `r4b-surface` case passes or is
-missing. The book's conformance page names each surface's count of them,
-and the script fails the page when it differs from the file; the badge
-shows the pass count alone (the upstream report is #1380).
+`not-applicable.tsv` lists, per surface and mode, the cases a run counts
+that do not apply there, each with its reason. `gated` rows are the `general`
+cases whose own `mode` or `version` gate makes the runner skip them.
+`r4b-surface` rows are the cases that fail on `/r4b` only because the suite
+targets R4 and R5 (the IG's `r4.md`) and leaves `$version$` unsubstituted
+there: eleven `general` cases, and the `metadata` case of every mode run on
+`/r4b`. The script fails a `general` run whose skips differ from the `gated`
+rows, and any run in which an `r4b-surface` case passes or is missing. Each
+badge counts these cases out of its fraction, and the book's conformance
+page names each surface's count of them; the script fails the page when it
+differs from the file (#1544; the upstream report is #1380).
+
+`upstream.tsv` lists, per surface and mode, the failing cases an open
+`upstream-report` issue holds, each with that issue. A badge whose every
+failing case that applies is held reads yellow-green; any other failing case
+keeps it yellow. The script fails a run in which a held case passes or is
+missing, and `scripts/checks/upstream-rows.sh` fails CI when a row names an
+issue that is closed, unknown or not an `upstream-report` (#1545).
+
+`not-claimed.tsv` lists the modes FerroTERM runs and measures but does not
+claim, each with its reason: `omop`, whose requirements the IG makes
+conditional on the mode while FerroTERM loads no OMOP vocabulary, and
+`tx.fhir.org`, which the suite's own `tests/readme.md` calls the reference
+server's internal QA. Their badges read `n/a` with the reason, and the book's
+table of badge counts gives what each run passed.
 
 ## What is committed, per mode
 
-The `general` rows were recorded on 2026-11-24 with validator 7.0.6 and suite
+The `general` rows were recorded on 2026-11-30 with validator 7.0.8 and suite
 `9c2bbce57366319d6a5265cbfbf6697f094822e3` (test cases 1.11.0). Every
 mode run also carries the two mode-independent `metadata` cases and the 11
 `closure` cases, so a mode's count is 13 above the suite's own. The `snomed`,
@@ -42,7 +57,7 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English. The other rows were measured by hand
-on 2026-11-28 on the same pins, over LOINC 2.83.
+on 2026-11-28 on the same suite with validator 7.0.6, over LOINC 2.83.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
@@ -161,7 +176,7 @@ both.
 - **The `metadata` case fails on `/r4b`.** It asserts
   `CapabilityStatement.fhirVersion` is `4.0.1`; `/r4b` correctly reports
   `4.3.0`. It is on the `/r4` and `/r5` lists and off every `/r4b` one, and
-  `not-applicable.tsv` counts it on `/r4b` (#1380).
+  `not-applicable.tsv` counts it out of every badge on `/r4b` (#1380).
 
 ## What the `general` mode still holds open
 
