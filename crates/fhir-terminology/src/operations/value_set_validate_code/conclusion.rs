@@ -37,7 +37,7 @@ pub(super) fn conclude(
         issues.extend(deprecated_in_value_set(model, item, &located.code, subject));
         issues.extend(super::super::standing_note(
             "CodeSystem",
-            &format!("{system}|{version}"),
+            format_args!("{system}|{version}"),
             &provider.standing(),
         ));
         issues.extend(value_set_notes(context));

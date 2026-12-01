@@ -289,7 +289,7 @@ macro_rules! operations {
                     lookup::lookup(scope.registry(), invocation, &map::lookup_input(&request))
                         .map_err(|e| scope.refused(e))?;
                 Ok(Answer::Parameters(Box::new(
-                    map::lookup_response(outcome).to_parameters(),
+                    map::lookup_response(outcome).into_parameters(),
                 )))
             }
 
@@ -311,14 +311,14 @@ macro_rules! operations {
             ) -> Result<Parameters, Failure> {
                 let request = CodeSystemValidateCodeRequest::from_parameters(parameters)
                     .map_err(|e| parameters::parameters_failure(&e))?;
+                let sent = request.codeable_concept.clone();
                 let outcome = validate_code::validate_code(
                     scope.registry(),
                     invocation,
-                    &map::validate_code_input(&request),
+                    &map::validate_code_input(request),
                 )
                 .map_err(|e| scope.refused(e))?;
-                Ok(map::validate_code_response(outcome, request.codeable_concept.as_ref())
-                    .to_parameters())
+                Ok(map::validate_code_response(outcome, sent.as_ref()).into_parameters())
             }
 
             fn run_subsumes(
@@ -335,7 +335,7 @@ macro_rules! operations {
                 )
                 .map_err(|e| scope.refused(e))?;
                 Ok(Answer::Parameters(Box::new(
-                    map::subsumes_response(outcome).to_parameters(),
+                    map::subsumes_response(outcome).into_parameters(),
                 )))
             }
 

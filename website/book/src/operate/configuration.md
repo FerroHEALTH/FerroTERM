@@ -216,10 +216,13 @@ same keys:
 
 | Key | Meaning | Default |
 |---|---|---|
-| `trust_roots_file` | A PEM file of trust roots the peer's certificate may chain to, beside the platform's. | none |
+| `trust_roots_file` | A PEM file of trust roots the peer's certificate may chain to, beside the platform's. A chain to one of them connects only once a revocation check (CRL or OCSP) has cleared it, and the check fails closed when no source answers. FerroTERM keeps the endpoints of the table cleared from the start, and again every 4 minutes, for as long as the client lives. | none |
+| `trust_roots_without_revocation_file` | A PEM file of trust roots for a private PKI that publishes no revocation service. A chain to one of them is trusted with no revocation check, and the start and each connection log that. | none |
 | `client_identity_file` | A PEM file holding a client certificate chain and its key, for mutual TLS. | none |
 | `client_identity` | The same PEM inline, held as a secret; one of the two at most. | none |
 | `min_version` | The oldest TLS version spoken, `"1.3"` or `"1.2"`. | `"1.3"` |
+
+A chain to a root neither file names goes to the platform's verifier.
 
 The synchronisation service and the console read the same `[telemetry]`
 section from their own files.
@@ -281,7 +284,7 @@ The keys of `[auth]` itself, in the configuration file or as
 |---|---|---|
 | `enabled` | Whether the write routes and the admin listener authenticate their callers. | `true` |
 | `product_scope` | The scope the admin listener requires, a string starting with `__` or a full URI (SMART App Launch 2.2.0, Scopes and Launch Context, §Extensibility). Anything else refuses the start. | `__ferroterm.admin` |
-| `[auth.tls]` | The outbound TLS table of every issuer's discovery document and key set, for an issuer behind a private certificate authority: `trust_roots_file` adds roots to the platform's. A file that cannot be read or holds no certificate refuses the start. An introspecting issuer's calls use the `tls` table of its own `client` or `bearer` grant. | none (the platform's roots) |
+| `[auth.tls]` | The outbound TLS table of every issuer's discovery document and key set, for an issuer behind a private certificate authority: `trust_roots_file` adds roots to the platform's, checked for revocation, and `trust_roots_without_revocation_file` adds roots of a PKI without a revocation service. A file that cannot be read or holds no certificate refuses the start. An introspecting issuer's calls use the `tls` table of its own `client` or `bearer` grant. | none (the platform's roots) |
 | `realm` | The realm every challenge names. | `fhir.base_url`, else `FerroTERM` |
 | `scopes_supported` | The scopes the discovery document lists. List only scopes the server honours: "the server SHALL support all scopes listed here". | none (the member is omitted) |
 | `capabilities` | SMART capabilities the discovery document adds to the ones it derives. | none |

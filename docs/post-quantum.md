@@ -46,11 +46,14 @@ certification.
 ## What FerroTERM does
 
 The listeners of the server, the sync service and the console come from
-`ferrohealth-server` 0.12.4, which offers X25519MLKEM768 first in the TLS
+`ferrohealth-server` 0.14.0, which offers X25519MLKEM768 first in the TLS
 1.3 key exchange, then X25519, P-256 and P-384 for a peer that lacks the
 hybrid group. Its outbound `TlsClient` takes the same order, and every
 outbound client FerroTERM builds goes through it by way of
-`ferrohealth-smart`'s `OutboundClient`. It also enables rustls's
+`ferrohealth-smart`'s `OutboundClient`. An outbound client verifies a chain to
+a root of its table's `trust_roots_file` or `trust_roots_without_revocation_file`
+with webpki, which takes ML-DSA certificates (RFC 9881) on every operating
+system, and any other chain with the platform's verifier. It also enables rustls's
 `prefer-post-quantum` feature, so the clients built on the default provider
 take the same order: the family clients (issuer key sets, the console's
 OpenID Provider, token endpoints, the OTLP export and the usage report) and
@@ -83,7 +86,7 @@ only where a feed publishes nothing else.
 
 ## JOSE signatures
 
-`ferrohealth-smart` 0.36.0 signs and verifies every JWS in its `jws`
+`ferrohealth-smart` 0.38.2 signs and verifies every JWS in its `jws`
 module, ML-DSA-44, ML-DSA-65 and ML-DSA-87 (RFC 9964, `AKP` keys) among the
 algorithms. What it accepts on a verification is the list it is given:
 
@@ -125,6 +128,8 @@ it.
 | TLS 1.3 key exchange of the family clients: the issuer key sets, the console's OpenID Provider, the token endpoints, the OTLP export and the FerroPULSE usage report | X25519MLKEM768 first (rustls prefer-post-quantum); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart, ferrohealth-session, ferrohealth-telemetry, ferrohealth-usage-report` |
 | TLS 1.2 key exchange where min_version lowers the floor | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-server tls (min_version)` |
 | TLS server and client certificate authentication | ECDSA, RSA or Ed25519, as the operator's certificates hold | no | RFC 9881; draft-ietf-tls-mldsa-06 in the RFC Editor queue | `ferrohealth-server tls, ferrohealth-server tls_client` |
+| Outbound certificate verification of a chain to a root of an outbound table's trust_roots_file (revocation checked, failing closed) or trust_roots_without_revocation_file (no revocation check) | webpki on every operating system: ML-DSA-44, ML-DSA-65, ML-DSA-87 beside ECDSA, RSA and Ed25519 | yes | RFC 9881 | `ferrohealth-server tls_client, ferrohealth-smart config` |
+| Outbound certificate verification of a chain to any other root | the platform's verifier: ECDSA, RSA and Ed25519, no ML-DSA | no | RFC 9881 | `ferrohealth-server tls_client` |
 | TLS record protection | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | yes | NIST IR 8547 4.1.3 | `ferrohealth-server tls` |
 | Access token and DPoP proof verification with [auth] post_quantum_only = true | ML-DSA-44, ML-DSA-65 or ML-DSA-87 (AKP) alone; off (the default), RS256, RS384, PS256, PS384, ES256 and ES384, and an ML-DSA parameter set where an algorithms list names it | yes | RFC 9964 | `ferrohealth-smart config, ferrohealth-smart resource, app/ferroterm-server/src/smart/mod.rs, app/ferroterm-sync/src/auth.rs` |
 | Client assertions of the outbound client credentials grant (private_key_jwt) with an ML-DSA key, as the examples configure it | ML-DSA-44, ML-DSA-65 or ML-DSA-87, the parameter set of the key (ML-DSA-65 in the examples); with a classical key RS384 by default, RS256 to PS512, ES256, ES384 or EdDSA | yes | RFC 9964 | `ferrohealth-smart client assertion, app/ferroterm-sync/src/revalidate.rs, addons/nts/src/source.rs` |

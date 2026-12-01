@@ -517,10 +517,9 @@ fn check(
         messages.push(advisory.text.clone());
         issues.push(advisory);
     }
-    let canonical = format!("{}|{}", identity.url, identity.version);
     issues.extend(super::standing_note(
         "CodeSystem",
-        &canonical,
+        format_args!("{}|{}", identity.url, identity.version),
         &provider.standing(),
     ));
     Ok(ValidationOutcome {
