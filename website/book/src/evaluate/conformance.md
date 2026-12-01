@@ -102,10 +102,10 @@ it:
 <!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->
 | mode | surface | ran | measured | why by hand |
 |---|---|---|---|---|
-| `loinc` | `/r4b` | 110 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `loinc` | `/r5` | 110 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r4b` | 189 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r5` | 189 | 2026-11-28 | needs a full LOINC 2.83 release, which needs a loinc.org account; the suite's LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r4b` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r5` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r4b` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r5` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
 <!-- end of hand-run.tsv -->
 
 Every tx-ecosystem badge colours by the cases FerroTERM answers for: green
