@@ -44,6 +44,9 @@ pub struct ValidateCodeInput {
     /// `lenient-display-validation`: a wrong display is a warning and the
     /// result stays true (the ecosystem's extension of this operation).
     pub lenient_display: bool,
+    /// `useSupplement`: the loaded supplements to apply, by canonical (the
+    /// ecosystem's extension of this operation).
+    pub use_supplement: Vec<String>,
 }
 
 /// The outcome of `CodeSystem/$validate-code`.
@@ -215,6 +218,14 @@ pub fn validate_code(
             "provide one and only one of `code`, `coding`, or `codeableConcept`",
         )));
     }
+    // NOTE: tx-ecosystem requirements, CodeSystem supplements: a supplement other than a global
+    // language pack SHALL be used only when `useSupplement` (or the value set) references it.
+    let layered = if input.use_supplement.is_empty() {
+        None
+    } else {
+        Some(registry.with_supplements(&input.use_supplement)?)
+    };
+    let registry = layered.as_ref().unwrap_or(registry);
     let url = input.url.as_deref();
     let version = input.version.as_deref();
     let language = input.display_language.as_deref();

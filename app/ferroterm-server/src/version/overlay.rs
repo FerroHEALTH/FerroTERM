@@ -61,6 +61,7 @@ const SERVED: &[Served] = &[
         ParameterUse::In,
         "lenient-display-validation",
     ),
+    served("CodeSystem", "validate-code", ParameterUse::In, "useSupplement"),
     served("CodeSystem", "validate-code", ParameterUse::Out, "code"),
     served(
         "CodeSystem",
