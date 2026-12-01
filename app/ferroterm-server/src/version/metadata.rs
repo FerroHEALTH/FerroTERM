@@ -159,7 +159,8 @@ macro_rules! metadata {
             fn overlay_documentation(operation: &Operation) -> Option<String> {
                 let names = |usage: ParameterUse, source: ParameterSource| -> Vec<String> {
                     crate::version::overlay::implemented(operation, usage, source)
-                        .map(|p| format!("`{}`", p.name))
+                        .into_iter()
+                        .map(|path| format!("`{path}`"))
                         .collect()
                 };
                 let mut sentences = Vec::new();
