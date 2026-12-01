@@ -6,11 +6,12 @@
 
 use std::sync::Arc;
 
+use fhir_terminology::operations::deprecated_note;
 use fhir_terminology::operations::lookup::{LookupInput, lookup};
 use fhir_terminology::operations::subsumes::{SubsumesInput, subsumes};
 use fhir_terminology::operations::validate_code::{ValidateCodeInput, validate_code};
 use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Invocation, OperationError};
-use fhir_terminology::provider::PropertyValue;
+use fhir_terminology::provider::{PropertyValue, Status};
 use fhir_terminology::registry::Registry;
 use http::StatusCode;
 
@@ -722,5 +723,33 @@ fn validate_code_itemises_its_issues() {
     assert_eq!(
         valid.issues,
         Vec::<fhir_terminology::operations::Issue>::new()
+    );
+}
+
+#[test]
+fn a_noted_status_earns_a_warning_and_the_status_output() {
+    let status = Status {
+        active: true,
+        noted_status: Some(String::from("DISCOURAGED")),
+        ..Status::default()
+    };
+    let (issue, output) =
+        deprecated_note("90004-1", &status, Some(String::from("Coding"))).expect("noted");
+    assert_eq!(output, "DISCOURAGED");
+    assert_eq!(issue.severity, "warning");
+    assert_eq!(issue.kind, "code-comment");
+    assert!(issue.text.contains("DISCOURAGED"), "{}", issue.text);
+    let plain = Status {
+        active: true,
+        ..Status::default()
+    };
+    assert!(deprecated_note("90001-5", &plain, None).is_none());
+    let inactive = Status {
+        noted_status: Some(String::from("DISCOURAGED")),
+        ..Status::default()
+    };
+    assert!(
+        deprecated_note("90004-1", &inactive, None).is_none(),
+        "an inactive concept earns the inactive note instead"
     );
 }
