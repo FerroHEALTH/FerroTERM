@@ -57,7 +57,8 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English. The other rows were measured by hand
-on 2026-11-28 on the same suite with validator 7.0.6, over LOINC 2.83.
+on 2026-12-01 on the same suite with validator 7.0.8, over an artifact built
+from the full LOINC 2.83 release (`Loinc_2.83.zip`).
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
