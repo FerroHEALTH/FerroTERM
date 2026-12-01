@@ -651,6 +651,7 @@ impl Grammar for LanguageTags {
             standards_status: None,
             active: !deprecated,
             inactive_reason: deprecated.then(|| String::from("deprecated")),
+            noted_status: None,
             abstract_concept: false,
             codeless: false,
         })

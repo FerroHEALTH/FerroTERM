@@ -492,6 +492,7 @@ impl StoredSystem for Icd11 {
             standards_status: None,
             active: true,
             inactive_reason: None,
+            noted_status: None,
             abstract_concept: codeless,
             codeless,
         })

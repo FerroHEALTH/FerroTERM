@@ -576,22 +576,45 @@ pub fn at(base: &str, leaf: &str) -> Option<String> {
     })
 }
 
-/// The `code-comment` warning for an active concept that is deprecated, with
-/// the `status` output it earns (the ecosystem's `DEPRECATED_CONCEPT_FOUND`);
-/// `None` otherwise.
+/// The `code-comment` warning, and the `status` output, an active concept
+/// earns when it is deprecated or carries a noted status.
+///
+/// A deprecated concept gets the ecosystem's `DEPRECATED_CONCEPT_FOUND`; one
+/// whose system notes its status ([`noted_status`]) gets that status. `None`
+/// otherwise.
 ///
 /// A provider states the deprecation through `Status::standards_status`,
 /// from the standards-status extension or from the standard concept
 /// properties (`status = deprecated`, a past `deprecated` or
 /// `deprecationDate`).
+///
+/// [`noted_status`]: crate::provider::Status::noted_status
 #[must_use]
 pub fn deprecated_note(
     code: &str,
     status: &crate::provider::Status,
     expression: Option<String>,
 ) -> Option<(Issue, String)> {
-    if !status.active || status.standards_status.as_deref() != Some("deprecated") {
+    if !status.active {
         return None;
+    }
+    if status.standards_status.as_deref() != Some("deprecated") {
+        let noted = status.noted_status.as_deref()?;
+        // NOTE: no specification gives a message id for a status that is not
+        // inactive; the IG makes `operationoutcome-message-id` a MAY.
+        return Some((
+            Issue {
+                severity: "warning",
+                code: "business-rule",
+                kind: "code-comment",
+                message: None,
+                text: format!(
+                    "The concept '{code}' has a status of {noted} and its use should be reviewed"
+                ),
+                expression,
+            },
+            noted.to_owned(),
+        ));
     }
     Some((
         Issue {
