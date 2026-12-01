@@ -25,7 +25,8 @@ use crate::provider::declaration::PropertyKind;
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::source::Source;
 use crate::provider::{
-    Concept, ConceptSet, Hierarchy, Identity, Located, Property, Status, error::ProviderError,
+    Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue, Status,
+    error::ProviderError,
 };
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};
@@ -80,6 +81,19 @@ fn document_axis(property: &str) -> Option<&'static str> {
         .iter()
         .find(|(name, _)| *name == property)
         .map(|(_, key)| *key)
+}
+
+/// What a `CLASSTYPE` value means, as "Using LOINC with HL7 Standards" gives
+/// it (<https://terminology.hl7.org/7.5.0/en/LOINC.html>, "Properties":
+/// "1=Laboratory class; 2=Clinical class; 3=Claims attachments; 4=Surveys").
+fn class_type_description(value: &str) -> Option<&'static str> {
+    match value {
+        "1" => Some("Laboratory class"),
+        "2" => Some("Clinical class"),
+        "3" => Some("Claims attachments"),
+        "4" => Some("Surveys"),
+        _ => None,
+    }
 }
 
 /// The property keys the build adds (`ferroterm-build`'s LOINC pipeline).
@@ -450,12 +464,20 @@ impl StoredSystem for Loinc {
         })
     }
 
+    /// Every stored property, `CLASSTYPE` with the description of its value.
     fn properties(
         provider: &LoincProvider,
         concept: Concept,
     ) -> Result<Vec<Property>, ProviderError> {
         let mut properties = provider.stored().listed_properties(concept, true)?;
         properties.retain(|p| p.code != PART_TYPE_KEY);
+        for property in &mut properties {
+            if property.code == "CLASSTYPE"
+                && let Some(PropertyValue::String(value)) = &property.value
+            {
+                property.description = class_type_description(value).map(str::to_owned);
+            }
+        }
         Ok(properties)
     }
 

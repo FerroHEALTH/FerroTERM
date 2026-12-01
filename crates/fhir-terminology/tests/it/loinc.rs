@@ -103,6 +103,22 @@ fn codes_locate_without_case_and_display_the_long_common_name() {
 }
 
 #[test]
+fn a_class_type_carries_what_its_value_means() {
+    // <https://terminology.hl7.org/7.5.0/en/LOINC.html>: "1=Laboratory class; ...; 4=Surveys".
+    let (_dir, provider) = provider();
+    for (term, described) in [(GLUCOSE, "Laboratory class"), (SURVEY, "Surveys")] {
+        let located = provider.locate(&code(term)).expect("reads").expect("term");
+        let class_type = provider
+            .properties(located.concept)
+            .expect("reads")
+            .into_iter()
+            .find(|p| p.code == "CLASSTYPE")
+            .expect("a CLASSTYPE");
+        assert_eq!(class_type.description.as_deref(), Some(described));
+    }
+}
+
+#[test]
 fn properties_carry_every_field_and_the_hierarchy() {
     let (_dir, provider) = provider();
     let glucose = provider

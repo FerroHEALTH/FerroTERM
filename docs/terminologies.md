@@ -171,7 +171,7 @@ and it does so **without reading an openEHR artefact**.
   `nnnnn-n` with a mod-10 check digit, part codes `LP…`, answer list codes
   `LL…`, answer codes `LA…`, all in the same system and not case sensitive;
   display is `SHORTNAME` or `LONG_COMMON_NAME`; inactive means `STATUS =
-  DEPRECATED` (<https://terminology.hl7.org/LOINC.html>).
+  DEPRECATED` (<https://terminology.hl7.org/7.5.0/en/LOINC.html>).
 - **Distribution and licence.** One archive (`Loinc_2.82.zip`, 80 MB) from
   <https://loinc.org/downloads/> behind a free account, released every
   February and August, monthly from 2027 (unverified). The licence grants use
