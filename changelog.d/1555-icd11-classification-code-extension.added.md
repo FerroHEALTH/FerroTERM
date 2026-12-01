@@ -4,4 +4,5 @@
   code's classification code, the extension on a code that has none or that is
   already given as its classification code, and the extension on a `Coding` of
   any system other than the MMS or ICF each make the `Coding` invalid, with an
-  error at `Coding.extension[n]` (#1555).
+  error at `Coding.extension[n]`. The tx-ecosystem `icd-11` mode passes 34 of
+  145 (#1555).
