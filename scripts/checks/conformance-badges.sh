@@ -24,18 +24,22 @@
 #
 #   conformance-badges.sh <out-dir>
 #   conformance-badges.sh --self-test         # a claimed certification or a missing logo is refused
-#   conformance-badges.sh --write-hand-runs   # rewrite the book's table of hand runs from hand-run.tsv
+#   conformance-badges.sh --write-tables      # rewrite the book's tables of hand runs and badge counts
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=scripts/checks/badge-logos/logo.sh
 source scripts/checks/badge-logos/logo.sh
 
-out="${1:?usage: conformance-badges.sh <out-dir> | --self-test | --write-hand-runs}"
+out="${1:?usage: conformance-badges.sh <out-dir> | --self-test | --write-tables}"
 book=website/book/src/evaluate/conformance.md
 hand_run=conformance/tx-ecosystem/hand-run.tsv
 ci_modes=conformance/tx-ecosystem/ci-modes.tsv
-hand_open='<!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-hand-runs -->'
+held_rows=conformance/tx-ecosystem/upstream.tsv
+not_claimed=conformance/tx-ecosystem/not-claimed.tsv
+hand_open='<!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->'
 hand_close='<!-- end of hand-run.tsv -->'
+counts_open='<!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->'
+counts_close='<!-- end of badge counts -->'
 
 # The rows of a mode table, header and comments left out.
 mode_rows() {
@@ -49,35 +53,19 @@ hand_run_table() {
   printf '%s\n' "$hand_close"
 }
 
-# The book page with its table of hand runs replaced by TABLE_FILE.
-book_with_table() {
-  awk -v first="$hand_open" -v last="$hand_close" -v table="$1" '
+# The page $4 with the block between the lines $1 and $2 replaced by the
+# file $3, which carries both lines.
+page_with_block() {
+  awk -v first="$1" -v last="$2" -v table="$3" '
     $0 == first { while ((getline line < table) > 0) print line; skip = 1; next }
     $0 == last { skip = 0; next }
-    !skip { print }' "$book"
+    !skip { print }' "$4"
 }
 
-if [[ "$out" == "--write-hand-runs" ]]; then
-  table="$(mktemp)"
-  page="$(mktemp)"
-  trap 'rm -f "$table" "$page"' EXIT
-  hand_run_table > "$table"
-  grep -qxF "$hand_open" "$book" || { echo "conformance-badges: $book has no line $hand_open" >&2; exit 1; }
-  book_with_table "$table" > "$page"
-  cat "$page" > "$book"
-  echo "conformance-badges: wrote the table of hand runs into $book"
-  exit 0
-fi
-
-self_test=""
-if [[ "$out" == "--self-test" ]]; then
-  self_test=1
-  out="$(mktemp -d)"
-  trap 'rm -r "$out"' EXIT
-fi
-mkdir -p "$out"
-
-total="$(tr -d '[:space:]' < conformance/tx-ecosystem/total.txt)"
+# The book page with its table of hand runs replaced by TABLE_FILE.
+book_with_table() {
+  page_with_block "$hand_open" "$hand_close" "$1" "$book"
+}
 
 # The cases of mode $2 on surface $1 that do not apply there, from the
 # inventory scripts/checks/tx-ecosystem.sh holds to each run. Each badge counts
@@ -86,6 +74,60 @@ not_applicable() {
   awk -F'\t' -v surface="$1" -v mode="$2" '!/^#/ && $1 == surface && $2 == mode' \
     conformance/tx-ecosystem/not-applicable.tsv | wc -l | tr -d ' '
 }
+
+# The failing cases of mode $2 on surface $1 an open upstream report holds,
+# which colour its badge as upstream's (#1545).
+held() {
+  awk -F'\t' -v surface="$1" -v mode="$2" '!/^#/ && $1 == surface && $2 == mode' "$held_rows" | wc -l | tr -d ' '
+}
+
+# The field $2 of the not-claimed row of mode $1 (2: the badge message, 3: the
+# reason), empty for a claimed mode.
+claim_field() {
+  awk -F'\t' -v mode="$1" -v field="$2" '!/^#/ && $1 == mode { print $field }' "$not_claimed"
+}
+
+# The book's table of badge counts: per tx-ecosystem badge, what it passes,
+# what applies, what it leaves out, what an upstream report holds, and what is
+# left for FerroTERM to answer for. Rows come from the badge JSON in $1.
+counts_table() {
+  local surface mode ran passed applies tick='`'
+  printf '%s\n| badge | passes | applies | not applicable | held upstream | FerroTERM'"'"'s to fix |\n|---|---|---|---|---|---|\n' "$counts_open"
+  while IFS=$'\t' read -r surface mode ran; do
+    passed="$(grep -c . "$(pass_list "$surface" "$mode")" || true)"
+    applies=$((ran - $(not_applicable "$surface" "$mode")))
+    if [[ -n "$(claim_field "$mode" 2)" ]]; then
+      printf "| ${tick}%s${tick} ${tick}/%s${tick} | %s | not claimed | %s of %s | | not claimed: %s |\n" "$mode" "$surface" "$passed" "$ran" "$ran" "$(claim_field "$mode" 3)"
+    else
+      printf "| ${tick}%s${tick} ${tick}/%s${tick} | %s | %s | %s | %s | %s |\n" "$mode" "$surface" "$passed" "$applies" \
+        "$(not_applicable "$surface" "$mode")" "$(held "$surface" "$mode")" "$((applies - passed - $(held "$surface" "$mode")))"
+    fi
+  done < <(badge_rows)
+  printf '%s\n' "$counts_close"
+}
+
+# The surface, mode and count of cases of every tx-ecosystem badge.
+badge_rows() {
+  local version
+  for version in r4 r4b r5 r6; do
+    [[ ! -f "$(pass_list "$version" general)" ]] || printf '%s\tgeneral\t%s\n' "$version" "$total"
+  done
+  { mode_rows "$ci_modes"; mode_rows "$hand_run"; } | cut -f1-3
+}
+
+write_tables=""
+[[ "$out" != "--write-tables" ]] || write_tables=1
+
+self_test=""
+[[ "$out" != "--self-test" ]] || self_test=1
+if [[ -n "$self_test$write_tables" ]]; then
+  out="$(mktemp -d)"
+  trap 'rm -r "$out"' EXIT
+fi
+mkdir -p "$out"
+
+total="$(tr -d '[:space:]' < conformance/tx-ecosystem/total.txt)"
+
 # The suite version the pin table names (docs/VERSIONS.md is the source of truth).
 suite="$(grep -oE 'test cases [0-9]+\.[0-9]+\.[0-9]+' docs/VERSIONS.md | head -1 | sed 's/test cases //')"
 [[ -n "$suite" ]] || { echo "conformance-badges: docs/VERSIONS.md names no suite version" >&2; exit 1; }
@@ -98,7 +140,7 @@ for version in r4 r4b r5 r6; do
   inapplicable="$(not_applicable "$version" general)"
   applicable=$((total - inapplicable))
   message="$passed/$applicable"
-  colour="$(badge_count_color "$passed" "$applicable")"
+  colour="$(badge_count_color "$passed" "$applicable" "$(held "$version" general)")"
   label="$(printf '%s' "$version" | tr '[:lower:]' '[:upper:]')"
   jq -cn --arg label "$label" --arg message "$message" --arg color "$colour" \
     --argjson logo "$(badge_logo_fields shield-check)" \
@@ -114,10 +156,10 @@ done
 # Every badge's colour follows its count N/M by the shared rule: green when
 # all pass, yellow when some do, red when none do.
 #
-#   badge FILE LABEL N M SUFFIX LOGO
+#   badge FILE LABEL N M SUFFIX LOGO [HELD]
 badge() {
   local file="$1" label="$2" message="$3/$4$5" colour logo="$6"
-  colour="$(badge_count_color "$3" "$4")"
+  colour="$(badge_count_color "$3" "$4" "${7:-0}")"
   # A badge reports what a synthetic or free corpus proves, so it never claims
   # a certification or a conformity assessment (owner ruling, 2026-11-24).
   if printf '%s %s' "$label" "$message" | grep -qiE 'certified|compliant|conformant'; then
@@ -138,6 +180,20 @@ pass_list() {
   [[ "$2" = general ]] || list="$list-$2"
   printf '%s.txt' "$list"
 }
+
+if [[ -n "$write_tables" ]]; then
+  table="$out/table.md"
+  page="$out/page.md"
+  for marker in "$hand_open" "$counts_open"; do
+    grep -qxF "$marker" "$book" || { echo "conformance-badges: $book has no line $marker" >&2; exit 1; }
+  done
+  hand_run_table > "$table"
+  book_with_table "$table" > "$page"
+  counts_table > "$table"
+  page_with_block "$counts_open" "$counts_close" "$table" "$page" > "$book"
+  echo "conformance-badges: wrote the tables of hand runs and badge counts into $book"
+  exit 0
+fi
 
 # The other modes: surface, mode and the cases the run ran, from ci-modes.tsv
 # for a mode CI runs and from hand-run.tsv, with the day and the reason, for
@@ -166,9 +222,18 @@ while IFS=$'\t' read -r surface mode ran measured reason; do
     echo "conformance-badges: $list lists $passed cases, more than the $applicable of its row's $ran that apply" >&2
     exit 1
   fi
-  badge "$(printf '%s' "$mode" | tr '.' '-')-$surface.json" \
-    "$mode $(printf '%s' "$surface" | tr '[:lower:]' '[:upper:]')" \
-    "$passed" "$applicable" "" shield-check
+  label="$mode $(printf '%s' "$surface" | tr '[:lower:]' '[:upper:]')"
+  file="$(printf '%s' "$mode" | tr '.' '-')-$surface.json"
+  claim="$(claim_field "$mode" 2)"
+  if [[ -n "$claim" ]]; then
+    # A mode FerroTERM does not claim shows so, in the informational blue, and
+    # the book's table of badge counts gives its count and the reason.
+    jq -cn --arg label "$label" --arg message "$claim" --argjson logo "$(badge_logo_fields shield-check)" \
+      '{schemaVersion: 1, label: $label, message: $message, color: "blue"} + $logo' > "$out/$file"
+    echo "conformance-badges: $file $claim"
+    continue
+  fi
+  badge "$file" "$label" "$passed" "$applicable" "" shield-check "$(held "$surface" "$mode")"
 done < <(mode_rows "$ci_modes"; mode_rows "$hand_run")
 if mode_rows "$hand_run" | awk -F'\t' '$4 == "" || $5 == "" { bad = 1 } END { exit !bad }'; then
   echo "conformance-badges: every row of $hand_run names the day it was measured and why CI does not run it" >&2
@@ -237,13 +302,6 @@ fi
 # the suite total and hand-run.tsv say, row for row, and its prose names the
 # day of each hand run.
 table=conformance/tx-ecosystem/README.md
-expected_rows() {
-  local version
-  for version in r4b r4 r5 r6; do
-    [[ ! -f "$(pass_list "$version" general)" ]] || printf '%s\tgeneral\t%s\n' "$version" "$total"
-  done
-  { mode_rows "$ci_modes"; mode_rows "$hand_run"; } | cut -f1-3
-}
 table_failures=0
 while IFS=$'\t' read -r surface mode ran; do
   list="$(pass_list "$surface" "$mode")"
@@ -252,10 +310,10 @@ while IFS=$'\t' read -r surface mode ran; do
     echo "conformance-badges: $table has no row starting $row" >&2
     table_failures=$((table_failures + 1))
   fi
-done < <(expected_rows)
+done < <(badge_rows)
 tick='`'
 table_row="^[|] ${tick}[^${tick}]+${tick} [|] ${tick}/"
-if [[ "$(grep -cE "$table_row" "$table")" != "$(expected_rows | wc -l | tr -d ' ')" ]]; then
+if [[ "$(grep -cE "$table_row" "$table")" != "$(badge_rows | wc -l | tr -d ' ')" ]]; then
   echo "conformance-badges: $table has a pass-list row that no list or mode row accounts for" >&2
   table_failures=$((table_failures + 1))
 fi
@@ -269,7 +327,12 @@ done
 rendered="$(mktemp)"
 hand_run_table > "$rendered"
 if ! grep -qxF "$hand_open" "$book" || ! diff -q <(book_with_table "$rendered") "$book" > /dev/null; then
-  echo "conformance-badges: the table of hand runs in $book differs from $hand_run; run conformance-badges.sh --write-hand-runs" >&2
+  echo "conformance-badges: the table of hand runs in $book differs from $hand_run; run conformance-badges.sh --write-tables" >&2
+  table_failures=$((table_failures + 1))
+fi
+counts_table > "$rendered"
+if ! grep -qxF "$counts_open" "$book" || ! diff -q <(page_with_block "$counts_open" "$counts_close" "$rendered" "$book") "$book" > /dev/null; then
+  echo "conformance-badges: the table of badge counts in $book differs from the pass lists, $held_rows and $not_claimed; run conformance-badges.sh --write-tables" >&2
   table_failures=$((table_failures + 1))
 fi
 rm -f "$rendered"
@@ -347,7 +410,18 @@ if [[ -n "$self_test" ]]; then
   done
   badge probe.json "EEHRxF draft 2026-11-23 Art 6 code systems" 1 16 " loaders" eu > /dev/null
   badge_logo_check "$out"/*.json || exit 1
-  badge_color_check "$out"/*.json || exit 1
+  # Each tx-ecosystem badge is checked with the cases held upstream on it.
+  checked=()
+  for file in "$out"/*.json; do
+    entry="$file"
+    while IFS=$'\t' read -r surface mode _; do
+      name="$(printf '%s' "$mode" | tr '.' '-')-$surface.json"
+      [[ "$mode" != general ]] || name="$surface.json"
+      [[ "$(basename "$file")" != "$name" ]] || entry="$file=$(held "$surface" "$mode")"
+    done < <(badge_rows)
+    checked+=("$entry")
+  done
+  badge_color_check "${checked[@]}" || exit 1
   for want in "0 16 red" "1 16 yellow" "16 16 brightgreen"; do
     read -r passed whole colour <<<"$want"
     badge colour.json "EEHRxF draft 2026-11-23 Art 6 code systems" "$passed" "$whole" " loaders" eu > /dev/null
