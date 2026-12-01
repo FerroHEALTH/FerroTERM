@@ -25,7 +25,8 @@ use crate::provider::declaration::PropertyKind;
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::source::Source;
 use crate::provider::{
-    Concept, ConceptSet, Hierarchy, Identity, Located, Property, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, Status,
+    error::ProviderError,
 };
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};
@@ -467,10 +468,11 @@ impl StoredSystem for Loinc {
         source: &str,
         target: &str,
     ) -> Result<Vec<String>, ProviderError> {
-        Ok(provider
-            .system()
-            .maps
-            .urls(source, target, &provider.identity().version))
+        Ok(provider.system().maps.urls(
+            source,
+            target,
+            &CodeSystemProvider::identity(provider).version,
+        ))
     }
 
     fn status(provider: &LoincProvider, concept: Concept) -> Result<Status, ProviderError> {
@@ -566,11 +568,7 @@ impl StoredSystem for Loinc {
     /// `description` its template gives. The page prints no template for
     /// `http://loinc.org/vs`, so that form carries the version alone.
     fn implicit_metadata(provider: &LoincProvider, url: &str) -> crate::provider::ImplicitMetadata {
-        let version = Some(
-            crate::provider::CodeSystemProvider::identity(provider)
-                .version
-                .clone(),
-        );
+        let version = Some(CodeSystemProvider::identity(provider).version.clone());
         let Some(code) = url
             .strip_prefix(SYSTEM)
             .and_then(|rest| rest.strip_prefix("/vs/"))

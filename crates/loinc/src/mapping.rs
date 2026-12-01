@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The maps a release publishes to other code systems: the Part mappings of
-//! `PartRelatedCodeMapping.csv` and the LOINC/IEEE Medical Device Code Mapping
-//! Table, each row a source LOINC code, a target code and the equivalence the
-//! release states for it.
+//! The maps a release publishes to other code systems.
+//!
+//! These are the Part mappings of `PartRelatedCodeMapping.csv` and the
+//! LOINC/IEEE Medical Device Code Mapping Table, each row a source LOINC code,
+//! a target code and the equivalence the release states for it.
 
 use crate::release::{Release, ReleaseError, Table, csv_at, field};
 

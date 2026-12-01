@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The maps a LOINC release publishes, served as implicit concept maps:
-//! `http://loinc.org/cm/sct` from the SNOMED CT rows of
+//! The maps a LOINC release publishes, served as implicit concept maps.
+//!
+//! `http://loinc.org/cm/sct` comes from the SNOMED CT rows of
 //! `PartRelatedCodeMapping.csv` (Part to SNOMED CT, and back), and
 //! `http://loinc.org/cm/mdc` from the LOINC/IEEE Medical Device Code Mapping
 //! Table (term to IEEE 11073-10101).
@@ -11,7 +12,7 @@
 //! name them, and the IG's `$translate` section says "where they disagree, the
 //! tests are right"; the URLs, the map names and the reverse group are our own
 //! design. The equivalences are the release's own, which `PartFileReadMe.txt`
-//! says are "based on the HL7 FHIR ConceptMap model".
+//! says are "based on the HL7 FHIR `ConceptMap` model".
 
 use std::path::{Path, PathBuf};
 

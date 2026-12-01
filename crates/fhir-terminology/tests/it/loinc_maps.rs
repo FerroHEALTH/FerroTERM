@@ -5,8 +5,8 @@
 //! the testkit's synthetic release.
 
 use ferroterm_testkit::loinc::{
-    CHEMISTRY_PART, GLUCOSE, GLUCOSE_PART, MAPPED_MDC, MAPPED_SCT, MAPPED_SCT_WIDER, VERSION,
-    code, write_artifact,
+    CHEMISTRY_PART, GLUCOSE, GLUCOSE_PART, MAPPED_MDC, MAPPED_SCT, MAPPED_SCT_WIDER, VERSION, code,
+    write_artifact,
 };
 use fhir_terminology::loinc::LoincProvider;
 use fhir_terminology::loinc::maps::{MDC_MAP, SCT_MAP};
@@ -32,7 +32,9 @@ fn rows(
         .implicit_concept_map(url, selection)
         .expect("the release's map")
         .expect("reads");
-    map.groups[group]
+    map.groups
+        .get(group)
+        .expect("the group")
         .elements
         .iter()
         .flat_map(|e| {
@@ -88,7 +90,10 @@ fn the_part_map_carries_the_snomed_rows_and_inverts_them() {
         .expect("reads");
     assert_eq!(map.version.as_deref(), Some(VERSION));
     assert_eq!(map.groups[0].source.as_deref(), Some("http://loinc.org"));
-    assert_eq!(map.groups[1].source.as_deref(), Some("http://snomed.info/sct"));
+    assert_eq!(
+        map.groups[1].source.as_deref(),
+        Some("http://snomed.info/sct")
+    );
 }
 
 #[test]
@@ -108,18 +113,33 @@ fn a_translation_finds_the_maps_by_their_systems() {
             .implicit_concept_maps(source, target)
             .expect("reads")
     };
-    assert_eq!(found("http://loinc.org", "http://snomed.info/sct"), [SCT_MAP]);
-    assert_eq!(found("http://snomed.info/sct", "http://loinc.org"), [SCT_MAP]);
     assert_eq!(
-        found("http://snomed.info/sct", &format!("http://loinc.org|{VERSION}")),
+        found("http://loinc.org", "http://snomed.info/sct"),
         [SCT_MAP]
     );
-    assert!(found("http://snomed.info/sct", "http://loinc.org|1.0").is_empty());
+    assert_eq!(
+        found("http://snomed.info/sct", "http://loinc.org"),
+        [SCT_MAP]
+    );
+    assert_eq!(
+        found(
+            "http://snomed.info/sct",
+            &format!("http://loinc.org|{VERSION}")
+        ),
+        [SCT_MAP]
+    );
+    assert_eq!(
+        found("http://snomed.info/sct", "http://loinc.org|1.0"),
+        Vec::<String>::new()
+    );
     assert_eq!(
         found("http://loinc.org", "urn:iso:std:iso:11073:10101"),
         [MDC_MAP]
     );
-    assert!(found("http://loinc.org", "https://www.ebi.ac.uk/chebi").is_empty());
+    assert_eq!(
+        found("http://loinc.org", "https://www.ebi.ac.uk/chebi"),
+        Vec::<String>::new()
+    );
     assert!(
         provider
             .implicit_concept_map("http://loinc.org/cm/other", MapSelection::Whole)
@@ -137,10 +157,10 @@ fn an_artifact_without_the_maps_holds_none() {
         provider.implicit_concept_map(SCT_MAP, MapSelection::Whole),
         Some(Err(ProviderError::UnknownImplicitConceptMap { .. }))
     ));
-    assert!(
+    assert_eq!(
         provider
             .implicit_concept_maps("http://loinc.org", "http://snomed.info/sct")
-            .expect("reads")
-            .is_empty()
+            .expect("reads"),
+        Vec::<String>::new()
     );
 }
