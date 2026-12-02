@@ -15,10 +15,15 @@
 duration_secs = 60
 max_cpu_percent = 2.0
 
+# Each phase sends rate x duration = 9,000 requests round the nine requests
+# below, so a group of one request holds 1,000 samples: its p99 is rank 990
+# with the 95 % rank interval 983 to 997 (ferrohealth-perf `quantile`). At
+# 60 seconds it held 333, whose p99 interval reached past the slowest sample,
+# and one slow request decided `subsumes.p99_ms` (#1616).
 [load]
 rate = 50.0
 warmup_secs = 10
-duration_secs = 60
+duration_secs = 180
 
 # How far the head may stray from the base, beyond the noise the two arms
 # show: the family's tolerances (FerroHEALTH/FerroSYS#249). Neither service

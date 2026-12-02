@@ -52,8 +52,10 @@ the head's on 8181 and 8184, the base's on 8191 and 8192. Then it runs
    2 % of one core. The limit is absolute and compared with nothing.
    Neither service holds a database, so the gate counts no transactions.
 2. **Load, in pairs.** Four pairs of load phases, each phase 50 requests a
-   second for 60 seconds after a 10-second warm-up, open loop, against one
-   side. The first two pairs take each side's first instance and the next
+   second after a 10-second warm-up, open loop, against one side: 180
+   seconds for the server, so each of its single-request groups holds 1,000
+   samples and its p99 rests on the 10 slowest of them, and 60 seconds for
+   the sync service, whose two groups hold 1,500 each. The first two pairs take each side's first instance and the next
    two its second, so each instance meets both sides leading. The two phases of a pair run at once, the arrivals of one side half
    an interval after the other's, so both sides meet the runner in the same
    state; run one after the other, the runner's speed moved by up to a third
