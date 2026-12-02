@@ -51,6 +51,11 @@ pub(super) fn conclude(
         version: Some(version).filter(|v| !v.is_empty()),
         code: Some(subject.code.to_owned()),
         normalized_code: (located.code != subject.code).then(|| located.code.clone()),
+        classification_code: super::super::validate_code::classification_code(
+            provider.as_ref(),
+            located.concept,
+            subject.code,
+        )?,
         issues,
         unknown_systems: target.unknown_systems,
         x_unknown_systems: Vec::new(),

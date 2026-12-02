@@ -441,6 +441,7 @@ pub(super) fn failed_target(system: &str, version: String, target: Target) -> Va
         version: Some(version).filter(|v| !v.is_empty()),
         code: None,
         normalized_code: None,
+        classification_code: None,
         issues: target.issues,
         unknown_systems: target.unknown_systems,
         x_unknown_systems: Vec::new(),
