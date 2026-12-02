@@ -4,7 +4,8 @@
 //! The `not-found` answer for a code system the server does not serve, as
 //! `$validate-code` reports it.
 
-use super::{Issue, MessageId};
+use super::Issue;
+use super::message_id::MessageId;
 
 /// A system the server does not serve, as `x-caused-by-unknown-system` names it.
 ///

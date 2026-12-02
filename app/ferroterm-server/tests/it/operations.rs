@@ -137,10 +137,8 @@ async fn lookup_refusals_on_the_wire() {
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["issue"][0]["code"], "invalid");
-    // Unknown code: 400 code-invalid. The code "was not valid in the context",
-    // where `not-found` is for a reference that could not be resolved
-    // (<https://hl7.org/fhir/R4B/valueset-issue-type.html>); the system below
-    // is such a reference.
+    // Unknown code: 400 not-found with tx-issue-type invalid-code, the issue
+    // type the ecosystem's `$lookup` test cases fix (`requirements.md` at 9c2bbce).
     let (status, body) = server
         .get(&format!(
             "/r4b/CodeSystem/$lookup?system={SCT}&code={}",
@@ -148,7 +146,11 @@ async fn lookup_refusals_on_the_wire() {
         ))
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body["issue"][0]["code"], "code-invalid");
+    assert_eq!(body["issue"][0]["code"], "not-found");
+    assert_eq!(
+        body["issue"][0]["details"]["coding"][0]["code"],
+        "invalid-code"
+    );
     // Unknown system: 404.
     let (status, _) = server
         .get(&format!(

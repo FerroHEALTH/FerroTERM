@@ -116,7 +116,7 @@ pub(super) fn no_system(model: &ValueSetModel, subject: &Subject<'_>) -> Validat
         severity: "warning",
         code: "invalid",
         kind: "invalid-data",
-        message: Some(crate::operations::MessageId::CodingHasNoSystemCannotValidate),
+        message: Some(crate::operations::message_id::MessageId::CodingHasNoSystemCannotValidate),
         text: String::from(super::super::NO_SYSTEM),
         expression: Some(super::super::element(subject.expression)),
     });
@@ -147,9 +147,9 @@ pub(super) fn cannot_infer(
         model.canonical()
     );
     let message = if matches.len() > 1 {
-        crate::operations::MessageId::UnableToResolveSystemValueSetHasMultipleMatches
+        crate::operations::message_id::MessageId::UnableToResolveSystemValueSetHasMultipleMatches
     } else {
-        crate::operations::MessageId::UnableToInferCodeSystem
+        crate::operations::message_id::MessageId::UnableToInferCodeSystem
     };
     let mut validation = failed(
         None,
@@ -194,7 +194,9 @@ pub(super) fn not_in_vs(
         severity: "error",
         code: "code-invalid",
         kind: "not-in-vs",
-        message: Some(crate::operations::MessageId::NoneOfTheProvidedCodesAreInTheValueSetOne),
+        message: Some(
+            crate::operations::message_id::MessageId::NoneOfTheProvidedCodesAreInTheValueSetOne,
+        ),
         text: format!(
             "The provided code '{}' was not found in the value set '{}'",
             named_code(system, code, display),
@@ -236,7 +238,7 @@ pub(super) fn unknown_import(system: &str, version: String, url: &str, code: &st
             severity: "error",
             code: "not-found",
             kind: "not-found",
-            message: Some(crate::operations::MessageId::UnableToResolveValueSet),
+            message: Some(crate::operations::message_id::MessageId::UnableToResolveValueSet),
             text: format!("A definition for the value Set '{url}' could not be found"),
             expression: None,
         },
@@ -396,7 +398,7 @@ pub(super) fn outside_value_set(
             severity: "error",
             code: "business-rule",
             kind: "code-rule",
-            message: Some(crate::operations::MessageId::StatusCodeWarningCode),
+            message: Some(crate::operations::message_id::MessageId::StatusCodeWarningCode),
             text: format!("The concept '{}' is valid but is not active", located.code),
             expression: super::super::at(expression, "code"),
         });

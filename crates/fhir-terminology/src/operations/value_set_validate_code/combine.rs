@@ -5,7 +5,8 @@
 //! a `CodeableConcept` carries: the first in the value set, else the version
 //! mismatch, the failed import, or none.
 
-use super::super::{CodingRef, Issue, MessageId};
+use super::super::message_id::MessageId;
+use super::super::{CodingRef, Issue};
 use super::refusal::{failed, named_code};
 use super::target::include_literal_for;
 use super::{Validation, message_of};

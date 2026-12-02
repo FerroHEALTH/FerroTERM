@@ -416,7 +416,9 @@ fn a_deprecation_stated_through_the_standard_properties_earns_the_deprecation_no
         assert!(
             outcome.issues.iter().any(|issue| {
                 issue.message
-                    == Some(fhir_terminology::operations::MessageId::DeprecatedConceptFound)
+                    == Some(
+                        fhir_terminology::operations::message_id::MessageId::DeprecatedConceptFound,
+                    )
                     && issue.severity == "warning"
             }),
             "{code} earns DEPRECATED_CONCEPT_FOUND: {:?}",
@@ -590,7 +592,10 @@ fn a_stated_inactive_status_and_a_withdrawn_extension_make_a_concept_inactive() 
         assert_eq!(outcome.status.as_deref(), reason, "{code}");
         assert!(
             outcome.issues.iter().any(|issue| {
-                issue.message == Some(fhir_terminology::operations::MessageId::InactiveConceptFound)
+                issue.message
+                    == Some(
+                        fhir_terminology::operations::message_id::MessageId::InactiveConceptFound,
+                    )
                     && issue.severity == "warning"
             }),
             "{code} earns INACTIVE_CONCEPT_FOUND: {:?}",
@@ -626,7 +631,8 @@ fn a_deprecated_extension_leaves_the_concept_active_with_its_note() {
     assert_eq!(outcome.status.as_deref(), Some("deprecated"));
     assert!(
         outcome.issues.iter().any(|issue| {
-            issue.message == Some(fhir_terminology::operations::MessageId::DeprecatedConceptFound)
+            issue.message
+                == Some(fhir_terminology::operations::message_id::MessageId::DeprecatedConceptFound)
         }),
         "{:?}",
         outcome.issues

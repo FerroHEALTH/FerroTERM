@@ -51,7 +51,7 @@ pub(super) fn message_of(issues: &[Issue]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::operations::MessageId;
+    use crate::operations::message_id::MessageId;
 
     fn issue(severity: &'static str, kind: &'static str, text: &str) -> Issue {
         Issue {

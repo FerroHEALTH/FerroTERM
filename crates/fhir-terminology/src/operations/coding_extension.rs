@@ -15,7 +15,8 @@
 
 use std::sync::Arc;
 
-use super::{CodingExtension, Issue, MessageId, OperationError};
+use super::message_id::MessageId;
+use super::{CodingExtension, Issue, OperationError};
 use crate::provider::CodeSystemProvider;
 use crate::provider::coding_extension::{Scope, Verdict};
 use crate::registry::Registry;

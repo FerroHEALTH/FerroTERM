@@ -136,7 +136,7 @@ fn another_classification_code_is_wrong() {
     assert_eq!(
         issue
             .message
-            .map(fhir_terminology::operations::MessageId::key),
+            .map(fhir_terminology::operations::message_id::MessageId::key),
         Some("ICD11_CLASSIFICATION_CODE_WRONG")
     );
     assert_eq!(
@@ -156,7 +156,7 @@ fn a_code_without_a_classification_code_takes_none() {
     assert_eq!(
         issue
             .message
-            .map(fhir_terminology::operations::MessageId::key),
+            .map(fhir_terminology::operations::message_id::MessageId::key),
         Some("ICD11_CLASSIFICATION_CODE_NONE")
     );
     assert_eq!(
@@ -175,7 +175,7 @@ fn a_code_given_as_its_classification_code_takes_none() {
     assert_eq!(
         issue
             .message
-            .map(fhir_terminology::operations::MessageId::key),
+            .map(fhir_terminology::operations::message_id::MessageId::key),
         Some("ICD11_CLASSIFICATION_CODE_NOT_ID")
     );
     assert_eq!(
@@ -207,7 +207,7 @@ fn the_extension_on_another_system_is_an_error() {
     assert_eq!(
         issue
             .message
-            .map(fhir_terminology::operations::MessageId::key),
+            .map(fhir_terminology::operations::message_id::MessageId::key),
         Some("ICD11_CLASSIFICATION_CODE_SYSTEM")
     );
     assert_eq!(
@@ -317,7 +317,7 @@ fn value_set_validate_code_checks_the_extension_too() {
     assert_eq!(
         issue
             .message
-            .map(fhir_terminology::operations::MessageId::key),
+            .map(fhir_terminology::operations::message_id::MessageId::key),
         Some("ICD11_CLASSIFICATION_CODE_WRONG")
     );
     assert_eq!(issue.expression.as_deref(), Some("Coding.extension[0]"));
