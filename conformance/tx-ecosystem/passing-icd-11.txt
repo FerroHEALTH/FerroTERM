@@ -35,6 +35,11 @@ icd-11/expand-adhoc-enum-id
 icd-11/expand-adhoc-enum-uri
 icd-11/expand-adhoc-isa-uri
 icd-11/expand-bad-url
+icd-11/expand-foundation-total
+icd-11/expand-icf-total
+icd-11/expand-mms-extension-total
+icd-11/expand-mms-medicaments-total
+icd-11/expand-mms-total
 icd-11/expand-pcs-code-form
 icd-11/expand-pcs-id-form
 icd-11/expand-pcs-uri-form
