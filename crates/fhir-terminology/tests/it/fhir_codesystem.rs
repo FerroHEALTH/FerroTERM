@@ -832,3 +832,78 @@ fn a_not_selectable_code_under_another_uri_is_no_abstract_marker() {
         .any(|p| p.code == "notSelectable" && p.value == Some(PropertyValue::Boolean(true)));
     assert!(stated, "the property is still listed as stated");
 }
+
+/// A provider over an R5 `CodeSystem` whose concepts `top` and `under` link
+/// through a property coded `link`, declared under `uri`.
+fn linked_by(code: &str, uri: Option<&str>) -> FhirCodeSystem {
+    use fhir_types::codec::{Json, Path};
+    let mut declaration = serde_json::json!({"code": code, "type": "code"});
+    if let Some(uri) = uri {
+        declaration
+            .as_object_mut()
+            .expect("an object")
+            .insert(String::from("uri"), serde_json::json!(uri));
+    }
+    let object = serde_json::json!({
+        "resourceType": "CodeSystem", "url": "http://example.org/fhir/CodeSystem/linked",
+        "version": "1", "status": "active", "content": "complete", "caseSensitive": true,
+        "property": [declaration],
+        "concept": [
+            {"code": "top", "display": "Top"},
+            {"code": "under", "display": "Under", "property": [{"code": code, "valueCode": "top"}]}
+        ]
+    });
+    let document: fhir_types::codec::Value =
+        serde_json::from_str(&object.to_string()).expect("the document parses");
+    let resource = fhir_types::r5::code_system::CodeSystem::from_json(
+        document.as_object().expect("object"),
+        &mut Path::root("CodeSystem"),
+    )
+    .expect("decodes");
+    let model =
+        fhir_terminology::fhir_codesystem::convert::r5::convert(&resource).expect("converts");
+    FhirCodeSystem::new(model).expect("builds")
+}
+
+/// How `top` relates to `under` in the provider's hierarchy.
+fn top_over_under(provider: &FhirCodeSystem) -> Option<Outcome> {
+    let top = provider.locate("top").expect("reads").expect("top").concept;
+    let under = provider
+        .locate("under")
+        .expect("reads")
+        .expect("under")
+        .concept;
+    provider
+        .hierarchy()
+        .map(|hierarchy| hierarchy.subsumes(top, under))
+}
+
+// "Where the CodeSystem declares the property with the canonical uri from
+// concept-properties, the server SHALL recognise it whatever local code the code
+// system gave it", "where the CodeSystem declares no property definition at all,
+// the server SHALL recognise the property by its standard code", and one
+// declared "with a different uri ... is a different property" (tx-ecosystem IG,
+// "Concept Properties", §72 to §74,
+// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+#[test]
+fn the_hierarchy_reads_the_parent_property_by_its_canonical_uri() {
+    let parent = "http://hl7.org/fhir/concept-properties#parent";
+    assert_eq!(
+        top_over_under(&linked_by("broader", Some(parent))),
+        Some(Outcome::Subsumes),
+        "a local code under the parent URI states a parent"
+    );
+    assert_eq!(
+        top_over_under(&linked_by("subsumedBy", Some(parent))),
+        Some(Outcome::Subsumes),
+        "HL7 Terminology's v3 declaration"
+    );
+    assert_ne!(
+        top_over_under(&linked_by(
+            "parent",
+            Some("http://example.org/fhir/part-of")
+        )),
+        Some(Outcome::Subsumes),
+        "a `parent` code under another URI is a different property"
+    );
+}
