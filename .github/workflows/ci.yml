@@ -345,6 +345,14 @@ jobs:
       - name: versions
         if: ${{ !cancelled() }}
         run: bash scripts/checks/versions.sh
+      # fuzz-pins: the fuzz crate is its own workspace, so the root pins never
+      # reach it; this keeps every pin it shares with the root table, and the
+      # one locked copy of each, on the workspace's version.
+      - name: fuzz-pins
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/fuzz-pins.sh --self-test
+          bash scripts/checks/fuzz-pins.sh
 
       # ---- brand -------------------------------------------------------
       # brand — the brand palette's contrast, measured rather than remembered.
