@@ -75,6 +75,14 @@ macro_rules! convert_value_set {
             .filter_map(|p| p.value.clone())
             .collect()
     };
+    (@algorithm with, $module:ident, $resource:ident) => {
+        crate::version_algorithm::declared_algorithm!(
+            element, $module, value_set, ValueSetVersionAlgorithm, $resource
+        )
+    };
+    (@algorithm extended, $module:ident, $resource:ident) => {
+        crate::version_algorithm::declared_algorithm!(extension, $module, $resource)
+    };
     (@property extended, $module:ident, $source:ident) => {
         $source
             .extension
@@ -297,6 +305,7 @@ macro_rules! convert_value_set {
                     name: string(&resource.name),
                     title: string(&resource.title),
                     status: text(resource.status.value.as_deref()).unwrap_or_default(),
+                    version_algorithm: convert_value_set!(@algorithm $property, $module, resource),
                     experimental: flag(&resource.experimental),
                     date: text(resource.date.as_ref().and_then(|d| d.value.as_deref())),
                     publisher: string(&resource.publisher),

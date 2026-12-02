@@ -20,6 +20,33 @@ macro_rules! family_input {
                 }
             }
 
+            /// The extensions on a generated `Coding`, a `valueCode` kept as the code.
+            #[must_use]
+            pub fn coding_extensions(
+                coding: &Coding,
+            ) -> Vec<fhir_terminology::operations::CodingExtension> {
+                coding
+                    .extension
+                    .iter()
+                    .map(|extension| fhir_terminology::operations::CodingExtension {
+                        url: extension.url.clone(),
+                        value_code: match &extension.value {
+                            Some(ExtensionValue::Code(code)) => code.value.clone(),
+                            _ => None,
+                        },
+                    })
+                    .collect()
+            }
+
+            /// The extensions on each coding of a generated `CodeableConcept`.
+            fn concept_extensions(
+                concept: Option<&CodeableConcept>,
+            ) -> Vec<Vec<fhir_terminology::operations::CodingExtension>> {
+                concept
+                    .map(|concept| concept.coding.iter().map(coding_extensions).collect())
+                    .unwrap_or_default()
+            }
+
             /// A generated `CodeableConcept` as the engine's codeable concept.
             #[must_use]
             pub fn concept_ref(concept: &CodeableConcept) -> CodeableConceptRef {
@@ -77,6 +104,12 @@ macro_rules! family_input {
                         .codeable_concept
                         .as_ref()
                         .map(concept_ref),
+                    coding_extensions: request
+                        .coding
+                        .as_ref()
+                        .map(coding_extensions)
+                        .unwrap_or_default(),
+                    concept_extensions: concept_extensions(request.codeable_concept.as_ref()),
                     url: request.url.and_then(|v| v.value),
                     version: request.version.and_then(|v| v.value),
                     code: request.code.and_then(|v| v.value),
@@ -121,6 +154,12 @@ macro_rules! family_input {
                         .codeable_concept
                         .as_ref()
                         .map(concept_ref),
+                    coding_extensions: request
+                        .coding
+                        .as_ref()
+                        .map(coding_extensions)
+                        .unwrap_or_default(),
+                    concept_extensions: concept_extensions(request.codeable_concept.as_ref()),
                     display_language: $crate::version::map::input::family_input!(@vs_language $flavour, request),
                     abstract_ok: request.r#abstract.as_ref().and_then(|b| b.value),
                     default_system_version: canonicals(&request.system_version_canonical),

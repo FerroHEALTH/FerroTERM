@@ -140,6 +140,9 @@ pub struct CodeSystemModel {
     pub language: Option<String>,
     /// `CodeSystem.status`.
     pub status: String,
+    /// `versionAlgorithm[x]`, when it is a coded algorithm (R5 and R6, and the
+    /// cross-version extension in R4 and R4B).
+    pub version_algorithm: Option<crate::version_algorithm::VersionAlgorithm>,
     /// `CodeSystem.experimental`, when stated.
     pub experimental: Option<bool>,
     /// `CodeSystem.date`: when the resource last changed.
@@ -299,6 +302,7 @@ impl CodeSystemModel {
             title: identity.title.clone(),
             language: provider.language().map(str::to_owned),
             status: standing.status,
+            version_algorithm: None,
             experimental: Some(standing.experimental),
             date: None,
             publisher: None,
@@ -379,6 +383,11 @@ pub(crate) const SUBSUMED_BY: &str = "subsumedBy";
 /// values that ends a concept's life
 /// (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>).
 pub(crate) const RETIRED: &str = "retired";
+/// The standards-status code that makes a concept inactive when the concept
+/// states no `status` property
+/// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+/// Deprecated and Not-Selectable Codes").
+pub(crate) const WITHDRAWN: &str = "withdrawn";
 
 /// The `CodeSystem` resource a provider serves: the one it was built from when
 /// it holds one, else the metadata picture of what it declares.

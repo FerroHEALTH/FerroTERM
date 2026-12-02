@@ -167,6 +167,9 @@ macro_rules! convert_concept_map {
                     name: text(resource.name.as_ref().and_then(|v| v.value.as_deref())),
                     title: text(resource.title.as_ref().and_then(|v| v.value.as_deref())),
                     status: text(resource.status.value.as_deref()).unwrap_or_default(),
+                    version_algorithm: crate::version_algorithm::declared_algorithm!(
+                        extension, $module, resource
+                    ),
                     experimental: resource.experimental.as_ref().and_then(|b| b.value),
                     date: text(resource.date.as_ref().and_then(|d| d.value.as_deref())),
                     publisher: text(resource.publisher.as_ref().and_then(|p| p.value.as_deref())),
@@ -336,6 +339,13 @@ macro_rules! convert_concept_map {
                     name: text(resource.name.as_ref().and_then(|v| v.value.as_deref())),
                     title: text(resource.title.as_ref().and_then(|v| v.value.as_deref())),
                     status: text(resource.status.value.as_deref()).unwrap_or_default(),
+                    version_algorithm: crate::version_algorithm::declared_algorithm!(
+                        element,
+                        $module,
+                        concept_map,
+                        ConceptMapVersionAlgorithm,
+                        resource
+                    ),
                     experimental: resource.experimental.as_ref().and_then(|b| b.value),
                     date: text(resource.date.as_ref().and_then(|d| d.value.as_deref())),
                     publisher: text(resource.publisher.as_ref().and_then(|p| p.value.as_deref())),

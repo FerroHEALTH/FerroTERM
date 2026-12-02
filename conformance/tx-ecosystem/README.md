@@ -21,13 +21,16 @@ alone, writes the book's table of hand runs from `hand-run.tsv`, and fails
 when the table below disagrees with them.
 
 `not-applicable.tsv` lists, per surface and mode, the cases a run counts
-that do not apply there, each with its reason. `gated` rows are the `general`
-cases whose own `mode` or `version` gate makes the runner skip them.
+that do not apply there, each with its reason. `gated` rows are the cases
+whose own `mode` or `version` gate makes the runner skip them in that mode's
+run: the `general` ones, the 11 `loinc` cases that declare
+`"mode": "tx.fhir.org"`, and the `version`-gated `UCUM` and `bugs` cases of
+the `tx.fhir.org` mode. The CI modes declare no gated case at the suite pin.
 `r4b-surface` rows are the cases that fail on `/r4b` only because the suite
 targets R4 and R5 (the IG's `r4.md`) and leaves `$version$` unsubstituted
 there: eleven `general` cases, and the `metadata` case of every mode run on
-`/r4b`. The script fails a `general` run whose skips differ from the `gated`
-rows, and any run in which an `r4b-surface` case passes or is missing. Each
+`/r4b`. The script fails a run whose skips differ from its `gated` rows
+(#1562), and any run in which an `r4b-surface` case passes or is missing. Each
 badge counts these cases out of its fraction, and the book's conformance
 page names each surface's count of them; the script fails the page when it
 differs from the file (#1544; the upstream report is #1380).
@@ -57,7 +60,8 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English. The other rows were measured by hand
-on 2026-11-28 on the same suite with validator 7.0.6, over LOINC 2.83.
+on 2026-12-01 on the same suite with validator 7.0.8, over an artifact built
+from the full LOINC 2.83 release (`Loinc_2.83.zip`).
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
@@ -65,7 +69,7 @@ on 2026-11-28 on the same suite with validator 7.0.6, over LOINC 2.83.
 | `general` | `/r4` | `passing-r4.txt` | 745 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `general` | `/r5` | `passing-r5.txt` | 744 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 326 of 378 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1413, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 28 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 34 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
 | `icf` | `/r4b` | `passing-icf.txt` | 79 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release | #1383, #1068 |
@@ -101,7 +105,9 @@ lists are refreshed in the same change.
   local deployment (`--mode icd-11 --index <mms>,<icf>,<entity>`);
   `scripts/checks/tx-ecosystem-mode.sh --mode icd-11` starts the container by
   digest under WHO's terms (section 2.3 of the ICD-11 Terms of Use and License
-  Agreement), walks it and deletes the cache. Test cases 1.11.0 rewrite it (132
+  Agreement), walks it and deletes the cache. It runs the image as
+  `linux/amd64`, so a hand run needs an amd64 host or amd64 emulation;
+  `CONTAINER=podman` picks podman over docker. Test cases 1.11.0 rewrite it (132
   cases) against the IG's own `icd-11.md`. The 44 cases the 1.9.3 suite
   passed now expect `post-coordination-metadata` and the `classificationCode`
   output, which #1391 builds.

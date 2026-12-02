@@ -10,6 +10,7 @@
 //! server maps to an `OperationOutcome` issue and an HTTP status.
 
 pub mod closure;
+mod coding_extension;
 pub mod display;
 pub mod expand;
 pub mod lookup;
@@ -39,6 +40,19 @@ pub struct CodingRef {
     pub code: Option<String>,
     /// The display the client sent.
     pub display: Option<String>,
+}
+
+/// One extension on an input `Coding`: its URL and its `valueCode`.
+///
+/// The validations carry them beside their codings, so a [`CodingRef`] stays
+/// as small as every other operation needs it
+/// (<https://hl7.org/fhir/R4B/extensibility.html>).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CodingExtension {
+    /// `Extension.url`.
+    pub url: String,
+    /// `Extension.valueCode`; `None` for a value of any other type.
+    pub value_code: Option<String>,
 }
 
 /// A `CodeableConcept` as an operation input names it, in no FHIR version's
@@ -385,6 +399,9 @@ pub enum MessageId {
     TxGeneralError,
     /// The code is valid and is not in its system's normal form.
     CodeNotInNormalForm,
+    /// A rule of the code system's own, under the message id the system
+    /// declares for it (an ICD-11 extension check, for one).
+    Declared(&'static str),
 }
 
 impl MessageId {
@@ -444,6 +461,7 @@ impl MessageId {
             Self::CodeSystemNotEnumerable => "CODESYSTEM_NOT_ENUMERABLE",
             Self::ValueSetTooCostly => "VALUESET_TOO_COSTLY",
             Self::TxGeneralError => "TX_GENERAL_ERROR",
+            Self::Declared(key) => key,
         }
     }
 }
@@ -558,22 +576,45 @@ pub fn at(base: &str, leaf: &str) -> Option<String> {
     })
 }
 
-/// The `code-comment` warning for an active concept that is deprecated, with
-/// the `status` output it earns (the ecosystem's `DEPRECATED_CONCEPT_FOUND`);
-/// `None` otherwise.
+/// The `code-comment` warning, and the `status` output, an active concept
+/// earns when it is deprecated or carries a noted status.
+///
+/// A deprecated concept gets the ecosystem's `DEPRECATED_CONCEPT_FOUND`; one
+/// whose system notes its status ([`noted_status`]) gets that status. `None`
+/// otherwise.
 ///
 /// A provider states the deprecation through `Status::standards_status`,
 /// from the standards-status extension or from the standard concept
 /// properties (`status = deprecated`, a past `deprecated` or
 /// `deprecationDate`).
+///
+/// [`noted_status`]: crate::provider::Status::noted_status
 #[must_use]
 pub fn deprecated_note(
     code: &str,
     status: &crate::provider::Status,
     expression: Option<String>,
 ) -> Option<(Issue, String)> {
-    if !status.active || status.standards_status.as_deref() != Some("deprecated") {
+    if !status.active {
         return None;
+    }
+    if status.standards_status.as_deref() != Some("deprecated") {
+        let noted = status.noted_status.as_deref()?;
+        // NOTE: no specification gives a message id for a status that is not
+        // inactive; the IG makes `operationoutcome-message-id` a MAY.
+        return Some((
+            Issue {
+                severity: "warning",
+                code: "business-rule",
+                kind: "code-comment",
+                message: None,
+                text: format!(
+                    "The concept '{code}' has a status of {noted} and its use should be reviewed"
+                ),
+                expression,
+            },
+            noted.to_owned(),
+        ));
     }
     Some((
         Issue {

@@ -192,6 +192,38 @@ async fn the_value_set_and_concept_map_operations_answer_under_r4() {
     fhir_types::r4::bundle::Bundle::from_json(object, &mut path).expect("an R4 Bundle");
 }
 
+// NOTE: the ecosystem IG requires a tx-issue-type coding on every issue and an `expression` on one about a part of the request (`requirements.md`, Issues and Messages).
+#[tokio::test]
+async fn an_undeclared_parameter_is_refused_with_its_coding_and_expression() {
+    let server = Server::start_with_resources();
+    let (status, body) = server
+        .get(&format!(
+            "/r4/ValueSet/$expand?url={VS_PETS}&filterProperty=x"
+        ))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    let issue = &body["issue"][0];
+    assert_eq!(
+        issue["details"]["coding"][0]["system"],
+        "http://hl7.org/fhir/tools/CodeSystem/tx-issue-type"
+    );
+    assert_eq!(issue["details"]["coding"][0]["code"], "invalid-data");
+    assert_eq!(issue["expression"][0], "http.url");
+    let (status, body) = server
+        .post(
+            "/r4/ValueSet/$expand",
+            &json!({"resourceType": "Parameters", "parameter": [
+                {"name": "url", "valueUri": VS_PETS},
+                {"name": "filterProperty", "valueCode": "x"}
+            ]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    let issue = &body["issue"][0];
+    assert_eq!(issue["details"]["coding"][0]["code"], "invalid-data");
+    assert_eq!(issue["expression"][0], "Parameters.parameter[1]");
+}
+
 // NOTE: R4 `ValueSet/$expand` declares no `filterProperty`
 // (<https://hl7.org/fhir/R4/valueset-operation-expand.html>); the R6 ballot adds it and
 // the ecosystem overlay does not pre-adopt it, so R4 refuses it as undeclared.

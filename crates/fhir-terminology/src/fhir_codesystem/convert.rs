@@ -332,6 +332,7 @@ macro_rules! convert_code_system {
                         .or_else(|| text(resource.name.as_ref().and_then(|n| n.value.as_deref()))),
                     language: text(resource.language.as_ref().and_then(|l| l.value.as_deref())),
                     status: text(resource.status.value.as_deref()).unwrap_or_default(),
+                    version_algorithm: convert_code_system!(@algorithm $additional_use, $module, resource),
                     experimental: resource.experimental.as_ref().and_then(|b| b.value),
                     date: text(resource.date.as_ref().and_then(|d| d.value.as_deref())),
                     publisher: text(resource.publisher.as_ref().and_then(|p| p.value.as_deref())),
@@ -380,6 +381,14 @@ macro_rules! convert_code_system {
         }
     };
     (@additional false, $designation:ident, $language:ident, $value:ident, $standing:ident, $out:ident) => {};
+    (@algorithm true, $module:ident, $resource:ident) => {
+        crate::version_algorithm::declared_algorithm!(
+            element, $module, code_system, CodeSystemVersionAlgorithm, $resource
+        )
+    };
+    (@algorithm false, $module:ident, $resource:ident) => {
+        crate::version_algorithm::declared_algorithm!(extension, $module, $resource)
+    };
 }
 
 convert_code_system!(r4, false);

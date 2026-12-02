@@ -235,6 +235,9 @@ pub struct ConceptMapModel {
     pub title: Option<String>,
     /// `status`.
     pub status: String,
+    /// `versionAlgorithm[x]`, when it is a coded algorithm (R5 and R6, and the
+    /// cross-version extension in R4 and R4B).
+    pub version_algorithm: Option<crate::version_algorithm::VersionAlgorithm>,
     /// `experimental`, when stated.
     pub experimental: Option<bool>,
     /// `date`: when the resource last changed.

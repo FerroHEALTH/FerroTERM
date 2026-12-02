@@ -130,6 +130,7 @@ pub(super) fn concept_map(
         name: Some(String::from("SNOMED CT LOINC Extension Concept Map")),
         title: None,
         status: String::from("active"),
+        version_algorithm: None,
         experimental: None,
         date: None,
         publisher: None,

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BUSL-1.1
 # The cases a mode's run counts that do not apply on its surface, one row per
 # surface, mode and case: `gated` where the case's own mode or version gate
-# skips it in a `general` run (scripts/checks/tx-ecosystem.sh holds this set
-# to the runner's skips), and `r4b-surface` where the suite, which targets R4
+# skips it in the mode's run (scripts/checks/tx-ecosystem.sh holds this set
+# to the runner's skips in every mode, #1562), and `r4b-surface` where the suite, which targets R4
 # and R5 (the IG's r4.md), fails a case on /r4b only for that reason (#1361,
 # #1380). scripts/checks/conformance-badges.sh counts them out of each badge's
 # fraction, and the book's conformance page names them (#1544).
@@ -49,3 +49,31 @@ r4b	mimetypes	metadata/metadata	r4b-surface	the runner leaves $version$ as writt
 r4b	omop	metadata/metadata	r4b-surface	the runner leaves $version$ as written on /r4b, where the server answers 4.3.0
 r4b	snomed	metadata/metadata	r4b-surface	the runner leaves $version$ as written on /r4b, where the server answers 4.3.0
 r4b	tx.fhir.org	metadata/metadata	r4b-surface	the runner leaves $version$ as written on /r4b, where the server answers 4.3.0
+r4b	loinc	loinc/loinc-expand-all-limited	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-class-part-scale	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-class-regex	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-class-scale	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-copyright	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-filter-dockind-request-parameters	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-filter-no-method	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-prop-order-obs	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-scale-type	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-scale-type-part	gated	the case declares "mode": "tx.fhir.org"
+r4b	loinc	loinc/loinc-expand-status	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-all-limited	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-class-part-scale	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-class-regex	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-class-scale	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-copyright	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-filter-dockind-request-parameters	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-filter-no-method	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-prop-order-obs	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-scale-type	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-scale-type-part	gated	the case declares "mode": "tx.fhir.org"
+r5	loinc	loinc/loinc-expand-status	gated	the case declares "mode": "tx.fhir.org"
+r4b	tx.fhir.org	UCUM/expand-ucum-all-4	gated	the case declares "version": "4.0"
+r4b	tx.fhir.org	UCUM/expand-ucum-all-5	gated	the case declares "version": "5.0"
+r4b	tx.fhir.org	bugs/sct-msg-4	gated	the case declares "version": "4.0"
+r4b	tx.fhir.org	bugs/sct-msg-5	gated	the case declares "version": "5.0"
+r5	tx.fhir.org	UCUM/expand-ucum-all-4	gated	the case declares "version": "4.0"
+r5	tx.fhir.org	bugs/sct-msg-4	gated	the case declares "version": "4.0"

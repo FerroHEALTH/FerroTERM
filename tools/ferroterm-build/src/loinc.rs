@@ -449,7 +449,7 @@ fn write_term_axes(
     for (column, value) in &term.fields {
         let values = match term_links.and_then(|by_axis| by_axis.get(column.as_str())) {
             // NOTE: the FHIR LOINC page types the six axes as Coding
-            // (<https://terminology.hl7.org/LOINC.html>): the part is the value.
+            // (<https://terminology.hl7.org/7.5.0/en/LOINC.html>): the part is the value.
             Some(parts) => concepts(parts),
             None => vec![PropertyValue::String(value.clone())],
         };

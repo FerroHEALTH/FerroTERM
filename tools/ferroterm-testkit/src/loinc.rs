@@ -241,7 +241,7 @@ pub fn write_release(root: &Path) -> std::io::Result<()> {
             num: SURVEY,
             component: "Fasting status",
             class: "PANEL.CHEM",
-            status: "ACTIVE",
+            status: "TRIAL",
             consumer: "",
             short: "Fasting",
             order_obs: "Order",

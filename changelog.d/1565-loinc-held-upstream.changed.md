@@ -1,0 +1,1 @@
+- The `loinc` tx-ecosystem badges hold 13 more failing cases on each surface as upstream: the ten that need the reference server's private Uzbek language pack and the one that expects a total no LOINC 2.83 count gives (#1564), and the two that send `limit` on `$expand` (#349). The book now counts 12 cases on each surface as FerroTERM's to fix (#1565).

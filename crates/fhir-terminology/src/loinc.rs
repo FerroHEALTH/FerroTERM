@@ -25,8 +25,8 @@ use crate::provider::declaration::PropertyKind;
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, Status,
-    error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue,
+    Status, error::ProviderError,
 };
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};
@@ -82,6 +82,19 @@ fn document_axis(property: &str) -> Option<&'static str> {
         .iter()
         .find(|(name, _)| *name == property)
         .map(|(_, key)| *key)
+}
+
+/// What a `CLASSTYPE` value means, as "Using LOINC with HL7 Standards" gives
+/// it (<https://terminology.hl7.org/7.5.0/en/LOINC.html>, "Properties":
+/// "1=Laboratory class; 2=Clinical class; 3=Claims attachments; 4=Surveys").
+fn class_type_description(value: &str) -> Option<&'static str> {
+    match value {
+        "1" => Some("Laboratory class"),
+        "2" => Some("Clinical class"),
+        "3" => Some("Claims attachments"),
+        "4" => Some("Surveys"),
+        _ => None,
+    }
 }
 
 /// The property keys the build adds (`ferroterm-build`'s LOINC pipeline).
@@ -385,6 +398,23 @@ impl LoincProvider {
         Loinc::display(self, Concept::new(ordinal.index()), None)
     }
 
+    /// The `STATUS` the release states for `concept`, when it states one.
+    fn status_text(&self, concept: Concept) -> Result<Option<String>, ProviderError> {
+        let Some(key) = self.stored().key_of("STATUS") else {
+            return Ok(None);
+        };
+        Ok(self
+            .stored()
+            .store
+            .property(Ordinal::new(concept.index()), key)
+            .map_err(storage)?
+            .iter()
+            .find_map(|value| match value {
+                record::PropertyValueRef::String(status) => Some((*status).to_owned()),
+                _ => None,
+            }))
+    }
+
     fn parts_named(&self, filter: &Filter) -> Result<Vec<Concept>, ProviderError> {
         let mut out = Vec::new();
         for code in filter.value.split(',') {
@@ -475,21 +505,41 @@ impl StoredSystem for Loinc {
         ))
     }
 
+    /// Inactive when `STATUS = DEPRECATED`, and any other status but `ACTIVE`
+    /// noted beside an active concept.
     fn status(provider: &LoincProvider, concept: Concept) -> Result<Status, ProviderError> {
         let active = provider.stored().active(concept)?;
+        // NOTE: "Codes with Property STATUS = DEPRECATED are considered inactive"
+        // (<https://terminology.hl7.org/7.5.0/en/LOINC.html>); TRIAL and DISCOURAGED stay active.
+        let noted_status = if active {
+            provider
+                .status_text(concept)?
+                .filter(|status| status != "ACTIVE")
+        } else {
+            None
+        };
         Ok(Status {
             active,
             inactive_reason: (!active).then(|| String::from("DEPRECATED")),
+            noted_status,
             ..Status::default()
         })
     }
 
+    /// Every stored property, `CLASSTYPE` with the description of its value.
     fn properties(
         provider: &LoincProvider,
         concept: Concept,
     ) -> Result<Vec<Property>, ProviderError> {
         let mut properties = provider.stored().listed_properties(concept, true)?;
         properties.retain(|p| p.code != PART_TYPE_KEY);
+        for property in &mut properties {
+            if property.code == "CLASSTYPE"
+                && let Some(PropertyValue::String(value)) = &property.value
+            {
+                property.description = class_type_description(value).map(str::to_owned);
+            }
+        }
         Ok(properties)
     }
 
