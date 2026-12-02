@@ -325,3 +325,31 @@ async fn a_declared_base_url_is_the_one_a_searchset_addresses_resources_at() {
         "the declared base wins over the authority the request names: {body}"
     );
 }
+
+// NOTE: tx-ecosystem requirements, CodeSystem supplements: a supplement other than a global language pack is used when `useSupplement` references it.
+#[tokio::test]
+async fn validate_code_takes_the_supplement_use_supplement_names_on_every_version() {
+    let server = Server::start_with_every_loader();
+    for version in ["r4", "r4b", "r5", "r6"] {
+        let (status, body) = server
+            .get(&format!(
+                "/{version}/CodeSystem/$validate-code?url={}&code=cat&display=Kat&displayLanguage=nl&useSupplement={}",
+                ferroterm_testkit::fhir::ANIMALS,
+                ferroterm_testkit::fhir::ANIMALS_NL
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{version}: {body}");
+        assert_eq!(
+            crate::fixture::parameter(&body, "result").map(|p| &p["valueBoolean"]),
+            Some(&serde_json::json!(true)),
+            "{version}: the supplement's display validates: {body}"
+        );
+        let (status, body) = server
+            .get(&format!(
+                "/{version}/CodeSystem/$validate-code?url={}&code=cat&useSupplement=http://example.org/none",
+                ferroterm_testkit::fhir::ANIMALS
+            ))
+            .await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{version}: {body}");
+    }
+}

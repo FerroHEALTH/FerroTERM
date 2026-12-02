@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 805 cases on every surface. With suite `9c2bbce`
-and validator 7.0.8, `/r4` passes 745, `/r4b` 730 and `/r5` 744. Every case
+and validator 7.0.8, `/r4` passes 755, `/r4b` 740 and `/r5` 754. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
@@ -47,7 +47,6 @@ the suite's other modes, which are not in these counts.
 |---|---|---|---|---|
 | **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 805. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 5 | 9 | 9 |
 | **The R4B surface.** The suite targets R4 and R5: on `/r4b` its `$version$` stands for R4's `4.0.1` (the `metadata`, `exclude` and two `contained-nested` cases), and its `!4.0` gate lets two R5-only reverse `$translate` cases run against R4B, which keeps `reverse`. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 0 | 11 | 0 |
-| **FerroTERM's.** The cases send `useSupplement` to `CodeSystem/$validate-code`, which FerroTERM refuses as an undeclared input; the IG's supplement rule asks for it. | [#1547](https://github.com/FerroHEALTH/FerroTERM/issues/1547) | 10 | 10 | 10 |
 | The case expects a `$lookup` `warning` output no OperationDefinition declares (`simple-lookup-zxx`; on R4 and R4B it also expects R5's `definition` output, #1330). | [#1069](https://github.com/FerroHEALTH/FerroTERM/issues/1069) | 1 | 1 | 1 |
 | **No published definition.** The `$lookup` cases expect a `source` part on a designation, and `ec-validate-outside` expects no `version`, which no publication defines. | [#1376](https://github.com/FerroHEALTH/FerroTERM/issues/1376) | 10 | 10 | 11 |
 | The cases send `reset` or `dispose` to `$closure`, which `ConceptMap-closure` does not declare and the IG leaves unwritten; nine more `closure` cases fail because the closure the first one sets up is never made. | [#1068](https://github.com/FerroHEALTH/FerroTERM/issues/1068) | 11 | 11 | 11 |
@@ -55,18 +54,17 @@ the suite's other modes, which are not in these counts.
 | The cases turn on `versionsMatch`, an expansion parameter no publication defines. | [#507](https://github.com/FerroHEALTH/FerroTERM/issues/507) | 8 | 8 | 8 |
 | The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 4 | 4 | 0 |
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
-| **Total not passing** | | 60 | 75 | 61 |
+| **Total not passing** | | 50 | 65 | 51 |
 
 The first two rows do not apply on their surface: 5 cases on R4, 20 on
 R4B and 9 on R5. Each badge counts them out of its fraction, so R4 reads
-`745/800`, R4B `730/785` and R5 `744/796`, and of the 60 cases R4 does not
-pass, 55 are FerroTERM's to answer for, 52 on R5 and 55 on R4B. The cases
+`755/800`, R4B `740/785` and R5 `754/796`, and of the 50 cases R4 does not
+pass, 45 are FerroTERM's to answer for, 42 on R5 and 45 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped
 and the cases that fail only on R4B.
 
-The third row is FerroTERM's to fix, under its issue. The rest are
-upstream reports: FerroTERM answers what the published
+The rest are upstream reports: FerroTERM answers what the published
 OperationDefinitions and extensions define, and each report names the change
 upstream that would settle it. `conformance/tx-ecosystem/upstream.tsv` names
 the issue that holds each of those cases, and every CI run of the suite
@@ -117,13 +115,13 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 745 | 800 | 5 | 45 | 10 |
-| `general` `/r4b` | 730 | 785 | 20 | 45 | 10 |
-| `general` `/r5` | 744 | 796 | 9 | 42 | 10 |
+| `general` `/r4` | 755 | 800 | 5 | 45 | 0 |
+| `general` `/r4b` | 740 | 785 | 20 | 45 | 0 |
+| `general` `/r5` | 754 | 796 | 9 | 42 | 0 |
 | `snomed` `/r4b` | 339 | 377 | 1 | 36 | 2 |
 | `mimetypes` `/r4b` | 40 | 51 | 1 | 11 | 0 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
-| `icf` `/r4b` | 79 | 95 | 1 | 14 | 2 |
+| `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
 | `icd-11` `/r4b` | 98 | 144 | 1 | 11 | 35 |
 | `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
 | `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |

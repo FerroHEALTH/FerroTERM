@@ -126,6 +126,7 @@ macro_rules! family_input {
                         .as_ref()
                         .and_then(|b| b.value)
                         .unwrap_or(false),
+                    use_supplement: canonicals(&request.use_supplement),
                 }
             }
 

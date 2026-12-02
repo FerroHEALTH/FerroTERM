@@ -5,6 +5,8 @@ icf-ec/ec-icf-validate-global-display
 icf-ec/ec-icf-validate-global-generated-display
 icf-ec/ec-icf-validate-global-wrong-display
 icf-ec/ec-icf-validate-global-wrong-display-lenient
+icf-ec/ec-icf-validate-local-referenced
+icf-ec/ec-icf-validate-local-referenced-wrong-display
 icf-ec/ec-icf-validate-local-unreferenced
 icf/icf-cs-b-facilitator
 icf/icf-cs-b-too-many

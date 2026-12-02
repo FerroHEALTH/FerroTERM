@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T09:14:39.645518Z",
+  "date": "2026-12-02T13:06:52.898353Z",
   "extension": [
     {
       "extension": [
@@ -94,7 +94,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-validate-code",
-              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R5 definition, the server accepts `lenient-display-validation`, `useSupplement` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",
