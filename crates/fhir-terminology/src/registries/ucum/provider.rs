@@ -330,7 +330,6 @@ impl CodeSystemProvider for UcumProvider {
             inactive_reason: None,
             noted_status: None,
             abstract_concept: false,
-            codeless: false,
         })
     }
 
