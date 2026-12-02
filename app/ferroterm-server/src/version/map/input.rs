@@ -78,6 +78,11 @@ macro_rules! family_input {
                         .filter_map(|p| p.value.clone())
                         .collect(),
                     use_supplement: canonicals(&request.use_supplement),
+                    post_coordination_metadata: request
+                        .post_coordination_metadata
+                        .as_ref()
+                        .and_then(|v| v.value)
+                        .unwrap_or(false),
                 }
             }
 

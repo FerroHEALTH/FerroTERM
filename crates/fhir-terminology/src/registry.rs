@@ -170,40 +170,35 @@ impl Registry {
     }
 
     /// Every layer's entry for `url`, this registry's first.
-    fn layers(&self, url: &str) -> Vec<&System> {
-        let mut found = Vec::new();
-        let mut layer = Some(self);
-        while let Some(current) = layer {
-            if let Some(system) = current.systems.get(url) {
-                found.push(system);
-            }
-            layer = current.beneath.as_deref();
-        }
-        found
+    fn layers<'s, 'u>(
+        &'s self,
+        url: &'u str,
+    ) -> impl Iterator<Item = &'s System> + Clone + use<'s, 'u> {
+        std::iter::successors(Some(self), |current| current.beneath.as_deref())
+            .filter_map(move |layer| layer.systems.get(url))
     }
 
     /// The versions of `url` across every layer, an upper layer's version
     /// replacing the same version beneath, with the uppermost configured
     /// default.
     fn system(&self, url: &str) -> Option<Cow<'_, System>> {
-        let layers = self.layers(url);
-        match layers.as_slice() {
-            [] => None,
-            [only] => Some(Cow::Borrowed(*only)),
-            _ => {
-                let mut merged = System::default();
-                for layer in layers.iter().rev() {
-                    merged.versions.extend(
-                        layer
-                            .versions
-                            .iter()
-                            .map(|(version, provider)| (version.clone(), Arc::clone(provider))),
-                    );
-                }
-                merged.default = layers.iter().find_map(|layer| layer.default.clone());
-                Some(Cow::Owned(merged))
-            }
+        let mut found = self.layers(url);
+        let first = found.next()?;
+        if found.next().is_none() {
+            return Some(Cow::Borrowed(first));
         }
+        let layers: Vec<&System> = self.layers(url).collect();
+        let mut merged = System::default();
+        for layer in layers.iter().rev() {
+            merged.versions.extend(
+                layer
+                    .versions
+                    .iter()
+                    .map(|(version, provider)| (version.clone(), Arc::clone(provider))),
+            );
+        }
+        merged.default = layers.iter().find_map(|layer| layer.default.clone());
+        Some(Cow::Owned(merged))
     }
 
     /// Adds a provider.
@@ -450,16 +445,9 @@ impl Registry {
         // NOTE: no spec governs the default among layers, our own design: one
         // registry's rule over all of them.
         layers
-            .iter()
+            .clone()
             .find_map(|layer| layer.default.as_deref())
-            .or_else(|| {
-                latest_of(
-                    layers
-                        .iter()
-                        .copied()
-                        .flat_map(|layer| layer.versions.iter()),
-                )
-            })
+            .or_else(|| latest_of(layers.flat_map(|layer| layer.versions.iter())))
     }
 
     /// Resolves a system and optional version to a provider.
@@ -589,7 +577,7 @@ impl Registry {
     /// The metadata of the implicit value set `url` denotes, from the system
     /// version that defines it; empty when no registered version does.
     #[must_use]
-    pub fn implicit_metadata(&self, url: &str) -> crate::provider::ImplicitMetadata {
+    pub fn implicit_metadata(&self, url: &str) -> crate::provider::compose::ImplicitMetadata {
         self.implicit_candidates(url)
             .into_iter()
             .find(|provider| {
@@ -686,7 +674,8 @@ impl Registry {
     /// the provider; an upper layer's version replaces the same one beneath.
     pub fn versions(&self, url: &str) -> impl Iterator<Item = &Arc<dyn CodeSystemProvider>> {
         let mut merged: BTreeMap<&str, &Arc<dyn CodeSystemProvider>> = BTreeMap::new();
-        for layer in self.layers(url).into_iter().rev() {
+        let layers: Vec<&System> = self.layers(url).collect();
+        for layer in layers.into_iter().rev() {
             merged.extend(
                 layer
                     .versions

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T06:50:10.532461Z",
+  "date": "2026-12-02T13:06:52.907784Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "extension": [
     {
@@ -76,7 +76,7 @@
           "operation": [
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-lookup",
-              "documentation": "Beyond the R6 ballot definition, the server answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R6 ballot definition, the server accepts `post-coordination-metadata` and answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",
@@ -91,7 +91,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-validate-code",
-              "documentation": "Beyond the R6 ballot definition, the server accepts `lenient-display-validation`, `useSupplement` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R6 ballot definition, the server accepts `lenient-display-validation`, `useSupplement` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",
@@ -168,7 +168,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/ValueSet-validate-code",
-              "documentation": "Beyond the R6 ballot definition, the server accepts `activeOnly` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R6 ballot definition, the server accepts `activeOnly` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status`, `classificationCode` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",

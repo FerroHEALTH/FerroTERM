@@ -50,6 +50,12 @@ const fn served(
 /// The overlay parameters this server implements, on every version whose
 /// contract declares them.
 const SERVED: &[Served] = &[
+    served(
+        "CodeSystem",
+        "lookup",
+        ParameterUse::In,
+        "post-coordination-metadata",
+    ),
     served("CodeSystem", "lookup", ParameterUse::In, "useSupplement"),
     served("CodeSystem", "lookup", ParameterUse::Out, "abstract"),
     served("CodeSystem", "lookup", ParameterUse::Out, "code"),
@@ -66,6 +72,12 @@ const SERVED: &[Served] = &[
         "validate-code",
         ParameterUse::In,
         "useSupplement",
+    ),
+    served(
+        "CodeSystem",
+        "validate-code",
+        ParameterUse::Out,
+        "classificationCode",
     ),
     served("CodeSystem", "validate-code", ParameterUse::Out, "code"),
     served(
@@ -235,6 +247,12 @@ const SERVED: &[Served] = &[
         "validate-code",
         ParameterUse::In,
         "valueset-membership-only",
+    ),
+    served(
+        "ValueSet",
+        "validate-code",
+        ParameterUse::Out,
+        "classificationCode",
     ),
     served("ValueSet", "validate-code", ParameterUse::Out, "code"),
     served(

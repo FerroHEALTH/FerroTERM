@@ -426,6 +426,29 @@ impl StoredSystem for Icd11 {
         concepts
     }
 
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, ICD-11 Codes: "The full entity uri is not a
+    // code in MMS or ICF", so a filter naming one names no code (`expand-adhoc-isa-uri`).
+    fn filter(
+        provider: &Icd11Provider,
+        filter: &Filter,
+    ) -> Option<Result<ConceptSet, ProviderError>> {
+        if filter.property != "concept" {
+            return None;
+        }
+        let base = format!("{}/", provider.identity().url);
+        let id = filter.value.strip_prefix(&base)?;
+        if provider.system().linearization == Linearization::Foundation {
+            return None;
+        }
+        Some(Err(ProviderError::InvalidCode {
+            code: filter.value.clone(),
+            reason: format!(
+                "a full entity uri is not a code in {}; the code is the entity id '{id}'",
+                provider.identity().url
+            ),
+        }))
+    }
+
     fn definition(
         provider: &Icd11Provider,
         concept: Concept,
@@ -496,6 +519,14 @@ impl StoredSystem for Icd11 {
             abstract_concept: codeless,
             codeless,
         })
+    }
+
+    /// Every postcoordination axis with its metadata (`postcoordination`).
+    fn postcoordination_metadata(
+        provider: &Icd11Provider,
+        concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
+        provider.metadata_properties(concept).map(Some)
     }
 
     fn properties(
@@ -606,12 +637,15 @@ impl StoredSystem for Icd11 {
     /// A scale's value set carries the release as its version and date, and a
     /// name and title built from the stem and the axis (the WHO ICD-API's
     /// shape, which the ecosystem's `icd-11` cases expect).
-    fn implicit_metadata(provider: &Icd11Provider, url: &str) -> crate::provider::ImplicitMetadata {
+    fn implicit_metadata(
+        provider: &Icd11Provider,
+        url: &str,
+    ) -> crate::provider::compose::ImplicitMetadata {
         let Some((entity, axis)) = url.rsplit_once(SCALE_SEGMENT) else {
-            return crate::provider::ImplicitMetadata::default();
+            return crate::provider::compose::ImplicitMetadata::default();
         };
         let stem = entity.rsplit('/').next().unwrap_or(entity);
-        crate::provider::ImplicitMetadata {
+        crate::provider::compose::ImplicitMetadata {
             version: Some(provider.system().release.clone()),
             name: Some(format!("PostcoordinationScale_{stem}_{axis}")),
             title: Some(format!("Postcoordination scale {axis} of {entity}")),
@@ -656,7 +690,9 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
     .into_iter()
     .map(|(code, kind, description)| PropertyDefinition {
         code: code.to_owned(),
-        uri: None,
+        // NOTE: WHO's JSON-LD context names the short code `http://id.who.int/icd/schema/code`
+        // (<http://id.who.int/icd/contexts/contextForLinearizationEntity.json>).
+        uri: (code == "classificationCode").then(|| format!("{}code", ::icd11::SCHEMA)),
         description: Some(description.to_owned()),
         kind,
     })
@@ -681,6 +717,13 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
         ));
     }
     Declaration {
+        // NOTE: tx-ecosystem `tests/icd-11/doco.txt` at 9c2bbce: "every entry with a short code
+        // carries it as the classificationCode property, asked for or not"; `icd-11.md` is silent.
+        expansion_properties: if linearization == Linearization::Foundation {
+            Vec::new()
+        } else {
+            vec![String::from("classificationCode")]
+        },
         content: ContentMode::NotPresent,
         case_sensitive: true,
         hierarchy_meaning: Some(HierarchyMeaning::ClassifiedWith),

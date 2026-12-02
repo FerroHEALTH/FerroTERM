@@ -512,7 +512,7 @@ fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
     assert!(metadata.title.is_some());
     assert_eq!(
         mms.implicit_metadata(&format!("{MMS}/{CHOLERA}")),
-        fhir_terminology::provider::ImplicitMetadata::default(),
+        fhir_terminology::provider::compose::ImplicitMetadata::default(),
         "a plain entity URI is no implicit value set"
     );
     assert!(
@@ -642,6 +642,7 @@ fn a_codeless_grouper_expands_abstract_and_is_refused_when_abstract_is_not_allow
         .find(|c| c.code == "1A00")
         .expect("cholera");
     assert!(!cholera.abstract_concept);
+    short_codes_ride_along(&vs, cholera, block);
 
     let refused = value_set_validate_code::validate_code(
         &sources,
@@ -1019,15 +1020,22 @@ fn a_classification_code_validates_and_names_the_entity_id_as_its_normal_form() 
         "{:?}",
         by_code.issues
     );
+    // NOTE: `icd-11.md` at 9c2bbce, ICD-11 Codes: a code given with entity ids gets the
+    // `classificationCode` output; "A code given with classification codes gets none".
+    assert_eq!(by_code.classification_code, None);
     let by_id = ask(CHOLERA);
     assert!(by_id.result, "{by_id:?}");
     assert_eq!(by_id.normalized_code, None, "the id is the normal form");
+    assert_eq!(by_id.classification_code.as_deref(), Some("1A00"));
     let short_form = ask("1A00&XN8P1");
     assert!(short_form.result, "{short_form:?}");
     assert_eq!(
         short_form.normalized_code.as_deref(),
         Some(format!("{CHOLERA}&{CLASSICAL}").as_str())
     );
+    assert_eq!(short_form.classification_code, None);
+    let id_form = ask(&format!("{CHOLERA}&{CLASSICAL}"));
+    assert_eq!(id_form.classification_code.as_deref(), Some("1A00&XN8P1"));
     let by_uri = ask(&format!("{MMS}/{CHOLERA}"));
     assert!(
         !by_uri.result,
@@ -1121,4 +1129,124 @@ fn lookup_answers_the_code_as_sent_and_the_normal_form_as_a_property() {
             outcome.properties
         );
     }
+}
+
+/// Each `postcoordination` property as `sub=value; ...`.
+fn axes(properties: Vec<fhir_terminology::provider::Property>) -> Vec<String> {
+    properties
+        .into_iter()
+        .filter(|p| p.code == "postcoordination")
+        .map(|p| {
+            p.subproperties
+                .iter()
+                .map(|s| format!("{}={}", s.code, text(&s.value)))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect()
+}
+
+/// "With the `$lookup` parameter `post-coordination-metadata=true`, every axis
+/// the code declares is listed - valued or not - and each carries `required`,
+/// `allowMultipleValues` and `valueSet` as well" (`icd-11.md`, Properties).
+#[test]
+fn post_coordination_metadata_lists_every_axis_valued_or_not() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let plain = located(&mms, "1A00");
+    let listed = axes(
+        mms.postcoordination_metadata(plain)
+            .expect("reads")
+            .expect("ICD-11 has axes"),
+    );
+    let scale = |axis: &str| format!("{MMS}/{CHOLERA}/postcoordinationScale/{axis}");
+    let multiple = "http://id.who.int/icd/schema/allowMultipleValues|AllowAlways";
+    assert_eq!(
+        listed,
+        [
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent); required=false; valueSet={}",
+                scale("infectiousAgent")
+            ),
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|associatedWith (Associated with); required=false; valueSet={}",
+                scale("associatedWith")
+            ),
+        ]
+    );
+    let expression = located(&mms, "1A00&XN8P1");
+    let listed = axes(
+        mms.postcoordination_metadata(expression)
+            .expect("reads")
+            .expect("ICD-11 has axes"),
+    );
+    assert_eq!(
+        listed.len(),
+        2,
+        "the unvalued axis is listed too: {listed:?}"
+    );
+    assert!(
+        listed.first().is_some_and(|axis| axis.contains(&format!(
+            "required=false; value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae); valueSet="
+        ))),
+        "{listed:?}"
+    );
+    assert!(
+        listed.get(1).is_some_and(|axis| !axis.contains("value=")),
+        "{listed:?}"
+    );
+}
+
+/// "every entry with a short code carries it as the classificationCode
+/// property, asked for or not" (tx-ecosystem `tests/icd-11/doco.txt` at
+/// `9c2bbce`), declared under WHO's `http://id.who.int/icd/schema/code`.
+fn short_codes_ride_along(
+    vs: &fhir_terminology::valueset::expansion::ExpansionOutcome,
+    coded: &fhir_terminology::valueset::expansion::Contains,
+    codeless: &fhir_terminology::valueset::expansion::Contains,
+) {
+    let short_code = |c: &fhir_terminology::valueset::expansion::Contains| {
+        c.properties
+            .iter()
+            .find(|p| p.code == "classificationCode")
+            .and_then(|p| p.value.as_ref())
+            .map(PropertyValue::as_text)
+    };
+    assert_eq!(
+        short_code(coded).as_deref(),
+        Some("1A00"),
+        "a coded entry carries its short code unasked"
+    );
+    assert_eq!(short_code(codeless), None, "a block has no short code");
+    assert!(
+        vs.properties.iter().any(|p| p.code == "classificationCode"
+            && p.uri.as_deref() == Some("http://id.who.int/icd/schema/code")),
+        "{:?}",
+        vs.properties
+    );
+}
+
+/// "The full entity uri is not a code in MMS or ICF" (`icd-11.md`, ICD-11
+/// Codes), so a filter naming one is refused as an invalid code, which the
+/// operations answer `code-invalid` (`expand-adhoc-isa-uri`).
+#[test]
+fn a_filter_naming_a_full_entity_uri_names_no_code() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let refused = mms.filter(&Filter {
+        property: String::from("concept"),
+        op: FilterOperator::IsA,
+        value: format!("{MMS}/{VIBRIO}"),
+    });
+    assert!(
+        matches!(refused, Err(ProviderError::InvalidCode { ref code, .. }) if *code == format!("{MMS}/{VIBRIO}")),
+        "{refused:?}"
+    );
+    let by_id = mms.filter(&Filter {
+        property: String::from("concept"),
+        op: FilterOperator::IsA,
+        value: String::from(VIBRIO),
+    });
+    assert!(
+        by_id.is_ok_and(|set| !set.is_empty()),
+        "the entity id still filters"
+    );
 }

@@ -198,6 +198,38 @@ impl StandaloneIcf {
             _ => self.inner.filter_matches(category, filter)?,
         }))
     }
+
+    /// "A qualified code has its category's properties as well, other than
+    /// `parent`", its category as `parent`, and each qualifier as its scale
+    /// value, `8` included (`icf.md`, Properties).
+    fn unlabelled_properties(&self, concept: Concept) -> Result<Vec<Property>, ProviderError> {
+        let Some((code, category)) = self.qualified_at(concept)? else {
+            return self.inner.properties(concept);
+        };
+        let mut out: Vec<Property> = self
+            .inner
+            .properties(category)?
+            .into_iter()
+            .filter(|property| property.code != "parent" && property.code != "child")
+            .collect();
+        if let Some(parent) = self.inner.code(category)? {
+            out.push(Property {
+                code: String::from("parent"),
+                value: Some(PropertyValue::Code(parent)),
+                ..Property::default()
+            });
+        }
+        if let Some(parts) = qualifier::split(&code) {
+            for (position, digit) in parts.values() {
+                out.push(Property {
+                    code: position.property.to_owned(),
+                    value: Some(PropertyValue::Code(Qualified::scale_value(position, digit))),
+                    ..Property::default()
+                });
+            }
+        }
+        Ok(out)
+    }
 }
 
 impl CodeSystemProvider for StandaloneIcf {
@@ -297,33 +329,19 @@ impl CodeSystemProvider for StandaloneIcf {
         self.inner.designations(concept, language)
     }
 
-    /// "A qualified code has its category's properties as well, other than
-    /// `parent`", its category as `parent`, and each qualifier as its scale
-    /// value, `8` included (`icf.md`, Properties).
+    /// The concept's properties, each hierarchy code described by its display.
     fn properties(&self, concept: Concept) -> Result<Vec<Property>, ProviderError> {
-        let Some((code, category)) = self.qualified_at(concept)? else {
-            return self.inner.properties(concept);
-        };
-        let mut out: Vec<Property> = self
-            .inner
-            .properties(category)?
-            .into_iter()
-            .filter(|property| property.code != "parent" && property.code != "child")
-            .collect();
-        if let Some(parent) = self.inner.code(category)? {
-            out.push(Property {
-                code: String::from("parent"),
-                value: Some(PropertyValue::Code(parent)),
-                ..Property::default()
-            });
-        }
-        if let Some(parts) = qualifier::split(&code) {
-            for (position, digit) in parts.values() {
-                out.push(Property {
-                    code: position.property.to_owned(),
-                    value: Some(PropertyValue::Code(Qualified::scale_value(position, digit))),
-                    ..Property::default()
-                });
+        let mut out = self.unlabelled_properties(concept)?;
+        // NOTE: R4 `CodeSystem-lookup` `property.description` is the "Human Readable
+        // representation of the property value (e.g. display for a code)"
+        // (<https://hl7.org/fhir/R4/codesystem-operation-lookup.html>).
+        for property in &mut out {
+            if property.description.is_none()
+                && (property.code == "parent" || property.code == "child")
+                && let Some(PropertyValue::Code(code)) = &property.value
+                && let Some(located) = self.inner.locate(code)?
+            {
+                property.description = self.inner.display(located.concept, None)?;
             }
         }
         Ok(out)

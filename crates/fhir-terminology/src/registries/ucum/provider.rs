@@ -62,6 +62,7 @@ impl UcumProvider {
                 version_needed: false,
             },
             declaration: Declaration {
+                expansion_properties: Vec::new(),
                 content: ContentMode::NotPresent,
                 case_sensitive: true,
                 hierarchy_meaning: None,

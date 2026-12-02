@@ -97,16 +97,9 @@ impl SnomedProvider {
                 kind: PropertyKind::Coding,
             });
         }
-        let identity = Identity {
-            url: SYSTEM.to_owned(),
-            version: manifest.version,
-            title: Some(String::from("SNOMED CT")),
-            name: None,
-            // NOTE: the canonical R4B CodeSystem for SNOMED CT declares
-            // versionNeeded = false (<https://hl7.org/fhir/R4B/snomedct.html>).
-            version_needed: false,
-        };
+        let identity = identity(manifest.version);
         let declaration = Declaration {
+            expansion_properties: Vec::new(),
             content: ContentMode::NotPresent,
             // NOTE: caseSensitive = false per the canonical R4B CodeSystem;
             // SNOMED codes are digits, so the flag never changes a lookup.
@@ -331,4 +324,17 @@ pub(super) struct Manifest {
     identifiers: Option<String>,
     #[serde(default)]
     languages: Vec<String>,
+}
+
+/// Who the edition `version` is.
+fn identity(version: String) -> Identity {
+    Identity {
+        url: SYSTEM.to_owned(),
+        version,
+        title: Some(String::from("SNOMED CT")),
+        name: None,
+        // NOTE: the canonical R4B CodeSystem for SNOMED CT declares
+        // versionNeeded = false (<https://hl7.org/fhir/R4B/snomedct.html>).
+        version_needed: false,
+    }
 }

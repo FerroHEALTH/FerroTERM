@@ -9,13 +9,16 @@
 //! (<https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>,
 //! <https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>).
 
+use std::collections::BTreeSet;
+
 use super::coding_extension::{Sent, faults_in};
 use super::{
     CodeableConceptRef, CodingExtension, CodingRef, Invocation, Issue, OperationError, resolve,
 };
 use crate::language;
-use crate::provider::CodeSystemProvider;
 use crate::provider::declaration::ContentMode;
+use crate::provider::error::ProviderError;
+use crate::provider::{CodeSystemProvider, Concept, PropertyValue};
 use crate::registry::Registry;
 
 /// The input of `CodeSystem/$validate-code`.
@@ -63,6 +66,9 @@ pub struct ValidationOutcome {
     /// The code as the system spells it when `code` is spelled otherwise
     /// (`normalized-code`, the ecosystem's output).
     pub normalized_code: Option<String>,
+    /// `classificationCode`: the short form of the code, when it was given in
+    /// another spelling (the ecosystem IG's ICD-11 page, ICD-11 Codes).
+    pub classification_code: Option<String>,
     /// The system it was checked against.
     pub system: Option<String>,
     /// The version it was checked against.
@@ -102,6 +108,7 @@ fn unserved(
         super::unserved::system(url, version, super::at(expression, "system"), &valid);
     ValidationOutcome {
         normalized_code: None,
+        classification_code: None,
         result: false,
         message: Some(issue.text.clone()),
         display: None,
@@ -135,6 +142,7 @@ fn supplement_as_system(
     );
     ValidationOutcome {
         normalized_code: None,
+        classification_code: None,
         result: false,
         message: Some(text.clone()),
         display: None,
@@ -368,6 +376,7 @@ fn incomplete(system: Option<String>, issues: Vec<Issue>) -> ValidationOutcome {
         display: None,
         code: None,
         normalized_code: None,
+        classification_code: None,
         system,
         version: None,
         issues,
@@ -430,6 +439,7 @@ fn check_codeable_concept(
         display: None,
         code: None,
         normalized_code: None,
+        classification_code: None,
         system: Some(target),
         version: Some(identity.version.clone()),
         issues: vec![Issue {
@@ -495,6 +505,7 @@ fn unknown(
         display: None,
         code: Some(code.to_owned()),
         normalized_code: None,
+        classification_code: None,
         system: Some(identity.url.clone()),
         version,
         issues: std::iter::once(Issue {
@@ -596,6 +607,7 @@ fn check(
         display: preferred,
         code: Some(code.to_owned()),
         normalized_code: (located.code != code).then(|| located.code.clone()),
+        classification_code: classification_code(provider.as_ref(), concept, code)?,
         system: Some(identity.url.clone()),
         version,
         issues,
@@ -605,4 +617,69 @@ fn check(
         inactive,
         status: status_code,
     })
+}
+
+/// The concept property that holds the short form of a code (`icd-11.md`, Properties).
+const CLASSIFICATION_CODE: &str = "classificationCode";
+
+/// The `classificationCode` output of `concept` validated as `sent`: its
+/// `classificationCode` property, unless `sent` is written in that spelling,
+/// in any order.
+///
+/// The ecosystem IG's ICD-11 page: "`$validate-code` also returns a
+/// `classificationCode` output parameter when the code was given with entity
+/// ids, whether or not in normal form [...] A code given with classification
+/// codes gets none" (`icd-11.md` at `9c2bbce`, ICD-11 Codes).
+///
+/// # Errors
+///
+/// Returns [`ProviderError`] when the provider cannot be read.
+pub(super) fn classification_code(
+    provider: &dyn CodeSystemProvider,
+    concept: Concept,
+    sent: &str,
+) -> Result<Option<String>, ProviderError> {
+    if !provider
+        .declaration()
+        .properties
+        .iter()
+        .any(|p| p.code == CLASSIFICATION_CODE)
+    {
+        return Ok(None);
+    }
+    Ok(provider
+        .properties(concept)?
+        .into_iter()
+        .find(|p| p.code == CLASSIFICATION_CODE)
+        .and_then(|p| match p.value {
+            Some(PropertyValue::Code(code)) => Some(code),
+            _ => None,
+        })
+        .filter(|code| parts(code) != parts(sent)))
+}
+
+/// The codes an expression is written with, in no order: the parts between
+/// its separators (`&`, `/`, `.`, `+`), each once.
+// NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Post Coordination Expressions: the order of the
+// codes in a group and of the `/` members "carries no meaning", and duplicates are deleted.
+fn parts(code: &str) -> BTreeSet<&str> {
+    code.split(['&', '/', '.', '+']).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parts;
+
+    /// A classification-code spelling written out of order is still that
+    /// spelling (the ecosystem's `cs-validate-nf-short-codes`), and an
+    /// entity-id spelling shares no part with it.
+    #[test]
+    fn a_spelling_is_its_parts_in_any_order() {
+        assert_eq!(
+            parts("NA00.2&XJ9NV&XK8G/PG50&XE266&XE3HC"),
+            parts("NA00.2&XK8G&XJ9NV/PG50&XE3HC&XE266")
+        );
+        assert_ne!(parts("257068234&194483911"), parts("1A00&XN8P1"));
+        assert_eq!(parts("1A00&XN8P1&XN8P1"), parts("1A00&XN8P1"));
+    }
 }

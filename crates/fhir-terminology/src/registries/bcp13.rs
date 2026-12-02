@@ -259,6 +259,7 @@ impl Bcp13Provider {
                 version_needed: false,
             },
             Declaration {
+                expansion_properties: Vec::new(),
                 content: ContentMode::NotPresent,
                 case_sensitive: false,
                 hierarchy_meaning: None,
