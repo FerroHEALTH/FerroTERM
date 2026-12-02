@@ -208,6 +208,9 @@ pub struct Declaration {
     /// [`super::CodeSystemProvider::implicit_value_set`] resolves, one per URL
     /// template the system's page defines; empty when it resolves none.
     pub implicit_forms: Vec<ImplicitForm>,
+    /// The property codes every expansion entry carries, asked for or not;
+    /// empty for most systems.
+    pub expansion_properties: Vec<String>,
 }
 
 /// One implicit value set form a provider resolves: a URL template and what

@@ -11,6 +11,7 @@
 //! renders the `ValueSet` resource with its `expansion`.
 
 mod echo;
+mod unasked;
 
 use std::collections::BTreeSet;
 
@@ -496,6 +497,7 @@ fn contains(
     let include_designations = input.include_designations.unwrap_or(false);
     let wanted: Vec<&str> = input.designation.iter().map(String::as_str).collect();
     let mut out: Vec<(usize, Contains)> = Vec::with_capacity(expansion.items.len());
+    let mut unasked = unasked::Unasked::default();
     for item in &expansion.items {
         let designations = if include_designations {
             echo::mark_inactive(designations_of(sources, item, &wanted)?)
@@ -508,6 +510,11 @@ fn contains(
         let mut asked = property.to_vec();
         if item.inactive && !asked.iter().any(|p| p == "status" || p == "*") {
             asked.push(String::from("status"));
+        }
+        for code in unasked.of(sources, item) {
+            if !asked.iter().any(|p| p == code || p == "*") {
+                asked.push(code.clone());
+            }
         }
         let mut properties = if asked.is_empty() {
             Vec::new()

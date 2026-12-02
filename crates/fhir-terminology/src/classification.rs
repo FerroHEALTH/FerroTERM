@@ -239,6 +239,7 @@ fn declaration(keys: &BTreeMap<u32, String>, languages: Vec<String>, tree: bool)
         });
     }
     Declaration {
+        expansion_properties: Vec::new(),
         content: ContentMode::NotPresent,
         case_sensitive: true,
         hierarchy_meaning: tree.then_some(HierarchyMeaning::ClassifiedWith),

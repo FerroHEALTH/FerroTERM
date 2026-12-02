@@ -642,6 +642,7 @@ fn a_codeless_grouper_expands_abstract_and_is_refused_when_abstract_is_not_allow
         .find(|c| c.code == "1A00")
         .expect("cholera");
     assert!(!cholera.abstract_concept);
+    short_codes_ride_along(&vs, cholera, block);
 
     let refused = value_set_validate_code::validate_code(
         &sources,
@@ -1192,5 +1193,34 @@ fn post_coordination_metadata_lists_every_axis_valued_or_not() {
     assert!(
         listed.get(1).is_some_and(|axis| !axis.contains("value=")),
         "{listed:?}"
+    );
+}
+
+/// "every entry with a short code carries it as the classificationCode
+/// property, asked for or not" (tx-ecosystem `tests/icd-11/doco.txt` at
+/// `9c2bbce`), declared under WHO's `http://id.who.int/icd/schema/code`.
+fn short_codes_ride_along(
+    vs: &fhir_terminology::valueset::expansion::ExpansionOutcome,
+    coded: &fhir_terminology::valueset::expansion::Contains,
+    codeless: &fhir_terminology::valueset::expansion::Contains,
+) {
+    let short_code = |c: &fhir_terminology::valueset::expansion::Contains| {
+        c.properties
+            .iter()
+            .find(|p| p.code == "classificationCode")
+            .and_then(|p| p.value.as_ref())
+            .map(PropertyValue::as_text)
+    };
+    assert_eq!(
+        short_code(coded).as_deref(),
+        Some("1A00"),
+        "a coded entry carries its short code unasked"
+    );
+    assert_eq!(short_code(codeless), None, "a block has no short code");
+    assert!(
+        vs.properties.iter().any(|p| p.code == "classificationCode"
+            && p.uri.as_deref() == Some("http://id.who.int/icd/schema/code")),
+        "{:?}",
+        vs.properties
     );
 }
