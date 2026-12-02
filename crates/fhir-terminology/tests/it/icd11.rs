@@ -1224,3 +1224,29 @@ fn short_codes_ride_along(
         vs.properties
     );
 }
+
+/// "The full entity uri is not a code in MMS or ICF" (`icd-11.md`, ICD-11
+/// Codes), so a filter naming one is refused as an invalid code, which the
+/// operations answer `code-invalid` (`expand-adhoc-isa-uri`).
+#[test]
+fn a_filter_naming_a_full_entity_uri_names_no_code() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let refused = mms.filter(&Filter {
+        property: String::from("concept"),
+        op: FilterOperator::IsA,
+        value: format!("{MMS}/{VIBRIO}"),
+    });
+    assert!(
+        matches!(refused, Err(ProviderError::InvalidCode { ref code, .. }) if *code == format!("{MMS}/{VIBRIO}")),
+        "{refused:?}"
+    );
+    let by_id = mms.filter(&Filter {
+        property: String::from("concept"),
+        op: FilterOperator::IsA,
+        value: String::from(VIBRIO),
+    });
+    assert!(
+        by_id.is_ok_and(|set| !set.is_empty()),
+        "the entity id still filters"
+    );
+}
