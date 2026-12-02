@@ -8,7 +8,7 @@
 //! value. One macro produces a module per version so the four conversions
 //! cannot drift: `convert::r4b::convert(&resource)`.
 
-use crate::provider::code_system::{ModelError, PARENT, SUBSUMED_BY};
+use crate::provider::code_system::{CONCEPT_PROPERTIES, ModelError, PARENT, SUBSUMED_BY};
 use crate::provider::declaration::{
     ContentMode, FilterDefinition, HierarchyMeaning, PropertyDefinition, PropertyKind,
 };
@@ -38,6 +38,21 @@ fn hierarchy_meaning(code: Option<&str>) -> Result<Option<HierarchyMeaning>, Mod
         HierarchyMeaning::parse(code).ok_or_else(|| ModelError::HierarchyMeaning(code.to_owned()))
     })
     .transpose()
+}
+
+/// Whether a concept property coded `code` names a parent of its concept.
+///
+/// A property declared with the `concept-properties#parent` URI does whatever
+/// its code, one declared under another URI does not, and an undeclared
+/// `parent` or `subsumedBy` (HL7 Terminology's v3 form) does (tx-ecosystem IG,
+/// "Concept Properties", §72 to §74,
+/// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+fn states_parent(definitions: &[PropertyDefinition], code: &str) -> bool {
+    let declared = definitions.iter().find(|d| d.code == code);
+    match declared.and_then(|d| d.uri.as_deref()) {
+        Some(uri) => uri.strip_prefix(CONCEPT_PROPERTIES) == Some(PARENT),
+        None => code == PARENT || code == SUBSUMED_BY,
+    }
 }
 
 /// One `CodeSystem.property` declaration.
@@ -104,8 +119,7 @@ macro_rules! convert_code_system {
 
             use crate::provider::code_system::{CodeSystemModel, ConceptEntry, ModelError, designation_use};
             use super::{
-                PARENT, RESERVED_CODE_SPACE, SUBSUMED_BY, SUPPLEMENT_GLOBAL, SUPPLEMENT_TYPE,
-                note_parent, text,
+                RESERVED_CODE_SPACE, SUPPLEMENT_GLOBAL, SUPPLEMENT_TYPE, note_parent, text,
             };
             use crate::provider::{Designation, Property, PropertyValue};
 
@@ -186,6 +200,7 @@ macro_rules! convert_code_system {
             fn flatten(
                 concepts: &[CodeSystemConcept],
                 enclosing: Option<&str>,
+                definitions: &[crate::provider::declaration::PropertyDefinition],
                 out: &mut Vec<ConceptEntry>,
             ) -> Result<(), ModelError> {
                 for concept in concepts {
@@ -206,7 +221,7 @@ macro_rules! convert_code_system {
                         let Some(value) = property_value(&property.value) else {
                             continue;
                         };
-                        if property_code == PARENT || property_code == SUBSUMED_BY {
+                        if super::states_parent(definitions, &property_code) {
                             note_parent(&mut parents, value.as_text());
                         }
                         properties.push(Property {
@@ -231,7 +246,7 @@ macro_rules! convert_code_system {
                             concept.display.iter().flat_map(|d| &d.extension).map(|x| crate::provider::compose::stated!($module, x)),
                         ),
                     });
-                    flatten(&concept.concept, Some(&code), out)?;
+                    flatten(&concept.concept, Some(&code), definitions, out)?;
                 }
                 Ok(())
             }
@@ -317,7 +332,7 @@ macro_rules! convert_code_system {
                     )?);
                 }
                 let mut concepts = Vec::new();
-                flatten(&resource.concept, None, &mut concepts)?;
+                flatten(&resource.concept, None, &properties, &mut concepts)?;
                 let (supplementing, reserved_code_spaces) = supplement_extensions(&resource.extension);
                 let flag = |value: &Option<fhir_types::$module::primitives::Boolean>, default: bool| {
                     value.as_ref().and_then(|b| b.value).unwrap_or(default)
