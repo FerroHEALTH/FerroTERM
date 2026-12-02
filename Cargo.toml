@@ -218,8 +218,8 @@ fhir-search = { version = "0.1.131", default-features = false }
 # Each FHIR release is its own feature: the same four, which the console offers.
 # It builds its client from a ferrohealth-smart endpoint table
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
-# 0.28 builds on fhir-types 0.6 and ferrohealth-smart 0.39.
-ferrobridge-term = { version = "0.28.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+# 0.29 builds on fhir-types 0.7 and ferrohealth-smart 0.39.
+ferrobridge-term = { version = "0.29.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.

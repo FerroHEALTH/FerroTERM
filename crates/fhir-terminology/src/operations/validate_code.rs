@@ -244,51 +244,7 @@ pub fn validate_code(
         );
     }
     if let Some(coding) = &input.coding {
-        if let (Some(url), Some(system)) = (url, coding.system.as_deref())
-            && url != system
-        {
-            return Err(OperationError::Invalid(format!(
-                "`coding.system` `{system}` does not match `url` `{url}`"
-            )));
-        }
-        let Some(code) = coding.code.as_deref() else {
-            return Ok(incomplete(
-                coding.system.clone(),
-                vec![super::codeless(coding, "coding")],
-            ));
-        };
-        if url.is_none() && coding.system.is_none() && matches!(invocation, Invocation::Type) {
-            let mut outcome = incomplete(
-                None,
-                super::incomplete_coding(coding, "coding")
-                    .into_iter()
-                    .collect(),
-            );
-            outcome.code = Some(code.to_owned());
-            return Ok(outcome);
-        }
-        let resolved = match resolve_for(
-            registry,
-            invocation,
-            url.or(coding.system.as_deref()),
-            coding.version.as_deref().or(version),
-            Some(code),
-            "coding",
-        )? {
-            Ok(resolved) => resolved,
-            Err(unserved) => return Ok(unserved),
-        };
-        let outcome = check(
-            &resolved.provider,
-            code,
-            coding.display.as_deref().or(input.display.as_deref()),
-            language,
-            input.lenient_display,
-            "coding",
-        )?;
-        let sent = Sent::coding(code, &input.coding_extensions);
-        let faults = faults_in(registry, &resolved.provider, sent)?;
-        return Ok(with_faults(outcome, faults));
+        return validate_coding(registry, invocation, input, coding);
     }
     let Some(concept) = &input.codeable_concept else {
         return Err(OperationError::Invalid(String::from(
@@ -311,6 +267,68 @@ pub fn validate_code(
     )?;
     outcome.codeable_concept = Some(concept.clone());
     Ok(outcome)
+}
+
+/// Runs `$validate-code` for a `coding` input.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] for a `coding.system` that contradicts `url`,
+/// or a provider failure.
+fn validate_coding(
+    registry: &Registry,
+    invocation: &Invocation,
+    input: &ValidateCodeInput,
+    coding: &CodingRef,
+) -> Result<ValidationOutcome, OperationError> {
+    let url = input.url.as_deref();
+    let version = input.version.as_deref();
+    let language = input.display_language.as_deref();
+    if let (Some(url), Some(system)) = (url, coding.system.as_deref())
+        && url != system
+    {
+        return Err(OperationError::Invalid(format!(
+            "`coding.system` `{system}` does not match `url` `{url}`"
+        )));
+    }
+    let Some(code) = coding.code.as_deref() else {
+        return Ok(incomplete(
+            coding.system.clone(),
+            vec![super::codeless(coding, "coding")],
+        ));
+    };
+    if url.is_none() && coding.system.is_none() && matches!(invocation, Invocation::Type) {
+        let mut outcome = incomplete(
+            None,
+            super::incomplete_coding(coding, "coding")
+                .into_iter()
+                .collect(),
+        );
+        outcome.code = Some(code.to_owned());
+        return Ok(outcome);
+    }
+    let resolved = match resolve_for(
+        registry,
+        invocation,
+        url.or(coding.system.as_deref()),
+        coding.version.as_deref().or(version),
+        Some(code),
+        "coding",
+    )? {
+        Ok(resolved) => resolved,
+        Err(unserved) => return Ok(unserved),
+    };
+    let outcome = check(
+        &resolved.provider,
+        code,
+        coding.display.as_deref().or(input.display.as_deref()),
+        language,
+        input.lenient_display,
+        "coding",
+    )?;
+    let sent = Sent::coding(code, &input.coding_extensions);
+    let faults = faults_in(registry, &resolved.provider, sent)?;
+    Ok(with_faults(outcome, faults))
 }
 
 /// The answer for a `CodeableConcept` that identifies no code system to check:

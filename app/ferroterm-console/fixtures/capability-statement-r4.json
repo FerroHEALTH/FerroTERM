@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01T18:10:22.248947Z",
+  "date": "2026-12-02T06:50:10.490731Z",
   "extension": [
     {
       "extension": [
@@ -90,7 +90,7 @@
             },
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-validate-code",
-              "documentation": "Beyond the R4 definition, the server answers `code`, `system`, `version`, `codeableConcept`, `issues` (pre-adopted from the FHIR R6 ballot for the terminology ecosystem). Beyond the R4 definition, the server accepts `lenient-display-validation` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R4 definition, the server answers `code`, `system`, `version`, `codeableConcept`, `issues` (pre-adopted from the FHIR R6 ballot for the terminology ecosystem). Beyond the R4 definition, the server accepts `lenient-display-validation`, `useSupplement` and answers `normalized-code`, `x-caused-by-unknown-system`, `x-unknown-system`, `inactive`, `status` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",

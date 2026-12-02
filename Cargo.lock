@@ -1130,14 +1130,14 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.28.0"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40d1a78b31a18645b56b81267e27dbb335f2661f4e53de25087503aedc0598ec"
+checksum = "eaa1652038c0d32b0d42958621af51920fcd4cd1d1fb4cb6a03275aa13feb2c1"
 dependencies = [
  "async-trait",
  "backon",
  "ferrohealth-smart",
- "fhir-types 0.6.0",
+ "fhir-types",
  "http",
  "jiff",
  "reqwest",
@@ -1375,7 +1375,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types 0.7.0",
+ "fhir-types",
  "flate2",
  "gstandaard",
  "icd11",
@@ -1411,7 +1411,7 @@ dependencies = [
  "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-ui",
- "fhir-types 0.7.0",
+ "fhir-types",
  "fluent-templates",
  "http",
  "jiff",
@@ -1464,7 +1464,7 @@ dependencies = [
  "ferroterm-testkit",
  "fhir-search",
  "fhir-terminology",
- "fhir-types 0.7.0",
+ "fhir-types",
  "http",
  "jiff",
  "jsonschema",
@@ -1572,7 +1572,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types 0.7.0",
+ "fhir-types",
  "gstandaard",
  "http",
  "icd11",
@@ -1591,18 +1591,6 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "uuid",
-]
-
-[[package]]
-name = "fhir-types"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98a31f7a837d45e8e763db614ef686b80e938f799737fb9761ebbf062c00ff87"
-dependencies = [
- "quick-xml",
- "regex",
- "serde",
- "serde_json",
 ]
 
 [[package]]
