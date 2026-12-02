@@ -413,7 +413,6 @@ impl StoredSystem for Snomed {
                 inactive_reason: None,
                 noted_status: None,
                 abstract_concept: false,
-                codeless: false,
             });
         }
         Ok(Status {

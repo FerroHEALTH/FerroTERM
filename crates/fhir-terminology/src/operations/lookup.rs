@@ -265,14 +265,11 @@ pub fn lookup(
         &mut used_supplements,
     );
     let mut properties = properties(provider.as_ref(), concept, &asked, input)?;
-    // NOTE: the ecosystem's icd-11 `lookup-mms-no-code` answers a codeless grouper
-    // `notSelectable` as a property and no `abstract`; `simple-lookup-2` wants `abstract`.
     let status = provider.status(concept)?;
-    let abstract_concept = status.abstract_concept && !status.codeless;
+    let abstract_concept = status.abstract_concept;
     // NOTE: tx-ecosystem requirements, $lookup: under `property=*` the server SHALL return the standard
     // properties it knows; IG 1.11.0 CHANGELOG, Corrections: a not-selectable code always returns it.
     if (asked.named(NOT_SELECTABLE) || abstract_concept)
-        && !status.codeless
         && !properties
             .iter()
             .any(|property| property.code == NOT_SELECTABLE)

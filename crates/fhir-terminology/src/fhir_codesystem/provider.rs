@@ -332,7 +332,6 @@ impl FhirCodeSystem {
             inactive_reason: reason,
             noted_status: None,
             abstract_concept,
-            codeless: false,
         }
     }
 

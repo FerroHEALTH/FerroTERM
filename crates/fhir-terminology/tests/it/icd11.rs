@@ -677,17 +677,36 @@ fn a_codeless_grouper_expands_abstract_and_is_refused_when_abstract_is_not_allow
     assert!(allowed.result, "abstract defaults to allowed");
 }
 
+/// `notSelectable` is "a grouper and cannot be used to code with" for MMS and
+/// ICF (`icd-11.md` at 9c2bbce, Properties): a block with no code and a chapter
+/// with one are abstract, a category and a Foundation entity are not.
 #[test]
-fn a_codeless_grouper_is_abstract_and_codeless_and_a_coded_concept_is_neither() {
-    let (_dir, mms, _icf, _foundation) = providers();
-    // The codeless block is abstract for expansions and validation; `$lookup`
-    // answers it `notSelectable` only (the ecosystem's `lookup-mms-no-code`).
-    let status = mms.status(located(&mms, BLOCK)).expect("reads");
-    assert!(status.abstract_concept);
-    assert!(status.codeless);
-    let status = mms.status(located(&mms, "1A00")).expect("reads");
-    assert!(!status.abstract_concept);
-    assert!(!status.codeless);
+fn a_grouper_is_abstract_with_or_without_a_code_and_a_category_is_not() {
+    let (_dir, mms, _icf, foundation) = providers();
+    assert!(
+        mms.status(located(&mms, BLOCK))
+            .expect("reads")
+            .abstract_concept
+    );
+    assert!(
+        mms.status(located(&mms, "01"))
+            .expect("reads")
+            .abstract_concept
+    );
+    assert!(
+        !mms.status(located(&mms, "1A00"))
+            .expect("reads")
+            .abstract_concept
+    );
+    // `notSelectable` applies to MMS and ICF only: no Foundation entity is
+    // abstract, the codeless block's entity included.
+    let entity = format!("http://id.who.int/icd/entity/{BLOCK}");
+    assert!(
+        !foundation
+            .status(located(&foundation, &entity))
+            .expect("reads")
+            .abstract_concept
+    );
 }
 
 // NOTE: `excludePostCoordinated` leaves post-coordinated expressions out of an
@@ -1128,6 +1147,56 @@ fn lookup_answers_the_code_as_sent_and_the_normal_form_as_a_property() {
             "{:?}",
             outcome.properties
         );
+    }
+}
+
+/// A grouper answers `abstract` and the `notSelectable` property unasked, with
+/// or without a code of its own; a category answers neither (the ecosystem's
+/// `lookup-mms-grouper` and `lookup-mms-no-code` at 9c2bbce).
+#[test]
+fn lookup_answers_a_grouper_abstract_and_not_selectable_unasked() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::Invocation;
+    use fhir_terminology::operations::lookup::{LookupInput, lookup};
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    for (code, grouper) in [("01", true), (BLOCK, true), ("1A00", false)] {
+        let outcome = lookup(
+            &registry,
+            &Invocation::Type,
+            &LookupInput {
+                system: Some(MMS.to_owned()),
+                code: Some(code.to_owned()),
+                properties: vec![String::from("code")],
+                ..LookupInput::default()
+            },
+        )
+        .expect("looks up");
+        assert_eq!(outcome.abstract_concept, grouper, "{code}");
+        let not_selectable: Vec<_> = outcome
+            .properties
+            .iter()
+            .filter(|p| p.code == "notSelectable")
+            .collect();
+        if grouper {
+            assert_eq!(not_selectable.len(), 1, "{code}: {:?}", outcome.properties);
+            assert_eq!(not_selectable[0].value, Some(PropertyValue::Boolean(true)));
+        } else {
+            assert!(
+                not_selectable.is_empty(),
+                "{code}: {:?}",
+                outcome.properties
+            );
+        }
     }
 }
 
