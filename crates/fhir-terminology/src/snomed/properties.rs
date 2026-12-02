@@ -17,7 +17,7 @@ pub(super) const LOINC_SCHEME: u64 = 30_051_010_000_102;
 /// The property that carries a concept's LOINC code.
 pub(super) const LOINC_PROPERTY: &str = "loinc";
 
-/// The code system of LOINC (<https://terminology.hl7.org/LOINC.html>).
+/// The code system of LOINC (<https://terminology.hl7.org/7.5.0/en/LOINC.html>).
 pub(super) const LOINC_SYSTEM: &str = "http://loinc.org";
 
 /// The LOINC codes the RF2 identifier file gives `concept`, as `loinc`
