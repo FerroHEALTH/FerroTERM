@@ -81,13 +81,13 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # TlsClient, verifying a chain to a `trust_roots_file` root only once a
 # revocation check cleared it, and keeps those endpoints cleared for the
 # client's life. Verified against crates.io on 2026-12-01.
-ferrohealth-smart = { version = "=0.39.1", features = ["axum", "server-tls"] }
+ferrohealth-smart = { version = "=0.40.0", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
 # exactly, at the release beside ferrohealth-smart 0.39, whose `oidc` types
 # it carries. Verified against crates.io on 2026-12-01.
-ferrohealth-session = { version = "=0.37.1", features = ["axum"] }
+ferrohealth-session = { version = "=0.38.0", features = ["axum"] }
 # The FerroHEALTH health family: the readiness document, the indicator
 # registry and the process lifecycle, and the HTTP plumbing whose `health`
 # module serves `/health`, `/health/liveness` and `/health/readiness` over
@@ -101,7 +101,7 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # root (`trust_roots_file` with a revocation check, `trust_roots_without_revocation_file`
 # without one, the platform's verifier otherwise). Verified against crates.io
 # on 2026-12-01.
-ferrohealth-server = { version = "=0.14.1" }
+ferrohealth-server = { version = "=0.15.0" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
