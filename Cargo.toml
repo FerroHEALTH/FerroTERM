@@ -80,14 +80,14 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # `server-tls` builds an outbound `tls` table through ferrohealth-server's
 # TlsClient, verifying a chain to a `trust_roots_file` root only once a
 # revocation check cleared it, and keeps those endpoints cleared for the
-# client's life. Verified against crates.io on 2026-12-01.
-ferrohealth-smart = { version = "=0.39.1", features = ["axum", "server-tls"] }
+# client's life. Verified against crates.io on 2026-12-02.
+ferrohealth-smart = { version = "=0.40.0", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
-# exactly, at the release beside ferrohealth-smart 0.39, whose `oidc` types
-# it carries. Verified against crates.io on 2026-12-01.
-ferrohealth-session = { version = "=0.37.1", features = ["axum"] }
+# exactly, at the release beside ferrohealth-smart 0.40, whose `oidc` types
+# it carries. Verified against crates.io on 2026-12-02.
+ferrohealth-session = { version = "=0.38.0", features = ["axum"] }
 # The FerroHEALTH health family: the readiness document, the indicator
 # registry and the process lifecycle, and the HTTP plumbing whose `health`
 # module serves `/health`, `/health/liveness` and `/health/readiness` over
@@ -99,9 +99,11 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # The listener, its TLS and the outbound TlsClient, which prefer the TLS 1.3
 # hybrid group X25519MLKEM768 (RFC 10024); 0.14 verifies an outbound chain by
 # root (`trust_roots_file` with a revocation check, `trust_roots_without_revocation_file`
-# without one, the platform's verifier otherwise). Verified against crates.io
-# on 2026-12-01.
-ferrohealth-server = { version = "=0.14.1" }
+# without one, the platform's verifier otherwise); 0.15 answers a handler
+# past `request_timeout` with `503` and a panic with RFC 9457 problem details,
+# and is the release ferrohealth-smart 0.40 builds on. Verified against
+# crates.io on 2026-12-02.
+ferrohealth-server = { version = "=0.15.0" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
@@ -218,8 +220,8 @@ fhir-search = { version = "0.2.1", default-features = false }
 # Each FHIR release is its own feature: the same four, which the console offers.
 # It builds its client from a ferrohealth-smart endpoint table
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
-# 0.29 builds on fhir-types 0.7 and ferrohealth-smart 0.39.
-ferrobridge-term = { version = "0.29.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+# 0.30 builds on fhir-types 0.7 and ferrohealth-smart 0.40.
+ferrobridge-term = { version = "0.30.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.

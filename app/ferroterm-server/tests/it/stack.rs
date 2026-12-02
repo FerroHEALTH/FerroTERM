@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The stack of `ferrohealth-server` around the FHIR routes: a panic, a
-//! request past `server.request_timeout` and a body past
-//! `server.body_limit` each answer an `OperationOutcome`.
+//! body that has not arrived by `server.request_timeout` (`408`), a handler
+//! still running at it (`503`) and a body past `server.body_limit` each
+//! answer an `OperationOutcome`.
 
 use std::time::Duration;
 
@@ -28,7 +29,7 @@ fn issue(body: &serde_json::Value) -> &serde_json::Value {
 }
 
 #[tokio::test]
-async fn a_request_past_the_timeout_is_an_operation_outcome_408()
+async fn a_body_that_has_not_arrived_by_the_timeout_is_an_operation_outcome_408()
 -> Result<(), Box<dyn std::error::Error>> {
     let server = Server::start_with_server(ServerSection {
         request_timeout: units::Duration::from_millis(200),
@@ -68,6 +69,44 @@ async fn a_request_past_the_timeout_is_an_operation_outcome_408()
         .map_err(|()| "the server dropped its shutdown receiver")?;
     tokio::time::timeout(Duration::from_secs(15), running).await???;
     Ok(())
+}
+
+/// A handler that runs past any request timeout the tests set.
+async fn slow() -> &'static str {
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    "late"
+}
+
+#[tokio::test]
+async fn a_handler_past_the_timeout_is_an_operation_outcome_503_timeout() {
+    let server = Server::start();
+    // No FerroTERM route is slow on purpose, so the slow handler is mounted
+    // under the server's own stack policy.
+    let section = ServerSection {
+        request_timeout: units::Duration::from_millis(200),
+        ..ServerSection::default()
+    };
+    let product = Router::new().route("/r4/slow", get(slow));
+    let app = stack::app(
+        product,
+        server.serving.health().clone(),
+        &section,
+        ferroterm_server::stack_policy(&server.serving),
+    );
+    let answer = app.oneshot(
+        Request::get("/r4/slow")
+            .body(Body::empty())
+            .expect("request"),
+    );
+    let response = tokio::time::timeout(Duration::from_secs(5), answer)
+        .await
+        .expect("the stack answers within its timeout")
+        .expect("response");
+    let (status, body) = json(response).await;
+    assert_eq!(StatusCode::SERVICE_UNAVAILABLE, status);
+    let issue = issue(&body);
+    assert_eq!(issue["code"], "timeout");
+    assert_eq!(issue["severity"], "error");
 }
 
 #[tokio::test]
