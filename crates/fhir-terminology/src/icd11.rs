@@ -426,6 +426,29 @@ impl StoredSystem for Icd11 {
         concepts
     }
 
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, ICD-11 Codes: "The full entity uri is not a
+    // code in MMS or ICF", so a filter naming one names no code (`expand-adhoc-isa-uri`).
+    fn filter(
+        provider: &Icd11Provider,
+        filter: &Filter,
+    ) -> Option<Result<ConceptSet, ProviderError>> {
+        if filter.property != "concept" {
+            return None;
+        }
+        let base = format!("{}/", provider.identity().url);
+        let id = filter.value.strip_prefix(&base)?;
+        if provider.system().linearization == Linearization::Foundation {
+            return None;
+        }
+        Some(Err(ProviderError::InvalidCode {
+            code: filter.value.clone(),
+            reason: format!(
+                "a full entity uri is not a code in {}; the code is the entity id '{id}'",
+                provider.identity().url
+            ),
+        }))
+    }
+
     fn definition(
         provider: &Icd11Provider,
         concept: Concept,
