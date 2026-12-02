@@ -69,7 +69,7 @@ from the full LOINC 2.83 release (`Loinc_2.83.zip`).
 | `general` | `/r4` | `passing-r4.txt` | 745 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `general` | `/r5` | `passing-r5.txt` | 744 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 339 of 378 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 34 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 79 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
 | `icf` | `/r4b` | `passing-icf.txt` | 79 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release | #1383, #1068 |
@@ -108,9 +108,11 @@ lists are refreshed in the same change.
   Agreement), walks it and deletes the cache. It runs the image as
   `linux/amd64`, so a hand run needs an amd64 host or amd64 emulation;
   `CONTAINER=podman` picks podman over docker. Test cases 1.11.0 rewrite it (132
-  cases) against the IG's own `icd-11.md`. The 44 cases the 1.9.3 suite
-  passed now expect `post-coordination-metadata` and the `classificationCode`
-  output, which #1391 builds.
+  cases) against the IG's own `icd-11.md`. `post-coordination-metadata` and
+  the `classificationCode` output are served (#1605, #1607). The cases still
+  open are the `classificationCode` property of an expansion entry, a cluster
+  member's own qualifiers inside its `value` (FerroBRIDGE #2435), and the rest
+  #1391 lists.
 - **`icf`** (70 cases, and `icf-ec` with 13) needs the standalone ICF releases
   of `icf.md`, `http://hl7.org/fhir/sid/icf` `2001a` and `2017a`, in a
   directory `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` names. They come as
