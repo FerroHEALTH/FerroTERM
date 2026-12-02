@@ -498,6 +498,14 @@ impl StoredSystem for Icd11 {
         })
     }
 
+    /// Every postcoordination axis with its metadata (`postcoordination`).
+    fn postcoordination_metadata(
+        provider: &Icd11Provider,
+        concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
+        provider.metadata_properties(concept).map(Some)
+    }
+
     fn properties(
         provider: &Icd11Provider,
         concept: Concept,
@@ -606,12 +614,15 @@ impl StoredSystem for Icd11 {
     /// A scale's value set carries the release as its version and date, and a
     /// name and title built from the stem and the axis (the WHO ICD-API's
     /// shape, which the ecosystem's `icd-11` cases expect).
-    fn implicit_metadata(provider: &Icd11Provider, url: &str) -> crate::provider::ImplicitMetadata {
+    fn implicit_metadata(
+        provider: &Icd11Provider,
+        url: &str,
+    ) -> crate::provider::compose::ImplicitMetadata {
         let Some((entity, axis)) = url.rsplit_once(SCALE_SEGMENT) else {
-            return crate::provider::ImplicitMetadata::default();
+            return crate::provider::compose::ImplicitMetadata::default();
         };
         let stem = entity.rsplit('/').next().unwrap_or(entity);
-        crate::provider::ImplicitMetadata {
+        crate::provider::compose::ImplicitMetadata {
             version: Some(provider.system().release.clone()),
             name: Some(format!("PostcoordinationScale_{stem}_{axis}")),
             title: Some(format!("Postcoordination scale {axis} of {entity}")),

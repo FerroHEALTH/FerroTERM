@@ -589,7 +589,7 @@ impl Registry {
     /// The metadata of the implicit value set `url` denotes, from the system
     /// version that defines it; empty when no registered version does.
     #[must_use]
-    pub fn implicit_metadata(&self, url: &str) -> crate::provider::ImplicitMetadata {
+    pub fn implicit_metadata(&self, url: &str) -> crate::provider::compose::ImplicitMetadata {
         self.implicit_candidates(url)
             .into_iter()
             .find(|provider| {

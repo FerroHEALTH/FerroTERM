@@ -618,15 +618,18 @@ impl StoredSystem for Loinc {
     /// LOINC version, and for an answer list or a Part the `name` and
     /// `description` its template gives. The page prints no template for
     /// `http://loinc.org/vs`, so that form carries the version alone.
-    fn implicit_metadata(provider: &LoincProvider, url: &str) -> crate::provider::ImplicitMetadata {
+    fn implicit_metadata(
+        provider: &LoincProvider,
+        url: &str,
+    ) -> crate::provider::compose::ImplicitMetadata {
         let version = Some(CodeSystemProvider::identity(provider).version.clone());
         let Some(code) = url
             .strip_prefix(SYSTEM)
             .and_then(|rest| rest.strip_prefix("/vs/"))
         else {
-            return crate::provider::ImplicitMetadata {
+            return crate::provider::compose::ImplicitMetadata {
                 version,
-                ..crate::provider::ImplicitMetadata::default()
+                ..crate::provider::compose::ImplicitMetadata::default()
             };
         };
         let upper = code.to_ascii_uppercase();
@@ -659,11 +662,11 @@ impl StoredSystem for Loinc {
                 )),
             )
         };
-        crate::provider::ImplicitMetadata {
+        crate::provider::compose::ImplicitMetadata {
             version,
             name,
             description,
-            ..crate::provider::ImplicitMetadata::default()
+            ..crate::provider::compose::ImplicitMetadata::default()
         }
     }
 

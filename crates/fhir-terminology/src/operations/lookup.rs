@@ -86,6 +86,9 @@ pub struct LookupInput {
     pub properties: Vec<String>,
     /// The supplements to apply (R5 `useSupplement`), by canonical.
     pub use_supplement: Vec<String>,
+    /// `post-coordination-metadata`: every postcoordination axis, valued or
+    /// not, with its metadata (the ecosystem IG's ICD-11 page, Properties).
+    pub post_coordination_metadata: bool,
 }
 
 /// The outcome of `$lookup`.
@@ -261,7 +264,7 @@ pub fn lookup(
         &designations,
         &mut used_supplements,
     );
-    let mut properties = properties(provider.as_ref(), concept, &asked)?;
+    let mut properties = properties(provider.as_ref(), concept, &asked, input)?;
     // NOTE: the ecosystem's icd-11 `lookup-mms-no-code` answers a codeless grouper
     // `notSelectable` as a property and no `abstract`; `simple-lookup-2` wants `abstract`.
     let status = provider.status(concept)?;
@@ -393,12 +396,16 @@ pub(super) fn display_designation(
     }
 }
 
+/// The property code of a postcoordination axis (`icd-11.md`, Properties).
+const POSTCOORDINATION: &str = "postcoordination";
+
 /// The properties asked for: `definition` first when the concept has one,
 /// then every provider property that is not an output parameter of its own.
 fn properties(
     provider: &dyn CodeSystemProvider,
     concept: Concept,
     asked: &Asked<'_>,
+    input: &LookupInput,
 ) -> Result<Vec<Property>, OperationError> {
     let mut properties = Vec::new();
     if asked.property(DEFINITION)
@@ -411,7 +418,20 @@ fn properties(
         });
     }
     let requested = provider.requested_properties();
-    for property in provider.properties(concept)? {
+    // NOTE: with `post-coordination-metadata=true` "every axis the code declares is listed -
+    // valued or not" with its metadata (tx-ecosystem IG, `icd-11.md`, Properties).
+    let axes = if input.post_coordination_metadata {
+        provider.postcoordination_metadata(concept)?
+    } else {
+        None
+    };
+    let replaced = axes.is_some();
+    let listed = provider
+        .properties(concept)?
+        .into_iter()
+        .filter(|property| !replaced || property.code != POSTCOORDINATION)
+        .chain(axes.into_iter().flatten());
+    for property in listed {
         let code = property.code.as_str();
         let wanted = if requested.contains(&code) {
             asked.named(code)
