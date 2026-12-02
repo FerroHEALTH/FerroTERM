@@ -9,6 +9,8 @@
 //! (<https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>,
 //! <https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>).
 
+use std::collections::BTreeSet;
+
 use super::coding_extension::{Sent, faults_in};
 use super::{
     CodeableConceptRef, CodingExtension, CodingRef, Invocation, Issue, OperationError, resolve,
@@ -592,7 +594,8 @@ fn check(
 const CLASSIFICATION_CODE: &str = "classificationCode";
 
 /// The `classificationCode` output of `concept` validated as `sent`: its
-/// `classificationCode` property, unless `sent` is already that spelling.
+/// `classificationCode` property, unless `sent` is written in that spelling,
+/// in any order.
 ///
 /// The ecosystem IG's ICD-11 page: "`$validate-code` also returns a
 /// `classificationCode` output parameter when the code was given with entity
@@ -623,5 +626,31 @@ pub(super) fn classification_code(
             Some(PropertyValue::Code(code)) => Some(code),
             _ => None,
         })
-        .filter(|code| code != sent))
+        .filter(|code| parts(code) != parts(sent)))
+}
+
+/// The codes an expression is written with, in no order: the parts between
+/// its separators (`&`, `/`, `.`, `+`), each once.
+// NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Post Coordination Expressions: the order of the
+// codes in a group and of the `/` members "carries no meaning", and duplicates are deleted.
+fn parts(code: &str) -> BTreeSet<&str> {
+    code.split(['&', '/', '.', '+']).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parts;
+
+    /// A classification-code spelling written out of order is still that
+    /// spelling (the ecosystem's `cs-validate-nf-short-codes`), and an
+    /// entity-id spelling shares no part with it.
+    #[test]
+    fn a_spelling_is_its_parts_in_any_order() {
+        assert_eq!(
+            parts("NA00.2&XJ9NV&XK8G/PG50&XE266&XE3HC"),
+            parts("NA00.2&XK8G&XJ9NV/PG50&XE3HC&XE266")
+        );
+        assert_ne!(parts("257068234&194483911"), parts("1A00&XN8P1"));
+        assert_eq!(parts("1A00&XN8P1&XN8P1"), parts("1A00&XN8P1"));
+    }
 }
