@@ -18,6 +18,9 @@
 # workflow's log is public, so the build and the run write to files there, and
 # only the lines of the allow-list below are printed: case names, counts and
 # the scripts' own messages. Any other line is withheld and fails the run.
+# After the run, scripts/checks/tx-ecosystem-structure.sh tells why each
+# failing case failed by its structure alone: statuses, issue codes, parameter
+# names and element paths, never a value of an answer.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -45,12 +48,16 @@ ICD11_SHA256=59632f6e71c3c4d7138bd07600c9a18a142dd3492f51d24217d7cbb6a1f47edf
 # identifier, and the scripts' messages name counts, paths and system URIs.
 ALLOWED='^(tx-ecosystem: |tx-ecosystem-mode: |served-artifacts: |fetching (validator_cli\.jar [0-9.]+|the suite at [0-9a-f]{40})$|newly passing \(add them to [A-Za-z0-9._/-]+\):$|REGRESSION: on the pass list but failing now:$|  [+-] [A-Za-z0-9._/-]+$|[a-z]+://[^ ]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ is-a edges, [0-9]+ words, written to [^ ]+$|[a-z]+://[^ ]+ [0-9-]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ postcoordination scales, [0-9]+ words, written to [^ ]+$)'
 
+# The lines of the structural report of each failing case, which carry no
+# value of an answer (scripts/checks/tx-ecosystem-structure.sh).
+STRUCTURE="$(scripts/checks/tx-ecosystem-structure.sh --line)"
+
 # Prints the lines of FILE the allow-list admits, and fails naming how many it
 # withheld.
 print_allowed() {
   local file=$1 withheld
-  grep -E "$ALLOWED" "$file" || true
-  withheld="$(grep -cvE "$ALLOWED" "$file" || true)"
+  grep -E -e "$ALLOWED" -e "$STRUCTURE" "$file" || true
+  withheld="$(grep -cvE -e "$ALLOWED" -e "$STRUCTURE" "$file" || true)"
   if [[ "$withheld" != 0 ]]; then
     echo "tx-ecosystem-mode: $withheld line(s) of output withheld, since they may quote licensed content" >&2
     return 1
@@ -71,6 +78,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
       exit 1
     fi
   done
+  scripts/checks/tx-ecosystem-structure.sh --self-test
   echo "tx-ecosystem-mode: self-test OK"
   exit 0
 fi
@@ -196,4 +204,11 @@ status=0
 scripts/checks/tx-ecosystem.sh --mode "$mode" --fhir "$fhir" --index "$index" --out "$scratch/out" --names-only \
   > "$scratch/run.log" 2>&1 || status=$?
 print_allowed "$scratch/run.log" || status=1
+# Why each failing case failed, by its structure alone: no value of an answer
+# reaches the log, so the licensed modes can be read from it.
+if [[ -f "$scratch/out/report.json" ]]; then
+  scripts/checks/tx-ecosystem-structure.sh "$scratch/out" target/tx-ecosystem/suite/tests \
+    > "$scratch/structure.log" 2>&1 || true
+  print_allowed "$scratch/structure.log" || status=1
+fi
 exit "$status"
