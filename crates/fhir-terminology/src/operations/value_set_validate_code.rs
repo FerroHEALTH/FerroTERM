@@ -641,7 +641,7 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
 ///
 /// # Errors
 ///
-/// Returns [`ProviderError`] when the provider fails.
+/// Returns [`ProviderError`](crate::provider::error::ProviderError) when the provider fails.
 fn outside_display(
     provider: &Arc<dyn CodeSystemProvider>,
     policy: &Policy<'_>,
