@@ -73,6 +73,12 @@ by itself. `scripts/checks/versions.sh` fails when the row above, the root
 requirement, and the lock disagree, so a new FHIR model reaches the build only
 in a change that moves the pin with it.
 
+The fuzz crate is its own Cargo workspace with its own manifest and lock, so
+the root requirement does not reach it. `scripts/checks/fuzz-pins.sh` fails
+when `fuzz/Cargo.toml` requires `fhir-types`, or any other crate the root
+`[workspace.dependencies]` names, at another version, and when `fuzz/Cargo.lock`
+holds other than one `fhir-types` or a version the root lock does not hold.
+
 | Item | Pin |
 |---|---|
 | FHIR R6 terminology bundles | 6.0.0-snapshot1 (the `hl7.fhir.r6.core` package `crates/fhir-terminology/data/fhir/r6/` is generated from, the R6 package FerroBRIDGE pins; it follows the `r6` model of `fhir-types` 0.7.0, so the surface, the model and the bundles name one package) |
