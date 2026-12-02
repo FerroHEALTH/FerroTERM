@@ -11,7 +11,7 @@ use designation_index::index::Query;
 use super::artifact::Artifact;
 use super::primary_subtag;
 use crate::provider::coding_extension::{Scope, Verdict};
-use crate::provider::compose::Compose;
+use crate::provider::compose::{Compose, ImplicitMetadata};
 use crate::provider::concept_map::ConceptMapModel;
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::{Capability, Declaration};
@@ -19,7 +19,7 @@ use crate::provider::filter::Filter;
 use crate::provider::source::Source;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Identity,
-    ImplicitMetadata, Located, Property, Status, error::ProviderError,
+    Located, Property, Status, error::ProviderError,
 };
 
 /// One stored system behind a [`StoredProvider`]: what its specification
@@ -252,6 +252,18 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         _concept: Concept,
     ) -> Result<Vec<Successor>, ProviderError> {
         Ok(Vec::new())
+    }
+
+    /// As [`CodeSystemProvider::postcoordination_metadata`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn postcoordination_metadata(
+        _provider: &StoredProvider<Self>,
+        _concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
+        Ok(None)
     }
 
     /// As [`CodeSystemProvider::implicit_concept_map`].
@@ -575,6 +587,13 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn successors(&self, concept: Concept) -> Result<Vec<Successor>, ProviderError> {
         S::successors(self, concept)
+    }
+
+    fn postcoordination_metadata(
+        &self,
+        concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
+        S::postcoordination_metadata(self, concept)
     }
 
     fn implicit_concept_map(

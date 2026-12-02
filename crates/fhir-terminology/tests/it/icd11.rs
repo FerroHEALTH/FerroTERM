@@ -512,7 +512,7 @@ fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
     assert!(metadata.title.is_some());
     assert_eq!(
         mms.implicit_metadata(&format!("{MMS}/{CHOLERA}")),
-        fhir_terminology::provider::ImplicitMetadata::default(),
+        fhir_terminology::provider::compose::ImplicitMetadata::default(),
         "a plain entity URI is no implicit value set"
     );
     assert!(
@@ -1121,4 +1121,69 @@ fn lookup_answers_the_code_as_sent_and_the_normal_form_as_a_property() {
             outcome.properties
         );
     }
+}
+
+/// Each `postcoordination` property as `sub=value; ...`.
+fn axes(properties: Vec<fhir_terminology::provider::Property>) -> Vec<String> {
+    properties
+        .into_iter()
+        .filter(|p| p.code == "postcoordination")
+        .map(|p| {
+            p.subproperties
+                .iter()
+                .map(|s| format!("{}={}", s.code, text(&s.value)))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect()
+}
+
+/// "With the `$lookup` parameter `post-coordination-metadata=true`, every axis
+/// the code declares is listed - valued or not - and each carries `required`,
+/// `allowMultipleValues` and `valueSet` as well" (`icd-11.md`, Properties).
+#[test]
+fn post_coordination_metadata_lists_every_axis_valued_or_not() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let plain = located(&mms, "1A00");
+    let listed = axes(
+        mms.postcoordination_metadata(plain)
+            .expect("reads")
+            .expect("ICD-11 has axes"),
+    );
+    let scale = |axis: &str| format!("{MMS}/{CHOLERA}/postcoordinationScale/{axis}");
+    let multiple = "http://id.who.int/icd/schema/allowMultipleValues|AllowAlways";
+    assert_eq!(
+        listed,
+        [
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent); required=false; valueSet={}",
+                scale("infectiousAgent")
+            ),
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|associatedWith (Associated with); required=false; valueSet={}",
+                scale("associatedWith")
+            ),
+        ]
+    );
+    let expression = located(&mms, "1A00&XN8P1");
+    let listed = axes(
+        mms.postcoordination_metadata(expression)
+            .expect("reads")
+            .expect("ICD-11 has axes"),
+    );
+    assert_eq!(
+        listed.len(),
+        2,
+        "the unvalued axis is listed too: {listed:?}"
+    );
+    assert!(
+        listed.first().is_some_and(|axis| axis.contains(&format!(
+            "required=false; value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae); valueSet="
+        ))),
+        "{listed:?}"
+    );
+    assert!(
+        listed.get(1).is_some_and(|axis| !axis.contains("value=")),
+        "{listed:?}"
+    );
 }

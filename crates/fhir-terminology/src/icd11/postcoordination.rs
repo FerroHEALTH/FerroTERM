@@ -380,6 +380,91 @@ impl Icd11Provider {
         Ok(out)
     }
 
+    /// Every axis of `concept` (the root of an expression), valued or not,
+    /// with `allowMultipleValues`, `axis`, `required`, its values and
+    /// `valueSet`, then the members on no axis of the root; the answer to
+    /// `post-coordination-metadata=true` (`icd-11.md`, Properties).
+    pub(super) fn metadata_properties(
+        &self,
+        concept: Concept,
+    ) -> Result<Vec<Property>, ProviderError> {
+        let cluster = if concept.index() >= self.stored().concepts {
+            match self.cluster_of(concept) {
+                Some(cluster) => Some(cluster),
+                None => return Ok(Vec::new()),
+            }
+        } else {
+            None
+        };
+        let root = cluster.as_ref().map_or(concept.index(), |c| c.root.code);
+        let bounds: Vec<&Bound> = cluster
+            .iter()
+            .flat_map(|c| c.root.qualifiers.iter().chain(&c.members))
+            .collect();
+        let mut out = Vec::new();
+        let scales = self.system().scales.get(&root);
+        for (index, scale) in scales.into_iter().flatten().enumerate() {
+            let values = bounds.iter().copied().filter(|b| b.axis == Some(index));
+            out.push(Property {
+                code: String::from("postcoordination"),
+                subproperties: self.axis_metadata(root, scale, values)?,
+                ..Property::default()
+            });
+        }
+        if bounds.iter().any(|b| b.axis.is_none()) {
+            out.push(Property {
+                code: String::from("postcoordination"),
+                subproperties: self
+                    .values(bounds.iter().copied().filter(|b| b.axis.is_none()), None)?,
+                ..Property::default()
+            });
+        }
+        Ok(out)
+    }
+
+    /// One axis of `root` with its metadata: `allowMultipleValues`, `axis`,
+    /// `required`, the `values` on it and `valueSet` (`icd-11.md`, Properties).
+    fn axis_metadata<'a>(
+        &self,
+        root: u32,
+        scale: &Scale,
+        values: impl Iterator<Item = &'a Bound>,
+    ) -> Result<Vec<Subproperty>, ProviderError> {
+        let mut subproperties = vec![
+            Subproperty {
+                code: String::from("allowMultipleValues"),
+                value: PropertyValue::Coding {
+                    system: format!("{SCHEMA}allowMultipleValues"),
+                    code: scale.multiple.clone(),
+                    display: None,
+                },
+                description: None,
+            },
+            Subproperty {
+                code: String::from("axis"),
+                value: axis_coding(&scale.axis),
+                description: None,
+            },
+            Subproperty {
+                code: String::from("required"),
+                value: PropertyValue::Boolean(scale.required),
+                description: None,
+            },
+        ];
+        subproperties.extend(self.values(values, None)?);
+        subproperties.push(Subproperty {
+            code: String::from("valueSet"),
+            value: PropertyValue::String(format!(
+                "{}/{}/postcoordinationScale/{}",
+                self.identity().url,
+                self.code_of(root),
+                axis_short(&scale.axis)
+            )),
+            description: None,
+        });
+        Ok(subproperties)
+    }
+
     /// The axes that take one value and are given several, each a warning.
     // NOTE: tx-ecosystem `cs-validate-nf-axis-not-multiple` at 9c2bbce: several values on an
     // axis that takes one is still valid and in normal form, with a warning naming the axis.

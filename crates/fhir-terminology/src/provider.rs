@@ -24,7 +24,7 @@ use roaring::RoaringBitmap;
 
 use concept_graph::subsumption::Outcome;
 
-use compose::Compose;
+use compose::{Compose, ImplicitMetadata};
 use declaration::Declaration;
 use error::ProviderError;
 use filter::Filter;
@@ -107,26 +107,6 @@ impl Default for Standing {
             standards_status: None,
         }
     }
-}
-
-/// The metadata an implicit value set carries beside its compose.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ImplicitMetadata {
-    /// `ValueSet.version`.
-    pub version: Option<String>,
-    /// `ValueSet.name`.
-    pub name: Option<String>,
-    /// `ValueSet.title`.
-    pub title: Option<String>,
-    /// `ValueSet.experimental`.
-    pub experimental: Option<bool>,
-    /// `ValueSet.date`.
-    pub date: Option<String>,
-    /// `ValueSet.description`.
-    pub description: Option<String>,
-    /// `ValueSet.copyright`: the licence notice the code system attaches to
-    /// content drawn from it.
-    pub copyright: Option<String>,
 }
 
 /// How binding a concept's display is when a client asserts another.
@@ -616,6 +596,23 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         _concept: Concept,
         _name: &str,
     ) -> Result<Option<Property>, ProviderError> {
+        Ok(None)
+    }
+
+    /// The `postcoordination` properties of `concept` with every axis it
+    /// declares, valued or not, each carrying `required`,
+    /// `allowMultipleValues` and `valueSet` beside `axis` and its values: the
+    /// `$lookup` answer to `post-coordination-metadata=true` (the ecosystem
+    /// IG's ICD-11 page, Properties). `None` for a system with no
+    /// postcoordination axes, the default.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn postcoordination_metadata(
+        &self,
+        _concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
         Ok(None)
     }
 

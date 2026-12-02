@@ -228,3 +228,23 @@ pub struct FilterAt {
     /// The index of the filter in the rule.
     pub filter: usize,
 }
+
+/// The metadata an implicit value set carries beside its compose.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ImplicitMetadata {
+    /// `ValueSet.version`.
+    pub version: Option<String>,
+    /// `ValueSet.name`.
+    pub name: Option<String>,
+    /// `ValueSet.title`.
+    pub title: Option<String>,
+    /// `ValueSet.experimental`.
+    pub experimental: Option<bool>,
+    /// `ValueSet.date`.
+    pub date: Option<String>,
+    /// `ValueSet.description`.
+    pub description: Option<String>,
+    /// `ValueSet.copyright`: the licence notice the code system attaches to
+    /// content drawn from it.
+    pub copyright: Option<String>,
+}

@@ -50,6 +50,12 @@ const fn served(
 /// The overlay parameters this server implements, on every version whose
 /// contract declares them.
 const SERVED: &[Served] = &[
+    served(
+        "CodeSystem",
+        "lookup",
+        ParameterUse::In,
+        "post-coordination-metadata",
+    ),
     served("CodeSystem", "lookup", ParameterUse::In, "useSupplement"),
     served("CodeSystem", "lookup", ParameterUse::Out, "abstract"),
     served("CodeSystem", "lookup", ParameterUse::Out, "code"),

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01T18:10:22.284509Z",
+  "date": "2026-12-02T08:07:32.114742Z",
   "extension": [
     {
       "extension": [
@@ -79,7 +79,7 @@
           "operation": [
             {
               "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-lookup",
-              "documentation": "Beyond the R5 definition, the server answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
+              "documentation": "Beyond the R5 definition, the server accepts `post-coordination-metadata` and answers `code`, `system`, `abstract`, `used-supplement` (defined by the terminology ecosystem). See <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>.",
               "extension": [
                 {
                   "url": "https://ferroterm.eu/fhir/StructureDefinition/operation-level",

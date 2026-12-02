@@ -10,12 +10,12 @@ use std::sync::Arc;
 use concept_graph::subsumption::Outcome;
 
 use crate::provider::code_system::{SupplementKind, Supplementing};
-use crate::provider::compose::Compose;
+use crate::provider::compose::{Compose, ImplicitMetadata};
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::Declaration;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Hierarchy, Identity,
-    ImplicitMetadata, Located, Property, PropertyValue, Standing, Status, error::ProviderError,
+    Located, Property, PropertyValue, Standing, Status, error::ProviderError,
 };
 
 /// What a supplement adds to one concept.
@@ -330,6 +330,13 @@ impl CodeSystemProvider for Supplemented {
 
     fn generated_properties(&self) -> &[&'static str] {
         self.inner.generated_properties()
+    }
+
+    fn postcoordination_metadata(
+        &self,
+        concept: Concept,
+    ) -> Result<Option<Vec<Property>>, ProviderError> {
+        self.inner.postcoordination_metadata(concept)
     }
 
     fn generated_property(

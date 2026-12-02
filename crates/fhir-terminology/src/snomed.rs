@@ -724,9 +724,9 @@ impl StoredSystem for Snomed {
     fn implicit_metadata(
         provider: &SnomedProvider,
         url: &str,
-    ) -> crate::provider::ImplicitMetadata {
+    ) -> crate::provider::compose::ImplicitMetadata {
         let Some((_, form)) = implicit_parts(url, FHIR_VS) else {
-            return crate::provider::ImplicitMetadata::default();
+            return crate::provider::compose::ImplicitMetadata::default();
         };
         let (name, description) = match form.split_once('/').unwrap_or((form, "")) {
             ("isa", sctid) => (
@@ -760,7 +760,7 @@ impl StoredSystem for Snomed {
             }
             _ => (None, None),
         };
-        crate::provider::ImplicitMetadata {
+        crate::provider::compose::ImplicitMetadata {
             version: Some(provider.identity().version.clone()),
             name,
             title: None,
