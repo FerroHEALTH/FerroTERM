@@ -31,6 +31,7 @@ on:
       - .github/workflows/tx-ecosystem-modes.yml
       - scripts/checks/tx-ecosystem.sh
       - scripts/checks/tx-ecosystem-mode.sh
+      - scripts/checks/tx-ecosystem-structure.sh
       - conformance/tx-ecosystem/**
 
 permissions: {}
