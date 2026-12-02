@@ -677,12 +677,12 @@ fn a_codeless_grouper_expands_abstract_and_is_refused_when_abstract_is_not_allow
     assert!(allowed.result, "abstract defaults to allowed");
 }
 
-/// `notSelectable` is "a grouper and cannot be used to code with" (`icd-11.md`
-/// at 9c2bbce, Properties): a block with no code and a chapter with one are
-/// abstract, a category is not.
+/// `notSelectable` is "a grouper and cannot be used to code with" for MMS and
+/// ICF (`icd-11.md` at 9c2bbce, Properties): a block with no code and a chapter
+/// with one are abstract, a category and a Foundation entity are not.
 #[test]
 fn a_grouper_is_abstract_with_or_without_a_code_and_a_category_is_not() {
-    let (_dir, mms, _icf, _foundation) = providers();
+    let (_dir, mms, _icf, foundation) = providers();
     assert!(
         mms.status(located(&mms, BLOCK))
             .expect("reads")
@@ -695,6 +695,15 @@ fn a_grouper_is_abstract_with_or_without_a_code_and_a_category_is_not() {
     );
     assert!(
         !mms.status(located(&mms, "1A00"))
+            .expect("reads")
+            .abstract_concept
+    );
+    // `notSelectable` applies to MMS and ICF only: no Foundation entity is
+    // abstract, the codeless block's entity included.
+    let entity = format!("http://id.who.int/icd/entity/{BLOCK}");
+    assert!(
+        !foundation
+            .status(located(&foundation, &entity))
             .expect("reads")
             .abstract_concept
     );

@@ -526,9 +526,10 @@ impl StoredSystem for Icd11 {
     }
 
     fn status(provider: &Icd11Provider, concept: Concept) -> Result<Status, ProviderError> {
-        // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: `notSelectable` is "a grouper
-        // and cannot be used to code with"; a chapter, block or window, or an entity with no code.
-        let stored = concept.index() < provider.stored().concepts;
+        // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: `notSelectable` applies to MMS
+        // and ICF, "a grouper and cannot be used to code with": a chapter, block, window or codeless entity.
+        let stored = concept.index() < provider.stored().concepts
+            && provider.system().linearization != Linearization::Foundation;
         let codeless = stored
             && Icd11Provider::at(concept.index())
                 .and_then(|i| provider.system().codes.get(i))
