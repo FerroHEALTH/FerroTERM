@@ -1,0 +1,1 @@
+- The server and the console move to `fhir-types` 0.7.0 and `ferrobridge-term` 0.29.0, and the fuzz targets move from `fhir-types` 0.3.0 to 0.7.0, so they fuzz the model the server reads.
