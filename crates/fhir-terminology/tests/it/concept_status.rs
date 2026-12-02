@@ -713,3 +713,55 @@ fn a_standard_property_is_recognised_by_its_uri_whatever_its_code() {
         "a `status` code under another URI is a different property"
     );
 }
+
+const OWN_INACTIVE: &str = "http://example.org/fhir/CodeSystem/own-inactive";
+
+// "Where the CodeSystem declares the property with a different uri, it is a
+// different property, and the server SHALL NOT treat it as the standard one"
+// (tx-ecosystem IG, "Concept Properties", §74,
+// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): `$lookup` answers it
+// as stated beside the derived standard `inactive`.
+#[test]
+fn lookup_answers_an_inactive_property_under_another_uri_as_stated() {
+    let system = serde_json::json!({
+      "resourceType": "CodeSystem",
+      "url": OWN_INACTIVE, "version": "1.0", "name": "OwnInactive",
+      "status": "active", "content": "complete", "caseSensitive": true,
+      "property": [
+        {"code": "inactive", "uri": "http://example.org/fhir/dormant", "type": "boolean"}
+      ],
+      "concept": [
+        {"code": "dormant", "display": "Dormant in another sense",
+         "property": [{"code": "inactive", "valueBoolean": true}]}
+      ]
+    });
+    let world = World::of(&[("CodeSystem-own-inactive.json", system)]);
+    let properties: Vec<(String, PropertyValue)> = lookup::lookup(
+        world.registry(),
+        &Invocation::Type,
+        &lookup::LookupInput {
+            system: Some(OWN_INACTIVE.to_owned()),
+            code: Some(String::from("dormant")),
+            properties: vec![String::from("*")],
+            ..lookup::LookupInput::default()
+        },
+    )
+    .expect("looks up")
+    .properties
+    .iter()
+    .map(|property| {
+        (
+            property.code.clone(),
+            property.value.clone().expect("a value"),
+        )
+    })
+    .collect();
+    assert!(
+        properties.contains(&(String::from("inactive"), PropertyValue::Boolean(false))),
+        "the concept is active by the standard property: {properties:?}"
+    );
+    assert!(
+        properties.contains(&(String::from("inactive"), PropertyValue::Boolean(true))),
+        "the system's own property is answered as stated: {properties:?}"
+    );
+}
