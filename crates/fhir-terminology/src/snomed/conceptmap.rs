@@ -118,9 +118,10 @@ struct Association {
     relationship: Relationship,
 }
 
-/// The association reference sets the FHIR SNOMED CT page lists as implicit
-/// concept maps, each with the relationship that page gives it
-/// (<https://hl7.org/fhir/R4B/snomedct.html>, "Implicit Concept Maps").
+/// The association reference sets HL7 Terminology lists as implicit concept
+/// maps, each with the relationship that page gives it
+/// (<https://terminology.hl7.org/SNOMEDCT.html>, "SNOMED CT Implicit Concept
+/// Maps"; the FHIR R5 SNOMED CT page moved there).
 const ASSOCIATIONS: [Association; 4] = [
     // `900000000000523009 |POSSIBLY EQUIVALENT TO association reference set|`.
     Association {

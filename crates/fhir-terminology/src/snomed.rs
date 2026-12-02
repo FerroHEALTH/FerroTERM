@@ -58,7 +58,8 @@ pub const SYSTEM: &str = "http://snomed.info/sct";
 const FHIR_VS: &str = "fhir_vs";
 
 /// The query key of an implicit concept map URI
-/// (<https://hl7.org/fhir/R4B/snomedct.html>, "Implicit Concept Maps").
+/// (<https://terminology.hl7.org/SNOMEDCT.html>, "SNOMED CT Implicit Concept
+/// Maps").
 const FHIR_CM: &str = "fhir_cm";
 
 /// The characters SNOMED CT Compositional Grammar spends on the structure of
