@@ -211,7 +211,7 @@ fhir-types = { version = "0.7.0", default-features = false, features = ["r4", "r
 # The FHIR search value grammar (tokens, string matching, escapes), published
 # by the FerroBRIDGE repository; the server reads the NamingSystem search with
 # it and needs no date support, so its `jiff` feature stays off.
-fhir-search = { version = "0.1.131", default-features = false }
+fhir-search = { version = "0.2.1", default-features = false }
 # The FHIR terminology client the console and the sync service send their
 # operations through, published by the FerroBRIDGE repository: the request each
 # release writes and the answer it reads, with or without its own transport.

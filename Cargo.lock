@@ -1553,9 +1553,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-search"
-version = "0.1.131"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "be5dab1500c0cd3a318de1277ce59697fb4428bd253130a08cc823fa25b71a36"
+checksum = "70945dd59b88f34422cecbffac145a1d73f8128be411a28e02ab894e36f6ea2a"
 dependencies = [
  "thiserror",
  "unicode-normalization",
