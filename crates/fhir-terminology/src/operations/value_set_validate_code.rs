@@ -62,6 +62,9 @@ pub struct Validation {
     /// The code as the system spells it when `code` is spelled otherwise
     /// (`normalized-code`, the ecosystem's output).
     pub normalized_code: Option<String>,
+    /// `classificationCode`: the short form of the code, when it was given in
+    /// another spelling (the ecosystem IG's ICD-11 page, ICD-11 Codes).
+    pub classification_code: Option<String>,
     /// The issues behind the result.
     pub issues: Vec<Issue>,
     /// The canonicals of the systems the server does not serve

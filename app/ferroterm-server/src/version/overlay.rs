@@ -67,6 +67,12 @@ const SERVED: &[Served] = &[
         ParameterUse::In,
         "lenient-display-validation",
     ),
+    served(
+        "CodeSystem",
+        "validate-code",
+        ParameterUse::Out,
+        "classificationCode",
+    ),
     served("CodeSystem", "validate-code", ParameterUse::Out, "code"),
     served(
         "CodeSystem",
@@ -235,6 +241,12 @@ const SERVED: &[Served] = &[
         "validate-code",
         ParameterUse::In,
         "valueset-membership-only",
+    ),
+    served(
+        "ValueSet",
+        "validate-code",
+        ParameterUse::Out,
+        "classificationCode",
     ),
     served("ValueSet", "validate-code", ParameterUse::Out, "code"),
     served(

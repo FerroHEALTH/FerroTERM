@@ -1019,15 +1019,22 @@ fn a_classification_code_validates_and_names_the_entity_id_as_its_normal_form() 
         "{:?}",
         by_code.issues
     );
+    // NOTE: `icd-11.md` at 9c2bbce, ICD-11 Codes: a code given with entity ids gets the
+    // `classificationCode` output; "A code given with classification codes gets none".
+    assert_eq!(by_code.classification_code, None);
     let by_id = ask(CHOLERA);
     assert!(by_id.result, "{by_id:?}");
     assert_eq!(by_id.normalized_code, None, "the id is the normal form");
+    assert_eq!(by_id.classification_code.as_deref(), Some("1A00"));
     let short_form = ask("1A00&XN8P1");
     assert!(short_form.result, "{short_form:?}");
     assert_eq!(
         short_form.normalized_code.as_deref(),
         Some(format!("{CHOLERA}&{CLASSICAL}").as_str())
     );
+    assert_eq!(short_form.classification_code, None);
+    let id_form = ask(&format!("{CHOLERA}&{CLASSICAL}"));
+    assert_eq!(id_form.classification_code.as_deref(), Some("1A00&XN8P1"));
     let by_uri = ask(&format!("{MMS}/{CHOLERA}"));
     assert!(
         !by_uri.result,
