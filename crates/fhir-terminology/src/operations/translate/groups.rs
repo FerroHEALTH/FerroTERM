@@ -135,11 +135,7 @@ fn group_matches(
 ) -> bool {
     let origin = |element: Option<&Element>| MatchOrigin {
         origin_map: map.canonical(),
-        source_concept: Some(CodingRef {
-            system: Some(subject.system.clone()),
-            code: Some(subject.code.clone()),
-            ..CodingRef::default()
-        }),
+        source_concept: Some(subject.coding()),
         source_comment: element.and_then(|e| e.comment.clone()),
         target_comment: None,
         no_map: element.is_some_and(|e| e.no_map),
@@ -264,11 +260,7 @@ fn unmapped_matches(
 ) -> Result<Vec<Match>, OperationError> {
     let origin = MatchOrigin {
         origin_map: map.canonical(),
-        source_concept: Some(CodingRef {
-            system: Some(subject.system.clone()),
-            code: Some(subject.code.clone()),
-            ..CodingRef::default()
-        }),
+        source_concept: Some(subject.coding()),
         source_comment: None,
         target_comment: None,
         no_map: false,
