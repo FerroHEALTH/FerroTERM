@@ -632,8 +632,9 @@ pub fn deprecated_note(
 /// The warning and the status output an inactive concept earns.
 ///
 /// The ecosystem asks for a `code-comment` warning beside `inactive = true`,
-/// and for `status` when the system states one
-/// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive Codes").
+/// and for the `status` the system states, `inactive` included (§223,
+/// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, "Inactive,
+/// Deprecated and Not-Selectable Codes").
 #[must_use]
 pub fn inactive_note(
     code: &str,
@@ -643,19 +644,14 @@ pub fn inactive_note(
     if status.active {
         return None;
     }
-    let reason = status.inactive_reason.as_deref().unwrap_or("inactive");
-    let (text, status_code) = if reason == "inactive" {
-        (
-            format!("The concept '{code}' has a status of inactive and its use should be reviewed"),
-            None,
-        )
-    } else {
-        (
-            format!(
-                "The concept '{code}' has a status of {reason} and inactive and its use should be reviewed"
-            ),
-            Some(reason.to_owned()),
-        )
+    let status_code = status.inactive_reason.clone();
+    let text = match status_code.as_deref() {
+        None | Some("inactive") => {
+            format!("The concept '{code}' has a status of inactive and its use should be reviewed")
+        }
+        Some(reason) => format!(
+            "The concept '{code}' has a status of {reason} and inactive and its use should be reviewed"
+        ),
     };
     Some((
         Issue {

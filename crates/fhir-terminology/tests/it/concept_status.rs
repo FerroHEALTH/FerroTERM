@@ -129,7 +129,8 @@ fn each_inactivity_marker_retires_its_concept_and_names_its_reason() {
     let world = world();
     assert_eq!(
         standing(&world, "flagged"),
-        (true, Some(String::from("inactive")))
+        (true, None),
+        "`inactive = true` makes the concept inactive and states no status"
     );
     assert_eq!(
         standing(&world, "retired-status"),
@@ -140,7 +141,7 @@ fn each_inactivity_marker_retires_its_concept_and_names_its_reason() {
     // so a date alone names no status to report.
     assert_eq!(
         standing(&world, "retired-date"),
-        (true, Some(String::from("inactive"))),
+        (true, None),
         "a retirementDate the request is behind retires the concept"
     );
     assert_eq!(
@@ -577,7 +578,12 @@ fn validated_standing(
 #[test]
 fn a_stated_inactive_status_and_a_withdrawn_extension_make_a_concept_inactive() {
     let world = standing_world();
-    for (code, reason) in [("inactive-status", None), ("withdrawn", Some("withdrawn"))] {
+    // "The parameters 'inactive' and 'status' SHALL be populated" (§223), so a
+    // stated `inactive` is reported as the status.
+    for (code, reason) in [
+        ("inactive-status", Some("inactive")),
+        ("withdrawn", Some("withdrawn")),
+    ] {
         let outcome = validated_standing(&world, code);
         assert!(outcome.result, "{code} is valid: {outcome:?}");
         assert_eq!(outcome.inactive, Some(true), "{code}");

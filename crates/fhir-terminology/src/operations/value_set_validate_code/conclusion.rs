@@ -104,13 +104,7 @@ pub(super) fn inactive_outputs(
                 .or_else(|| concept_status.noted_status.clone()),
         );
     }
-    (
-        Some(true),
-        concept_status
-            .inactive_reason
-            .clone()
-            .filter(|reason| reason != "inactive"),
-    )
+    (Some(true), concept_status.inactive_reason.clone())
 }
 
 /// The `status-check` notes for the value set validated against and every
