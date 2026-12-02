@@ -592,6 +592,15 @@ impl StoredSystem for Icd11 {
             }
             for value in values {
                 let value = match value {
+                    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, The Foundation link: `source` is "a
+                    // Coding in the Foundation", the entity uri as its code and the entity's title as its display.
+                    record::PropertyValueRef::Code(uri) if name == "source" => {
+                        PropertyValue::Coding {
+                            system: ::icd11::FOUNDATION.to_owned(),
+                            code: uri.to_owned(),
+                            display: provider.title(ordinal, None)?,
+                        }
+                    }
                     record::PropertyValueRef::Code(c) => PropertyValue::Code(c.to_owned()),
                     record::PropertyValueRef::String(s) => PropertyValue::String(s.to_owned()),
                     record::PropertyValueRef::Boolean(b) => PropertyValue::Boolean(b),
@@ -710,7 +719,11 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
         ),
         ("definition", PropertyKind::String, "The definition"),
         ("exclusion", PropertyKind::String, "An exclusion"),
-        ("source", PropertyKind::Code, "The Foundation entity's URI"),
+        (
+            "source",
+            PropertyKind::Coding,
+            "The Foundation entity this entity was derived from",
+        ),
         ("browserUrl", PropertyKind::String, "The ICD-11 browser URL"),
     ]
     .into_iter()
