@@ -683,8 +683,7 @@ impl StoredSystem for Icd11 {
     }
 
     /// A scale's value set carries the release as its version and date, and a
-    /// name and title built from the stem and the axis (the WHO ICD-API's
-    /// shape, which the ecosystem's `icd-11` cases expect).
+    /// name and title built from the stem and the axis.
     fn implicit_metadata(
         provider: &Icd11Provider,
         url: &str,
@@ -693,10 +692,19 @@ impl StoredSystem for Icd11 {
             return crate::provider::compose::ImplicitMetadata::default();
         };
         let stem = entity.rsplit('/').next().unwrap_or(entity);
+        // NOTE: no FHIR text names a WHO scale's value set; the ecosystem's icd-11 `expand-pcs*`
+        // cases at 9c2bbce expect `ICD11_mms_<id>_<axis>` and `<axis> for <short code>`.
+        let short = provider
+            .ordinal_of_uri(entity)
+            .and_then(|ordinal| provider.classification_code(ordinal))
+            .unwrap_or_else(|| stem.to_owned());
         crate::provider::compose::ImplicitMetadata {
             version: Some(provider.system().release.clone()),
-            name: Some(format!("PostcoordinationScale_{stem}_{axis}")),
-            title: Some(format!("Postcoordination scale {axis} of {entity}")),
+            name: Some(format!(
+                "ICD11_{}_{stem}_{axis}",
+                provider.system().linearization.name()
+            )),
+            title: Some(format!("{axis} for {short}")),
             experimental: Some(false),
             date: Some(provider.system().release.clone()),
             description: None,
