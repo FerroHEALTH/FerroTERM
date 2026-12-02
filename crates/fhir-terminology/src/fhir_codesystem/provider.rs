@@ -242,6 +242,21 @@ impl FhirCodeSystem {
         }
     }
 
+    /// Whether the stated property `code` is one `$lookup` renders from the
+    /// concept's status or hierarchy instead.
+    ///
+    /// A property coded `inactive` or `notSelectable` but declared under
+    /// another URI "is a different property" and is answered as stated
+    /// (tx-ecosystem IG, "Concept Properties", §74,
+    /// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+    fn rendered_elsewhere(&self, code: &str, abstract_concept: bool) -> bool {
+        let standard = self.standard_name(code) == Some(code);
+        (code == INACTIVE && standard)
+            || (code == NOT_SELECTABLE && standard && abstract_concept)
+            || code == PARENT
+            || code == CHILD
+    }
+
     /// The concept's standing, read from the standard status properties and
     /// the standards-status extension.
     ///
@@ -342,15 +357,6 @@ impl FhirCodeSystem {
         }
         Ok(out)
     }
-}
-
-/// Whether `code` names a property `$lookup` renders from the concept's status
-/// or hierarchy instead of its stated properties.
-fn rendered_elsewhere(code: &str, abstract_concept: bool) -> bool {
-    code == INACTIVE
-        || (code == NOT_SELECTABLE && abstract_concept)
-        || code == PARENT
-        || code == CHILD
 }
 
 impl CodeSystemProvider for FhirCodeSystem {
@@ -518,7 +524,9 @@ impl CodeSystemProvider for FhirCodeSystem {
             entry
                 .properties
                 .iter()
-                .filter(|property| !rendered_elsewhere(&property.code, status.abstract_concept))
+                .filter(|property| {
+                    !self.rendered_elsewhere(&property.code, status.abstract_concept)
+                })
                 .cloned(),
         );
         out.extend(self.relation_properties(concept)?);
