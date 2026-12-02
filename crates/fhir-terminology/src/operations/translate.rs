@@ -134,6 +134,20 @@ struct Subject {
     code: String,
 }
 
+impl Subject {
+    /// The Coding that is translated, as the request named it, which each
+    /// match reports as `sourceConcept` (tx-ecosystem IG, requirements,
+    /// `$translate`, The result).
+    fn coding(&self) -> CodingRef {
+        CodingRef {
+            system: Some(self.system.clone()),
+            version: self.version.clone(),
+            code: Some(self.code.clone()),
+            display: None,
+        }
+    }
+}
+
 /// Runs `$translate`.
 ///
 /// # Errors
@@ -427,12 +441,7 @@ fn successors(
                 source: Some(successor.map.clone()),
                 origin: MatchOrigin {
                     origin_map: successor.map,
-                    source_concept: Some(CodingRef {
-                        system: Some(subject.system.clone()),
-                        version: None,
-                        code: Some(subject.code.clone()),
-                        display: None,
-                    }),
+                    source_concept: Some(subject.coding()),
                     ..MatchOrigin::default()
                 },
             });

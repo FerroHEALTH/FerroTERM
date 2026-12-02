@@ -148,6 +148,58 @@ fn translate_by_url_code_coding_and_codeable_concept() {
     assert_eq!(translation.matches.len(), 2);
 }
 
+/// `sourceConcept` is "the Coding that was translated" (tx-ecosystem IG,
+/// requirements, `$translate`, The result), so it keeps the version the
+/// request named, from an element match and an `unmapped` rule alike.
+#[test]
+fn the_source_concept_keeps_the_version_the_request_named() {
+    let world = World::load();
+    let source_version = |translation: &Translation| -> Vec<Option<String>> {
+        translation
+            .matches
+            .iter()
+            .map(|m| {
+                m.origin
+                    .source_concept
+                    .as_ref()
+                    .and_then(|c| c.version.clone())
+            })
+            .collect()
+    };
+    let by_coding = TranslateInput {
+        url: Some(CM_ANIMALS_COLOURS.to_owned()),
+        coding: Some(CodingRef {
+            version: Some(String::from("2.0")),
+            ..coding_ref(ANIMALS, "cat")
+        }),
+        ..TranslateInput::default()
+    };
+    assert_eq!(
+        source_version(&run(&world, &by_coding)),
+        vec![Some(String::from("2.0"))]
+    );
+    let unmapped = TranslateInput {
+        url: Some(CM_ANIMALS_COLOURS.to_owned()),
+        code: Some(String::from("kitten")),
+        system: Some(ANIMALS.to_owned()),
+        version: Some(String::from("2.0")),
+        ..TranslateInput::default()
+    };
+    let translation = run(&world, &unmapped);
+    assert!(!translation.matches.is_empty(), "the unmapped rule answers");
+    assert!(
+        source_version(&translation)
+            .iter()
+            .all(|v| v.as_deref() == Some("2.0"))
+    );
+    let unversioned = TranslateInput {
+        url: Some(CM_ANIMALS_COLOURS.to_owned()),
+        coding: Some(coding_ref(ANIMALS, "cat")),
+        ..TranslateInput::default()
+    };
+    assert_eq!(source_version(&run(&world, &unversioned)), vec![None]);
+}
+
 #[test]
 fn no_map_and_unmapped_rules_still_answer() {
     let world = World::load();
