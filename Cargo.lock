@@ -8,7 +8,7 @@ version = "0.4.9"
 dependencies = [
  "ferrohealth-config",
  "ferrohealth-secret",
- "ferrohealth-smart",
+ "ferrohealth-smart 0.40.0",
  "reqwest",
  "serde",
  "serde_json",
@@ -1130,14 +1130,14 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.28.0"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40d1a78b31a18645b56b81267e27dbb335f2661f4e53de25087503aedc0598ec"
+checksum = "eaa1652038c0d32b0d42958621af51920fcd4cd1d1fb4cb6a03275aa13feb2c1"
 dependencies = [
  "async-trait",
  "backon",
- "ferrohealth-smart",
- "fhir-types",
+ "ferrohealth-smart 0.39.1",
+ "fhir-types 0.7.0",
  "http",
  "jiff",
  "reqwest",
@@ -1186,9 +1186,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.14.1"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bab8abf4cf15d61344ea7c2dc3912b0e7e3e1ed311e926f0dae0da25efb088e1"
+checksum = "a517954513f57048b15538d24c1a4a7ef5b47dd2e67770e0153c820a2a95a92e"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1226,9 +1226,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-session"
-version = "0.37.1"
+version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63a6adfca4b9721cbbcb6f37266ef14e53e402b41f0f383458ccc7956daa3017"
+checksum = "64c89a56cf15362875e058814705daaa2443617a7b3b34846e2fb8bad60bb6eb"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1236,7 +1236,7 @@ dependencies = [
  "cookie",
  "ferrohealth-config",
  "ferrohealth-secret",
- "ferrohealth-smart",
+ "ferrohealth-smart 0.40.0",
  "ferrohealth-ui",
  "http",
  "jiff",
@@ -1257,12 +1257,38 @@ checksum = "08eda456703b4c5be7f6499447c8261e1532cc7a4687d0b3b6ba86d2295fb235"
 dependencies = [
  "argon2",
  "aws-lc-rs",
+ "base64 0.23.1",
+ "ferrohealth-config",
+ "ferrohealth-secret",
+ "http",
+ "jiff",
+ "reqwest",
+ "rustls",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "toml",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "ferrohealth-smart"
+version = "0.40.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8ea491dfb22d50172a6265733ebcb69292e5c28746454bcf7380c4d23e1f79da"
+dependencies = [
+ "argon2",
+ "aws-lc-rs",
  "axum",
  "base64 0.23.1",
  "ferrohealth-config",
  "ferrohealth-secret",
  "ferrohealth-server",
  "http",
+ "httpdate",
  "jiff",
  "reqwest",
  "rustls",
@@ -1375,7 +1401,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types",
+ "fhir-types 0.6.0",
  "flate2",
  "gstandaard",
  "icd11",
@@ -1408,10 +1434,10 @@ dependencies = [
  "ferrohealth-secret",
  "ferrohealth-server",
  "ferrohealth-session",
- "ferrohealth-smart",
+ "ferrohealth-smart 0.40.0",
  "ferrohealth-telemetry",
  "ferrohealth-ui",
- "fhir-types",
+ "fhir-types 0.6.0",
  "fluent-templates",
  "http",
  "jiff",
@@ -1457,14 +1483,14 @@ dependencies = [
  "ferrohealth-health",
  "ferrohealth-secret",
  "ferrohealth-server",
- "ferrohealth-smart",
+ "ferrohealth-smart 0.40.0",
  "ferrohealth-telemetry",
  "ferrohealth-usage-report",
  "ferroterm-problem",
  "ferroterm-testkit",
  "fhir-search",
  "fhir-terminology",
- "fhir-types",
+ "fhir-types 0.6.0",
  "http",
  "jiff",
  "jsonschema",
@@ -1502,7 +1528,7 @@ dependencies = [
  "ferrohealth-health",
  "ferrohealth-secret",
  "ferrohealth-server",
- "ferrohealth-smart",
+ "ferrohealth-smart 0.40.0",
  "ferrohealth-telemetry",
  "ferroterm-problem",
  "ferroterm-testkit",
@@ -1572,7 +1598,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types",
+ "fhir-types 0.6.0",
  "gstandaard",
  "http",
  "icd11",
@@ -1598,6 +1624,18 @@ name = "fhir-types"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98a31f7a837d45e8e763db614ef686b80e938f799737fb9761ebbf062c00ff87"
+dependencies = [
+ "quick-xml",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fhir-types"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "661ed5f0533ebdd69586047388dfc5af2bc26dab0d4b735a2d78ed909d163789"
 dependencies = [
  "quick-xml",
  "regex",
