@@ -307,6 +307,7 @@ pub(super) fn concept_map(
         id: None,
         url: url.to_owned(),
         version: Some(version),
+        version_algorithm: None,
         name: Some(name.to_owned()),
         title: None,
         status: String::from("active"),
