@@ -179,7 +179,15 @@ fn retired_designation(
     provider: &Arc<dyn CodeSystemProvider>,
     concept: Concept,
     asserted: Asserted<'_>,
-) -> Result<Option<(&'static str, &'static str, super::MessageId, String)>, ProviderError> {
+) -> Result<
+    Option<(
+        &'static str,
+        &'static str,
+        super::message_id::MessageId,
+        String,
+    )>,
+    ProviderError,
+> {
     let wanted = fold(asserted.given);
     let retired = provider
         .designations(concept, None)?
@@ -199,7 +207,7 @@ fn retired_designation(
     Ok(Some((
         severity,
         "display-comment",
-        super::MessageId::InactiveDisplayFound,
+        super::message_id::MessageId::InactiveDisplayFound,
         format!(
             "'{}' is no longer considered a correct display for code '{}' (status = {}). The correct display is '{preferred}'",
             asserted.given,
@@ -214,7 +222,15 @@ fn judgement(
     provider: &Arc<dyn CodeSystemProvider>,
     concept: Concept,
     asserted: Asserted<'_>,
-) -> Result<Option<(&'static str, &'static str, super::MessageId, String)>, ProviderError> {
+) -> Result<
+    Option<(
+        &'static str,
+        &'static str,
+        super::message_id::MessageId,
+        String,
+    )>,
+    ProviderError,
+> {
     if let Some(retired) = retired_designation(provider, concept, asserted)? {
         return Ok(Some(retired));
     }
@@ -253,14 +269,14 @@ fn judgement(
             return Ok(Some((
                 severity,
                 "invalid-display",
-                super::MessageId::DisplayNameWsForShouldBeOneOfInsteadOf,
+                super::message_id::MessageId::DisplayNameWsForShouldBeOneOfInsteadOf,
                 whitespace(&valid),
             )));
         }
         return Ok(Some((
             severity,
             "invalid-display",
-            super::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
+            super::message_id::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
             format!(
                 "Wrong Display Name '{given}' for {system}#{code}. {} (for the language(s) '--')",
                 valid_display(&valid)
@@ -291,14 +307,14 @@ fn judgement(
             return Ok(Some((
                 severity,
                 "invalid-display",
-                super::MessageId::DisplayNameWsForShouldBeOneOfInsteadOf,
+                super::message_id::MessageId::DisplayNameWsForShouldBeOneOfInsteadOf,
                 whitespace(&in_language),
             )));
         }
         return Ok(Some((
             severity,
             "invalid-display",
-            super::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
+            super::message_id::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
             format!(
                 "Wrong Display Name '{given}' for {system}#{code}. {} (for the language(s) '{requested}')",
                 valid_display(&in_language)
@@ -309,7 +325,7 @@ fn judgement(
         return Ok(Some((
             "information",
             "invalid-display",
-            super::MessageId::NoValidDisplayFoundNoneForLangOk,
+            super::message_id::MessageId::NoValidDisplayFoundNoneForLangOk,
             format!(
                 "There are no valid display names found for the code {system}#{code} for language(s) '{requested}'. The display is '{given}' which is a valid display for the default language"
             ),
@@ -326,7 +342,15 @@ fn no_display_for_language(
     severity: &'static str,
     asserted: Asserted<'_>,
     requested: &str,
-) -> Result<Option<(&'static str, &'static str, super::MessageId, String)>, ProviderError> {
+) -> Result<
+    Option<(
+        &'static str,
+        &'static str,
+        super::message_id::MessageId,
+        String,
+    )>,
+    ProviderError,
+> {
     let Asserted {
         system,
         code,
@@ -344,7 +368,7 @@ fn no_display_for_language(
     Ok(Some((
         severity,
         "invalid-display",
-        super::MessageId::NoValidDisplayFoundNoneForLangErr,
+        super::message_id::MessageId::NoValidDisplayFoundNoneForLangErr,
         format!(
             "Wrong Display Name '{given}' for {system}#{code}. There are no valid display names found for language(s) '{requested}'. Default display is '{default}'"
         ),
@@ -379,7 +403,7 @@ pub fn case_note(
             severity: "information",
             code: "business-rule",
             kind: "code-rule",
-            message: Some(super::MessageId::CodeNotInNormalForm),
+            message: Some(super::message_id::MessageId::CodeNotInNormalForm),
             text: format!(
                 "The code '{given}' is valid, but it is not the normal form for the code system '{system}'; the normal form is '{located}'"
             ),
@@ -395,7 +419,7 @@ pub fn case_note(
         severity: "information",
         code: "business-rule",
         kind: "code-rule",
-        message: Some(super::MessageId::CodeCaseDifference),
+        message: Some(super::message_id::MessageId::CodeCaseDifference),
         text: format!(
             "The code '{given}' differs from the correct code '{located}' by case. Although the code system {} is case insensitive, implementers are strongly encouraged to use the correct case anyway",
             named_system(provider.as_ref())
@@ -474,7 +498,10 @@ pub fn rejection(
 /// when the content is a fragment, and the compositional grammar when the code
 /// is an expression this server does not evaluate.
 #[must_use]
-pub fn unknown_code(provider: &dyn CodeSystemProvider, code: &str) -> (super::MessageId, String) {
+pub fn unknown_code(
+    provider: &dyn CodeSystemProvider,
+    code: &str,
+) -> (super::message_id::MessageId, String) {
     let identity = provider.identity();
     let version = if identity.version.is_empty() {
         String::new()
@@ -494,7 +521,7 @@ pub fn unknown_code(provider: &dyn CodeSystemProvider, code: &str) -> (super::Me
     };
     if matches!(provider.declaration().content, ContentMode::Fragment) {
         return (
-            super::MessageId::UnknownCodeInFragment,
+            super::message_id::MessageId::UnknownCodeInFragment,
             format!(
                 "Unknown Code '{code}' in the CodeSystem '{}'{version} - note that the code system is labeled as a fragment, so the code may be valid in some other fragment",
                 identity.url
@@ -502,9 +529,9 @@ pub fn unknown_code(provider: &dyn CodeSystemProvider, code: &str) -> (super::Me
         );
     }
     let message = if identity.version.is_empty() {
-        super::MessageId::UnknownCodeIn
+        super::message_id::MessageId::UnknownCodeIn
     } else {
-        super::MessageId::UnknownCodeInVersion
+        super::message_id::MessageId::UnknownCodeInVersion
     };
     (
         message,

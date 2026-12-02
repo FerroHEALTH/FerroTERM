@@ -89,6 +89,24 @@ impl OperationError {
         }
     }
 
+    /// This failure as `$lookup` reports it: the code it names, when unknown,
+    /// is a reference that was not found.
+    #[must_use]
+    pub fn looked_up(self) -> Self {
+        match self {
+            Self::UnknownCode {
+                system,
+                version,
+                code,
+            } => Self::UnknownLookupCode {
+                system,
+                version,
+                code,
+            },
+            other => other,
+        }
+    }
+
     /// The `OperationOutcome.issue.code`.
     #[must_use]
     pub const fn issue_code(&self) -> &'static str {
@@ -104,7 +122,10 @@ impl OperationError {
             Self::NotSupported(_) | Self::CannotDetermine(_) | Self::UnsupportedGrammar { .. } => {
                 "not-supported"
             }
-            Self::UnknownSystem(_)
+            // NOTE: tx-ecosystem IG `requirements.md` at 9c2bbce: the issue type "may be found in
+            // the test cases", whose unknown `$lookup` codes are `not-found` (`omop`, `icd-11`).
+            Self::UnknownLookupCode { .. }
+            | Self::UnknownSystem(_)
             | Self::UnknownVersion { .. }
             | Self::UnknownValueSet(_)
             | Self::UnknownImport(_)
@@ -131,7 +152,9 @@ impl OperationError {
             | Self::UnknownImport(_)
             | Self::UnknownSupplement(_)
             | Self::UnknownConceptMap(_) => "not-found",
-            Self::UnknownCode { .. } | Self::InvalidCode { .. } => "invalid-code",
+            Self::UnknownCode { .. }
+            | Self::UnknownLookupCode { .. }
+            | Self::InvalidCode { .. } => "invalid-code",
             Self::ValueSetInvalid { .. } | Self::ValueSetCyclic(_) => "vs-invalid",
             Self::VersionCheck(_) => "version-error",
             Self::TooCostly(_) => "too-costly",
@@ -154,7 +177,9 @@ impl OperationError {
             Self::VersionCheck(_) => "VALUESET_VERSION_CHECK",
             Self::TooCostly(_) => "VALUESET_TOO_COSTLY",
             Self::NotSupported(_) => "CODESYSTEM_NOT_ENUMERABLE",
-            Self::UnknownCode { .. } | Self::InvalidCode { .. } => "Unknown_Code_in_Version",
+            Self::UnknownCode { .. }
+            | Self::UnknownLookupCode { .. }
+            | Self::InvalidCode { .. } => "Unknown_Code_in_Version",
             Self::ValueSetCyclic(_) => "VALUESET_CIRCULAR_REFERENCE",
             Self::InvalidLanguage(_) => "INVALID_DISPLAY_NAME",
             Self::Invalid(_)
@@ -178,6 +203,7 @@ impl OperationError {
             | Self::InvalidLanguage(_)
             | Self::VersionCheck(_)
             | Self::UnknownCode { .. }
+            | Self::UnknownLookupCode { .. }
             | Self::InvalidCode { .. }
             | Self::UnsupportedGrammar { .. }
             | Self::NotSupported(_) => StatusCode::BAD_REQUEST,

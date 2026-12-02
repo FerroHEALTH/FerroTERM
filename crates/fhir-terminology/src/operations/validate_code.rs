@@ -153,7 +153,7 @@ fn supplement_as_system(
             severity: "error",
             code: "invalid",
             kind: "invalid-data",
-            message: Some(super::MessageId::CodeSystemCsNoSupplement),
+            message: Some(super::message_id::MessageId::CodeSystemCsNoSupplement),
             text,
             expression: super::at(expression, "system"),
         }],
@@ -447,9 +447,9 @@ fn check_codeable_concept(
             code: "code-invalid",
             kind: "invalid-code",
             message: Some(if identity.version.is_empty() {
-                super::MessageId::UnknownCodeIn
+                super::message_id::MessageId::UnknownCodeIn
             } else {
-                super::MessageId::UnknownCodeInVersion
+                super::message_id::MessageId::UnknownCodeInVersion
             }),
             text: message,
             expression: None,

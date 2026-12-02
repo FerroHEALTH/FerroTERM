@@ -70,7 +70,7 @@ pub(super) fn resolve_target(
             severity: "error",
             code: "exception",
             kind: "version-error",
-            message: Some(crate::operations::MessageId::ValueSetVersionCheck),
+            message: Some(crate::operations::message_id::MessageId::ValueSetVersionCheck),
             text: error.to_string(),
             expression: super::super::at(expression, "version"),
         });
@@ -167,28 +167,28 @@ pub(super) fn disagreement(
     let (severity, message, text) = match (literal, original) {
         (Some(named), Some(orig)) if named != orig => (
             "error",
-            crate::operations::MessageId::ValueSetValueMismatchChanged,
+            crate::operations::message_id::MessageId::ValueSetValueMismatchChanged,
             format!(
                 "The code system '{system}' version '{named}' resulting from the version '{orig}' in the ValueSet include is different to the one in the value ('{sv}')"
             ),
         ),
         (Some(named), _) => (
             "error",
-            crate::operations::MessageId::ValueSetValueMismatch,
+            crate::operations::message_id::MessageId::ValueSetValueMismatch,
             format!(
                 "The code system '{system}' version '{named}' in the ValueSet include is different to the one in the value ('{sv}')"
             ),
         ),
         (None, _) if subject_served => (
             "error",
-            crate::operations::MessageId::ValueSetValueMismatch,
+            crate::operations::message_id::MessageId::ValueSetValueMismatch,
             format!(
                 "The code system '{system}' version '{version}' in the ValueSet include is different to the one in the value ('{sv}')"
             ),
         ),
         (None, _) => (
             "warning",
-            crate::operations::MessageId::ValueSetValueMismatchDefault,
+            crate::operations::message_id::MessageId::ValueSetValueMismatchDefault,
             format!(
                 "The code system '{system}' version '{version}' for the versionless include in the ValueSet include is different to the one in the value ('{sv}')"
             ),
@@ -251,7 +251,7 @@ pub(super) fn unresolvable_include(
     if let Some(sv) = subject.version {
         issues.push(vs_invalid(
             "error",
-            crate::operations::MessageId::ValueSetValueMismatch,
+            crate::operations::message_id::MessageId::ValueSetValueMismatch,
             format!(
                 "The code system '{system}' version '{bad}' in the ValueSet include is different to the one in the value ('{sv}')"
             ),
@@ -291,7 +291,7 @@ pub(super) fn negotiation_original(
 /// A `vs-invalid` issue about the include's version, at `Coding.version`.
 pub(super) fn vs_invalid(
     severity: &'static str,
-    message: crate::operations::MessageId,
+    message: crate::operations::message_id::MessageId,
     text: String,
     expression: &str,
 ) -> Issue {
@@ -323,7 +323,7 @@ pub(super) fn supplement_as_system(
             severity: "error",
             code: "invalid",
             kind: "invalid-data",
-            message: Some(crate::operations::MessageId::CodeSystemCsNoSupplement),
+            message: Some(crate::operations::message_id::MessageId::CodeSystemCsNoSupplement),
             text: format!(
                 "CodeSystem {canonical} is a supplement, so can't be used as a value in Coding.system"
             ),
@@ -394,7 +394,7 @@ pub(super) fn unserved_subject(
             severity: "error",
             code: "invalid",
             kind: "invalid-data",
-            message: Some(crate::operations::MessageId::TerminologyTxSystemValueSet2),
+            message: Some(crate::operations::message_id::MessageId::TerminologyTxSystemValueSet2),
             text: format!("The Coding references a value set, not a code system ('{system}')"),
             expression: super::super::at(subject.expression, "system"),
         });
@@ -424,7 +424,7 @@ pub(super) fn local_system(system: &str, expression: &str) -> Option<Issue> {
         severity: "error",
         code: "invalid",
         kind: "invalid-data",
-        message: Some(crate::operations::MessageId::TerminologyTxSystemRelative),
+        message: Some(crate::operations::message_id::MessageId::TerminologyTxSystemRelative),
         text: String::from("Coding.system must be an absolute reference, not a local reference"),
         expression: super::super::at(expression, "system"),
     })
@@ -496,7 +496,7 @@ pub(super) fn assess(
             severity: "error",
             code: "business-rule",
             kind: "code-rule",
-            message: Some(crate::operations::MessageId::AbstractCodeNotAllowed),
+            message: Some(crate::operations::message_id::MessageId::AbstractCodeNotAllowed),
             text: format!(
                 "Code '{}' is abstract, and not allowed in this context",
                 system_code(&item.system, &located.code)
@@ -528,7 +528,7 @@ pub(super) fn assess(
                 severity: "error",
                 code: "business-rule",
                 kind: "code-rule",
-                message: Some(crate::operations::MessageId::StatusCodeWarningCode),
+                message: Some(crate::operations::message_id::MessageId::StatusCodeWarningCode),
                 text: format!("The concept '{}' is valid but is not active", located.code),
                 expression: super::super::at(subject.expression, "code"),
             });

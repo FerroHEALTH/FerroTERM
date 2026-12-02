@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use axum::response::IntoResponse;
 use ferrohealth_server::panic::PanicBody;
-use ferrohealth_server::refusal::RefusalBody;
+use ferrohealth_server::refusal::{self, RefusalBody};
 use ferrohealth_server::request_id::RequestIds;
 use fhir_terminology::operations::value_set_validate_code::TX_ISSUE_TYPE;
 use fhir_terminology::operations::{OperationError, Refused, RefusedInput};
@@ -338,13 +338,19 @@ pub fn panic_body() -> PanicBody {
 #[must_use]
 pub fn refusal_body() -> RefusalBody {
     Arc::new(|_uri, _ids, status, reason| {
-        Failure::new(status, refusal_code(status), reason).into_response()
+        Failure::new(status, refusal_code(status, reason), reason).into_response()
     })
 }
 
-/// The issue type of a refusal of `status`
+/// The issue type of a refusal of `status` for `reason`
 /// (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
-fn refusal_code(status: StatusCode) -> &'static str {
+///
+/// A handler past the request timeout is a `503` like an overload, so the
+/// reason tells the `timeout` from the `throttled`.
+fn refusal_code(status: StatusCode, reason: &str) -> &'static str {
+    if reason == refusal::TIMEOUT {
+        return "timeout";
+    }
     match status {
         StatusCode::REQUEST_TIMEOUT => "timeout",
         StatusCode::PAYLOAD_TOO_LARGE => "too-long",
@@ -357,7 +363,7 @@ fn refusal_code(status: StatusCode) -> &'static str {
 mod tests {
     use http::StatusCode;
 
-    use super::{Failure, query_value, refusal_code, tx_issue_type_of};
+    use super::{Failure, query_value, refusal, refusal_code, tx_issue_type_of};
 
     #[test]
     fn every_failure_carries_a_tx_issue_type_coding() {
@@ -390,11 +396,28 @@ mod tests {
 
     #[test]
     fn each_refusal_of_the_stack_has_its_issue_type() {
-        assert_eq!(refusal_code(StatusCode::REQUEST_TIMEOUT), "timeout");
-        assert_eq!(refusal_code(StatusCode::PAYLOAD_TOO_LARGE), "too-long");
-        assert_eq!(refusal_code(StatusCode::TOO_MANY_REQUESTS), "throttled");
-        assert_eq!(refusal_code(StatusCode::SERVICE_UNAVAILABLE), "throttled");
-        assert_eq!(refusal_code(StatusCode::BAD_GATEWAY), "exception");
+        let other = "a reason of the stack";
+        assert_eq!(
+            refusal_code(StatusCode::REQUEST_TIMEOUT, refusal::BODY_TIMEOUT),
+            "timeout"
+        );
+        assert_eq!(
+            refusal_code(StatusCode::SERVICE_UNAVAILABLE, refusal::TIMEOUT),
+            "timeout"
+        );
+        assert_eq!(
+            refusal_code(StatusCode::PAYLOAD_TOO_LARGE, refusal::TOO_LARGE),
+            "too-long"
+        );
+        assert_eq!(
+            refusal_code(StatusCode::TOO_MANY_REQUESTS, other),
+            "throttled"
+        );
+        assert_eq!(
+            refusal_code(StatusCode::SERVICE_UNAVAILABLE, other),
+            "throttled"
+        );
+        assert_eq!(refusal_code(StatusCode::BAD_GATEWAY, other), "exception");
     }
 
     #[test]

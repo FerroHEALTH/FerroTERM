@@ -232,7 +232,7 @@ pub fn lookup(
     let registry = layered.as_ref().unwrap_or(registry);
     let resolved = resolve(registry, invocation, system, version)?;
     let provider = &resolved.provider;
-    let located = locate(provider, code)?;
+    let located = locate(provider, code).map_err(OperationError::looked_up)?;
     let concept = located.concept;
     let identity = provider.identity();
     let language = language::for_provider(provider.as_ref(), input.display_language.as_deref());
