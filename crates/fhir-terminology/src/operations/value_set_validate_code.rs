@@ -617,6 +617,9 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
             subject,
             &provider.status(located.concept)?,
         );
+        validation.issues.extend(outside_display(
+            provider, policy, &system, &located, subject,
+        )?);
         validation.issues.splice(0..0, target.issues);
         validation.message = message_of(&validation.issues);
         validation.unknown_systems.extend(target.unknown_systems);
@@ -630,6 +633,42 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         &item,
         display,
         Resolved { system, version },
+    )
+}
+
+/// The display issue of a coding the value set does not hold, when its display
+/// is wrong and the request asks for displays to be checked.
+///
+/// # Errors
+///
+/// Returns [`ProviderError`](crate::provider::error::ProviderError) when the provider fails.
+fn outside_display(
+    provider: &Arc<dyn CodeSystemProvider>,
+    policy: &Policy<'_>,
+    system: &str,
+    located: &crate::provider::Located,
+    subject: &Subject<'_>,
+) -> Result<Option<Issue>, crate::provider::error::ProviderError> {
+    // NOTE: requirements.md at 9c2bbce, `$validate-code (ValueSet)`: every error and
+    // warning is itemised, and only `valueset-membership-only` leaves the display unchecked.
+    let Some(given) = subject.display else {
+        return Ok(None);
+    };
+    if policy.display == DisplayCheck::Skipped {
+        return Ok(None);
+    }
+    super::display::judge(
+        provider,
+        located.concept,
+        super::display::Asserted {
+            system,
+            code: &located.code,
+            sent: subject.code,
+            given,
+            requested: policy.language,
+            lenient: policy.display == DisplayCheck::Lenient,
+        },
+        super::at(subject.expression, "display"),
     )
 }
 

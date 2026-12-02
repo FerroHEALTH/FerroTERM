@@ -650,3 +650,62 @@ fn the_codeable_concept_echo_keeps_the_text_the_request_sent() {
     assert_eq!(echoed.text.as_deref(), Some("some plain text"));
     assert_eq!(echoed.coding.len(), 1);
 }
+
+#[test]
+fn a_coding_outside_the_value_set_still_has_its_display_checked() {
+    // requirements.md at 9c2bbce, `$validate-code (ValueSet)`: every error and warning is
+    // itemised, and only `valueset-membership-only` leaves the display unchecked.
+    let world = World::load();
+    let outside = || ValueSetValidateInput {
+        url: Some(VS_PETS.to_owned()),
+        code: Some(String::from("fish")),
+        system: Some(ANIMALS.to_owned()),
+        display: Some(String::from("Hamster")),
+        ..ValueSetValidateInput::default()
+    };
+    let validation =
+        value_set_validate_code::validate_code(&world.sources(), &outside()).expect("validates");
+    assert!(!validation.result);
+    let kinds: Vec<&str> = validation.issues.iter().map(|i| i.kind).collect();
+    assert!(kinds.contains(&"not-in-vs"), "{kinds:?}");
+    let display = validation
+        .issues
+        .iter()
+        .find(|i| i.kind == "invalid-display")
+        .expect("the display is checked too");
+    assert_eq!(display.severity, "error");
+    assert!(display.text.contains("Fish"), "{}", display.text);
+    assert!(
+        validation
+            .message
+            .as_deref()
+            .is_some_and(|m| m.contains("Fish")),
+        "the message names the valid display: {:?}",
+        validation.message
+    );
+    let lenient = ValueSetValidateInput {
+        lenient_display_validation: Some(true),
+        ..outside()
+    };
+    let validation =
+        value_set_validate_code::validate_code(&world.sources(), &lenient).expect("validates");
+    let display = validation
+        .issues
+        .iter()
+        .find(|i| i.kind == "invalid-display")
+        .expect("checked under lenient validation");
+    assert_eq!(display.severity, "warning");
+    let membership = ValueSetValidateInput {
+        membership_only: Some(true),
+        ..outside()
+    };
+    let validation =
+        value_set_validate_code::validate_code(&world.sources(), &membership).expect("validates");
+    assert!(
+        validation
+            .issues
+            .iter()
+            .all(|i| i.kind != "invalid-display"),
+        "valueset-membership-only leaves the display unchecked"
+    );
+}
