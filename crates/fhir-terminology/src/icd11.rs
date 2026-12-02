@@ -531,6 +531,12 @@ impl StoredSystem for Icd11 {
         ))
     }
 
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, the code systems table: MMS and ICF are "A strict
+    // tree", the Foundation "a poly-hierarchy", so a subtree of MMS or ICF expands nested.
+    fn nests(provider: &Icd11Provider) -> bool {
+        provider.system().linearization != Linearization::Foundation
+    }
+
     fn is_postcoordinated(provider: &Icd11Provider, concept: Concept) -> bool {
         concept.index() >= provider.stored().concepts
     }

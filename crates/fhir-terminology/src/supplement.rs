@@ -623,6 +623,10 @@ impl CodeSystemProvider for Supplemented {
         self.inner.filter_ordered(filters)
     }
 
+    fn nests(&self) -> bool {
+        self.inner.nests()
+    }
+
     fn unclosed(&self, filters: &[crate::provider::filter::Filter]) -> bool {
         let base: Vec<_> = filters
             .iter()

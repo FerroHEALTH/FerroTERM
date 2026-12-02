@@ -726,6 +726,16 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         Ok(set)
     }
 
+    /// Whether an expansion of this system may nest a concept's children
+    /// inside it (`ValueSet.expansion.contains.contains`).
+    ///
+    /// The default nests a system held as a resource and keeps one the server
+    /// enumerates flat, since a polyhierarchy repeats a concept in every tree
+    /// that holds it; a provider whose hierarchy is a strict tree says so.
+    fn nests(&self) -> bool {
+        self.declaration().content != declaration::ContentMode::NotPresent
+    }
+
     /// Whether the codes `filters` admit go beyond the concepts
     /// [`CodeSystemProvider::filter_all`] returns for them.
     ///

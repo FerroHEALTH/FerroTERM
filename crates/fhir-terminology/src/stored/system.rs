@@ -311,6 +311,11 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         None
     }
 
+    /// As [`CodeSystemProvider::nests`]: an enumerated system expands flat.
+    fn nests(_provider: &StoredProvider<Self>) -> bool {
+        false
+    }
+
     /// As [`CodeSystemProvider::subsumes`].
     ///
     /// # Errors
@@ -631,6 +636,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn unclosed_reason(&self) -> Option<String> {
         S::unclosed_reason(self)
+    }
+
+    fn nests(&self) -> bool {
+        S::nests(self)
     }
 
     fn filter_in_language(
