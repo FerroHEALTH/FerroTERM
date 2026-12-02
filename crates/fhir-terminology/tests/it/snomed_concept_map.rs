@@ -454,6 +454,37 @@ impl MappedWorld {
     }
 }
 
+/// Asserts that the narrowed implicit map answers what the stored whole map
+/// answers. The two differ only where an implicit map is reported as one: its
+/// bare URL in `originMap` and `source`, `used-conceptmap` and `used-system`,
+/// which a stored `ConceptMap` never carries.
+fn assert_same_answer(narrowed: &Translation, stored: &Translation, what: &str) {
+    assert!(
+        stored.used_systems.is_empty() && stored.used_concept_maps.is_empty(),
+        "a stored map reports no implicit use: {what}"
+    );
+    assert!(
+        narrowed.matches.is_empty() || !narrowed.used_systems.is_empty(),
+        "an implicit map that answers reports the system that defines it: {what}"
+    );
+    let bare = |canonical: &str| {
+        canonical
+            .split_once('|')
+            .map_or(canonical, |(url, _)| url)
+            .to_owned()
+    };
+    let mut as_implicit = stored.clone();
+    for found in &mut as_implicit.matches {
+        found.source = found.source.as_deref().map(bare);
+        found.origin.origin_map = bare(&found.origin.origin_map);
+    }
+    as_implicit
+        .used_concept_maps
+        .clone_from(&narrowed.used_concept_maps);
+    as_implicit.used_systems.clone_from(&narrowed.used_systems);
+    assert_eq!(*narrowed, as_implicit, "{what}");
+}
+
 /// The map `whole` states with only the elements whose own code is `code`.
 fn from_code(whole: &ConceptMapModel, code: &str) -> ConceptMapModel {
     let mut restricted = whole.clone();
@@ -538,10 +569,10 @@ fn translating_reads_the_narrowed_map_and_answers_what_the_whole_map_answers() {
         .into_iter()
         .chain([scaled::code(4_000), String::from("not-an-sctid")]);
     for code in codes {
-        assert_eq!(
-            narrowed.translate(SYSTEM, &code, false),
-            stored.translate(SYSTEM, &code, false),
-            "translating {code} answers the same over the narrowed and the whole map"
+        assert_same_answer(
+            &narrowed.translate(SYSTEM, &code, false),
+            &stored.translate(SYSTEM, &code, false),
+            &format!("translating {code} answers the same over the narrowed and the whole map"),
         );
     }
 }
@@ -552,16 +583,18 @@ fn a_reverse_translation_reads_the_narrowed_map_and_answers_the_same() {
     let stored = MappedWorld::new(300).store_the_whole_map();
     for ordinal in [0_u32, 1, 7, 42, 299] {
         let target = scaled::map_target(ordinal);
-        assert_eq!(
-            narrowed.translate(ICD10_SYSTEM, &target, true),
-            stored.translate(ICD10_SYSTEM, &target, true),
-            "translating {target} back answers the same over the narrowed and the whole map"
+        assert_same_answer(
+            &narrowed.translate(ICD10_SYSTEM, &target, true),
+            &stored.translate(ICD10_SYSTEM, &target, true),
+            &format!(
+                "translating {target} back answers the same over the narrowed and the whole map"
+            ),
         );
     }
-    assert_eq!(
-        narrowed.translate(ICD10_SYSTEM, "X99999", true),
-        stored.translate(ICD10_SYSTEM, "X99999", true),
-        "a target no row carries answers the same either way"
+    assert_same_answer(
+        &narrowed.translate(ICD10_SYSTEM, "X99999", true),
+        &stored.translate(ICD10_SYSTEM, "X99999", true),
+        "a target no row carries answers the same either way",
     );
 }
 

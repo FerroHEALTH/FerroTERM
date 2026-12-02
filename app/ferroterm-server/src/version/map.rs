@@ -380,7 +380,7 @@ macro_rules! family_map {
             $crate::version::map::family_map!(@translation_match $flavour);
 
             /// The `$translate` outcome as the `Parameters`: `result`, `message`, each
-            /// `match`, and the overlay's `used-conceptmap` and `error`.
+            /// `match`, and the overlay's `used-conceptmap`, `used-system` and `error`.
             #[must_use]
             pub fn translation_parameters(translation: &Translation) -> Parameters {
                 ConceptMapTranslateResponse {
@@ -391,7 +391,11 @@ macro_rules! family_map {
                         .iter()
                         .map(|c| c.as_str().into())
                         .collect(),
-                    used_system: Vec::new(),
+                    used_system: translation
+                        .used_systems
+                        .iter()
+                        .map(|s| s.as_str().into())
+                        .collect(),
                     error: translation.errors.iter().map(|e| e.as_str().into()).collect(),
                     r#match: translation.matches.iter().map(translation_match).collect(),
                 }

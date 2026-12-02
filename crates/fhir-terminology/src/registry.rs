@@ -54,6 +54,15 @@ pub struct Resolved {
     pub defaulted: bool,
 }
 
+/// An implicit concept map and the code system version that defines it.
+#[derive(Debug, Clone)]
+pub struct ImplicitConceptMap {
+    /// The map, carrying the elements the selection asked for.
+    pub map: crate::provider::concept_map::ConceptMapModel,
+    /// The code system version whose implicit map it is.
+    pub provider: Arc<dyn CodeSystemProvider>,
+}
+
 #[derive(Debug, Default, Clone)]
 struct System {
     versions: BTreeMap<String, Arc<dyn CodeSystemProvider>>,
@@ -594,8 +603,9 @@ impl Registry {
     }
 
     /// The `ConceptMap` an implicit concept map URI denotes, carrying the
-    /// elements `selection` asks for, from every loaded version of every
-    /// system whose URI prefixes `url`.
+    /// elements `selection` asks for, with the code system version that
+    /// defines it, from every loaded version of every system whose URI
+    /// prefixes `url`.
     ///
     /// `None` when no system claims the URI; the unknown-version error when a
     /// system claims it but no loaded version of it serves the version the URI
@@ -605,7 +615,7 @@ impl Registry {
         &self,
         url: &str,
         selection: crate::provider::concept_map::MapSelection<'_>,
-    ) -> Option<Result<crate::provider::concept_map::ConceptMapModel, ProviderError>> {
+    ) -> Option<Result<ImplicitConceptMap, ProviderError>> {
         let mut unserved = None;
         for provider in self.implicit_candidates(url) {
             match provider.implicit_concept_map(url, selection) {
@@ -615,7 +625,9 @@ impl Registry {
                         unserved = Some(error);
                     }
                 }
-                Some(answer) => return Some(answer),
+                Some(answer) => {
+                    return Some(answer.map(|map| ImplicitConceptMap { map, provider }));
+                }
             }
         }
         unserved.map(Err)

@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use fhir_terminology::conceptmap::store::ConceptMapStore;
 use fhir_terminology::operations::sources::Sources;
-use fhir_terminology::operations::translate::{TranslateInput, translate};
+use fhir_terminology::operations::translate::{TranslateInput, Translation, translate};
+use fhir_terminology::provider::CodeSystemProvider;
 use fhir_terminology::provider::concept_map::Relationship;
 use fhir_terminology::registry::Registry;
 use fhir_terminology::snomed::{SYSTEM, SnomedProvider};
@@ -30,11 +31,22 @@ fn target() -> String {
     format!("{SYSTEM}|http://snomed.info/sct/{}", code(MODULE_CONCEPT))
 }
 
-/// The targets of `concept` in the depended-on edition, with their versions.
-fn translated(concept: u32) -> Vec<(String, Relationship, Option<String>)> {
+/// The translation of `concept` into the depended-on edition, and the
+/// version of the edition that translates it.
+fn translation(concept: u32) -> (Translation, String) {
+    translation_from(concept, |_| None)
+}
+
+/// As [`translation`], with the source version `version` gives for the
+/// edition's own version.
+fn translation_from(
+    concept: u32,
+    version: impl Fn(&str) -> Option<String>,
+) -> (Translation, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     snomed::write_with_extension(dir.path()).expect("writes the fixture");
     let provider = SnomedProvider::open(dir.path(), "en").expect("opens");
+    let edition_version = provider.identity().version.clone();
     let mut registry = Registry::default();
     registry.register(Arc::new(provider)).expect("registers");
     let value_sets = ValueSetStore::default();
@@ -47,11 +59,20 @@ fn translated(concept: u32) -> Vec<(String, Relationship, Option<String>)> {
     let input = TranslateInput {
         system: Some(SYSTEM.to_owned()),
         code: Some(code(concept)),
+        version: version(&edition_version),
         target_system: Some(target()),
         ..TranslateInput::default()
     };
-    translate(&sources, &input)
-        .expect("translates")
+    (
+        translate(&sources, &input).expect("translates"),
+        edition_version,
+    )
+}
+
+/// The targets of `concept` in the depended-on edition, with their versions.
+fn translated(concept: u32) -> Vec<(String, Relationship, Option<String>)> {
+    translation(concept)
+        .0
         .matches
         .into_iter()
         .filter_map(|found| {
@@ -108,5 +129,60 @@ fn an_inactive_concept_translates_through_its_historical_associations() {
             .any(|(target, relationship, _)| *target == code(CAT)
                 && *relationship == Relationship::Equivalent),
         "{found:?}"
+    );
+}
+
+/// An implicit map is named by its bare URL, reported in `used-conceptmap`,
+/// with the code system version that defines it in `used-system`, as the
+/// tx-ecosystem IG's `$translate` cases expect ("where they disagree, the
+/// tests are right"); its target in the edition's own content carries no
+/// `note`.
+#[test]
+fn a_translation_through_the_edition_map_reports_the_map_and_its_system() {
+    let (translation, version) = translation(CAT);
+    let found = translation.matches.first().expect("a match");
+    let url = format!("{version}?fhir_cm=edition/{}", code(MODULE_CONCEPT));
+    assert_eq!(found.origin.origin_map, url);
+    assert_eq!(found.source.as_deref(), Some(url.as_str()));
+    assert_eq!(found.origin.note, None);
+    assert_eq!(translation.errors, Vec::<String>::new());
+    assert_eq!(translation.used_concept_maps, [url]);
+    assert_eq!(translation.used_systems, [format!("{SYSTEM}|{version}")]);
+}
+
+/// A primitive concept whose nearest supertypes are top-level has no
+/// translation, and the message says so; the edition's map was still
+/// consulted.
+#[test]
+fn no_translation_under_a_top_level_concept_says_why() {
+    let (translation, version) = translation(BIRD);
+    assert!(!translation.result);
+    assert_eq!(translation.matches, []);
+    let message = translation.message.expect("a message");
+    assert!(message.contains("top-level"), "{message}");
+    assert!(message.contains(&code(BIRD)), "{message}");
+    assert_eq!(translation.used_concept_maps, Vec::<String>::new());
+    assert_eq!(translation.used_systems, [format!("{SYSTEM}|{version}")]);
+}
+
+/// A source named by its edition URI with no date names the edition's
+/// versions (<https://hl7.org/fhir/R4B/snomedct.html>, "Versions"), so the
+/// edition map still applies to it.
+#[test]
+fn a_source_named_by_its_edition_uri_translates() {
+    let edition = |version: &str| {
+        version
+            .split_once("/version/")
+            .map(|(edition, _)| edition.to_owned())
+    };
+    let (translation, _) = translation_from(CAT, edition);
+    assert!(translation.result, "{translation:?}");
+    assert_eq!(
+        translation
+            .matches
+            .first()
+            .and_then(|found| found.concept.as_ref())
+            .and_then(|concept| concept.code.clone()),
+        Some(code(CAT))
     );
 }

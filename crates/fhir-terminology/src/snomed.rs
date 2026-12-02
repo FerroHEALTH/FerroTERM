@@ -615,6 +615,29 @@ impl StoredSystem for Snomed {
         Ok(urls)
     }
 
+    /// Why the edition map `url` gives `code` no translation (`edition_map`).
+    fn untranslated(
+        provider: &SnomedProvider,
+        url: &str,
+        code: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        let Some((_, form)) = implicit_parts(url, FHIR_CM) else {
+            return Ok(None);
+        };
+        let module = percent_decode(form).and_then(|decoded| {
+            decoded
+                .trim()
+                .strip_prefix(edition_map::FORM)
+                .and_then(|module| module.parse::<u64>().ok())
+        });
+        // NOTE: a map URI this edition does not read as an edition map is legitimately
+        // not one, so it has nothing to say about a missing translation.
+        let Some(module) = module else {
+            return Ok(None);
+        };
+        edition_map::untranslated(provider, module, code)
+    }
+
     /// The implicit value sets of the FHIR SNOMED CT page
     /// (<https://hl7.org/fhir/R4B/snomedct.html>, "Implicit Value Sets"):
     /// `?fhir_vs`, `?fhir_vs=isa/[sctid]`, `?fhir_vs=refset`,
