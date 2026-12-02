@@ -33,7 +33,8 @@ macro_rules! family_map {
             use fhir_terminology::operations::value_set_validate_code::{
                 TX_ISSUE_TYPE, Validation, ValueSetValidateInput,
             };
-            use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Issue, MESSAGE_ID_URL};
+            use fhir_terminology::operations::message_id::MESSAGE_ID_URL;
+            use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Issue};
             use fhir_terminology::operations::translate::Match;
             use fhir_terminology::provider::{Designation, DesignationUse, Property, PropertyValue, Subproperty};
             use fhir_terminology::{conceptmap, valueset};
