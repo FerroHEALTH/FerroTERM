@@ -296,24 +296,20 @@ impl FhirCodeSystem {
         } else {
             entry.standards_status.as_deref()
         };
-        let reason = if let Some(stated) = stated_inactive {
-            Some(stated.to_owned())
-        } else if extension == Some(WITHDRAWN) {
-            Some(WITHDRAWN.to_owned())
-        } else if flagged || retired_by_date {
-            // NOTE: the ecosystem's `status` output is the concept's status
-            // "when its code system states one", so a date alone names none
-            // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
-            Some(String::from(INACTIVE))
-        } else {
-            None
+        // NOTE: the reason is the status the system states (IG §223 reports it as
+        // `status`); `inactive = true` or a date alone states none
+        // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+        let reason = match stated_inactive {
+            Some(stated) => Some(stated.to_owned()),
+            None => (extension == Some(WITHDRAWN)).then(|| WITHDRAWN.to_owned()),
         };
+        let inactive = reason.is_some() || flagged || retired_by_date;
         let standards_status = extension
             .map(str::to_owned)
-            .or_else(|| (deprecated && reason.is_none()).then(|| DEPRECATED.to_owned()));
+            .or_else(|| (deprecated && !inactive).then(|| DEPRECATED.to_owned()));
         Status {
             standards_status,
-            active: reason.is_none(),
+            active: !inactive,
             inactive_reason: reason,
             noted_status: None,
             abstract_concept,
