@@ -276,6 +276,27 @@ impl Icd11Provider {
             .and_then(Clone::clone)
     }
 
+    /// The `classKind` of the entity at `ordinal` (`chapter`, `block`, `window`
+    /// or `category`), when the release states one.
+    fn class_kind(&self, ordinal: u32) -> Result<Option<String>, ProviderError> {
+        for (key, values) in self
+            .stored()
+            .store
+            .properties(Ordinal::new(ordinal))
+            .map_err(storage)?
+        {
+            if self.stored().keys.get(&key).map(String::as_str) != Some("classKind") {
+                continue;
+            }
+            for value in values {
+                if let record::PropertyValueRef::Code(kind) = value {
+                    return Ok(Some(kind.to_owned()));
+                }
+            }
+        }
+        Ok(None)
+    }
+
     /// The entity ordinal a URI names, in either form.
     fn ordinal_of_uri(&self, uri: &str) -> Option<u32> {
         let id = self.system().linearization.id_of(uri)?;
@@ -505,19 +526,23 @@ impl StoredSystem for Icd11 {
     }
 
     fn status(provider: &Icd11Provider, concept: Concept) -> Result<Status, ProviderError> {
-        // A grouper without a code of its own is `notSelectable`: abstract in an
-        // expansion and refused by `$validate-code` with `abstract = false`.
-        let codeless = concept.index() < provider.stored().concepts
+        // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: `notSelectable` is "a grouper
+        // and cannot be used to code with"; a chapter, block or window, or an entity with no code.
+        let stored = concept.index() < provider.stored().concepts;
+        let codeless = stored
             && Icd11Provider::at(concept.index())
                 .and_then(|i| provider.system().codes.get(i))
                 .is_some_and(Option::is_none);
+        let grouper = stored
+            && provider
+                .class_kind(concept.index())?
+                .is_some_and(|kind| matches!(kind.as_str(), "chapter" | "block" | "window"));
         Ok(Status {
             standards_status: None,
             active: true,
             inactive_reason: None,
             noted_status: None,
-            abstract_concept: codeless,
-            codeless,
+            abstract_concept: codeless || grouper,
         })
     }
 
@@ -680,7 +705,7 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
         (
             "notSelectable",
             PropertyKind::Boolean,
-            "The entity has no short code and cannot be used to code with",
+            "The entity is a grouper and cannot be used to code with",
         ),
         ("definition", PropertyKind::String, "The definition"),
         ("exclusion", PropertyKind::String, "An exclusion"),
