@@ -12,13 +12,15 @@ use std::path::{Path, PathBuf};
 use super::ArchiveError;
 
 /// The files of a LOINC release the build reads, by file name.
-const LOINC_FILES: [&str; 6] = [
+const LOINC_FILES: [&str; 8] = [
     "Loinc.csv",
     "Part.csv",
     "ComponentHierarchyBySystem.csv",
     "LoincPartLink_Primary.csv",
     "AnswerList.csv",
     "LoincAnswerListLink.csv",
+    ::loinc::mapping::PART_MAPPINGS,
+    ::loinc::mapping::IEEE_MAPPINGS,
 ];
 
 /// Unpacks the tables of the LOINC release zip at `zip_path` under `into`.
@@ -289,9 +291,27 @@ mod tests {
                     "AccessoryFiles/PartFile/LoincPartLink_Supplementary.csv",
                     "a quarter of a gigabyte\n",
                 ),
+                (
+                    "AccessoryFiles/PartFile/PartRelatedCodeMapping.csv",
+                    "PartNumber\n",
+                ),
+                (
+                    "AccessoryFiles/LoincIeeeMedicalDeviceCodeMappingTable/LoincIeeeMedicalDeviceCodeMappingTable.csv",
+                    "LOINC_NUM\n",
+                ),
             ],
         );
         unpack_loinc(&zip, &into).expect("a Loinc.csv");
+        assert!(
+            into.join("AccessoryFiles/PartFile/PartRelatedCodeMapping.csv")
+                .is_file(),
+            "the Part maps are read"
+        );
+        assert!(
+            into.join("AccessoryFiles/LoincIeeeMedicalDeviceCodeMappingTable/LoincIeeeMedicalDeviceCodeMappingTable.csv")
+                .is_file(),
+            "the IEEE device map is read"
+        );
         assert!(into.join("LoincTable/Loinc.csv").is_file());
         assert!(into.join("LoincTable/Part.csv").is_file());
         assert!(

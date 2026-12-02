@@ -12,6 +12,7 @@
 
 pub mod answer;
 pub mod id;
+pub mod mapping;
 pub mod part;
 pub mod release;
 pub mod term;

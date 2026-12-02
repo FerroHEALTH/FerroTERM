@@ -25,14 +25,16 @@ use crate::provider::declaration::PropertyKind;
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::source::Source;
 use crate::provider::{
-    Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue, Status,
-    error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue,
+    Status, error::ProviderError,
 };
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};
 use crate::stored::{self, storage};
 
+mod answers;
 mod declaration;
+pub mod maps;
 
 /// The system URI.
 pub const SYSTEM: &str = "http://loinc.org";
@@ -125,6 +127,9 @@ pub enum OpenError {
     /// The artifact's shared files do not read.
     #[error(transparent)]
     Artifact(#[from] stored::OpenError),
+    /// The maps side file does not read.
+    #[error(transparent)]
+    Maps(#[from] maps::MapsError),
 }
 
 /// The language the displays are in: the configured `default_language` when
@@ -166,6 +171,8 @@ struct Manifest {
 pub struct Loinc {
     /// The language the release's own tables are in.
     base_language: String,
+    /// The maps the release publishes.
+    maps: maps::Maps,
 }
 
 /// One LOINC release behind the seam.
@@ -185,6 +192,7 @@ impl LoincProvider {
             stored::serves(&manifest.system, SYSTEM, OpenError::NotLoinc)
         })?;
         let base_language = base_language(default_language, &manifest);
+        let maps = maps::Maps::read(dir)?;
         Ok(Self::new(
             Identity {
                 url: SYSTEM.to_owned(),
@@ -196,7 +204,10 @@ impl LoincProvider {
             declaration::declaration(&artifact.keys, manifest.languages),
             Source::new(dir, &manifest.version),
             artifact,
-            Loinc { base_language },
+            Loinc {
+                base_language,
+                maps,
+            },
         ))
     }
 
@@ -472,6 +483,29 @@ impl StoredSystem for Loinc {
         )
     }
 
+    /// The maps the release publishes (`http://loinc.org/cm/sct` and
+    /// `http://loinc.org/cm/mdc`).
+    fn implicit_concept_map(
+        provider: &LoincProvider,
+        url: &str,
+        selection: crate::provider::concept_map::MapSelection<'_>,
+    ) -> Option<Result<crate::provider::concept_map::ConceptMapModel, ProviderError>> {
+        maps::concept_map(provider, url, selection)
+    }
+
+    /// The maps between LOINC and SNOMED CT, and from LOINC to IEEE 11073.
+    fn implicit_concept_maps(
+        provider: &LoincProvider,
+        source: &str,
+        target: &str,
+    ) -> Result<Vec<String>, ProviderError> {
+        Ok(provider.system().maps.urls(
+            source,
+            target,
+            &CodeSystemProvider::identity(provider).version,
+        ))
+    }
+
     /// Inactive when `STATUS = DEPRECATED`, and any other status but `ACTIVE`
     /// noted beside an active concept.
     fn status(provider: &LoincProvider, concept: Concept) -> Result<Status, ProviderError> {
@@ -585,11 +619,7 @@ impl StoredSystem for Loinc {
     /// `description` its template gives. The page prints no template for
     /// `http://loinc.org/vs`, so that form carries the version alone.
     fn implicit_metadata(provider: &LoincProvider, url: &str) -> crate::provider::ImplicitMetadata {
-        let version = Some(
-            crate::provider::CodeSystemProvider::identity(provider)
-                .version
-                .clone(),
-        );
+        let version = Some(CodeSystemProvider::identity(provider).version.clone());
         let Some(code) = url
             .strip_prefix(SYSTEM)
             .and_then(|rest| rest.strip_prefix("/vs/"))
@@ -674,71 +704,6 @@ impl StoredSystem for Loinc {
 }
 
 impl LoincProvider {
-    /// The answer codes of the list `code`, when it is one.
-    fn answers_of(&self, code: &str) -> Result<Option<Vec<String>>, ProviderError> {
-        let Some(ordinal) = self.stored().store.ordinal(code).map_err(storage)? else {
-            return Ok(None);
-        };
-        let Some(key) = self.stored().key_of(ANSWERS_KEY) else {
-            return Ok(None);
-        };
-        let properties = self.stored().store.properties(ordinal).map_err(storage)?;
-        Ok(properties
-            .into_iter()
-            .find(|(k, _)| *k == key)
-            .map(|(_, values)| {
-                values
-                    .into_iter()
-                    .filter_map(|v| match v {
-                        record::PropertyValueRef::Code(c) => Some(c.to_owned()),
-                        _ => None,
-                    })
-                    .collect()
-            }))
-    }
-
-    /// The answer codes `value` asks for: the answers of an answer list, or the
-    /// answers of the list a term is linked to.
-    ///
-    /// No specification defines this filter; it is what tx.fhir.org answers
-    /// (#277).
-    fn answers_filter(&self, value: &str) -> Result<ConceptSet, ProviderError> {
-        let mut set = ConceptSet::new();
-        for list in self.answer_lists(value)? {
-            for answer in self.answers_of(&list)?.unwrap_or_default() {
-                if let Some(ordinal) = self.stored().store.ordinal(&answer).map_err(storage)? {
-                    set.insert(ordinal.index());
-                }
-            }
-        }
-        Ok(set)
-    }
-
-    /// The answer lists `value` names: itself when it is one, else the lists
-    /// the term is linked to.
-    fn answer_lists(&self, value: &str) -> Result<Vec<String>, ProviderError> {
-        if self.answers_of(value)?.is_some() {
-            return Ok(vec![value.to_owned()]);
-        }
-        let Some(ordinal) = self.stored().store.ordinal(value).map_err(storage)? else {
-            return Ok(Vec::new());
-        };
-        let Some(key) = self.stored().key_of(ANSWER_LIST_KEY) else {
-            return Ok(Vec::new());
-        };
-        Ok(self
-            .stored()
-            .store
-            .property(ordinal, key)
-            .map_err(storage)?
-            .into_iter()
-            .filter_map(|linked| match linked {
-                record::PropertyValueRef::Code(code) => Some(code.to_owned()),
-                _ => None,
-            })
-            .collect())
-    }
-
     /// The concepts a Document Ontology filter selects: those with any part on
     /// the axis (`exists`), or those whose part on it the value names (`=`).
     fn document_filter(
