@@ -11,8 +11,8 @@ use concept_graph::ordinal::Ordinal;
 use roaring::RoaringBitmap;
 
 use crate::provider::code_system::{
-    CHILD, CodeSystemModel, ConceptEntry, DEPRECATED, DEPRECATION_DATE, INACTIVE, NOT_SELECTABLE,
-    PARENT, RETIRED, RETIREMENT_DATE, STATUS, WITHDRAWN,
+    CHILD, CONCEPT_PROPERTIES, CodeSystemModel, ConceptEntry, DEPRECATED, DEPRECATION_DATE,
+    INACTIVE, NOT_SELECTABLE, PARENT, RETIRED, RETIREMENT_DATE, STATUS, WITHDRAWN,
 };
 use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, HierarchyMeaning, PropertyDefinition,
@@ -225,17 +225,20 @@ impl FhirCodeSystem {
         }
     }
 
-    /// Whether `code` is the standard `notSelectable` property: by the URI its
-    /// declaration names, or by its code when the declaration names no URI
-    /// (<https://hl7.org/fhir/R4B/codesystem-concept-properties.html>).
-    fn abstract_property(&self, code: &str) -> bool {
+    /// The standard concept property the local `code` stands for.
+    ///
+    /// A declaration under a `concept-properties` URI names that property
+    /// whatever its code, one under another URI names none, and with no URI
+    /// declared the code is read as the standard code (tx-ecosystem IG,
+    /// "Concept Properties", §72 to §74,
+    /// <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+    fn standard_name<'a>(&'a self, code: &'a str) -> Option<&'a str> {
         // NOTE: `CodeSystem.property.uri` is "the formal meaning of the property"
-        // (<https://hl7.org/fhir/R4B/codesystem-definitions.html#CodeSystem.property.uri>),
-        // so a code declared under another URI is not the standard property.
+        // (<https://hl7.org/fhir/R4B/codesystem-definitions.html#CodeSystem.property.uri>).
         let declared = self.model.properties.iter().find(|p| p.code == code);
         match declared.and_then(|p| p.uri.as_deref()) {
-            Some(uri) => uri == "http://hl7.org/fhir/concept-properties#notSelectable",
-            None => code == NOT_SELECTABLE,
+            Some(uri) => uri.strip_prefix(CONCEPT_PROPERTIES),
+            None => Some(code),
         }
     }
 
@@ -257,9 +260,9 @@ impl FhirCodeSystem {
         let mut deprecated = false;
         let mut at: Option<jiff::Timestamp> = None;
         for property in &entry.properties {
-            match (property.code.as_str(), &property.value) {
-                (INACTIVE, Some(PropertyValue::Boolean(true))) => flagged = true,
-                (STATUS, Some(PropertyValue::Code(status))) => {
+            match (self.standard_name(&property.code), &property.value) {
+                (Some(INACTIVE), Some(PropertyValue::Boolean(true))) => flagged = true,
+                (Some(STATUS), Some(PropertyValue::Code(status))) => {
                     stated = true;
                     match status.as_str() {
                         RETIRED => stated_inactive = Some(RETIRED),
@@ -272,18 +275,18 @@ impl FhirCodeSystem {
                         _ => {}
                     }
                 }
-                (DEPRECATED | DEPRECATION_DATE, Some(PropertyValue::DateTime(date))) => {
+                (Some(DEPRECATED | DEPRECATION_DATE), Some(PropertyValue::DateTime(date))) => {
                     let now = *at.get_or_insert_with(crate::clock::now);
                     deprecated = deprecated || super::date_time::retires_at(date, now);
                 }
-                (RETIREMENT_DATE, Some(PropertyValue::DateTime(date))) => {
+                (Some(RETIREMENT_DATE), Some(PropertyValue::DateTime(date))) => {
                     // NOTE: no FHIR/SNOMED spec governs this: our own design
                     // reads the date as at the request, once per concept, and
                     // a value that is no `dateTime` as a retirement in force.
                     let now = *at.get_or_insert_with(crate::clock::now);
                     retired_by_date = retired_by_date || super::date_time::retires_at(date, now);
                 }
-                (code, Some(PropertyValue::Boolean(true))) if self.abstract_property(code) => {
+                (Some(NOT_SELECTABLE), Some(PropertyValue::Boolean(true))) => {
                     abstract_concept = true;
                 }
                 _ => {}

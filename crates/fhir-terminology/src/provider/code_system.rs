@@ -38,6 +38,10 @@ const SPECIFICATION_CONCEPT_PROPERTIES: [&str; 20] = [
     "replacedByCoding",
 ];
 
+/// The prefix of the formal URI of every concept property the FHIR
+/// specification defines (<https://hl7.org/fhir/R5/codesystem.html#defined-props>).
+pub(crate) const CONCEPT_PROPERTIES: &str = "http://hl7.org/fhir/concept-properties#";
+
 /// The formal URI of `code` when the FHIR specification defines it as a
 /// concept property, else `None`.
 ///
@@ -48,7 +52,7 @@ const SPECIFICATION_CONCEPT_PROPERTIES: [&str; 20] = [
 pub fn defined_property_uri(code: &str) -> Option<String> {
     SPECIFICATION_CONCEPT_PROPERTIES
         .contains(&code)
-        .then(|| format!("http://hl7.org/fhir/concept-properties#{code}"))
+        .then(|| format!("{CONCEPT_PROPERTIES}{code}"))
 }
 
 /// One concept, flattened out of the resource's nesting.

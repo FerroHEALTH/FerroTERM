@@ -652,3 +652,64 @@ fn a_status_property_outranks_the_standards_status_extension() {
     assert_eq!(outcome.inactive, Some(true));
     assert_eq!(outcome.status.as_deref(), Some("retired"));
 }
+
+const RENAMED: &str = "http://example.org/fhir/CodeSystem/renamed";
+
+/// A system whose standard properties go by local codes: `lifecycle` and
+/// `gone` under the `concept-properties` URIs of `status` and `inactive`, and
+/// a `status` code declared under a URI of its own.
+fn renamed_world() -> World {
+    let system = serde_json::json!({
+      "resourceType": "CodeSystem",
+      "url": RENAMED, "version": "1.0", "name": "Renamed",
+      "status": "active", "content": "complete", "caseSensitive": true,
+      "property": [
+        {"code": "lifecycle", "uri": "http://hl7.org/fhir/concept-properties#status", "type": "code"},
+        {"code": "gone", "uri": "http://hl7.org/fhir/concept-properties#inactive", "type": "boolean"},
+        {"code": "status", "uri": "http://example.org/fhir/workflow-status", "type": "code"}
+      ],
+      "concept": [
+        {"code": "retired-locally", "display": "Retired under a local code",
+         "property": [{"code": "lifecycle", "valueCode": "retired"}]},
+        {"code": "gone-locally", "display": "Inactive under a local code",
+         "property": [{"code": "gone", "valueBoolean": true}]},
+        {"code": "workflow", "display": "Retired in another sense",
+         "property": [{"code": "status", "valueCode": "retired"}]}
+      ]
+    });
+    World::of(&[("CodeSystem-renamed.json", system)])
+}
+
+fn renamed_standing(world: &World, code: &str) -> (bool, Option<String>) {
+    let provider = world
+        .registry()
+        .resolve(RENAMED, None)
+        .expect("resolves")
+        .provider;
+    let located = provider
+        .locate(code)
+        .expect("reads")
+        .unwrap_or_else(|| panic!("{code} is defined"));
+    let status = provider.status(located.concept).expect("reads");
+    (!status.active, status.inactive_reason)
+}
+
+// "Where the CodeSystem declares the property with the canonical uri from
+// concept-properties, the server SHALL recognise it whatever local code the code
+// system gave it", and "where the CodeSystem declares the property with a
+// different uri, it is a different property" (tx-ecosystem IG, "Concept
+// Properties", §72 and §74, <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+#[test]
+fn a_standard_property_is_recognised_by_its_uri_whatever_its_code() {
+    let world = renamed_world();
+    assert_eq!(
+        renamed_standing(&world, "retired-locally"),
+        (true, Some(String::from("retired")))
+    );
+    assert_eq!(renamed_standing(&world, "gone-locally"), (true, None));
+    assert_eq!(
+        renamed_standing(&world, "workflow"),
+        (false, None),
+        "a `status` code under another URI is a different property"
+    );
+}
