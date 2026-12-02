@@ -152,6 +152,21 @@ fn the_entity_id_is_the_code_and_the_classification_code_spells_it_too() {
     assert!(p.contains(&format!("parent={BLOCK}")), "{p:?}");
     assert!(p.contains(&String::from("classKind=category")));
     assert!(p.contains(&String::from("exclusion=Vibrio vulnificus infection")));
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, The Foundation link: `source` is a
+    // Coding in the Foundation with the entity's title as its display.
+    assert!(
+        mms.properties(by_code)
+            .expect("reads")
+            .iter()
+            .any(|p| p.code == "source"
+                && p.value
+                    == Some(PropertyValue::Coding {
+                        system: String::from("http://id.who.int/icd/entity"),
+                        code: format!("http://id.who.int/icd/entity/{CHOLERA}"),
+                        display: Some(String::from("Cholera")),
+                    })),
+        "{p:?}"
+    );
     // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: "A plain (not
     // postcoordinated) concept therefore lists its axes only when
     // post-coordination-metadata=true".
