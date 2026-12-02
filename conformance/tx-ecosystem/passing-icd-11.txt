@@ -33,9 +33,11 @@ icd-11/cs-validate-uri
 icd-11/expand-adhoc-bad-code
 icd-11/expand-adhoc-enum-id
 icd-11/expand-adhoc-enum-uri
+icd-11/expand-adhoc-isa-uri
 icd-11/expand-bad-url
 icd-11/expand-pcs-code-form
 icd-11/expand-pcs-id-form
+icd-11/expand-pcs-uri-form
 icd-11/lookup-bad-language
 icd-11/lookup-bad-system
 icd-11/lookup-bad-version
