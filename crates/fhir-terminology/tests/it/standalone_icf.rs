@@ -308,6 +308,46 @@ fn a_qualified_code_reports_its_qualifiers_and_sits_under_its_category() {
     assert_eq!(subsumed("s990", "b990.2"), Outcome::NotSubsumed);
 }
 
+/// R4 `CodeSystem-lookup` `property.description` is the "Human Readable
+/// representation of the property value (e.g. display for a code)": a
+/// hierarchy property carries its concept's display, for a qualified code and
+/// a plain one.
+#[test]
+fn a_hierarchy_property_is_described_by_its_display() {
+    let registry = registry();
+    let described = |code: &str, property: &str| {
+        lookup::lookup(
+            &registry,
+            &Invocation::Type,
+            &LookupInput {
+                system: Some(URL.to_owned()),
+                version: Some(VERSION.to_owned()),
+                code: Some(code.to_owned()),
+                properties: vec![String::from("*")],
+                ..LookupInput::default()
+            },
+        )
+        .expect("looks up")
+        .properties
+        .into_iter()
+        .find(|p| p.code == property)
+        .and_then(|p| p.description)
+    };
+    assert_eq!(
+        described("s990.183", "parent").as_deref(),
+        Some("Synthetic structure")
+    );
+    assert_eq!(
+        described("b9900", "parent").as_deref(),
+        Some("Synthetic function"),
+        "a plain code's parent is described too"
+    );
+    assert_eq!(
+        described("b990", "child").as_deref(),
+        Some("Synthetic subfunction")
+    );
+}
+
 fn include(filters: &[(&str, &str, &str)]) -> ValueSetComposeInclude {
     ValueSetComposeInclude {
         system: Some(URL.into()),
