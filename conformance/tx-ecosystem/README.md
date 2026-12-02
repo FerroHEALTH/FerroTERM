@@ -116,9 +116,12 @@ lists are refreshed in the same change.
   directory `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` names. They come as
   `CodeSystem` resources in the `fhir.tx.support` package, under WHO's terms,
   and FerroTERM ships none of them. Every `icf` case passes. Of `icf-ec`, the
-  three `$lookup` cases want a top-level `definition` (#1330) or a designation
-  `source` (#1376), and two send `useSupplement` on `CodeSystem/$validate-code`
-  (#1068).
+  three `$lookup` cases want a top-level `definition` (#1330), a designation
+  `source` (#1376), or a qualified code without the `notSelectable` that
+  `icf.md` gives it and a `used-supplement` for a global supplement that
+  contributes nothing (#1376). Two send `useSupplement` on
+  `CodeSystem/$validate-code`, which #1547 accepts once `fhir-types` declares
+  it.
 - **`loinc`** needs a LOINC artifact (`--mode loinc --index <loinc>`), since
   the release needs a LOINC account. Test cases 1.11.0 moved the LOINC cases
   here from `tx.fhir.org`, and every request names LOINC 2.83. #1383

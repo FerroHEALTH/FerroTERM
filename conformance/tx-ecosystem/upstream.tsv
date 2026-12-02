@@ -51,6 +51,8 @@ r4	general	parameters/parameters-lookup-supplement-good	1330
 r4	general	parameters/parameters-lookup-supplement-none	1330
 r4	general	simple-cases/simple-lookup-1	1330
 r4	general	simple-cases/simple-lookup-2	1330
+r4	general	deprecated/vs-deprecation	1107
+r4	general	simple-cases/simple-lookup-zxx	1069
 r4b	general	batch/batch-validate-bad	349
 r4b	general	batch/cs-batch-validate-bad	349
 r4b	general	closure/closure-add-code1	1068
@@ -94,6 +96,8 @@ r4b	general	parameters/parameters-lookup-supplement-good	1330
 r4b	general	parameters/parameters-lookup-supplement-none	1330
 r4b	general	simple-cases/simple-lookup-1	1330
 r4b	general	simple-cases/simple-lookup-2	1330
+r4b	general	deprecated/vs-deprecation	1107
+r4b	general	simple-cases/simple-lookup-zxx	1069
 r5	general	batch/batch-validate-bad	349
 r5	general	batch/cs-batch-validate-bad	349
 r5	general	closure/closure-add-code1	1068
@@ -134,6 +138,8 @@ r5	general	parameters/parameters-expand-enum-definitions3	1107
 r5	general	parameters/parameters-expand-supplement-good	1107
 r5	general	parameters/parameters-expand-supplement-none	1107
 r5	general	parameters/parameters-lookup-supplement-good	1376
+r5	general	deprecated/vs-deprecation	1107
+r5	general	simple-cases/simple-lookup-zxx	1069
 r4b	snomed	closure/closure-add-code1	1068
 r4b	snomed	closure/closure-add-code2	1068
 r4b	snomed	closure/closure-add-code2a	1068
@@ -227,6 +233,7 @@ r5	loinc	closure/closure-resync-0	1068
 r5	loinc	closure/closure-resync-2	1068
 r4b	icf	icf-ec/ec-icf-lookup-global	1330
 r4b	icf	icf-ec/ec-icf-lookup-local-referenced	1376
+r4b	icf	icf-ec/ec-icf-lookup-local-unreferenced	1376
 r4b	loinc	loinc/loinc-expand-all-limited-total	1564
 r4b	loinc	loinc/loinc-lookup-answer	1564
 r4b	loinc	loinc/loinc-lookup-answer-race	1564
