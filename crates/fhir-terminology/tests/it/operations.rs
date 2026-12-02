@@ -191,13 +191,14 @@ fn lookup_refusals_carry_their_issue_code_and_status() {
         ..LookupInput::default()
     })
     .expect("refused");
-    assert!(matches!(error, OperationError::UnknownCode { ref code, .. } if code == "unicorn"));
-    // The code "was not valid in the context"; the unknown system below is a
-    // reference that was not found
-    // (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
+    assert!(
+        matches!(error, OperationError::UnknownLookupCode { ref code, .. } if code == "unicorn")
+    );
+    // The code a `$lookup` names is a reference that was not found, as the
+    // ecosystem's test cases fix the issue type (`requirements.md` at 9c2bbce).
     assert_eq!(
-        (error.issue_code(), error.status()),
-        ("code-invalid", StatusCode::BAD_REQUEST)
+        (error.issue_code(), error.tx_issue_type(), error.status()),
+        ("not-found", "invalid-code", StatusCode::BAD_REQUEST)
     );
     // An unknown system.
     let error = run(LookupInput {

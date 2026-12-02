@@ -283,7 +283,7 @@ fn a_post_coordinated_expression_is_refused_for_the_grammar_not_as_an_unknown_co
     };
     let error = lookup::lookup(&registry, &Invocation::Type, &unknown).expect_err("refuses");
     assert!(
-        matches!(error, OperationError::UnknownCode { .. }),
+        matches!(error, OperationError::UnknownLookupCode { .. }),
         "{error:?}"
     );
 }

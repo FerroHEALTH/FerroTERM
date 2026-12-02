@@ -133,6 +133,16 @@ pub enum OperationError {
         /// The code.
         code: String,
     },
+    /// The code a `$lookup` names is not in the code system.
+    #[error("code `{code}` is not in code system `{system}` version `{version}`")]
+    UnknownLookupCode {
+        /// The system.
+        system: String,
+        /// The version.
+        version: String,
+        /// The code.
+        code: String,
+    },
     /// The code is written in the code system's compositional grammar, which
     /// this server does not evaluate.
     #[error(

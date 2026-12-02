@@ -1,0 +1,1 @@
+- `$lookup` of a code the code system does not hold answers issue type `not-found` with tx-issue-type `invalid-code`, as the terminology ecosystem's test cases fix it; it answered `code-invalid`. An unknown code on `$subsumes` and a malformed code keep `code-invalid`.
