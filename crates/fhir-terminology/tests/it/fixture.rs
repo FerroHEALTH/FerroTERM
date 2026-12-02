@@ -186,6 +186,7 @@ impl Fixture {
                 version_needed: false,
             },
             declaration: Declaration {
+                expansion_properties: Vec::new(),
                 content: ContentMode::NotPresent,
                 case_sensitive: true,
                 hierarchy_meaning: hierarchical.then_some(HierarchyMeaning::IsA),

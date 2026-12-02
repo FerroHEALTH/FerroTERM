@@ -667,7 +667,9 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
     .into_iter()
     .map(|(code, kind, description)| PropertyDefinition {
         code: code.to_owned(),
-        uri: None,
+        // NOTE: WHO's JSON-LD context names the short code `http://id.who.int/icd/schema/code`
+        // (<http://id.who.int/icd/contexts/contextForLinearizationEntity.json>).
+        uri: (code == "classificationCode").then(|| format!("{}code", ::icd11::SCHEMA)),
         description: Some(description.to_owned()),
         kind,
     })
@@ -692,6 +694,13 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
         ));
     }
     Declaration {
+        // NOTE: tx-ecosystem `tests/icd-11/doco.txt` at 9c2bbce: "every entry with a short code
+        // carries it as the classificationCode property, asked for or not"; `icd-11.md` is silent.
+        expansion_properties: if linearization == Linearization::Foundation {
+            Vec::new()
+        } else {
+            vec![String::from("classificationCode")]
+        },
         content: ContentMode::NotPresent,
         case_sensitive: true,
         hierarchy_meaning: Some(HierarchyMeaning::ClassifiedWith),

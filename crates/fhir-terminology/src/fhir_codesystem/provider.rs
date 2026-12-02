@@ -160,6 +160,7 @@ impl FhirCodeSystem {
             version_needed: model.version_needed,
         };
         let declaration = Declaration {
+            expansion_properties: Vec::new(),
             content: model.content,
             case_sensitive: model.case_sensitive,
             hierarchy_meaning: model.hierarchy_meaning,
