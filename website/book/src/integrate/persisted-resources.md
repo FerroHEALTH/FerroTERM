@@ -109,9 +109,13 @@ declares no write interaction in its capability statement.
 
 The draft EEHRxF implementing act (Art 6) admits a national code only with a
 validated mapping whose versions and provenance are recorded. Every `match` of
-`ConceptMap/$translate` names the map it came from as a versioned canonical,
-`url|version`, in `source` (R4 and R4B) or `originMap` (R5 and R6)
-(<https://hl7.org/fhir/R4/conceptmap-operation-translate.html>).
+`ConceptMap/$translate` through a stored `ConceptMap` names the map it came
+from as a versioned canonical, `url|version`, in `source` (R4 and R4B) or
+`originMap` (R5 and R6)
+(<https://hl7.org/fhir/R4/conceptmap-operation-translate.html>). An implicit
+map, which a code system defines (the SNOMED CT and LOINC maps), is named by
+its bare URL, and the response names the code system version that defines it
+in `used-system`, as the tx-ecosystem IG's `$translate` cases expect.
 
 Who validated that map, and when, is a `Provenance` whose `target.reference`
 is the same canonical (<https://hl7.org/fhir/R4B/provenance.html>). The server

@@ -200,6 +200,29 @@ fn the_source_concept_keeps_the_version_the_request_named() {
     assert_eq!(source_version(&run(&world, &unversioned)), vec![None]);
 }
 
+/// A stored `ConceptMap` keeps `url|version` in `originMap` and reports no
+/// `used-system` and no `used-conceptmap` for itself: the ecosystem's cases
+/// expect both only for an implicit map.
+#[test]
+fn a_stored_map_reports_no_used_system() {
+    let world = World::load();
+    let named = TranslateInput {
+        url: Some(CM_ANIMALS_COLOURS.to_owned()),
+        coding: Some(coding_ref(ANIMALS, "cat")),
+        ..TranslateInput::default()
+    };
+    let translation = run(&world, &named);
+    assert!(translation.result);
+    assert_eq!(translation.used_systems, Vec::<String>::new());
+    assert_eq!(translation.used_concept_maps, Vec::<String>::new());
+    assert!(
+        translation
+            .matches
+            .iter()
+            .all(|m| m.origin.origin_map.contains('|'))
+    );
+}
+
 #[test]
 fn no_map_and_unmapped_rules_still_answer() {
     let world = World::load();

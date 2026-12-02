@@ -276,6 +276,19 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         Ok(Vec::new())
     }
 
+    /// As [`CodeSystemProvider::untranslated`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn untranslated(
+        _provider: &StoredProvider<Self>,
+        _url: &str,
+        _code: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        Ok(None)
+    }
+
     /// As [`CodeSystemProvider::unclosed`].
     fn unclosed(_provider: &StoredProvider<Self>, _filters: &[Filter]) -> bool {
         false
@@ -578,6 +591,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
         target: &str,
     ) -> Result<Vec<String>, ProviderError> {
         S::implicit_concept_maps(self, source, target)
+    }
+
+    fn untranslated(&self, url: &str, code: &str) -> Result<Option<String>, ProviderError> {
+        S::untranslated(self, url, code)
     }
 
     fn filter(&self, filter: &Filter) -> Result<ConceptSet, ProviderError> {

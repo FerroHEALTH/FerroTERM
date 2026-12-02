@@ -93,7 +93,7 @@ fn group_applies(
         return false;
     }
     if let (Some(wanted), Some(named)) = (subject.version.as_deref(), from_version)
-        && wanted != named
+        && !names(wanted, named)
     {
         return false;
     }

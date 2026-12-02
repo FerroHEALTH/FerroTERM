@@ -185,18 +185,52 @@ impl SnomedProvider {
             }
             return Ok(self.expression_in(target, concept)?.into_iter().collect());
         }
-        let nearest = self.nearest_in(target, concept)?;
-        // NOTE: a supertype that is a top-level concept says only which hierarchy the
-        // concept is in, so it is no translation (tx-ecosystem IG, `snomed-translate-
-        // edition-toplevel`); no specification governs this: our own design.
-        if nearest.iter().all(|held| self.is_top_level(*held)) {
+        let Some(nearest) = self.wider_in(target, concept)? else {
             return Ok(Vec::new());
-        }
+        };
         let mut out = Vec::new();
         for held in nearest {
             out.extend(self.itself(held, Relationship::Wider)?);
         }
         Ok(out)
+    }
+
+    /// The nearest supertypes of the primitive `concept` in the target, which
+    /// it translates to as wider; `None` when every one is top-level.
+    fn wider_in(
+        &self,
+        target: &TargetEdition,
+        concept: Ordinal,
+    ) -> Result<Option<Vec<Ordinal>>, ProviderError> {
+        let nearest = self.nearest_in(target, concept)?;
+        // NOTE: a supertype that is a top-level concept says only which hierarchy the
+        // concept is in, so it is no translation (tx-ecosystem IG, `snomed-translate-
+        // edition-toplevel`); no specification governs this: our own design.
+        if nearest.iter().all(|held| self.is_top_level(*held)) {
+            return Ok(None);
+        }
+        Ok(Some(nearest))
+    }
+
+    /// Whether `concept` is an active primitive concept outside the target
+    /// whose nearest supertypes there are all top-level, so it translates to
+    /// nothing.
+    fn only_top_level_in(
+        &self,
+        target: &TargetEdition,
+        concept: Ordinal,
+    ) -> Result<bool, ProviderError> {
+        let active = self
+            .stored()
+            .store
+            .concept(concept)
+            .map_err(storage)?
+            .is_some_and(|record| record.active);
+        if !active || self.in_target(target, concept)? || self.is_defined(concept)? {
+            return Ok(false);
+        }
+        Ok(self.wider_in(target, concept)?.is_none()
+            && !self.nearest_in(target, concept)?.is_empty())
     }
 
     /// `concept` as a translation; `None` for an ordinal the store holds no code for.
@@ -368,6 +402,33 @@ fn minimal(closure: &concept_graph::closure::Closure, held: &[Ordinal]) -> Vec<O
             })
         })
         .collect()
+}
+
+/// Why the map to the edition `module` heads gives `code` no translation:
+/// its nearest supertypes there are all top-level concepts.
+///
+/// # Errors
+///
+/// Returns [`ProviderError`] when the substrate fails.
+pub(super) fn untranslated(
+    provider: &SnomedProvider,
+    module: u64,
+    code: &str,
+) -> Result<Option<String>, ProviderError> {
+    let Some(target) = provider.target_edition(module)? else {
+        return Ok(None);
+    };
+    let Some(concept) = provider.stored().store.ordinal(code).map_err(storage)? else {
+        return Ok(None);
+    };
+    if !provider.only_top_level_in(&target, concept)? {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "The concept '{code}' has no translation to '{}': its nearest supertypes there are \
+         top-level concepts, which name only its hierarchy",
+        target.version
+    )))
 }
 
 /// The concept map `url` names, to the edition `module` heads, with the

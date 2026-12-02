@@ -673,6 +673,15 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         Ok(Vec::new())
     }
 
+    /// Why the implicit concept map `url` translates `code` to nothing, if known.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn untranslated(&self, _url: &str, _code: &str) -> Result<Option<String>, ProviderError> {
+        Ok(None)
+    }
+
     /// The concepts a filter selects.
     ///
     /// The default answers the generic operators on `concept` and `code`, the
