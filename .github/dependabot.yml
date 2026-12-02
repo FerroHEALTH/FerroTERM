@@ -45,7 +45,10 @@ updates:
       prefix: "ci"          # plain conventional prefix; no attribution
 
   - package-ecosystem: "cargo"
-    directory: "/"
+    # The fuzz crate is its own workspace (fuzz/Cargo.toml), and
+    # scripts/checks/fuzz-pins.sh fails when a pin it shares with the root
+    # moves alone, so one entry covers both and each pull request moves both.
+    directories: ["/", "/fuzz"]
     labels:
       - "dependencies"
     # Daily, so a release of a FerroHEALTH family crate reaches a pull request
@@ -110,6 +113,12 @@ updates:
       cargo-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      # Every major on its own pull request, which moves that crate in both
+      # directories together (the Dependabot options reference, `group-by`).
+      cargo-major:
+        patterns: ["*"]
+        update-types: ["major"]
+        group-by: dependency-name
     commit-message:
       prefix: "deps"
 

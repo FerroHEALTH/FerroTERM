@@ -95,7 +95,7 @@ claim, not a test that merely touches the area.
 | `ferroterm-build` turns a release into a `redb` store, a CSR is-a adjacency with roaring closure bitmaps, and an `fst` word index | `tools/ferroterm-build/src/pipeline.rs`; `tools/ferroterm-build/tests/it/pipeline.rs::the_manifest_records_the_edition_and_the_counts` |
 | Subsumption is a bitmap test; a descendant set is a bitmap | `crates/concept-graph`; `crates/fhir-terminology/tests/it/snomed/concepts.rs::the_hierarchy_answers_subsumption_and_the_filters_from_the_closure` |
 | The FHIR model is emitted from the pinned HL7 packages (R4 4.0.1, R4B 4.3.0, R5 5.0.0, R6 ballot 5, HL7 Terminology) | The generator and the vendored packages are in the FerroBRIDGE repository, named by the crate's `repository` metadata on crates.io; not verifiable from this repository (#300) |
-| FerroBRIDGE publishes the model and this repository consumes it at a pinned version | `Cargo.toml` `fhir-types = "0.1.98"`; `docs/VERSIONS.md` §FHIR; `scripts/checks/versions.sh` fails when the requirement, the pin row, and `Cargo.lock` disagree (`ci.yml` job `versions`) |
+| FerroBRIDGE publishes the model and this repository consumes it at a pinned version | `Cargo.toml` `[workspace.dependencies]` `fhir-types` at 0.7.0, which `fuzz/Cargo.toml` repeats; `docs/VERSIONS.md` §FHIR; `scripts/checks/versions.sh` fails when the requirement, the pin row, and `Cargo.lock` disagree, and `scripts/checks/fuzz-pins.sh` when the fuzz crate drifts from it (`ci.yml` job `guards`, steps `versions` and `fuzz-pins`) |
 | The engine is code-system-neutral; providers own the semantics | `crates/fhir-terminology/src/provider.rs::CodeSystemProvider`, with 11 implementations |
 | Releases reach SLSA Build Level 3 in a reusable workflow | `.github/workflows/release-build.yml` and `release-image.yml` are `on: workflow_call`; the callers in `release.yml` are step-less, and the publishing lanes restore no cache |
 | Signed provenance | `actions/attest` steps in `release-build.yml` (`Attest build provenance`, `Attest the SBOM` and the two tool SBOMs) and `release-image.yml` (`Attest the index provenance` and the per-platform provenance and SBOM steps); the envelope is validated in-line against `https://slsa.dev/provenance/v1` |
@@ -402,7 +402,7 @@ Per system, the loader flag, the provider, and the test that exercises it:
 | `Cargo.lock` is committed and CI builds with `--locked` | `Cargo.lock`; the `--locked` flags in `ci.yml` |
 | The JVM runs in CI only | `.github/workflows/ci.yml` job `tx-ecosystem` |
 | Tests use shaped, synthetic content only | `tools/ferroterm-testkit/` writes the LOINC, ClaML, ICD-10-CM, RxNorm RRF, and ICD-11 cache fixtures; the SNOMED RF2 fixtures live in `crates/rf2/tests/it/fixture.rs` and `tools/ferroterm-build/tests/it/fixture.rs` |
-| The FHIR model is generated in the FerroBRIDGE repository and consumed from crates.io | `Cargo.toml` `fhir-types = "0.1.98"`; `docs/VERSIONS.md` §FHIR |
+| The FHIR model is generated in the FerroBRIDGE repository and consumed from crates.io | `Cargo.toml` `[workspace.dependencies]` `fhir-types` at 0.7.0, which `fuzz/Cargo.toml` repeats; `docs/VERSIONS.md` §FHIR |
 | The pin cannot drift from the build | `scripts/checks/versions.sh` "FHIR model pin" check over the requirement, the pin row, and `Cargo.lock`; `.github/workflows/ci.yml` job `versions` |
 
 ## Claims with no evidence
