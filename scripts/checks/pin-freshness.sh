@@ -18,7 +18,9 @@
 # the branch it follows, the ecosystem test cases against the `latest`
 # version the FHIR package registry names for hl7.fhir.uv.tx-ecosystem, and
 # Chrome for Testing against the newest Stable version its JSON endpoint
-# lists. Needs an authenticated `gh`, curl and jq. `--self-test` runs the
+# lists. A tool taiki-e/install-action installs with `fallback: none` is read
+# against the newest version the manifest of the pinned action release lists.
+# Needs an authenticated `gh`, curl and jq. `--self-test` runs the
 # readers over fixtures and needs no network.
 #
 # A pin cell that ends in `held: <reason>` records why its pin stays behind
@@ -135,6 +137,37 @@ unreadable_pin() {
   unreadable=1
 }
 
+# The taiki-e/install-action commit pinned on the step of the workflow $2 that
+# installs the tool $1 at a version, or nothing.
+install_action_commit() {
+  awk -v tool="$1" '
+    /uses: taiki-e\/install-action@[0-9a-f]+/ {
+      commit = $0; sub(/.*install-action@/, "", commit); sub(/[^0-9a-f].*/, "", commit)
+    }
+    /^[ \t]*tool:/ {
+      line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
+      for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print commit; exit }
+    }' "$2"
+}
+
+# The version the workflow $2 installs the tool $1 at through
+# taiki-e/install-action, or nothing.
+install_action_pin() {
+  awk -v tool="$1" '
+    /^[ \t]*tool:/ {
+      line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
+      for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print substr(tools[i], length(tool) + 2); exit }
+    }' "$2"
+}
+
+# The newest version of the tool $1 the manifest of the taiki-e/install-action
+# commit $2 lists, the newest the action installs against its checksum.
+install_action_latest() {
+  curl --proto '=https' --tlsv1.2 -fsS \
+    "https://raw.githubusercontent.com/taiki-e/install-action/$2/manifests/$1.json" \
+    | jq -er '.latest.version | select(type == "string" and length > 0)'
+}
+
 self_test() {
   local failures=0 got
   expect() {
@@ -175,6 +208,18 @@ self_test() {
   while IFS=$'\t' read -r label _; do
     [[ -n "$(matrix_cell "$label")" ]] || expect "a row" "" "the $label row of $MATRIX"
   done <<< "$WATCHED_RELEASES"
+  local workflow_fixture
+  workflow_fixture="$(mktemp)"
+  printf '%s\n' '      - uses: taiki-e/install-action@1111111111111111111111111111111111111111 # v2.0.0' \
+    '        with:' '          tool: zizmor@1.2.3,shellcheck@0.11.0' \
+    '      - uses: taiki-e/install-action@2222222222222222222222222222222222222222 # v2.0.1' \
+    '        with:' '          tool: cargo-deny@0.22.1' '          fallback: none' >"$workflow_fixture"
+  expect 2222222222222222222222222222222222222222 "$(install_action_commit cargo-deny "$workflow_fixture")" "the action commit of a step"
+  expect 1111111111111111111111111111111111111111 "$(install_action_commit shellcheck "$workflow_fixture")" "the action commit of a tool list"
+  expect 0.11.0 "$(install_action_pin shellcheck "$workflow_fixture")" "the pin of a tool list"
+  expect 0.22.1 "$(install_action_pin cargo-deny "$workflow_fixture")" "the pin of a step"
+  expect "" "$(install_action_pin cargo-fuzz "$workflow_fixture")" "a tool no step installs"
+  rm "$workflow_fixture"
   if [[ "$failures" -gt 0 ]]; then
     echo "pin-freshness: self-test: $failures check(s) failed" >&2
     exit 1
@@ -208,6 +253,30 @@ while IFS=$'\t' read -r label repo; do
   fi
   report "$label" "$(tag_version "$pinned")" "$(tag_version "$tag")" "https://github.com/$repo/releases/tag/$tag" "$(cell_held <<< "$cell")"
 done <<< "$WATCHED_RELEASES"
+
+# One "tool<TAB>workflow" record per line: a CI tool taiki-e/install-action
+# installs with `fallback: none`, read against the newest version the manifest
+# of the pinned action release lists (FerroPIX #921). A newer upstream release
+# reaches the pin through an action bump.
+readonly WATCHED_INSTALLS="\
+cargo-deny	.github/workflows/ci.yml"
+while IFS=$'\t' read -r tool workflow; do
+  [[ -n "$tool" ]] || continue
+  pinned="$(install_action_pin "$tool" "$workflow")"
+  commit="$(install_action_commit "$tool" "$workflow")"
+  if [[ -z "$pinned" || -z "$commit" ]]; then
+    printf 'UNREADABLE %s: %s installs it at no version through taiki-e/install-action\n' "$tool" "$workflow"
+    unreadable=1
+  elif ! latest="$(install_action_latest "$tool" "$commit")"; then
+    printf 'UNREADABLE %s: could not read its manifest at taiki-e/install-action@%s\n' "$tool" "$commit"
+    unreadable=1
+  elif [[ "$pinned" = "$latest" ]]; then
+    printf 'current    %s %s (the manifest of taiki-e/install-action@%s)\n' "$tool" "$pinned" "$commit"
+  else
+    printf 'STALE      %s: pinned %s, the manifest of taiki-e/install-action@%s lists %s\n' "$tool" "$pinned" "$commit" "$latest"
+    stale=1
+  fi
+done <<< "$WATCHED_INSTALLS"
 
 while IFS=$'\t' read -r label repo branch; do
   [[ -n "$label" ]] || continue

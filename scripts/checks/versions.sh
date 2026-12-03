@@ -405,6 +405,18 @@ else
   bad "trivy: scripts/release/install-trivy.sh pins no sha256 for $trivy_pins"
 fi
 
+echo "== cargo-deny (the cargo-deny job of ci.yml <-> docs/VERSIONS.md)"
+# shellcheck disable=SC2016 # the backticks are the Markdown cell's, matched literally
+pin_deny="$(sed -n 's/^| `cargo-deny` | `\([0-9][0-9.]*\)` .*/\1/p' docs/VERSIONS.md | head -n1)"
+ci_deny="$(sed -nE 's|^[[:space:]]*tool:[[:space:]]*cargo-deny@([^[:space:]]+).*|\1|p' .github/workflows/ci.yml | head -n1)"
+if [[ -z "$pin_deny" ]]; then
+  bad "docs/VERSIONS.md has no cargo-deny row"
+elif [[ "$ci_deny" != "$pin_deny" ]]; then
+  bad "cargo-deny: ci.yml installs ${ci_deny:-no pinned version}, docs/VERSIONS.md pins $pin_deny"
+else
+  note "OK: cargo-deny $pin_deny"
+fi
+
 echo
 if [[ "$fail" -ne 0 ]]; then
   echo "versions: DRIFT detected (see above)." >&2
