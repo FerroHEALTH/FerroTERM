@@ -29,8 +29,9 @@ set -euo pipefail
 
 # The parameter and part names a path may name: the inputs and outputs of the
 # R5 OperationDefinitions of $lookup, $validate-code, $expand, $subsumes and
-# $translate, their parts, and the ecosystem IG's additions.
-readonly NAMES='abstract activeOnly additionalUse cause check-system-version classificationCode code codeA codeB codeSystem codeableConcept coding codingA codingB concept conceptMap conceptMapVersion context contextDirection count date default-to-latest-version dependency description designation display displayLanguage element equivalence exclude-system excludeNested excludeNotForUI excludePostCoordinated filter force-system-version inactive includeDefinition includeDesignations inferSystem issues language lenient-display-validation match message name normalized-code offset originMap outcome post-coordination-metadata product property relationship result reverse source sourceCode sourceCodeableConcept sourceCoding sourceScope status subproperty system system-version systemVersion targetCode targetCodeableConcept targetCoding targetScope targetSystem tx-resource url use used-codesystem used-supplement used-valueset useSupplement value valueSet valueSetVersion version warning-deprecated warning-draft warning-experimental warning-retired warning-withdrawn x-caused-by-unknown-system x-unknown-system'
+# $translate, their parts, and the ecosystem IG's additions (the `$translate`
+# match's `normalized-concept`, comments and `noMap`, and the `error` output).
+readonly NAMES='abstract activeOnly additionalUse attribute cause check-system-version classificationCode code codeA codeableConcept codeB codeSystem coding codingA codingB concept conceptMap conceptMapVersion context contextDirection count date default-to-latest-version dependency description designation display displayLanguage element equivalence error exclude-system excludeNested excludeNotForUI excludePostCoordinated filter force-system-version inactive includeDefinition includeDesignations inferSystem issues language lenient-display-validation match message name noMap normalized-code normalized-concept note offset originMap outcome post-coordination-metadata product property relationship result reverse source sourceCode sourceCodeableConcept sourceCoding sourceComment sourceConcept sourceScope status subproperty system system-version systemVersion targetCode targetCodeableConcept targetCoding targetComment targetScope targetSystem tx-resource url use used-codesystem used-supplement used-valueset useSupplement value valueSet valueSetVersion version warning-deprecated warning-draft warning-experimental warning-retired warning-withdrawn x-caused-by-unknown-system x-unknown-system'
 # The most lines one case prints, so a long expansion cannot flood the log.
 readonly MAX_LINES=30
 
@@ -39,7 +40,10 @@ read -r -d '' PROGRAM << 'JQ' || true
 def safe_key: if test("^[A-Za-z][A-Za-z0-9_]{0,63}$") then . else "?" end;
 def safe_code: if type == "string" and test("^[a-z][a-z0-9-]{0,40}$") then . else "?" end;
 def marker: type == "string" and startswith("$") and endswith("$") and length > 1;
-def optional: type == "object" and has("$optional$");
+# An element the case may leave out: `$optional$`, or `$only$`, which gates it to
+# one FHIR version or mode the report cannot see; an array of nothing else.
+def optional: (type == "object" and (has("$optional$") or has("$only$")))
+  or (type == "array" and length > 0 and all(.[]; type == "object" and (has("$optional$") or has("$only$"))));
 def listed: . as $n | any($names[]; . == $n);
 def tag($i): if type == "object" and (.name | type) == "string" and (.name | listed)
   then .name else "#\($i)" end;
@@ -167,12 +171,14 @@ self_test() {
 {"suites":[{"name":"icd-11","tests":[
  {"name":"lookup-x","operation":"lookup","response":"icd-11/lookup-x-response.json"},
  {"name":"lookup-y","operation":"lookup","http-code":"4xx","response":"icd-11/lookup-y-response.json"},
- {"name":"lookup-z","operation":"lookup","response":"icd-11/lookup-z-response.json"}]}]}
+ {"name":"lookup-z","operation":"lookup","response":"icd-11/lookup-z-response.json"},
+ {"name":"translate-w","operation":"translate","response":"icd-11/translate-w-response.json"}]}]}
 EOF
   cat > "$work/out/report.json" << 'EOF'
 {"test":[{"name":"icd-11/lookup-x","action":[{"operation":{"result":"fail","message":"Expected Zqwho display"}}]},
  {"name":"icd-11/lookup-y","action":[{"operation":{"result":"fail"}}]},
- {"name":"icd-11/lookup-z","action":[{"operation":{"result":"fail"}}]}]}
+ {"name":"icd-11/lookup-z","action":[{"operation":{"result":"fail"}}]},
+ {"name":"icd-11/translate-w","action":[{"operation":{"result":"fail"}}]}]}
 EOF
   cat > "$work/out/expected/icd-11/lookup-x-response.json" << 'EOF'
 {"resourceType":"Parameters","parameter":[
@@ -203,10 +209,22 @@ EOF
 {"resourceType":"Parameters","parameter":[{"name":"display","valueString":"Zqwho found"}],
  "Zqwho key with spaces":"Zqwho"}
 EOF
+  cat > "$work/out/expected/icd-11/translate-w-response.json" << 'EOF'
+{"resourceType":"Parameters","parameter":[{"name":"match","part":[
+ {"$only$":"version:4","name":"equivalence","valueCode":"equivalent"},
+ {"$only$":"version:5","name":"relationship","valueCode":"equivalent"},
+ {"name":"normalized-concept","valueCoding":{"system":"http://id.who.int/icd/release/11/mms","code":"Zqwho1A00"}}]}],
+ "contained":[{"$optional$":true,"resourceType":"Basic","id":"Zqwho"}]}
+EOF
+  cat > "$work/out/actual/icd-11/translate-w-response.json" << 'EOF'
+{"resourceType":"Parameters","parameter":[{"name":"match","part":[
+ {"name":"equivalence","valueCode":"equivalent"}]}]}
+EOF
   printf '%s\n' "10:00:00.000 INFO  Server version 4.3 from \$versions" "10:00:01.000 INFO  Group icd-11" \
     "10:00:01.100 INFO    Testing lookup-x: " "10:00:01.200 INFO     -- lookup-x: Fail (00:00:00.10)" \
     "10:00:01.300 INFO    Testing lookup-y: " "10:00:01.400 INFO     -- lookup-y: Fail (00:00:00.10)" \
-    "10:00:01.500 INFO    Testing lookup-z: " "10:00:01.600 INFO     -- lookup-z: Fail (00:00:00.10)" > "$work/out/test.log"
+    "10:00:01.500 INFO    Testing lookup-z: " "10:00:01.600 INFO     -- lookup-z: Fail (00:00:00.10)" \
+    "10:00:01.700 INFO    Testing translate-w: " "10:00:01.800 INFO     -- translate-w: Fail (00:00:00.10)" > "$work/out/test.log"
   cat > "$work/out/server.log" << 'EOF'
 {"timestamp":"2026-12-02T09:00:00.001Z","message":"request","route":"/r4b/$versions","status":200}
 {"timestamp":"2026-12-02T09:00:01.150Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200}
@@ -232,6 +250,15 @@ EOF
   check "tx-ecosystem-structure: icd-11/lookup-y: extra .?"
   check "tx-ecosystem-structure: icd-11/lookup-z: status expected 2xx got none"
   check "tx-ecosystem-structure: icd-11/lookup-z: no expected answer recorded"
+  check "tx-ecosystem-structure: icd-11/translate-w: missing .parameter[match].part[normalized-concept]"
+  # `$only$` gates a part to a version the report cannot see, and an array of
+  # `$optional$` elements may be left out: neither is a difference.
+  for quiet in "missing .parameter[match].part[relationship]" "missing .contained"; do
+    if grep -qF "translate-w: $quiet" <<< "$report"; then
+      echo "  FAIL: [$quiet] is reported" >&2
+      failed=1
+    fi
+  done
   if grep -qiF "$secret" <<< "$report"; then
     echo "  FAIL: a planted WHO string reached the output:" >&2
     grep -iF "$secret" <<< "$report" >&2
