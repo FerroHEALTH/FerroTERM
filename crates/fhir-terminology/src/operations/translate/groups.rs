@@ -38,7 +38,20 @@ pub(super) fn matches_in(
         ) {
             continue;
         }
-        let found = group_matches(map, group, subject, reverse, to, to_version, &mut out);
+        let mut found = group_matches(map, group, subject, reverse, to, to_version, &mut out);
+        // NOTE: the map's own codes are not normalised, so the normal form is looked for
+        // only after the code as given (`requirements.md` at 9c2bbce, $translate).
+        if !found
+            && !reverse
+            && let Some(normal) = &subject.normal
+        {
+            let normalized = Subject {
+                code: normal.clone(),
+                normal: None,
+                ..subject.clone()
+            };
+            found = group_matches(map, group, &normalized, reverse, to, to_version, &mut out);
+        }
         if !found
             && !reverse
             && let Some(unmapped) = &group.unmapped

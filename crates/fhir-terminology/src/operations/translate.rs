@@ -136,6 +136,9 @@ struct Subject {
     system: String,
     version: Option<String>,
     code: String,
+    /// The code in its code system's normal form, when it is written in
+    /// another form and the server holds the system.
+    normal: Option<String>,
 }
 
 impl Subject {
@@ -375,6 +378,7 @@ fn translated(
     let mut matches: Vec<Match> = Vec::new();
     let mut consulted = Consulted::default();
     for subject in subjects {
+        let subject = &with_normal_form(sources, subject)?;
         let mut maps = maps_for(sources, candidates, input, subject, reverse)?;
         // The source scope limits the source codes, so a reverse read, whose
         // subject is a target code, is not held to it.
@@ -415,6 +419,33 @@ fn translated(
         }
     }
     Ok((matches, consulted))
+}
+
+/// `subject` with its code's normal form, which a map element may be written
+/// in (`requirements.md` at 9c2bbce, $translate: the server "SHALL look for map
+/// elements with the code as given and then with its normal form").
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when the code system's provider cannot be read.
+fn with_normal_form(sources: &Sources<'_>, subject: &Subject) -> Result<Subject, OperationError> {
+    // NOTE: a system the server does not hold has no normal form to look for, so an
+    // unresolved system leaves the code as given; a provider failure still propagates.
+    let Ok(resolved) = sources
+        .registry
+        .resolve(&subject.system, subject.version.as_deref())
+    else {
+        return Ok(subject.clone());
+    };
+    let normal = resolved
+        .provider
+        .locate(&subject.code)?
+        .map(|located| located.code)
+        .filter(|code| *code != subject.code);
+    Ok(Subject {
+        normal,
+        ..subject.clone()
+    })
 }
 
 /// Records the implicit map `url` as consulted, and as matched when a match
@@ -603,6 +634,7 @@ fn subjects(input: &TranslateInput) -> Result<Vec<Subject>, OperationError> {
             system: system.to_owned(),
             version: input.version.clone(),
             code: code.to_owned(),
+            normal: None,
         }]);
     }
     let codings: Vec<&CodingRef> = match (&input.coding, &input.codeable_concept) {
@@ -621,6 +653,7 @@ fn subjects(input: &TranslateInput) -> Result<Vec<Subject>, OperationError> {
             system: system.to_owned(),
             version: coding.version.clone(),
             code: code.to_owned(),
+            normal: None,
         });
     }
     if subjects.is_empty() {
