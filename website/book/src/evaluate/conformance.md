@@ -118,11 +118,11 @@ The table below is written from those files and the pass lists:
 | `general` `/r4` | 755 | 800 | 5 | 45 | 0 |
 | `general` `/r4b` | 740 | 785 | 20 | 45 | 0 |
 | `general` `/r5` | 754 | 796 | 9 | 42 | 0 |
-| `snomed` `/r4b` | 339 | 377 | 1 | 36 | 2 |
+| `snomed` `/r4b` | 341 | 377 | 1 | 36 | 0 |
 | `mimetypes` `/r4b` | 40 | 51 | 1 | 11 | 0 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
-| `icd-11` `/r4b` | 110 | 144 | 1 | 11 | 23 |
+| `icd-11` `/r4b` | 113 | 144 | 1 | 11 | 20 |
 | `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
 | `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |
 | `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |

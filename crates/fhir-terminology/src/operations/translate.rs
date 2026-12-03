@@ -298,9 +298,12 @@ fn check_targets(
             ));
             continue;
         };
-        // NOTE: only a complete code system holds every code it defines, so no
-        // other can call one invalid (<https://hl7.org/fhir/R4B/codesystem-content-mode.html>).
-        if resolved.provider.declaration().content != ContentMode::Complete {
+        // NOTE: tx-ecosystem IG `requirements.md` at 9c2bbce, $translate: "A code system whose content is
+        // a fragment cannot say a code is not in it"; one served whole (`complete`, `not-present`) can.
+        if !matches!(
+            resolved.provider.declaration().content,
+            ContentMode::Complete | ContentMode::NotPresent
+        ) {
             continue;
         }
         let Some(located) = resolved.provider.locate(code)? else {
