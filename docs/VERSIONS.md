@@ -162,6 +162,7 @@ the new release counts differently.
 | `jscpd linux-x64` | `5f18a6b70b4210782fc3c401c780ba994a2777249cd44d97d6fa460f6fff4570` (`jscpd-linux-x64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
 | `jscpd linux-arm64` | `3635d652ae08ae10bfbc6821bfa8ac14080101f317fb5f45f4b590d5d32b9339` (`jscpd-linux-arm64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
 | `cargo-semver-checks` | `0.51.0` | `scripts/checks/semver.sh --pin`, which the `crate-version-guard` job of `ci.yml` and the `plan` job of `release.yml` install through `taiki-e/install-action`; the version FerroBRIDGE, FerroSYS, FerroSMART and FerroAUDIT pin |
+| `cargo-deny` | `0.22.1` | the `cargo-deny` job of `ci.yml`, through `taiki-e/install-action`; `scripts/checks/versions.sh` holds the workflow to this row |
 
 Trivy is the one CI tool pinned outside its workflow step: every workflow
 that scans (`release.yml`, `scan-and-tag.yml`, `image-scan.yml`) sets

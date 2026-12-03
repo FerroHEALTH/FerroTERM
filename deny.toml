@@ -14,6 +14,11 @@ version = 2
 # naming the event that deletes it (an ignore is a standing liability driven to
 # zero, re-checked at every dependency-bump cycle, never a permanent waiver).
 yanked = "deny"
+# An unmaintained crate anywhere in the graph is a finding, as it is for every
+# other advisory kind. cargo-deny 0.22.0 moved the default scope to
+# "workspace" (direct dependencies only)
+# (https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html#the-unmaintained-field-optional).
+unmaintained = "all"
 ignore = []
 
 [licenses]
