@@ -29,7 +29,7 @@ publish = false
 # 2026-09-02 and Cargo.lock pins the exact resolution.
 [workspace.dependencies]
 # Ontology store and indexes.
-redb = "4.2.0"
+redb = "5.0.0"
 roaring = "0.12.0"
 fst = "0.4.7"
 petgraph = "0.8.3"
