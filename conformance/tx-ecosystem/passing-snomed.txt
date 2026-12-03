@@ -6,6 +6,8 @@ sct-ec/ec-sct-validate-global-display
 sct-ec/ec-sct-validate-global-generated-display
 sct-ec/ec-sct-validate-global-wrong-display
 sct-ec/ec-sct-validate-global-wrong-display-lenient
+sct-ec/ec-sct-validate-local-referenced
+sct-ec/ec-sct-validate-local-referenced-wrong-display
 sct-ec/ec-sct-validate-local-unreferenced
 sct-ecl/snomed-expand-ecl-alt-identifier
 sct-ecl/snomed-expand-ecl-alt-identifier-quoted-operator
