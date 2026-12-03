@@ -21,7 +21,7 @@ const PARENT: u32 = 1;
 
 /// A two-concept synthetic artifact: a root with an FSN and two synonyms, and
 /// a child with a Dutch synonym.
-fn build(path: &Path) -> Store {
+pub(crate) fn build(path: &Path) -> Store {
     let mut builder = StoreBuilder::create(
         path,
         "http://example.org/synthetic",
