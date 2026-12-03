@@ -8,7 +8,8 @@ use super::{ComposeError, Gathered, Item, Options, Page, STATUS_SCAN_LIMIT, Sele
 use crate::language;
 use crate::provider::compose::Compose;
 use crate::provider::filter::{Filter, FilterOperator};
-use crate::provider::{CodeSystemProvider, Concept, ConceptSet, Hierarchy, error::ProviderError};
+use crate::provider::hierarchy::Hierarchy;
+use crate::provider::{CodeSystemProvider, Concept, ConceptSet, error::ProviderError};
 
 /// The page `options` asks for, over the order the compose stated.
 ///

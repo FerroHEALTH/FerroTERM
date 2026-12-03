@@ -17,9 +17,10 @@ use crate::provider::declaration::{
     PropertyDefinition, PropertyKind,
 };
 use crate::provider::filter::{Filter, FilterOperator};
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Identity,
-    Located, Property, PropertyValue, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
+    Property, PropertyValue, Status, error::ProviderError,
 };
 use crate::registries::interned::Interned;
 

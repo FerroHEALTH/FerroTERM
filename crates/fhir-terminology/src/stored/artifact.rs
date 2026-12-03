@@ -19,8 +19,9 @@ use serde::de::DeserializeOwned;
 
 use super::{MANIFEST_VERSION, OpenError, primary_subtag, side_file, storage};
 use crate::artifact::MANIFEST_FILE;
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Located, Property, PropertyValue,
+    Concept, ConceptSet, Designation, DesignationUse, Located, Property, PropertyValue,
     error::ProviderError,
 };
 

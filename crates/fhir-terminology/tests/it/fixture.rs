@@ -13,9 +13,10 @@ use fhir_terminology::provider::declaration::{
     PropertyKind,
 };
 use fhir_terminology::provider::filter::{Filter, FilterOperator};
+use fhir_terminology::provider::hierarchy::Hierarchy;
 use fhir_terminology::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Identity,
-    Located, Property, PropertyValue, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
+    Property, PropertyValue, Status, error::ProviderError,
 };
 use fhir_terminology::registry::Registry;
 

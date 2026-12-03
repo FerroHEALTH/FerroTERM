@@ -16,10 +16,11 @@ use crate::provider::concept_map::ConceptMapModel;
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::{Capability, Declaration};
 use crate::provider::filter::Filter;
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Identity,
-    Located, Property, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
+    Property, Status, error::ProviderError,
 };
 
 /// One stored system behind a [`StoredProvider`]: what its specification

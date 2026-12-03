@@ -11,8 +11,9 @@
 
 use regex::Regex;
 
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Hierarchy, PropertyValue, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, PropertyValue, error::ProviderError,
 };
 
 /// `ValueSet.compose.include.filter.op`.

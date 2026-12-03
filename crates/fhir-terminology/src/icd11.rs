@@ -34,10 +34,11 @@ use serde::Deserialize;
 use crate::provider::coding_extension::{Scope, Verdict};
 use crate::provider::compose::{Compose, Include, SystemRef};
 use crate::provider::filter::{Filter, FilterOperator};
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue,
-    Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Identity, Located, Property, PropertyValue, Status,
+    error::ProviderError,
 };
 use crate::registries::interned::Interned;
 use crate::stored::artifact::{Artifact, Layout};
