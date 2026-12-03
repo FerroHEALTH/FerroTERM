@@ -1334,3 +1334,78 @@ fn a_filter_naming_a_full_entity_uri_names_no_code() {
         "the entity id still filters"
     );
 }
+
+/// All of MMS omits every postcoordinated expression the grammar makes, so it
+/// is unclosed with a reason; an is-a filter and the Foundation are closed
+/// (`requirements.md` at 9c2bbce, $expand; the icd-11 `expand-*-total` cases).
+/// `count` alone states no `offset`.
+#[test]
+fn all_of_mms_is_unclosed_and_a_filtered_or_foundation_expansion_is_not() {
+    use std::sync::Arc;
+
+    use fhir_terminology::conceptmap::store::ConceptMapStore;
+    use fhir_terminology::operations::expand::ExpandInput;
+    use fhir_terminology::operations::{expand, sources::Sources};
+    use fhir_terminology::registry::Registry;
+    use fhir_terminology::valueset::store::ValueSetStore;
+    use fhir_types::r4b::value_set::{
+        ValueSet, ValueSetCompose, ValueSetComposeInclude, ValueSetComposeIncludeFilter,
+    };
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    for linearization in ["mms", "entity"] {
+        registry
+            .register(Arc::new(
+                Icd11Provider::open(&dir.path().join(linearization)).expect("opens"),
+            ))
+            .expect("registers");
+    }
+    let value_sets = ValueSetStore::default();
+    let concept_maps = ConceptMapStore::default();
+    let sources = Sources {
+        registry: &registry,
+        value_sets: &value_sets,
+        concept_maps: &concept_maps,
+    };
+    let expanded = |system: &str, filter: Vec<ValueSetComposeIncludeFilter>| {
+        let inline = ValueSet {
+            url: Some("http://example.org/inline".into()),
+            status: "active".into(),
+            compose: Some(ValueSetCompose {
+                include: vec![ValueSetComposeInclude {
+                    system: Some(system.into()),
+                    filter,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        expand::expand(
+            &sources,
+            &ExpandInput {
+                inline_value_set: Some(fhir_terminology::valueset::convert::r4b::convert(&inline)),
+                count: Some(0),
+                ..ExpandInput::default()
+            },
+        )
+        .expect("expands")
+    };
+    let all = expanded(MMS, Vec::new());
+    assert!(all.unclosed);
+    assert_eq!(all.unclosed_reasons.len(), 1, "{:?}", all.unclosed_reasons);
+    assert_eq!(all.offset, None, "count alone states no offset");
+    let below = expanded(
+        MMS,
+        vec![ValueSetComposeIncludeFilter {
+            property: "concept".into(),
+            op: "is-a".into(),
+            value: BLOCK.into(),
+            ..Default::default()
+        }],
+    );
+    assert!(!below.unclosed);
+    assert!(!expanded("http://id.who.int/icd/entity", Vec::new()).unclosed);
+}

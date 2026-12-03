@@ -201,7 +201,9 @@ pub fn expand(
         identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
         timestamp: crate::clock::now().to_string(),
         total: expansion.total,
-        offset: (input.offset.is_some() || input.count.is_some()).then_some(offset),
+        // NOTE: tx-ecosystem test cases at 9c2bbce state `offset` only when the request sends it:
+        // `count` alone leaves it optional or absent (the icd-11 `expand-*-total` cases).
+        offset: input.offset.is_some().then_some(offset),
         parameters: {
             let mut out = parameters(
                 input,

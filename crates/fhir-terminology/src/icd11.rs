@@ -521,6 +521,19 @@ impl StoredSystem for Icd11 {
         (url == extension::CLASSIFICATION_CODE).then_some(extension::SCOPE)
     }
 
+    // NOTE: tx-ecosystem IG `requirements.md` at 9c2bbce: an expansion the grammar leaves incomplete
+    // "SHALL be marked as unclosed"; all of MMS or ICF omits every expression, a filter adds none.
+    fn unclosed(provider: &Icd11Provider, filters: &[Filter]) -> bool {
+        filters.is_empty() && provider.system().linearization != Linearization::Foundation
+    }
+
+    fn unclosed_reason(provider: &Icd11Provider) -> Option<String> {
+        Some(format!(
+            "The code system '{}' has a postcoordination grammar and so has infinite members. This expansion lists its stem codes",
+            provider.identity().url
+        ))
+    }
+
     fn is_postcoordinated(provider: &Icd11Provider, concept: Concept) -> bool {
         concept.index() >= provider.stored().concepts
     }
@@ -769,9 +782,6 @@ fn declaration(linearization: Linearization, languages: Vec<String>) -> Declarat
         // NOTE: a linearization defines postcoordination clusters
         // (<https://icd.who.int/icdapi>), and this provider validates and
         // locates one; the foundation defines no such grammar.
-        // NOTE: WHO states no subsumption of a cluster under its stem's
-        // ancestors (<https://icd.who.int/icdapi>), so an expansion of this
-        // system lists every member and is not unclosed.
         compositional: if linearization == Linearization::Foundation {
             Compositional::None
         } else {

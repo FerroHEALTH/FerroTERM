@@ -306,6 +306,11 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         false
     }
 
+    /// As [`CodeSystemProvider::unclosed_reason`].
+    fn unclosed_reason(_provider: &StoredProvider<Self>) -> Option<String> {
+        None
+    }
+
     /// As [`CodeSystemProvider::subsumes`].
     ///
     /// # Errors
@@ -622,6 +627,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn unclosed(&self, filters: &[Filter]) -> bool {
         S::unclosed(self, filters)
+    }
+
+    fn unclosed_reason(&self) -> Option<String> {
+        S::unclosed_reason(self)
     }
 
     fn filter_in_language(

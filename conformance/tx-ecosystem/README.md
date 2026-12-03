@@ -69,7 +69,7 @@ from the full LOINC 2.83 release (`Loinc_2.83.zip`).
 | `general` | `/r4` | `passing-r4.txt` | 755 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `general` | `/r5` | `passing-r5.txt` | 754 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 339 of 378 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 98 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 103 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release | #1383, #1068 |
