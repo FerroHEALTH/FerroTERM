@@ -97,6 +97,7 @@ icd-11/translate-ciel1a
 icd-11/translate-ciel2a
 icd-11/translate-ciel2b
 icd-11/translate-ciel3a
+icd-11/translate-ciel3b
 icd-11/translate-ciel4
 icd-11/vs-validate-adhoc
 icd-11/vs-validate-adhoc-id

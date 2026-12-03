@@ -1576,3 +1576,83 @@ fn a_translate_target_in_icd11_is_normalized_or_reported_invalid() {
         )]
     );
 }
+
+/// A code to translate is looked for as given and then in its normal form, so
+/// a short code reaches an element written with the entity id and reports that
+/// element's code as `sourceConcept`; the map's own codes are not normalised, so
+/// an id does not reach an element written as a short code (`requirements.md`
+/// at 9c2bbce, $translate; the icd-11 `translate-ciel2b` and `-ciel3b` cases).
+#[test]
+fn a_translate_source_is_looked_for_as_given_then_in_its_normal_form() {
+    use std::sync::Arc;
+
+    use fhir_terminology::conceptmap::convert;
+    use fhir_terminology::conceptmap::store::ConceptMapStore;
+    use fhir_terminology::operations::sources::Sources;
+    use fhir_terminology::operations::translate::{TranslateInput, translate};
+    use fhir_terminology::registry::Registry;
+    use fhir_terminology::valueset::store::ValueSetStore;
+    use fhir_types::r4b::concept_map::{
+        ConceptMap, ConceptMapGroup, ConceptMapGroupElement, ConceptMapGroupElementTarget,
+    };
+
+    const TARGET: &str = "http://example.org/fhir/CodeSystem/local";
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    let value_sets = ValueSetStore::default();
+    let concept_maps = ConceptMapStore::default();
+    let sources = Sources {
+        registry: &registry,
+        value_sets: &value_sets,
+        concept_maps: &concept_maps,
+    };
+    let map = |code: &str| ConceptMap {
+        url: Some("http://example.org/icd11-local".into()),
+        status: "draft".into(),
+        group: vec![ConceptMapGroup {
+            source: Some(MMS.into()),
+            target: Some(TARGET.into()),
+            element: vec![ConceptMapGroupElement {
+                code: Some(code.into()),
+                target: vec![ConceptMapGroupElementTarget {
+                    code: Some("local-1".into()),
+                    equivalence: "equivalent".into(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let translated = |element: &str, sent: &str| {
+        translate(
+            &sources,
+            &TranslateInput {
+                inline_concept_map: Some(convert::r4b::convert(&map(element))),
+                code: Some(sent.to_owned()),
+                system: Some(MMS.to_owned()),
+                ..TranslateInput::default()
+            },
+        )
+        .expect("translates")
+    };
+    let through_normal = translated(CHOLERA, "1A00");
+    assert!(through_normal.result, "{:?}", through_normal.matches);
+    assert_eq!(
+        through_normal.matches[0]
+            .origin
+            .source_concept
+            .as_ref()
+            .and_then(|c| c.code.as_deref()),
+        Some(CHOLERA)
+    );
+    let not_normalised = translated("1A00", CHOLERA);
+    assert!(!not_normalised.result, "{:?}", not_normalised.matches);
+}

@@ -15,6 +15,7 @@
 //! sees why nothing translated. `result` is true when a match has
 //! a relationship other than `unmatched` or `disjoint`.
 
+mod candidates;
 mod groups;
 
 use std::sync::Arc;
@@ -23,11 +24,11 @@ use super::sources::Sources;
 use super::{CodeableConceptRef, CodingRef, OperationError};
 use crate::compose::ValueSetResolver;
 use crate::provider::CodeSystemProvider;
-use crate::provider::concept_map::MapSelection;
 use crate::provider::concept_map::{ConceptMapModel, ModelError, Relationship};
 use crate::provider::declaration::ContentMode;
 use crate::valueset::store::Resolver;
 use crate::versioned::Versioned;
+use candidates::{Candidate, Candidates, candidate_maps, maps_for};
 
 /// What the ecosystem reports beside each R4B `match`: the map the match
 /// came from, the source concept, its comment, and whether the element is
@@ -136,6 +137,9 @@ struct Subject {
     system: String,
     version: Option<String>,
     code: String,
+    /// The code in its code system's normal form, when it is written in
+    /// another form and the server holds the system.
+    normal: Option<String>,
 }
 
 impl Subject {
@@ -357,13 +361,6 @@ struct ImplicitUse {
     matched: bool,
 }
 
-/// A map to read for one subject, and the code system version behind it when
-/// it is implicit.
-struct Candidate {
-    map: Arc<ConceptMapModel>,
-    implicit: Option<Arc<dyn CodeSystemProvider>>,
-}
-
 /// The matches every candidate map holds for every subject, each target
 /// reported once, and which maps were consulted.
 fn translated(
@@ -378,6 +375,7 @@ fn translated(
     let mut matches: Vec<Match> = Vec::new();
     let mut consulted = Consulted::default();
     for subject in subjects {
+        let subject = &with_normal_form(sources, subject)?;
         let mut maps = maps_for(sources, candidates, input, subject, reverse)?;
         // The source scope limits the source codes, so a reverse read, whose
         // subject is a target code, is not held to it.
@@ -418,6 +416,33 @@ fn translated(
         }
     }
     Ok((matches, consulted))
+}
+
+/// `subject` with its code's normal form, which a map element may be written
+/// in (`requirements.md` at 9c2bbce, $translate: the server "SHALL look for map
+/// elements with the code as given and then with its normal form").
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when the code system's provider cannot be read.
+fn with_normal_form(sources: &Sources<'_>, subject: &Subject) -> Result<Subject, OperationError> {
+    // NOTE: a system the server does not hold has no normal form to look for, so an
+    // unresolved system leaves the code as given; a provider failure still propagates.
+    let Ok(resolved) = sources
+        .registry
+        .resolve(&subject.system, subject.version.as_deref())
+    else {
+        return Ok(subject.clone());
+    };
+    let normal = resolved
+        .provider
+        .locate(&subject.code)?
+        .map(|located| located.code)
+        .filter(|code| *code != subject.code);
+    Ok(Subject {
+        normal,
+        ..subject.clone()
+    })
 }
 
 /// Records the implicit map `url` as consulted, and as matched when a match
@@ -606,6 +631,7 @@ fn subjects(input: &TranslateInput) -> Result<Vec<Subject>, OperationError> {
             system: system.to_owned(),
             version: input.version.clone(),
             code: code.to_owned(),
+            normal: None,
         }]);
     }
     let codings: Vec<&CodingRef> = match (&input.coding, &input.codeable_concept) {
@@ -624,6 +650,7 @@ fn subjects(input: &TranslateInput) -> Result<Vec<Subject>, OperationError> {
             system: system.to_owned(),
             version: coding.version.clone(),
             code: code.to_owned(),
+            normal: None,
         });
     }
     if subjects.is_empty() {
@@ -632,125 +659,6 @@ fn subjects(input: &TranslateInput) -> Result<Vec<Subject>, OperationError> {
         )));
     }
     Ok(subjects)
-}
-
-/// Where the maps of a translation come from.
-enum Candidates {
-    /// Maps that stand whole whatever code is translated: the inline one, the
-    /// stored one `url` names, or the stored maps the scopes fit.
-    Stored(Vec<Arc<ConceptMapModel>>),
-    /// The implicit map `url` names, built per code out of the system that
-    /// defines it.
-    Implicit(String),
-}
-
-/// The maps to consult: the inline one, the one `url` names, or every stored
-/// map whose scopes fit `source` and `target`.
-fn candidate_maps(
-    sources: &Sources<'_>,
-    input: &TranslateInput,
-) -> Result<Candidates, OperationError> {
-    let url = input.url.as_deref();
-    match (&input.inline_concept_map, url) {
-        (Some(_), Some(_)) => Err(OperationError::Invalid(String::from(
-            "provide either `url` or an inline `conceptMap`, not both",
-        ))),
-        (Some(inline), None) => Ok(Candidates::Stored(vec![Arc::new(
-            inline
-                .clone()
-                .map_err(|e| OperationError::Invalid(e.to_string()))?,
-        )])),
-        (None, Some(url)) => {
-            let version = input.concept_map_version.as_deref();
-            match sources.concept_maps.resolve(url, version) {
-                Some(map) => Ok(Candidates::Stored(vec![map])),
-                // NOTE: a system may define concept maps by URI, the way SNOMED CT's
-                // `?fhir_cm=[sctid]` names a map reference set
-                // (<https://hl7.org/fhir/R4B/snomedct.html>).
-                None => Ok(Candidates::Implicit(url.to_owned())),
-            }
-        }
-        (None, None) => {
-            let source = input.source.as_deref();
-            let target = input.target.as_deref();
-            Ok(Candidates::Stored(
-                sources
-                    .concept_maps
-                    .iter()
-                    .filter(|map| {
-                        source.is_none_or(|s| map.source_scope.as_deref() == Some(s))
-                            && target.is_none_or(|t| map.target_scope.as_deref() == Some(t))
-                    })
-                    .cloned()
-                    .collect(),
-            ))
-        }
-    }
-}
-
-/// The maps to read for `subject`.
-///
-/// An implicit map is built for the code under translation, so it carries the
-/// mappings that answer this request and no others; a stored map is already
-/// whole. Both give the same answer, and the implicit one costs the size of
-/// that answer rather than the size of the reference set behind it.
-fn maps_for(
-    sources: &Sources<'_>,
-    candidates: &Candidates,
-    input: &TranslateInput,
-    subject: &Subject,
-    reverse: bool,
-) -> Result<Vec<Candidate>, OperationError> {
-    let selection = if reverse {
-        MapSelection::Target(&subject.code)
-    } else {
-        MapSelection::Source(&subject.code)
-    };
-    let url = match candidates {
-        Candidates::Stored(maps) => {
-            let mut maps: Vec<Candidate> = maps
-                .iter()
-                .map(|map| Candidate {
-                    map: Arc::clone(map),
-                    implicit: None,
-                })
-                .collect();
-            // NOTE: a request that names no map has the server find the maps that fit
-            // it (tx-ecosystem IG, requirements, $translate), the implicit ones its
-            // code systems define between the source and the target system among them.
-            if let (None, None, Some(target)) =
-                (&input.url, &input.inline_concept_map, &input.target_system)
-            {
-                for url in sources
-                    .registry
-                    .implicit_concept_maps(&subject.system, target)?
-                {
-                    if let Some(found) = sources.registry.implicit_concept_map(&url, selection) {
-                        let found = found?;
-                        maps.push(Candidate {
-                            map: Arc::new(found.map),
-                            implicit: Some(found.provider),
-                        });
-                    }
-                }
-            }
-            return Ok(maps);
-        }
-        Candidates::Implicit(url) => url,
-    };
-    match sources.registry.implicit_concept_map(url, selection) {
-        Some(Ok(found)) => Ok(vec![Candidate {
-            map: Arc::new(found.map),
-            implicit: Some(found.provider),
-        }]),
-        Some(Err(source)) => Err(source.into()),
-        None => Err(OperationError::UnknownConceptMap(
-            match input.concept_map_version.as_deref() {
-                Some(version) => format!("{url}|{version}"),
-                None => url.clone(),
-            },
-        )),
-    }
 }
 
 #[cfg(test)]
