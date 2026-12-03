@@ -40,8 +40,13 @@ icd-11/expand-icf-total
 icd-11/expand-mms-extension-total
 icd-11/expand-mms-medicaments-total
 icd-11/expand-mms-total
+icd-11/expand-pcs
 icd-11/expand-pcs-code-form
+icd-11/expand-pcs-count
+icd-11/expand-pcs-filter
+icd-11/expand-pcs-fr
 icd-11/expand-pcs-id-form
+icd-11/expand-pcs-offset
 icd-11/expand-pcs-uri-form
 icd-11/lookup-bad-code
 icd-11/lookup-bad-language
