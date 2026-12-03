@@ -92,9 +92,12 @@ icd-11/lookup-pc-uri-form
 icd-11/subsumes-chapter
 icd-11/subsumes-subsumed-by
 icd-11/subsumes-unrelated
+icd-11/translate-ciel1
+icd-11/translate-ciel1a
 icd-11/translate-ciel2a
 icd-11/translate-ciel2b
 icd-11/translate-ciel3a
+icd-11/translate-ciel4
 icd-11/vs-validate-adhoc
 icd-11/vs-validate-adhoc-id
 icd-11/vs-validate-adhoc-out
