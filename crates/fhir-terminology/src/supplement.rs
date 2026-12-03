@@ -45,14 +45,17 @@ impl Supplement {
     /// its designations and properties keyed by the supplemented codes.
     #[must_use]
     pub fn from_code_system(model: &crate::provider::code_system::CodeSystemModel) -> Self {
-        let extension_codes = model.supplementing.kind == SupplementKind::ExtensionCodes;
         let mut concepts = BTreeMap::new();
         for entry in &model.concepts {
             let mut designations = Vec::with_capacity(entry.designations.len() + 1);
-            // NOTE: an `extension-codes` supplement "defines codes in a reserved code
-            // space, with their displays" (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>),
-            // so its display is a term in the supplement's language.
-            if extension_codes && let Some(display) = &entry.display {
+            // NOTE: R5 `CodeSystem.concept.designation`: "The display is equivalent to a special
+            // designation with [...] a language equal to the Resource Language".
+            if let Some(display) = &entry.display
+                && !entry
+                    .designations
+                    .iter()
+                    .any(|d| &d.value == display && d.language == model.language)
+            {
                 designations.push(Designation {
                     language: model.language.clone(),
                     use_: None,

@@ -70,6 +70,12 @@ const SERVED: &[Served] = &[
     served(
         "CodeSystem",
         "validate-code",
+        ParameterUse::In,
+        "useSupplement",
+    ),
+    served(
+        "CodeSystem",
+        "validate-code",
         ParameterUse::Out,
         "classificationCode",
     ),

@@ -557,3 +557,48 @@ fn a_system_registered_after_its_global_supplement_receives_it() {
     let outcome = looked_up(&registry, BASE, "saw", Some("fr"), &[]).expect("looks up");
     assert_eq!(outcome.display, "Scie");
 }
+
+/// A supplement's display "is equivalent to a special designation with [...] a
+/// language equal to the Resource Language" (R5 `CodeSystem.concept.designation`),
+/// so with no `CodeSystem.language` it is a valid display in any language, and
+/// a designation in `fr` is one in `fr` only; `useSupplement` names it.
+#[test]
+fn a_referenced_supplement_display_takes_the_supplement_language() {
+    const NOLANG: &str = "http://example.org/fhir/CodeSystem/workshop-nolang";
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            FhirCodeSystem::new(model(&dir, "base", &base())).expect("builds"),
+        ))
+        .expect("registers");
+    let nolang = json!({
+        "resourceType": "CodeSystem", "url": NOLANG, "version": "1.0.0", "status": "active",
+        "content": "supplement", "supplements": format!("{BASE}|2.0.0"),
+        "concept": [{"code": "hammer", "display": "Mallet",
+                     "designation": [{"language": "fr", "value": "Maillet"}]}]
+    });
+    let model = model(&dir, "nolang", &nolang);
+    let target = model.supplements.clone().expect("a target");
+    registry.register_supplement(target, Supplement::from_code_system(&model));
+    let referenced = |display: &str| {
+        validated_with(&registry, "hammer", Some(display), |input| {
+            ValidateCodeInput {
+                display_language: Some(String::from("de")),
+                use_supplement: vec![NOLANG.to_owned()],
+                ..input
+            }
+        })
+    };
+    let any_language = referenced("Mallet");
+    assert!(any_language.result, "{any_language:?}");
+    let other_language = referenced("Maillet");
+    assert!(!other_language.result, "{other_language:?}");
+    let unreferenced = validated_with(&registry, "hammer", Some("Mallet"), |input| {
+        ValidateCodeInput {
+            display_language: Some(String::from("de")),
+            ..input
+        }
+    });
+    assert!(!unreferenced.result, "{unreferenced:?}");
+}
