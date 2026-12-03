@@ -13,9 +13,10 @@ use crate::provider::code_system::{SupplementKind, Supplementing};
 use crate::provider::compose::{Compose, ImplicitMetadata};
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::Declaration;
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Hierarchy, Identity,
-    Located, Property, PropertyValue, Standing, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Identity, Located,
+    Property, PropertyValue, Standing, Status, error::ProviderError,
 };
 
 /// What a supplement adds to one concept.
@@ -621,6 +622,10 @@ impl CodeSystemProvider for Supplemented {
             return Ok(None);
         }
         self.inner.filter_ordered(filters)
+    }
+
+    fn nests(&self) -> bool {
+        self.inner.nests()
     }
 
     fn unclosed(&self, filters: &[crate::provider::filter::Filter]) -> bool {

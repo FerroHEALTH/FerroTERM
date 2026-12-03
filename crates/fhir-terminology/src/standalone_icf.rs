@@ -24,9 +24,10 @@ use crate::fhir_codesystem::provider::{BuildError, FhirCodeSystem};
 use crate::provider::code_system::CodeSystemModel;
 use crate::provider::declaration::{Declaration, HierarchyMeaning};
 use crate::provider::filter::{Filter, FilterOperator};
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Hierarchy, Identity,
-    Located, Property, PropertyValue, Standing, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Identity, Located,
+    Property, PropertyValue, Standing, Status, error::ProviderError,
 };
 use crate::registries::interned::Interned;
 use qualifier::{NOT_SPECIFIED, PROPERTIES, Qualified};

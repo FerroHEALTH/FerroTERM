@@ -23,10 +23,11 @@ use serde::Deserialize;
 use crate::provider::compose::{Compose, ConceptRef, Include, SystemRef};
 use crate::provider::declaration::PropertyKind;
 use crate::provider::filter::{Filter, FilterOperator};
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue,
-    Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Identity, Located, Property, PropertyValue, Status,
+    error::ProviderError,
 };
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};

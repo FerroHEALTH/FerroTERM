@@ -34,10 +34,11 @@ use serde::Deserialize;
 use crate::provider::coding_extension::{Scope, Verdict};
 use crate::provider::compose::{Compose, Include, SystemRef};
 use crate::provider::filter::{Filter, FilterOperator};
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Hierarchy, Identity, Located, Property, PropertyValue,
-    Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Identity, Located, Property, PropertyValue, Status,
+    error::ProviderError,
 };
 use crate::registries::interned::Interned;
 use crate::stored::artifact::{Artifact, Layout};
@@ -529,6 +530,12 @@ impl StoredSystem for Icd11 {
             "The code system '{}' has a postcoordination grammar and so has infinite members. This expansion lists its stem codes",
             provider.identity().url
         ))
+    }
+
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, the code systems table: MMS and ICF are "A strict
+    // tree", the Foundation "a poly-hierarchy", so a subtree of MMS or ICF expands nested.
+    fn nests(provider: &Icd11Provider) -> bool {
+        provider.system().linearization != Linearization::Foundation
     }
 
     fn is_postcoordinated(provider: &Icd11Provider, concept: Concept) -> bool {

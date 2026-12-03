@@ -1,0 +1,1 @@
+- An `$expand` of an ICD-11 MMS or ICF subtree nests each concept's children inside it, since both are strict trees; it came back flat. The Foundation and `excludeNested` stay flat.

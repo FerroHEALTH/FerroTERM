@@ -19,9 +19,10 @@ use crate::provider::declaration::{
     PropertyKind,
 };
 use crate::provider::filter::Filter;
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Hierarchy, Identity,
-    Located, Property, PropertyValue, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Identity, Located,
+    Property, PropertyValue, Status, error::ProviderError,
 };
 use crate::text_match;
 

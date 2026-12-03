@@ -16,10 +16,11 @@ use crate::provider::concept_map::ConceptMapModel;
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::{Capability, Declaration};
 use crate::provider::filter::Filter;
+use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Hierarchy, Identity,
-    Located, Property, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
+    Property, Status, error::ProviderError,
 };
 
 /// One stored system behind a [`StoredProvider`]: what its specification
@@ -309,6 +310,11 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
     /// As [`CodeSystemProvider::unclosed_reason`].
     fn unclosed_reason(_provider: &StoredProvider<Self>) -> Option<String> {
         None
+    }
+
+    /// As [`CodeSystemProvider::nests`]: an enumerated system expands flat.
+    fn nests(_provider: &StoredProvider<Self>) -> bool {
+        false
     }
 
     /// As [`CodeSystemProvider::subsumes`].
@@ -631,6 +637,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn unclosed_reason(&self) -> Option<String> {
         S::unclosed_reason(self)
+    }
+
+    fn nests(&self) -> bool {
+        S::nests(self)
     }
 
     fn filter_in_language(
