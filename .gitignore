@@ -32,6 +32,9 @@ der2_*
 # Built serving artifacts (tools/ferroterm-build output): redb store + fst/roaring indexes.
 /artifacts/
 *.redb
+# The stores redb 4 wrote, which the tests open to prove a store survives the redb 5 move.
+!/crates/concept-store/tests/fixtures/redb-4/*.redb
+!/app/ferroterm-server/tests/fixtures/redb-4/*.redb
 *.fst
 
 # RustRover

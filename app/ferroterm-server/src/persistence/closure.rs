@@ -4,7 +4,7 @@
 //! The closure tables `ConceptMap/$closure` maintains, persisted beside the
 //! client resources so they outlive a restart.
 
-use redb::ReadableDatabase;
+use redb::{ReadableDatabase, ReadableTable};
 
 use super::{CLOSURES, ResourceStore, StoreError};
 

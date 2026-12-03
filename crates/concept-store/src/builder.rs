@@ -477,7 +477,7 @@ impl StoreBuilder {
         // unused pages so the artifact is the size of its data. Repeated until
         // redb reports nothing further to reclaim.
         let mut db = self.db;
-        while db.compact()? {}
+        while db.compact(redb::CompactionMode::Balanced)? {}
         drop(db);
         Ok(self.path)
     }
