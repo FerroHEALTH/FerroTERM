@@ -81,7 +81,7 @@ holds other than one `fhir-types` or a version the root lock does not hold.
 
 | Item | Pin |
 |---|---|
-| FHIR R6 terminology bundles | 6.0.0-snapshot1 (the `hl7.fhir.r6.core` package `crates/fhir-terminology/data/fhir/r6/` is generated from, the R6 package FerroBRIDGE pins; it follows the `r6` model of `fhir-types` 0.8.1, so the surface, the model and the bundles name one package) |
+| FHIR R6 terminology bundles | 6.0.0-snapshot1 (the `hl7.fhir.r6.core` package `crates/fhir-terminology/data/fhir/r6/` is generated from, the R6 package FerroBRIDGE pins; it follows the `r6` model of `fhir-types` 0.8.2, so the surface, the model and the bundles name one package) |
 
 ## SNOMED CT / ECL
 
