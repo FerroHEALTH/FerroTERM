@@ -19,8 +19,8 @@ use ::icd11::expression::{Expression, Group as Written};
 use concept_graph::ordinal::Ordinal;
 
 use crate::provider::{
-    CodeSystemProvider, Concept, Located, Property, PropertyValue, Subproperty,
-    error::ProviderError,
+    CodeSystemProvider, Concept, LeafSubproperty, Located, NestedSubproperty, Property,
+    PropertyValue, Subproperty, error::ProviderError,
 };
 
 use super::{Icd11Provider, Scale, axis_short};
@@ -307,17 +307,68 @@ impl Icd11Provider {
         bounds: impl Iterator<Item = &'a Bound>,
         language: Option<&str>,
     ) -> Result<Vec<Subproperty>, ProviderError> {
-        // TODO(#1391): a member's own qualifiers as `postcoordination` subproperties inside
-        // its `value`, once fhir-types carries a subproperty inside a subproperty.
         bounds
             .map(|bound| {
                 Ok(Subproperty {
                     code: String::from("value"),
                     value: self.coding(bound.group.code, language)?,
                     description: None,
+                    subproperties: self.own_postcoordination(&bound.group, language)?,
                 })
             })
             .collect()
+    }
+
+    /// A `/` member's own `postcoordination`, one level down inside its
+    /// `value`: one part per axis of the member that has a value, with its
+    /// `axis` and `value`s, then one with the `value`s on no axis of it
+    /// (`icd-11.md`, Properties).
+    fn own_postcoordination(
+        &self,
+        member: &Group,
+        language: Option<&str>,
+    ) -> Result<Vec<NestedSubproperty>, ProviderError> {
+        let on = |axis: Option<usize>| {
+            member
+                .qualifiers
+                .iter()
+                .filter(move |bound| bound.axis == axis)
+        };
+        let values = |axis: Option<usize>| {
+            on(axis)
+                .map(|bound| {
+                    Ok(LeafSubproperty {
+                        code: String::from("value"),
+                        value: self.coding(bound.group.code, language)?,
+                        description: None,
+                    })
+                })
+                .collect::<Result<Vec<_>, ProviderError>>()
+        };
+        let part = |subproperties| NestedSubproperty {
+            code: String::from("postcoordination"),
+            value: None,
+            description: None,
+            subproperties,
+        };
+        let mut out = Vec::new();
+        let scales = self.system().scales.get(&member.code);
+        for (index, scale) in scales.into_iter().flatten().enumerate() {
+            if on(Some(index)).next().is_none() {
+                continue;
+            }
+            let mut subproperties = vec![LeafSubproperty {
+                code: String::from("axis"),
+                value: axis_coding(&scale.axis),
+                description: None,
+            }];
+            subproperties.extend(values(Some(index))?);
+            out.push(part(subproperties));
+        }
+        if on(None).next().is_some() {
+            out.push(part(values(None)?));
+        }
+        Ok(out)
     }
 
     /// `code`, `classificationCode`, `stem`, and one `postcoordination`
@@ -362,6 +413,7 @@ impl Icd11Provider {
                 code: String::from("axis"),
                 value: axis_coding(&scale.axis),
                 description: None,
+                subproperties: Vec::new(),
             }];
             subproperties.extend(self.values(on_root(Some(index)), language)?);
             out.push(Property {
@@ -439,16 +491,19 @@ impl Icd11Provider {
                     display: None,
                 },
                 description: None,
+                subproperties: Vec::new(),
             },
             Subproperty {
                 code: String::from("axis"),
                 value: axis_coding(&scale.axis),
                 description: None,
+                subproperties: Vec::new(),
             },
             Subproperty {
                 code: String::from("required"),
                 value: PropertyValue::Boolean(scale.required),
                 description: None,
+                subproperties: Vec::new(),
             },
         ];
         subproperties.extend(self.values(values, None)?);
@@ -461,6 +516,7 @@ impl Icd11Provider {
                 axis_short(&scale.axis)
             )),
             description: None,
+            subproperties: Vec::new(),
         });
         Ok(subproperties)
     }

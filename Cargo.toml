@@ -100,10 +100,12 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # hybrid group X25519MLKEM768 (RFC 10024); 0.14 verifies an outbound chain by
 # root (`trust_roots_file` with a revocation check, `trust_roots_without_revocation_file`
 # without one, the platform's verifier otherwise); 0.15 answers a handler
-# past `request_timeout` with `503` and a panic with RFC 9457 problem details,
-# and is the release ferrohealth-smart 0.40 builds on. Verified against
-# crates.io on 2026-12-02.
-ferrohealth-server = { version = "=0.15.0" }
+# past `request_timeout` with `503` and a panic with RFC 9457 problem details;
+# 0.16 answers the stack's refusals as problem details by default, and 0.16.1
+# watches a request body for at most one allocation. ferrohealth-smart 0.40's
+# `server-tls` still builds on 0.15, a second copy in the lock until the move
+# to smart 0.41 (#1669). Verified against crates.io on 2026-12-04.
+ferrohealth-server = { version = "=0.16.1" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
@@ -209,7 +211,7 @@ dhat = "0.3.3"
 # recorded in docs/VERSIONS.md and `scripts/checks/versions.sh` fails when the
 # manifest, the lock, and that table disagree. It names the four releases the
 # server mounts; nothing here reads the STU3 model its default adds.
-fhir-types = { version = "0.7.0", default-features = false, features = ["r4", "r4b", "r5", "r6", "terminology"] }
+fhir-types = { version = "0.8.1", default-features = false, features = ["r4", "r4b", "r5", "r6", "terminology"] }
 # The FHIR search value grammar (tokens, string matching, escapes), published
 # by the FerroBRIDGE repository; the server reads the NamingSystem search with
 # it and needs no date support, so its `jiff` feature stays off.
@@ -220,8 +222,8 @@ fhir-search = { version = "0.2.1", default-features = false }
 # Each FHIR release is its own feature: the same four, which the console offers.
 # It builds its client from a ferrohealth-smart endpoint table
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
-# 0.30 builds on fhir-types 0.7 and ferrohealth-smart 0.40.
-ferrobridge-term = { version = "0.30.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+# 0.31 builds on fhir-types 0.8 and ferrohealth-smart 0.40.
+ferrobridge-term = { version = "0.31.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.
