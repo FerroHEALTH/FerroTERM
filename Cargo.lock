@@ -1130,9 +1130,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.31.0"
+version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3696999ffc310f847b2e6eb71f9e031312ab9980b9fd600e4b84a68d59e312b5"
+checksum = "dfa63c75c918ca16716035be0319793ff24e6dcbab298787477119b62e0a28ac"
 dependencies = [
  "async-trait",
  "backon",
@@ -1186,9 +1186,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.15.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a517954513f57048b15538d24c1a4a7ef5b47dd2e67770e0153c820a2a95a92e"
+checksum = "38967e3fd647f73e877905c0436e45328b45da22c2be48b2c9f1867507a17527"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1226,9 +1226,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-session"
-version = "0.38.0"
+version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64c89a56cf15362875e058814705daaa2443617a7b3b34846e2fb8bad60bb6eb"
+checksum = "a132a16cbcdb14afcfaac540a715525e8e4f1e54df578c23842299688c0e0317"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1251,9 +1251,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-smart"
-version = "0.40.0"
+version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ea491dfb22d50172a6265733ebcb69292e5c28746454bcf7380c4d23e1f79da"
+checksum = "3862ec30d7728b0beed1cfdab01ff92a4f7bd5cfdc155455acd1b25fa856e796"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -1596,9 +1596,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.8.1"
+version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627e1e3f2835395095c9968412fc37fa0e760edd49e0172d43b3c43e438a98cf"
+checksum = "13bb70099f8f582b50dfbe5c9392588df2989d729aac3c60c7157aca7631dc86"
 dependencies = [
  "quick-xml",
  "regex",
