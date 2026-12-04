@@ -238,6 +238,9 @@ pub struct Property {
     pub description: Option<String>,
     /// The parts of a structured value (`$lookup` `property.subproperty`).
     pub subproperties: Vec<Subproperty>,
+    /// The designations the value carries (`$lookup` `property.designation`,
+    /// which the terminology ecosystem defines for ICD-11's `source.details`).
+    pub designations: Vec<Designation>,
 }
 
 /// One part of a structured property value (`property.subproperty`).

@@ -364,3 +364,60 @@ async fn code_system_validate_code_takes_lenient_display_validation() {
     );
     assert!(parameter(&body, "inactive").is_none(), "{body}");
 }
+
+/// `property=source.details` writes the Foundation entity's designations as
+/// `designation` parts of the `source` property and its parents as
+/// subproperties, in R4B and in R5 (tx-ecosystem IG, `icd-11.md`, The
+/// Foundation link; the ecosystem's `lookup-mms-source-details`).
+#[tokio::test]
+async fn source_details_writes_designation_parts_under_the_source_property() {
+    use ferroterm_server::config::{Config, TerminologySection};
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    ferroterm_testkit::icd11::write_artifacts(dir.path()).expect("builds");
+    let config = Config {
+        terminology: TerminologySection {
+            index: vec![dir.path().join("mms"), dir.path().join("entity")],
+            ..TerminologySection::default()
+        },
+        ..Config::default()
+    };
+    let server = Server::start_with_config(dir, config);
+    let cholera = ferroterm_testkit::icd11::CHOLERA;
+    for version in ["r4b", "r5"] {
+        let (status, body) = server
+            .get(&format!(
+                "/{version}/CodeSystem/$lookup?system=http://id.who.int/icd/release/11/mms&code={cholera}&property=source.details"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let source = body["parameter"]
+            .as_array()
+            .expect("parameters")
+            .iter()
+            .find(|p| p["name"] == "property" && p["part"][0]["valueCode"] == "source")
+            .unwrap_or_else(|| panic!("{version}: a source property: {body}"));
+        let designations: Vec<&Value> = source["part"]
+            .as_array()
+            .expect("parts")
+            .iter()
+            .filter(|p| p["name"] == "designation")
+            .collect();
+        assert!(
+            designations
+                .iter()
+                .any(|d| part(d, "value").is_some_and(|v| v["valueString"] == "asiatic cholera")),
+            "{version}: {source}"
+        );
+        assert!(
+            designations.iter().all(|d| part(d, "language").is_some()),
+            "{version}: every designation part carries its language: {source}"
+        );
+        let parent = source["part"]
+            .as_array()
+            .expect("parts")
+            .iter()
+            .find(|p| p["name"] == "subproperty" && p["part"][0]["valueCode"] == "parent");
+        assert!(parent.is_some(), "{version}: {source}");
+    }
+}
