@@ -80,7 +80,7 @@ jobs:
         uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
         with:
           tool: zizmor@1.30.1
-      - name: zizmor / Audit .github/workflows
+      - name: zizmor / Audit .github
         if: ${{ !cancelled() }}
         # GH_TOKEN enables the ONLINE audits: impostor-commit verifies that a
         # pinned commit really belongs to the repository named in front of it,
@@ -92,12 +92,15 @@ jobs:
         # (docs.zizmor.sh/usage). Only that code is retried: a clean run (0)
         # and a finding (11 to 14) return on the first attempt, so the retry
         # can never hide an audit result.
+        #
+        # The whole of .github is audited: the composite actions carry `uses:`
+        # of their own, and dependabot.yml carries the cooldowns.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for attempt in 1 2 3; do
             status=0
-            zizmor --config .github/zizmor.yml --min-severity=low .github/workflows/ || status=$?
+            zizmor --config .github/zizmor.yml --min-severity=low .github/ || status=$?
             if [ "$status" -ne 1 ]; then
               exit "$status"
             fi

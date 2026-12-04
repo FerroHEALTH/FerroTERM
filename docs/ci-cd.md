@@ -16,7 +16,7 @@ exist.
 
 | Workflow | Does | Active |
 |---|---|---|
-| `ci.yml` (`lint` job) | `actionlint`, `zizmor --min-severity=low` over `.github/workflows/`, `shellcheck` over tracked shell and `hadolint`, one step each (#1189) | now |
+| `ci.yml` (`lint` job) | `actionlint`, `zizmor --min-severity=low` over the whole of `.github/` (workflows, composite actions and `dependabot.yml`), `shellcheck` over tracked shell and `hadolint`, one step each (#1189) | now |
 | `ci.yml` (`guards` job) | every committed guard and self-test of the workflow tier, one step each under `!cancelled()`, so one failing guard still lets every other report; hosted runners are shared across the organisation, and one job waits for one runner where fourteen jobs waited for fourteen (#1189) | now |
 | `ci.yml` (Rust lanes) | fmt, clippy `-D warnings`, nextest `--locked` + doctests, rustdoc `-D warnings`, `cargo deny` with no stale advisory exception (`advisory-exceptions.sh`) and every VEX statement's dependency path against the graph (`vex-reachability.sh`), MSRV (`cargo hack check --rust-version`), dependency-review (PR) | on workspace |
 | `ci.yml` (`versions` step of `guards`) | `scripts/checks/versions.sh`, version-drift guard | now |
