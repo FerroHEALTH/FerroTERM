@@ -35,14 +35,18 @@ SNOMED_SHA256=b70fb3a4f7e565b34c832670171133d3d69a8844eb35deb29d6e60d0f0bd29b5
 ICF_PACKAGE=https://packages-cdn.fhir.org/web/fhir.tx.support-1.0.5.tgz
 ICF_SHA256=1de150b9c1d277280309f94ae7bea9e1b57c20685c898c00e10e2938cac46a1a
 # WHO's local deployment of the ICD-API, image 2.6.0 by digest, serving
-# release 2026-01 in English under WHO's ICD-11 Terms of Use and License
-# Agreement (section 2.3). The digest of the walked cache pins the content.
+# release 2026-01 in English, Spanish and French under WHO's ICD-11 Terms of
+# Use and License Agreement (section 2.3). The suite's icd-11 cases expect all
+# three (`lookup-mms-source-details` carries the Foundation entity's es and fr
+# designations), and WHO's container documentation lists `2026-01_en-es-fr` as
+# a release to load. The digest of the walked cache pins the content.
 ICD_API_IMAGE=whoicd/icd-api@sha256:1b77eb6dc43e0c65a12e9e9340ad178493c93488e728d0d936507cc57ada1b7c
 # The platform the image runs as: its arm64 variant aborts while loading the
 # release under podman's arm64 VM (2026-12-01), and CI runs amd64.
 ICD_API_PLATFORM=linux/amd64
 ICD11_RELEASE=2026-01
-ICD11_SHA256=59632f6e71c3c4d7138bd07600c9a18a142dd3492f51d24217d7cbb6a1f47edf
+ICD11_LANGUAGES=en-es-fr
+ICD11_SHA256=0ca7cf88a9d96d729516f274e7b628948786aa7d0624c163670e129522dab232
 
 # The lines a run may print. None can carry a term: a case name is the suite's
 # identifier, and the scripts' messages name counts, paths and system URIs.
@@ -164,7 +168,7 @@ case "$mode" in
     # the runner afterwards, and analytics stay off.
     container="tx-ecosystem-icd-api-$$"
     "$runtime" run -d --platform "$ICD_API_PLATFORM" --name "$container" -p 127.0.0.1:8382:80 -e acceptLicense=true \
-      -e saveAnalytics=false -e include="${ICD11_RELEASE}_en" "$ICD_API_IMAGE" > /dev/null
+      -e saveAnalytics=false -e include="${ICD11_RELEASE}_${ICD11_LANGUAGES}" "$ICD_API_IMAGE" > /dev/null
     api=http://127.0.0.1:8382
     ready=""
     for _ in $(seq 1 360); do
@@ -180,7 +184,7 @@ case "$mode" in
     index="$scratch/index/icd11"
     status=0
     target/release/ferroterm-build --icd11 "$scratch/cache" --icd11-api "$api" --icd11-release "$ICD11_RELEASE" \
-      --icd11-languages en --out "$index" > "$scratch/build.log" 2>&1 || status=$?
+      --icd11-languages "${ICD11_LANGUAGES//-/,}" --out "$index" > "$scratch/build.log" 2>&1 || status=$?
     print_allowed "$scratch/build.log" || status=1
     [[ "$status" == 0 ]] || { echo "tx-ecosystem-mode: the walk and build of ICD-11 failed" >&2; exit 1; }
     echo "tx-ecosystem-mode: walked and built ICD-11 in $((SECONDS - walk_start)) s"
