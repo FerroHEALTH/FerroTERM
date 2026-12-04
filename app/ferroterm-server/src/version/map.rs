@@ -36,7 +36,10 @@ macro_rules! family_map {
             use fhir_terminology::operations::message_id::MESSAGE_ID_URL;
             use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Issue};
             use fhir_terminology::operations::translate::Match;
-            use fhir_terminology::provider::{Designation, DesignationUse, Property, PropertyValue, Subproperty};
+            use fhir_terminology::provider::{
+                Designation, DesignationUse, LeafSubproperty, NestedSubproperty, Property, PropertyValue,
+                Subproperty,
+            };
             use fhir_terminology::{conceptmap, valueset};
             use fhir_types::$fhir::codeable_concept::CodeableConcept;
             use fhir_types::$fhir::coding::Coding;
@@ -45,6 +48,8 @@ macro_rules! family_map {
             use fhir_types::$fhir::operations::code_system_lookup::{
                 CodeSystemLookupRequest, CodeSystemLookupResponse, CodeSystemLookupResponseDesignation,
                 CodeSystemLookupResponseProperty, CodeSystemLookupResponsePropertySubproperty,
+                CodeSystemLookupResponsePropertySubpropertySubproperty,
+                CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty,
             };
             use fhir_types::$fhir::operations::code_system_subsumes::{
                 CodeSystemSubsumesRequest, CodeSystemSubsumesResponse,
@@ -429,8 +434,8 @@ macro_rules! family_map {
     (@update $flavour:ident, $item:item) => {
         $item
     };
-    // A part of a structured `$lookup` property; R5 adds a `source`, which stays
-    // empty.
+    // A part of a structured `$lookup` property and its parts, two levels down;
+    // R5 adds a `source` at each level, which stays empty.
     (@subproperty r4) => {
         fn subproperty(part: &Subproperty) -> CodeSystemLookupResponsePropertySubproperty {
             CodeSystemLookupResponsePropertySubproperty {
@@ -438,10 +443,20 @@ macro_rules! family_map {
                 code: part.code.as_str().into(),
                 value: parameter_value(&part.value),
                 description: part.description.as_deref().map(Into::into),
-                // TODO(#1391): a cluster member's own `postcoordination` parts, one level down.
-                subproperty: Vec::new(),
+                subproperty: part.subproperties.iter().map(nested).collect(),
             }
         }
+
+        fn leaf(part: &LeafSubproperty) -> CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty {
+            CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty {
+                extension: Vec::new(),
+                code: part.code.as_str().into(),
+                value: parameter_value(&part.value),
+                description: part.description.as_deref().map(Into::into),
+            }
+        }
+
+        $crate::version::map::family_map!(@nested);
     };
     (@subproperty $flavour:ident) => {
         fn subproperty(part: &Subproperty) -> CodeSystemLookupResponsePropertySubproperty {
@@ -451,8 +466,30 @@ macro_rules! family_map {
                 source: None,
                 value: parameter_value(&part.value),
                 description: part.description.as_deref().map(Into::into),
-                // TODO(#1391): a cluster member's own `postcoordination` parts, one level down.
-                subproperty: Vec::new(),
+                subproperty: part.subproperties.iter().map(nested).collect(),
+            }
+        }
+
+        fn leaf(part: &LeafSubproperty) -> CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty {
+            CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty {
+                extension: Vec::new(),
+                code: part.code.as_str().into(),
+                source: None,
+                value: parameter_value(&part.value),
+                description: part.description.as_deref().map(Into::into),
+            }
+        }
+
+        $crate::version::map::family_map!(@nested);
+    };
+    (@nested) => {
+        fn nested(part: &NestedSubproperty) -> CodeSystemLookupResponsePropertySubpropertySubproperty {
+            CodeSystemLookupResponsePropertySubpropertySubproperty {
+                code: part.code.as_str().into(),
+                value: part.value.as_ref().map(parameter_value),
+                description: part.description.as_deref().map(Into::into),
+                subproperty: part.subproperties.iter().map(leaf).collect(),
+                ..Default::default()
             }
         }
     };

@@ -1656,3 +1656,51 @@ fn a_translate_source_is_looked_for_as_given_then_in_its_normal_form() {
     let not_normalised = translated("1A00", CHOLERA);
     assert!(!not_normalised.result, "{:?}", not_normalised.matches);
 }
+
+// NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: a `value` "for a `/` member ... carries
+// the member's own `postcoordination` subproperties, one level down".
+#[test]
+fn a_members_own_qualifiers_are_its_postcoordination_one_level_down() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let expression = located(&mms, &format!("{OTHER_VIBRIO}/{CHOLERA}&{CLASSICAL}"));
+    let properties = mms.properties(expression).expect("reads");
+    let value = properties
+        .iter()
+        .filter(|p| p.code == "postcoordination")
+        .flat_map(|p| &p.subproperties)
+        .find(|s| s.code == "value" && text(&s.value).starts_with(&format!("{MMS}|{CHOLERA} ")))
+        .expect("the member is a value of the root's axis");
+    let own: Vec<(Option<String>, Vec<String>)> = value
+        .subproperties
+        .iter()
+        .map(|nested| {
+            assert_eq!("postcoordination", nested.code);
+            (
+                nested.value.as_ref().map(text),
+                nested
+                    .subproperties
+                    .iter()
+                    .map(|leaf| format!("{}={}", leaf.code, text(&leaf.value)))
+                    .collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        vec![(
+            None,
+            vec![
+                "axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent)".to_owned(),
+                format!("value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae)"),
+            ]
+        )],
+        own,
+        "the member's infectious agent is its own axis, inside its value"
+    );
+    let plain = properties
+        .iter()
+        .flat_map(|p| &p.subproperties)
+        .filter(|s| s.code == "value" && !text(&s.value).starts_with(&format!("{MMS}|{CHOLERA} ")));
+    for other in plain {
+        assert!(other.subproperties.is_empty(), "{other:?}");
+    }
+}
