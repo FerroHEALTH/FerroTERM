@@ -1225,46 +1225,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrohealth-server"
-version = "0.16.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38967e3fd647f73e877905c0436e45328b45da22c2be48b2c9f1867507a17527"
-dependencies = [
- "aws-lc-rs",
- "axum",
- "clap",
- "der",
- "ferrohealth-config",
- "ferrohealth-health",
- "ferrohealth-secret",
- "ferrohealth-telemetry",
- "http",
- "http-body-util",
- "hyper",
- "hyper-util",
- "ipnet",
- "jiff",
- "opentelemetry",
- "pin-project-lite",
- "reqwest",
- "rustls",
- "rustls-platform-verifier",
- "secrecy",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "url",
- "uuid",
- "x509-cert",
- "x509-ocsp",
-]
-
-[[package]]
 name = "ferrohealth-session"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1301,7 +1261,7 @@ dependencies = [
  "base64 0.23.1",
  "ferrohealth-config",
  "ferrohealth-secret",
- "ferrohealth-server 0.15.0",
+ "ferrohealth-server",
  "http",
  "httpdate",
  "jiff",
@@ -1447,7 +1407,7 @@ dependencies = [
  "ferrohealth-config",
  "ferrohealth-health",
  "ferrohealth-secret",
- "ferrohealth-server 0.16.1",
+ "ferrohealth-server",
  "ferrohealth-session",
  "ferrohealth-smart",
  "ferrohealth-telemetry",
@@ -1478,7 +1438,7 @@ name = "ferroterm-problem"
 version = "0.18.0"
 dependencies = [
  "axum",
- "ferrohealth-server 0.16.1",
+ "ferrohealth-server",
  "http",
 ]
 
@@ -1497,7 +1457,7 @@ dependencies = [
  "ferrohealth-config",
  "ferrohealth-health",
  "ferrohealth-secret",
- "ferrohealth-server 0.16.1",
+ "ferrohealth-server",
  "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-usage-report",
@@ -1542,7 +1502,7 @@ dependencies = [
  "ferrohealth-config",
  "ferrohealth-health",
  "ferrohealth-secret",
- "ferrohealth-server 0.16.1",
+ "ferrohealth-server",
  "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferroterm-problem",
