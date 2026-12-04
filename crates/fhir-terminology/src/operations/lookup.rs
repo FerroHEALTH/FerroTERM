@@ -14,6 +14,7 @@ use crate::language;
 use crate::provider::code_system::NOT_SELECTABLE;
 use crate::provider::{
     CodeSystemProvider, Concept, Designation, DesignationUse, Identity, Property, PropertyValue,
+    Subproperty,
 };
 use crate::registry::Registry;
 
@@ -26,6 +27,13 @@ const EVERY_PROPERTY: &str = "*";
 
 /// The property that carries a concept's definition.
 const DEFINITION: &str = "definition";
+
+/// The property that asks for the concept a `source` Coding names, as a
+/// `$lookup` of it answers (tx-ecosystem IG, `icd-11.md`, The Foundation link).
+const SOURCE_DETAILS: &str = "source.details";
+
+/// The property whose Coding `source.details` looks up.
+const SOURCE: &str = "source";
 
 /// The property codes the `$lookup` `property` parameter names for every code
 /// system (<https://hl7.org/fhir/R4B/codesystem-operation-lookup.html>,
@@ -264,7 +272,7 @@ pub fn lookup(
         &designations,
         &mut used_supplements,
     );
-    let mut properties = properties(provider.as_ref(), concept, &asked, input)?;
+    let mut properties = properties(registry, provider.as_ref(), concept, &asked, input)?;
     let status = provider.status(concept)?;
     let abstract_concept = status.abstract_concept;
     // NOTE: tx-ecosystem requirements, $lookup: under `property=*` the server SHALL return the standard
@@ -302,6 +310,96 @@ pub fn lookup(
         properties,
         used_supplements,
     })
+}
+
+/// Answers `source.details`: `source` carrying what a `$lookup` of the
+/// concept its Coding names returns, `definition` and every `parent` as
+/// subproperties and that concept's designations as `designation` parts.
+///
+/// "A request for the property `source.details` returns `source` with what a
+/// `$lookup` of that Foundation entity would return, as subproperties:
+/// `definition` (string), where it has one, and `parent` (code, a Foundation
+/// entity uri; repeats …); and the entity's designations, as `designation`
+/// parts" (tx-ecosystem IG, `icd-11.md`, The Foundation link). The named system
+/// is looked up at the version this code system serves; a request that does
+/// not name `source.details`, or a concept with no `source` Coding, gains
+/// nothing.
+///
+/// # Errors
+///
+/// Returns [`OperationError::UnknownSystem`] or
+/// [`OperationError::UnknownVersion`] when the registry holds no release of
+/// the named system at that version, the unknown-code error when that release
+/// lacks the concept, or a provider failure.
+fn source_details(
+    registry: &Registry,
+    provider: &dyn CodeSystemProvider,
+    concept: Concept,
+    asked: &Asked<'_>,
+    properties: &mut Vec<Property>,
+) -> Result<(), OperationError> {
+    if !asked.by_name(SOURCE_DETAILS) {
+        return Ok(());
+    }
+    let Some(PropertyValue::Coding {
+        system,
+        code,
+        display,
+    }) = provider
+        .properties(concept)?
+        .into_iter()
+        .find(|property| property.code == SOURCE)
+        .and_then(|property| property.value)
+    else {
+        return Ok(());
+    };
+    // NOTE: no FHIR or tx-ecosystem text says what to answer when the linked release is not loaded;
+    // our own design fails loud, `not-found` naming the system and version, never a bare `source`.
+    let version = provider.identity().version.clone();
+    let linked = registry.resolve(&system, Some(version.as_str()))?.provider;
+    let entity = locate(&linked, &code)
+        .map_err(OperationError::looked_up)?
+        .concept;
+    let mut subproperties = Vec::new();
+    if let Some(definition) = linked.definition(entity)? {
+        subproperties.push(Subproperty {
+            code: String::from(DEFINITION),
+            value: PropertyValue::String(definition),
+            description: None,
+            subproperties: Vec::new(),
+        });
+    }
+    for parent in linked.properties(entity)? {
+        if parent.code == "parent"
+            && let Some(value) = parent.value
+        {
+            subproperties.push(Subproperty {
+                code: parent.code,
+                value,
+                description: None,
+                subproperties: Vec::new(),
+            });
+        }
+    }
+    let mut designations = linked.designations(entity, None)?;
+    if let Some(title) = linked.spelled_display(entity, &code, None)?
+        && !designations.iter().any(|d| d.value == title)
+    {
+        designations.push(display_designation(linked.as_ref(), None, &title));
+    }
+    properties.retain(|property| property.code != SOURCE);
+    properties.push(Property {
+        code: String::from(SOURCE),
+        value: Some(PropertyValue::Coding {
+            system,
+            code,
+            display,
+        }),
+        description: None,
+        subproperties,
+        designations,
+    });
+    Ok(())
 }
 
 /// Refuses a requested `property` the code system defines and this server
@@ -399,6 +497,7 @@ const POSTCOORDINATION: &str = "postcoordination";
 /// The properties asked for: `definition` first when the concept has one,
 /// then every provider property that is not an output parameter of its own.
 fn properties(
+    registry: &Registry,
     provider: &dyn CodeSystemProvider,
     concept: Concept,
     asked: &Asked<'_>,
@@ -450,5 +549,6 @@ fn properties(
             properties.push(property);
         }
     }
+    source_details(registry, provider, concept, asked, &mut properties)?;
     Ok(properties)
 }

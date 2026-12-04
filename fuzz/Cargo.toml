@@ -19,7 +19,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4.13"
 fhir-terminology = { path = "../crates/fhir-terminology" }
-fhir-types = "0.8.1"
+fhir-types = "0.8.2"
 rf2 = { path = "../crates/rf2" }
 sct-ecl = { path = "../crates/sct-ecl" }
 terminology-syndication = { path = "../crates/terminology-syndication" }

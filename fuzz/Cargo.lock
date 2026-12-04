@@ -584,9 +584,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.8.1"
+version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627e1e3f2835395095c9968412fc37fa0e760edd49e0172d43b3c43e438a98cf"
+checksum = "13bb70099f8f582b50dfbe5c9392588df2989d729aac3c60c7157aca7631dc86"
 dependencies = [
  "quick-xml",
  "regex",

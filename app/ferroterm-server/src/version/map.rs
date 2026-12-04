@@ -47,7 +47,8 @@ macro_rules! family_map {
             use fhir_types::$fhir::operation_outcome::{OperationOutcome, OperationOutcomeIssue};
             use fhir_types::$fhir::operations::code_system_lookup::{
                 CodeSystemLookupRequest, CodeSystemLookupResponse, CodeSystemLookupResponseDesignation,
-                CodeSystemLookupResponseProperty, CodeSystemLookupResponsePropertySubproperty,
+                CodeSystemLookupResponseProperty, CodeSystemLookupResponsePropertyDesignation,
+                CodeSystemLookupResponsePropertySubproperty,
                 CodeSystemLookupResponsePropertySubpropertySubproperty,
                 CodeSystemLookupResponsePropertySubpropertySubpropertySubproperty,
             };
@@ -111,6 +112,18 @@ macro_rules! family_map {
                     value: property.value.as_ref().map(parameter_value),
                     description: property.description.map(Into::into),
                     subproperty: property.subproperties.iter().map(subproperty).collect(),
+                    designation: property.designations.into_iter().map(property_designation).collect(),
+                    ..Default::default()
+                }
+            }
+
+            /// A designation a property carries, as the response's: the parts of a
+            /// `$lookup` designation (tx-ecosystem IG, `icd-11.md`, The Foundation link).
+            fn property_designation(d: Designation) -> CodeSystemLookupResponsePropertyDesignation {
+                CodeSystemLookupResponsePropertyDesignation {
+                    language: d.language.map(Into::into),
+                    r#use: d.use_.map(use_coding),
+                    value: d.value.into(),
                     ..Default::default()
                 }
             }
