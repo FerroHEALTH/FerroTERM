@@ -82,6 +82,7 @@ icd-11/lookup-pc-breast
 icd-11/lookup-pc-breast-no-metadata
 icd-11/lookup-pc-cluster
 icd-11/lookup-pc-id-form
+icd-11/lookup-pc-injury-fall-no-metadata
 icd-11/lookup-pc-invalid-axis
 icd-11/lookup-pc-other
 icd-11/lookup-pc-pneumonia-cluster-no-metadata
