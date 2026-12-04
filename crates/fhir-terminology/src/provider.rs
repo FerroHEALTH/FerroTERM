@@ -231,15 +231,13 @@ impl PropertyValue {
 pub struct Property {
     /// The property code.
     pub code: String,
-    /// The value; none for a property whose content is its subproperties
-    /// (`$lookup` `property.value` is `0..1`).
+    /// The value; none for a property whose content is its subproperties (`0..1`).
     pub value: Option<PropertyValue>,
     /// A human description of the value (`$lookup` `property.description`).
     pub description: Option<String>,
     /// The parts of a structured value (`$lookup` `property.subproperty`).
     pub subproperties: Vec<Subproperty>,
-    /// The designations the value carries (`$lookup` `property.designation`,
-    /// which the terminology ecosystem defines for ICD-11's `source.details`).
+    /// The designations the value carries (the ecosystem's `property.designation`).
     pub designations: Vec<Designation>,
 }
 
@@ -253,8 +251,7 @@ pub struct Subproperty {
     /// A human description of the part.
     pub description: Option<String>,
     /// The part's own parts, one level down: an ICD-11 `/` member's own
-    /// `postcoordination` under its `value` (ecosystem IG, `icd-11.md`,
-    /// Properties).
+    /// `postcoordination` under its `value` (ecosystem IG, `icd-11.md`, Properties).
     pub subproperties: Vec<NestedSubproperty>,
 }
 
