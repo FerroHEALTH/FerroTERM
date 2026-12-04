@@ -1704,3 +1704,93 @@ fn a_members_own_qualifiers_are_its_postcoordination_one_level_down() {
         assert!(other.subproperties.is_empty(), "{other:?}");
     }
 }
+
+/// `property=source.details` answers `source` with what a `$lookup` of the
+/// Foundation entity returns: its `parent` URIs as subproperties and its
+/// designations as `designation` parts; `*` does not imply it; and with no
+/// Foundation release loaded the request fails as `not-found` (tx-ecosystem IG,
+/// `icd-11.md`, The Foundation link; the ecosystem's `lookup-mms-source-details`).
+#[test]
+fn source_details_answers_the_foundation_entity_and_fails_loud_without_it() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::lookup::{LookupInput, lookup};
+    use fhir_terminology::operations::{Invocation, OperationError};
+    use fhir_terminology::provider::Property;
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mms = || Arc::new(Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"));
+    let asking = |properties: &[&str]| LookupInput {
+        system: Some(MMS.to_owned()),
+        code: Some(CHOLERA.to_owned()),
+        properties: properties.iter().map(|p| (*p).to_owned()).collect(),
+        ..LookupInput::default()
+    };
+    let source = |properties: Vec<Property>| {
+        properties
+            .into_iter()
+            .find(|p| p.code == "source")
+            .expect("a source property")
+    };
+
+    let mut registry = Registry::default();
+    registry.register(mms()).expect("registers mms");
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("entity")).expect("opens entity"),
+        ))
+        .expect("registers the Foundation");
+
+    let detailed = source(
+        lookup(&registry, &Invocation::Type, &asking(&["source.details"]))
+            .expect("looks up")
+            .properties,
+    );
+    assert_eq!(
+        detailed.value,
+        Some(PropertyValue::Coding {
+            system: String::from("http://id.who.int/icd/entity"),
+            code: format!("http://id.who.int/icd/entity/{CHOLERA}"),
+            display: Some(String::from("Cholera")),
+        })
+    );
+    let parents: Vec<String> = detailed
+        .subproperties
+        .iter()
+        .filter(|s| s.code == "parent")
+        .map(|s| s.value.as_text())
+        .collect();
+    assert_eq!(parents, [format!("http://id.who.int/icd/entity/{BLOCK}")]);
+    let designations: Vec<&str> = detailed
+        .designations
+        .iter()
+        .map(|d| d.value.as_str())
+        .collect();
+    assert!(designations.contains(&"Cholera"), "{designations:?}");
+    assert!(
+        designations.contains(&"asiatic cholera"),
+        "{designations:?}"
+    );
+
+    let every = source(
+        lookup(&registry, &Invocation::Type, &asking(&["*"]))
+            .expect("looks up")
+            .properties,
+    );
+    assert!(every.subproperties.is_empty(), "{every:?}");
+    assert!(every.designations.is_empty(), "{every:?}");
+
+    let mut without = Registry::default();
+    without.register(mms()).expect("registers mms");
+    let refused = lookup(&without, &Invocation::Type, &asking(&["source.details"]))
+        .expect_err("no Foundation release is loaded");
+    assert!(
+        matches!(
+            refused,
+            OperationError::UnknownSystem(_) | OperationError::UnknownVersion { .. }
+        ),
+        "{refused:?}"
+    );
+}
