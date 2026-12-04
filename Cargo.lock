@@ -1137,7 +1137,7 @@ dependencies = [
  "async-trait",
  "backon",
  "ferrohealth-smart",
- "fhir-types",
+ "fhir-types 0.7.0",
  "http",
  "jiff",
  "reqwest",
@@ -1376,7 +1376,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types",
+ "fhir-types 0.8.1",
  "flate2",
  "gstandaard",
  "icd11",
@@ -1412,7 +1412,7 @@ dependencies = [
  "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-ui",
- "fhir-types",
+ "fhir-types 0.8.1",
  "fluent-templates",
  "http",
  "jiff",
@@ -1465,7 +1465,7 @@ dependencies = [
  "ferroterm-testkit",
  "fhir-search",
  "fhir-terminology",
- "fhir-types",
+ "fhir-types 0.8.1",
  "http",
  "jiff",
  "jsonschema",
@@ -1573,7 +1573,7 @@ dependencies = [
  "designation-index",
  "dhd-thesaurus",
  "ferroterm-testkit",
- "fhir-types",
+ "fhir-types 0.8.1",
  "gstandaard",
  "http",
  "icd11",
@@ -1599,6 +1599,18 @@ name = "fhir-types"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "661ed5f0533ebdd69586047388dfc5af2bc26dab0d4b735a2d78ed909d163789"
+dependencies = [
+ "quick-xml",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fhir-types"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "627e1e3f2835395095c9968412fc37fa0e760edd49e0172d43b3c43e438a98cf"
 dependencies = [
  "quick-xml",
  "regex",
