@@ -31,14 +31,15 @@ use concept_store::record;
 use concept_store::store::{Store, StoreError};
 use serde::Deserialize;
 
+use crate::operations::lookup::PREFERRED_FOR_LANGUAGE;
 use crate::provider::coding_extension::{Scope, Verdict};
 use crate::provider::compose::{Compose, Include, SystemRef};
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
 use crate::provider::source::Source;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Identity, Located, Property, PropertyValue, Status,
-    error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, DesignationUse, Identity, Located, Property,
+    PropertyValue, Status, error::ProviderError,
 };
 use crate::registries::interned::Interned;
 use crate::stored::artifact::{Artifact, Layout};
@@ -347,6 +348,28 @@ impl Icd11Provider {
 }
 
 impl StoredSystem for Icd11 {
+    /// The title is the display, `preferredForLanguage`; every other use is
+    /// a code of the ICD schema.
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: the display is the title, and the
+    // other text is returned as designations "their `use` coded in `http://id.who.int/icd/schema`".
+    fn designation_use(provider: &Icd11Provider, use_ordinal: u32) -> DesignationUse {
+        if use_ordinal == TITLE {
+            let (system, code, display) = PREFERRED_FOR_LANGUAGE;
+            return DesignationUse {
+                system: system.to_owned(),
+                code: code.to_owned(),
+                display: Some(display.to_owned()),
+            };
+        }
+        let named = provider
+            .stored()
+            .use_coding(::icd11::SCHEMA.trim_end_matches('/'), use_ordinal);
+        DesignationUse {
+            display: None,
+            ..named
+        }
+    }
+
     /// The language of the titles this provider returns, so a `displayLanguage`
     /// the artifact carries no bundle for is answered as a language the system
     /// has no display in rather than satisfied by the base-language title.

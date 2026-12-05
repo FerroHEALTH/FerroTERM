@@ -1773,7 +1773,6 @@ fn source_details_answers_the_foundation_entity_and_fails_loud_without_it() {
         designations.contains(&"asiatic cholera"),
         "{designations:?}"
     );
-
     let every = source(
         lookup(&registry, &Invocation::Type, &asking(&["*"]))
             .expect("looks up")
@@ -1792,5 +1791,68 @@ fn source_details_answers_the_foundation_entity_and_fails_loud_without_it() {
             OperationError::UnknownSystem(_) | OperationError::UnknownVersion { .. }
         ),
         "{refused:?}"
+    );
+}
+
+// NOTE: tx-ecosystem `lookup-mms-source-details` at 9c2bbce and `icd-11.md`, Display Terms: the title
+// is `preferredForLanguage` with its display, and every other designation a code of the ICD schema.
+#[test]
+fn source_details_designations_are_the_display_and_icd_schema_uses() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::Invocation;
+    use fhir_terminology::operations::lookup::{LookupInput, lookup};
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    for artifact in ["mms", "entity"] {
+        registry
+            .register(Arc::new(
+                Icd11Provider::open(&dir.path().join(artifact)).expect("opens"),
+            ))
+            .expect("registers");
+    }
+    let detailed = lookup(
+        &registry,
+        &Invocation::Type,
+        &LookupInput {
+            system: Some(MMS.to_owned()),
+            code: Some(CHOLERA.to_owned()),
+            properties: vec![String::from("source.details")],
+            ..LookupInput::default()
+        },
+    )
+    .expect("looks up")
+    .properties
+    .into_iter()
+    .find(|p| p.code == "source")
+    .expect("a source property");
+    let uses: Vec<(&str, String, String, Option<String>)> = detailed
+        .designations
+        .iter()
+        .map(|d| {
+            let use_ = d.use_.clone().expect("a use");
+            (d.value.as_str(), use_.system, use_.code, use_.display)
+        })
+        .collect();
+    assert!(
+        uses.contains(&(
+            "Cholera",
+            String::from("http://terminology.hl7.org/CodeSystem/hl7TermMaintInfra"),
+            String::from("preferredForLanguage"),
+            Some(String::from("Preferred For Language")),
+        )),
+        "{uses:?}"
+    );
+    assert!(
+        uses.contains(&(
+            "asiatic cholera",
+            String::from("http://id.who.int/icd/schema"),
+            String::from("indexTerm"),
+            None,
+        )),
+        "{uses:?}"
     );
 }
