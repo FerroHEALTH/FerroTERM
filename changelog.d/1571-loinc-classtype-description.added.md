@@ -1,1 +1,0 @@
-- `$lookup` gives the LOINC `CLASSTYPE` property a `description` with the meaning "Using LOINC with HL7 Standards" gives each value: Laboratory class, Clinical class, Claims attachments, Surveys (#1571).

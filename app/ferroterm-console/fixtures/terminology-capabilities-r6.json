@@ -1109,7 +1109,7 @@
       ]
     }
   ],
-  "date": "2026-12-02T13:06:52.912679Z",
+  "date": "2026-12-05T13:10:22.47913Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "expansion": {
     "hierarchical": false,
@@ -1181,9 +1181,9 @@
   "resourceType": "TerminologyCapabilities",
   "software": {
     "name": "FerroTERM",
-    "version": "0.4.9"
+    "version": "0.5.0"
   },
   "status": "active",
   "title": "FerroTERM terminology capabilities (R6 ballot)",
-  "version": "0.4.9"
+  "version": "0.5.0"
 }

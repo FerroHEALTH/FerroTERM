@@ -1,1 +1,0 @@
-- `$lookup` returns the ICD-11 `source` property as a Coding in the Foundation, the entity URI as its code and the entity's title as its display, as the terminology ecosystem's ICD-11 page defines it; it returned a code.

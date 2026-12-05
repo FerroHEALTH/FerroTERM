@@ -1,1 +1,0 @@
-- `ValueSet/$validate-code` checks the display of a coding the value set does not hold, so a wrong display adds its issue and the message names the valid display and its language. `valueset-membership-only` still leaves the display unchecked (#1582).

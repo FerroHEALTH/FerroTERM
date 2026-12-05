@@ -1,1 +1,0 @@
-- An ICD-11 postcoordination scale value set is named `ICD11_<linearization>_<entity id>_<axis>` and titled `<axis> for <short code>`, as the terminology ecosystem's ICD-11 cases expect.

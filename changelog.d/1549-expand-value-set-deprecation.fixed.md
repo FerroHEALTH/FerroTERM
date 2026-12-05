@@ -1,1 +1,0 @@
-- `$expand` reports a concept the value set deprecates (`valueset-deprecated`, or a `deprecated` standards status on `compose.include.concept`) with the `status` property `deprecated` when the request asks for `status` or `*`, as it reports one its code system deprecates.

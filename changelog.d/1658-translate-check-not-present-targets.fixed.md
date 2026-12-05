@@ -1,1 +1,0 @@
-- `$translate` checks a target in a code system served whole whose resource holds no concepts (`not-present`, such as ICD-11, SNOMED CT and LOINC), as it did for a `complete` one: a target not in normal form also comes back as `normalized-concept`, and an invalid one adds an `error`. A fragment or an example is still not held to it.

@@ -1,1 +1,0 @@
-- `$expand` states `offset` only when the request sends one, as the terminology ecosystem's test cases expect; `count` alone stated it. An expansion of all of ICD-11 MMS or ICF is marked `valueset-unclosed` with its reason, since it lists no postcoordinated expression; a filtered expansion and the Foundation stay closed.

@@ -18,6 +18,351 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Added
+
+- The book explains how FerroTERM serves terminology on one page: the five
+  FHIR terminology operations and the version bases, the provider behind each
+  code system, the four sources content is loaded from, how a new release is
+  served, the tx ecosystem conformance, and the licensing of software and
+  content apart, each part citing the specification that governs it or
+  marked as FerroTERM's own design (#1346).
+- The book opens with a tutorial, "Your first requests": it loads a small code
+  system, value set and concept map of your own and sends `$lookup`,
+  `$validate-code`, `$subsumes`, `$expand` and `$translate`, with no licensed
+  content, and a test runs every file and request on the page. A command-line
+  reference for `ferroterm`, `ferroterm-build` and `ferroterm-sync` is
+  generated from their definitions, and a test fails when a page falls behind (#1347).
+- The book has an upgrade page for operators: read the release's changelog,
+  verify it, check the configuration with the new binary, rebuild the indexes
+  when the artifact layout moves, switch, check that it serves, and roll back.
+  The install and loading pages link it and the reload of a new release (#1350).
+- Global supplements and reserved code spaces, as the HL7 terminology ecosystem IG requires them. A global language pack or `extension-codes` supplement (`codesystem-supplement-global`) applies to the code system it supplements without being named, and `$expand` reports it as `used-supplement`. Any other supplement applies only when `useSupplement` or the value set names it. A code in a reserved code space (`codesystem-reservedCodeSpace`) is a valid code, with its `default-display` or `User-assigned`, which is a placeholder any display may replace. An `extension-codes` supplement gives such a code its display: a global one's is binding, and another one's is a suggestion, so a different display is only a warning. An expansion lists a reserved code only where the value set lists it, never through a filter, and an expansion of all of such a code system is marked unclosed. The tx-ecosystem suite passes 26 more `general` cases on each surface: 742 of 805 on `/r4` and `/r5`, and 728 on `/r4b` (#1358).
+- `CodeSystem/$lookup` reports every supplement it applied as a `used-supplement` output on each surface, a global language pack among them, as the HL7 terminology ecosystem IG requires (#1358).
+- `ConceptMap/$translate` on `/r4` and `/r4b` accepts the `targetcode` form of a reverse translation beside `reverse`, as the HL7 terminology ecosystem IG requires of an R4 server: `targetcode` is the code to translate back, `targetsystem` its code system and `system` the one to translate into. A match whose target is not in its code system's normal form, such as a code of a case-insensitive code system written in another case, keeps `concept` as the map states it and adds the ecosystem's `normalized-concept` part with the code as the code system defines it. The tx-ecosystem suite passes one more `general` case on `/r4`: 745 of 805 (#1359).
+- Post-quantum JOSE signatures (RFC 9964). `[jose] post_quantum_only = true` in the server's and the sync service's configuration verifies access tokens (and DPoP proofs on the server) with ML-DSA-44, ML-DSA-65 or ML-DSA-87 alone: every issuer `algorithms` list and `[auth.dpop] algorithms` left at the default becomes the three ML-DSA parameter sets, and a list naming another algorithm stops the start. The console's sign-in now accepts an ID Token signed with ML-DSA beside the classical algorithms, and its own `[jose] post_quantum_only = true` accepts ML-DSA alone. The sync page shows a `private_key_jwt` client with an ML-DSA-65 key. The post-quantum inventory states what `ferrohealth-smart` 0.35.0 accepts and signs on each JOSE row (an ML-DSA parameter set is accepted only where an algorithm list names it), counts those rows in the post-quantum configuration, and cites RFC 9881 and draft-ietf-tls-mldsa-06 for the TLS certificate row (#1363).
+- `ferroterm-sync` takes at most `download_limit` bytes per download, `4GiB`
+  by default: a response whose `Content-Length` passes it is refused before
+  anything is written, and a body that passes it while it streams is cut off,
+  with its partial file removed and the run record naming the item (#1374).
+- An expansion of all of `urn:ietf:bcp:47` now returns the common languages of HL7 Terminology (`http://terminology.hl7.org/ValueSet/Languages`, vendored from `hl7.terminology.r4` 7.5.0 by `scripts/vendor/tho.sh`), marked unclosed. A BCP 47 `region` or `script` filter on its own now answers `too-costly`, where a `script` filter used to answer `not-supported`. Both follow the HL7 terminology ecosystem IG. A BCP 47 expansion's unclosed reason now names that base value set (#1381).
+- A UCUM value set that selects by `canonical` or `property` expands: the expansion lists the units of the UCUM essence that pass the filter, each metric unit also under every prefix, and is marked unclosed with its reason, since UCUM's grammar makes unboundedly many more. The HL7 terminology ecosystem IG requires the canonical-units value set; which units such an expansion lists is FerroTERM's own choice (#1384).
+- The standalone ICF releases (`http://hl7.org/fhir/sid/icf`, `2001a` and `2017a`) are served from an operator-supplied `CodeSystem`, with the qualifier grammar of the HL7 terminology ecosystem IG's ICF page. Qualified codes such as `s7300.183` and `e310+3` validate and get their generated displays, report their qualifiers as properties, and sit under their category. The `exists` and `qualified` filters select by what a code states, and an expansion that admits qualified codes is marked unclosed. An `extension-codes` supplement can give a qualified code a display, and the generated display stays valid. FerroTERM ships no ICF content. Over the `fhir.tx.support` releases, the tx-ecosystem `icf` mode passes 79 of 96 cases, where it passed 1 (#1391).
+- The README shows a badge for each tx-ecosystem mode run by hand (`snomed`,
+  `icd-11`, `icf`, `loinc`, `tx.fhir.org`, `mimetypes`, `omop`), with its pass
+  count, the cases it ran and the day it was measured, and one naming the FHIR
+  versions served. The badges come from the committed pass lists and
+  `conformance/tx-ecosystem/hand-run.tsv`, and a CI check fails when the
+  README's badges or the pass-list table disagree with them (#1395).
+- `ferroterm-sync` reads at most `listing_limit` bytes, `64MiB` by default, of
+  a terminology service's feed or of one page of its FHIR API search: a longer
+  `Content-Length` is refused before reading, and a body that passes the limit
+  while it streams is refused. A listing is parsed in memory, so it has a bound
+  of its own, far below `download_limit`, which bounds bytes streamed to disk (#1398).
+- `$validate-code` checks a post-coordinated SNOMED CT expression against the concept model the edition carries in its MRCM reference sets: each attribute's domain, grouping, cardinality and range, concrete values against their `int()`, `dec()`, `str()` and `bool()` ranges, and that every attribute is a concept model attribute. Only the rules for postcoordinated content apply; a mandatory rule broken refuses the expression and an optional one is a warning beside a `true` result. A refused expression answers the `invalid-code` error and an `information` issue naming every rule it breaks. The snomed mode passes 294 of 378 on `/r4b` (#1438).
+- A post-coordinated SNOMED CT expression that writes a grouped attribute loose, once, has it moved into a relationship group of its own before it is validated, rendered or compared, the "Adding a Self-grouped Attribute" transformation of the SNOMED CT postcoordination guide, which the tx-ecosystem IG requires for every attribute the MRCM groups. So `40468003:363698007=10200004` and `40468003:{363698007=10200004}` are one expression. An edition without an MRCM leaves expressions as written (#1440).
+- SNOMED CT `$lookup` returns a concept's LOINC code as the `loinc` property, a Coding of `http://loinc.org`, read from the LOINC Extension's rows in the RF2 identifier file (scheme `30051010000102`), and an edition with such rows declares the property. The tx-ecosystem IG's test edition notes are the only source naming the property, which is pending review by SNOMED International (#1452).
+- `$translate` answers the LOINC Extension map `[edition]/version/[date]?fhir_cm=11010000107` both ways, between a SNOMED CT concept and the LOINC code the RF2 identifier file gives it. The map is provisional: the tx-ecosystem IG's test edition notes are its only source. A `$translate` that names no map now finds the implicit maps of the loaded code systems between the source and the target system, a `targetSystem` may carry `|version`, and implicit URIs work on an unpublished edition's `http://snomed.info/xsct/` URIs (#1457).
+- SNOMED CT `$expand` takes the filter `mapped:[scheme]` `exists` `true` or `false`, the concepts that do or do not have a code in an identifier scheme of the RF2 identifier file, such as `mapped:30051010000102` for the LOINC Extension's LOINC codes, and the CodeSystem declares one per scheme the edition carries. The filter is provisional: the tx-ecosystem IG's test edition notes are its only source (#1458).
+- `$translate` converts an extension's SNOMED CT concepts into an edition it depends on through `[edition]/version/[date]?fhir_cm=edition/[module]`, found by `targetSystem=http://snomed.info/sct|http://snomed.info/sct/[module]`: a target concept to itself, an inactive one through SAME AS or REPLACED BY, a defined one to the target concept with the same definition or else to an expression over the target's concepts, and a primitive one to its nearest target supertypes as wider. The build keeps the Module Dependency rows, which give the target version, so an index must be rebuilt for the map to answer (#1459).
+- SNOMED CT value sets take the `display` `regex` filter the terminology ecosystem IG requires: a concept matches when an active fully specified name or synonym in one language matches the whole pattern, case-sensitively, the language being the first of `displayLanguage` the edition has descriptions in, else the edition's own (#1471).
+- `CodeSystem/$validate-code` accepts `useSupplement` on every served FHIR version and validates against the supplements it names, as `$lookup` and `ValueSet/$validate-code` do; an unknown supplement answers 404 as it does there. The display of every supplement's concept now counts as a designation in the supplement's language, which with no `CodeSystem.language` is any language, as the R5 `CodeSystem.concept.designation` definition reads; before, only an `extension-codes` supplement's display counted (#1547).
+- `CodeSystem/$validate-code` and `ValueSet/$validate-code` validate the
+  ICD-11 `classificationCode` extension on an input `Coding`, as the
+  terminology ecosystem IG's ICD-11 page defines it: a value that is not the
+  code's classification code, the extension on a code that has none or that is
+  already given as its classification code, and the extension on a `Coding` of
+  any system other than the MMS or ICF each make the `Coding` invalid, with an
+  error at `Coding.extension[n]`. The tx-ecosystem `icd-11` mode passes 34 of
+  145 (#1555).
+- `$lookup` gives the LOINC `CLASSTYPE` property a `description` with the meaning "Using LOINC with HL7 Standards" gives each value: Laboratory class, Clinical class, Claims attachments, Surveys (#1571).
+- `$translate` serves the maps a LOINC release publishes: `http://loinc.org/cm/sct` (Parts to SNOMED CT and back, from `PartRelatedCodeMapping.csv`) and `http://loinc.org/cm/mdc` (terms to IEEE 11073-10101, from the LOINC/IEEE Medical Device Code Mapping Table). `ferroterm-build --loinc` carries both into the artifact (#1572).
+- `$lookup` accepts `post-coordination-metadata`. With `true`, an ICD-11 code
+  lists every postcoordination axis it declares, valued or not, each with
+  `allowMultipleValues`, `axis`, `required`, its values and `valueSet`, as the
+  ecosystem IG's ICD-11 page defines it (#1605).
+- `$validate-code` returns the `classificationCode` output for an ICD-11 code
+  given with entity ids, the short form of its normal form, as the ecosystem
+  IG's ICD-11 page defines it (#1607).
+- An ICD-11 MMS or ICF expansion carries each entry's short code as the
+  `classificationCode` property, asked for or not, declared under
+  `http://id.who.int/icd/schema/code` (#1609).
+- `CodeSystem/$lookup` on an ICD-11 MMS or ICF entity answers `property=source.details`, as the terminology ecosystem's ICD-11 page defines it. The answer is `source` (the Foundation entity's Coding), with the Foundation entity's `definition` and every `parent` URI as subproperties, and its designations as `designation` parts carrying language, use and value. `*` does not imply it. When the server holds no Foundation release at the linearization's version, the request answers `not-found` naming the missing system and version, not a bare `source` (#1642).
+- FerroTERM moves to `fhir-types` 0.8.2, with no change in behaviour (#1642).
+- `ferroterm-build` loads the HL7 terminology ecosystem's own SNOMED CT test edition, which the IG repository ships under `tx-source/snomed`. `--rf2-unpublished` names an edition under `http://snomed.info/xsct/`, as the SNOMED CT URI Standard names an unpublished release. The build now reads every concept file and every module dependency file of a release, one per namespace, where it used to read only the first. A module dependency member that names its own module no longer hides the edition module. A concrete value of `true` or `false` loads as a boolean, which ECL's boolean comparison reads. Over that edition, the tx-ecosystem `snomed` mode passes 189 of 378 cases, where it passed 2 (#344).
+
+### Changed
+
+- The book follows the Diátaxis structure: tutorials, how-to guides for
+  integrators and for operators, reference, explanation, compliance and
+  contribute. Its first page routes integrators, operators, terminologists and
+  decision makers to their path. The FHIR API page gives writing resources,
+  batch requests and closure tables, and FerroTERM's FHIR extensions pages of
+  their own, and the configuration page gives the reload and the index roots
+  one. Every published page keeps its address (#1348).
+- FerroTERM moves to `fhir-types` 0.4.0, whose `terminology` feature carries the ecosystem's `$lookup` `used-supplement` output, the R4 `$translate` `targetcode` input and the `normalized-concept` match part, and to `ferrobridge-term` 0.24.0, built on it. With them the server and the sync service move to `ferrohealth-smart` 0.36.0 and the console to `ferrohealth-session` 0.33.0. The crate line moves to 0.15.0: `fhir-terminology`'s `MatchOrigin` carries `normalized_concept`, so a caller that builds it by its fields adds it (#1359).
+- The hand-run tx-ecosystem modes are re-measured on the pinned validator 7.0.6 and test cases 1.11.0, and the evidence screen states the new counts. The new `loinc` mode, to which 1.11.0 moved the LOINC cases, passes 56 of 110 on `/r4b` and 57 on `/r5`. `tx.fhir.org` passes 29 and 31 of 189, `mimetypes` 36 of 52, `snomed` 2 of 378 and `omop` 1 of 40. The suite rewrites `icd-11` against the IG's own ICD-11 page: it passes 10 of 145, where the 1.9.3 suite measured 44 of 52, and the new `icf` mode passes 1 of 96. Every residual cluster in the conformance README now names an open issue (#1360).
+- The book's conformance page names how many of the 805 `general` cases do not apply on each surface: 5 on R4, 20 on R4B and 9 on R5. The count comes from `conformance/tx-ecosystem/not-applicable.tsv`, which lists each case and its reason: the case's own mode or version gate skips it, or it fails on `/r4b` only because the suite targets R4 and R5. Every `general` run holds that file to the runner's skips, and the badge script holds the page to it (#1361).
+- The CRA risk assessment, revision 2, covers the synchronisation service
+  `ferroterm-sync`, released from v0.3.0: its purpose and environment, its
+  foreseeable misuse, its assets, five risks with their controls, its status
+  under each point of Annex I Part I(2), and its outbound data flows. It
+  records the gaps the service has: a resource from a FHIR API has no digest
+  to check, a plain `http` endpoint is not refused, the feed parser has no fuzz
+  target, and a download has no size cap (#1365).
+- `ferroterm-sync` refuses to start on a plain `http` URL outside loopback for
+  every endpoint it sends a credential to or takes content from: a source's
+  `feed_url` and `fhir_api_url`, `[nts]`, the issuer and token endpoint of each
+  client credentials grant, `[server_admin]` and `[webhook]`. The refusal names
+  the key. The compose overlay now runs the sync in the server's network
+  namespace and binds the server's admin listener to `127.0.0.1:8081`. To
+  upgrade, point `[server_admin] url` and `[fhir] url` at `127.0.0.1` with the
+  new overlay, or give a server on another host `[server.tls]` and the sync
+  `[server_admin.tls]` (#1372).
+- The syndication feed parser the synchronisation service reads a terminology
+  service's Atom feed with is fuzzed weekly by the new `atom_feed` target, and
+  the CRA risk assessment records it under Annex I Part I(2)(k) (#1373).
+- The synchronisation overlay `compose.sync.yaml` changes how the server and
+  the sync service are deployed together: the sync runs in the server's network
+  namespace (`network_mode: service:ferroterm`) and the server's admin listener
+  binds `127.0.0.1:8081`, so no other container reaches the admin listener or
+  the sync's listener, the console included. To upgrade, take the new overlay
+  and point the sync's `[server_admin] url` and `[fhir] url` at `127.0.0.1` (#1375).
+- The CRA risk assessment records the integrity of a resource read from a
+  terminology service's FHIR API as a residual risk: no specification defines
+  an integrity field for it, and the transport is held to `https` (#1375).
+- ICD-11 MMS and ICF codes are entity ids, as the HL7 terminology ecosystem IG's ICD-11 page defines them. The entity id (`257068234`, `1363559646/other`) is the code and the normal form. The short classification code (`1A00`) is still accepted as an alternative spelling: `$validate-code` reports it valid but not in normal form, with the id as `normalized-code`. A postcoordination expression's code is its entity-id form, so an expression written in classification codes is answered in id form. `$lookup` and expansions answer the `code` property as the id, the short code as the new `classificationCode` property, and `parent` and `child` as ids. The implicit scale value sets include their values by id. A text filter also matches the start of a classification code (`XN8` finds `XN8P1`). A code outside the value set is named as given in the `not-in-vs` message and gets no `normalized-code`. The tx-ecosystem `icd-11` mode passes 25 of 145, up from 10. The crate line moves to 0.16.0 (#1391).
+- ICD-11 postcoordination expressions follow the grammar and normal form of the HL7 terminology ecosystem IG's ICD-11 page. The first code is the root, `&` qualifies the code before it, every `/` member qualifies the root, and a `/` before `other` or `unspecified` is part of a residual's id (`344162786/other&1088044739/916407020`). The normal form, which is the expression's code, puts each qualifier group in the order its code declares its axes and by entity id within an axis, puts the `/` members the same way against the root's axes with those on no axis last, deletes duplicates, and keeps `/`, `&` and ICF's `.` as written. Which axis a code binds to is decided in entity id order, so the normal form does not depend on the order written. `$validate-code` answers an expression written out of order with its normal form as `normalized-code`, and warns when an axis that takes one value is given several. The display renders the expression as written, duplicates kept. `$lookup` answers `stem` as a `Coding`, and one `postcoordination` property per axis of the root that has a value, with an `axis` and its `value` Codings as subproperties, plus one for the members on no axis of the root. The tx-ecosystem `icd-11` mode passes 27 of 145, up from 25. In the `fhir-terminology` crate, `Property::value` is an `Option`, since a property may carry only subproperties. The crate line moves to 0.18.0 (#1391).
+- Every README conformance badge shows its count alone, within 30 characters of label and 20 of message: a hand-run badge reads `tx 1.11.0 tx.fhir.org R4B | 29/189 2026-11-27`, a general one `tx-ecosystem 1.11.0 R4 | 744/805`. The cases that do not apply on a surface, the synthetic fixtures and the ballot status move to the book's conformance page, which the badge script holds to the data, and the script fails a badge that runs longer (#1404).
+- `$validate-code` on a SNOMED CT expression answers `code` as you sent it, in `ValueSet/$validate-code` too. The normal form is written with no whitespace and no `===` (`39607008:272741003=24028007`), and so is an expression's display, with the terms written in. A code that differs from the normal form only by whitespace, terms or a leading `===` is in normal form. Any other spelling gets the normal form as `normalized-code` with a `CODE_NOT_IN_NORMAL_FORM` information issue, which replaces the "alternate form" note on every code system. The display keeps each term you wrote that is an active description of its concept (#1418).
+- A refused ECL constraint in an inline value set names its filter as `ValueSet.compose.include[i].filter[j]`, the place in the value set being validated, where it named the filter's `.value` by its place in the request. A well-formed constraint that names a concept the edition lacks, or a `^` on a reference set with no concept members, is now refused as `invalid` with `tx-issue-type` `vs-invalid` at its filter, where it was `code-invalid` with `invalid-code` and no expression (#1430).
+- A SNOMED CT value set without an `expressions` filter now admits post-coordinated expressions, as the terminology ecosystem IG's agreed post-coordination scope requires ("Any value set that does not say `expressions = false` admits post-coordinated expressions"). Only `expressions = false` refuses them. Before, an include had to state `expressions = true` (#1431).
+- `concept-store` reads designations and properties without allocating for the entries a reader skips. `Store::properties` and the new `Store::property` return borrowed `PropertyValueRef` values, `Store::scan_designations` and `Store::find_designation` visit borrowed `DesignationRef` designations, and `record::Designations::at` returns a `DesignationRef`. `PropertyValue::decode_list` is removed; decode with `PropertyValueRef::decode_list`. The crate line moves to 0.13.0 (#1435).
+- The tx-ecosystem `icd-11` mode runs in CI, weekly and on demand, over WHO's
+  ICD-API local deployment started from its image digest and walked for the
+  run; `loinc` and `tx.fhir.org` stay measured by hand, since they need a full
+  LOINC release (#1437).
+- The tx-ecosystem `icf` mode runs in CI, weekly and on demand, over the ICF
+  releases of the `fhir.tx.support` package fetched for the run and checked by
+  its sha256 (#1437).
+- The tx-ecosystem `mimetypes` mode runs in CI, weekly and on demand, beside
+  `snomed`; it needs no content beyond the IANA media types registry the
+  server ships (#1437).
+- The tx-ecosystem `snomed` mode runs in CI, weekly and on demand, over the
+  suite's SNOMED CT test edition fetched for the run, checked by its sha256 and
+  deleted at the end; every mode badge now shows its count alone, and the day
+  and reason of each mode still measured by hand are on the book's conformance
+  page (#1437).
+- The tx-ecosystem `omop` mode runs in CI, weekly and on demand; it fetches
+  nothing, since the server loads no OMOP vocabulary (#1437).
+- A system the server holds from its release (SNOMED CT, LOINC, ICD-11 and the other loaded editions) expands flat, since its hierarchy gives a concept many parents; a `CodeSystem` resource still nests a whole-system or `is-a` expansion, and `excludeNested=true` is flat everywhere. A SNOMED CT implicit value set or concept map may name an unpublished edition by its `xsct` URI or by the `sct` URI of the same module and date (#1468).
+- Every outbound TLS table takes `trust_roots_without_revocation_file` beside `trust_roots_file`. A chain to a `trust_roots_file` root connects only once a revocation check (CRL or OCSP) has cleared it, failing closed when no source answers, and FerroTERM keeps those endpoints cleared for as long as each client lives. A chain to a `trust_roots_without_revocation_file` root, for a private PKI with no revocation service, is trusted with no check and logged at start. Any other chain goes to the platform's verifier. The server's only outbound connections are now the issuer `[auth]` names, the usage report, and these revocation sources. FerroTERM moves to `ferrohealth-server` 0.14.1, `ferrohealth-config` 0.5, `ferrohealth-telemetry` 0.6.1, `ferrohealth-usage-report` 0.7, `ferrohealth-smart` 0.39.1, `ferrohealth-session` 0.37.1, `fhir-types` 0.6 and `ferrobridge-term` 0.28 (#1475).
+- The book documents `oauth.dpop_key_file` for the sync service's client credentials grant. Its post-quantum example binds the tokens to an ML-DSA-65 DPoP key, so every DPoP proof is signed with ML-DSA (RFC 9964, RFC 9449 §4.2). The post-quantum inventory counts the outbound DPoP proofs as safe in that configuration: 13 of 15 uses (#1478).
+- An ECL alternate identifier's scheme alias (`LOINC` in `LOINC#14394-1`)
+  resolves through the new `[terminology] ecl_scheme_aliases` table, which
+  maps each alias to its identifier scheme concept and ships with
+  `{ LOINC = 30051010000102 }`, the LOINC Extension's scheme. A scheme
+  concept's term is no longer an alias; an alias with no entry is refused as
+  before (#1492).
+- SNOMED CT `$lookup` follows the terminology ecosystem IG and the HL7
+  Terminology SNOMED CT page: `property=*` returns every property except
+  `normalForm` and `normalFormTerse`, which answer only when named; the new
+  `semanticTag` property is the phrase in the last brackets of the fully
+  specified name; `effectiveTime` is a `dateTime` (`2005-01-31`) where it was
+  the RF2 string `20050131`. With no property named, `sufficientlyDefined`
+  and `semanticTag` are left out (#1498).
+- `$lookup` answers its `code` output as the request sent it, as `$validate-code` already does, for every code system. A code system's normal form, such as an ICD-11 expression's entity-id form, stays the `code` property, and the tx-ecosystem `icd-11` mode passes 28 of 145. Before, an ICD-11 short code or an expression written out of order came back as its normal form (#1504).
+- The HL7 terminology ecosystem suite runs on the FHIR Validator 7.0.8. The `general` mode keeps its counts on every surface: `/r4` passes 745 of 805, `/r4b` 730 and `/r5` 744, and `mimetypes` 40 of 52 (#1536).
+- FerroTERM moves to `jiff` 1.0.3, so the `jiff::Timestamp` that `fhir-terminology`'s `clock::now` and `terminology-syndication`'s feed model expose is the jiff 1.0 type; a caller on jiff 0.2 moves with it. Behaviour is unchanged (#1539).
+- The tx-ecosystem badges count only the cases that apply on their surface: the `general` badges leave out the cases gated to another version or mode and the ones the suite writes for R4 (R4 `745/800`, R4B `730/785`, R5 `744/796`), and each mode badge on `/r4b` leaves out the `metadata` case the suite writes for R4. `conformance/tx-ecosystem/not-applicable.tsv` gains a `mode` column, and every mode run is held to its rows (#1544).
+- A tx-ecosystem badge whose every failing case is held by an open upstream report reads yellow-green: `conformance/tx-ecosystem/upstream.tsv` names the issue that holds each case, every run checks that each still fails, and CI fails a row whose issue is closed or not an upstream report. The `omop` and `tx.fhir.org` badges read `n/a` with their reason, since the IG makes OMOP conditional on its mode and the suite calls `tx.fhir.org` the reference server's internal QA. The book's conformance page carries a table of what each badge passes, leaves out, sees held upstream and leaves for FerroTERM to fix (#1545).
+- The `loinc` and `tx.fhir.org` tx-ecosystem badges no longer count the cases whose own `mode` or `version` gate makes the runner skip them in that mode, so `loinc` applies to 98 cases on `/r4b` and 99 on `/r5` and lists 25 as FerroTERM's to fix. `scripts/checks/tx-ecosystem.sh` now holds every mode run's skips to the `gated` rows of `not-applicable.tsv`, not only the `general` runs (#1562).
+- The `loinc` tx-ecosystem badges hold 13 more failing cases on each surface as upstream: the ten that need the reference server's private Uzbek language pack and the one that expects a total no LOINC 2.83 count gives (#1564), and the two that send `limit` on `$expand` (#349). The book now counts 12 cases on each surface as FerroTERM's to fix (#1565).
+- `$validate-code` reports a LOINC code whose `STATUS` is `TRIAL` or `DISCOURAGED` with that status as its `status` output and a `code-comment` warning. The code stays active: "Using LOINC with HL7 Standards" makes only `STATUS = DEPRECATED` inactive (#1570).
+- The `snomed` tx-ecosystem badge holds 25 more failing cases as upstream:
+  the 23 that #1419 adjudicates and the 2 that send `limit` or
+  `allowMaximumSizeExpansion` on `$expand` (#349). The book now counts 2
+  cases as FerroTERM's to fix, the `useSupplement` cases of #1547 (#1596).
+- The `general` badges hold `vs-deprecation` (#1107) and `simple-lookup-zxx`
+  (#1069) as upstream on every surface, and the `icf` badge holds
+  `ec-icf-lookup-local-unreferenced` (#1376). The book now counts 10 `general`
+  cases on each surface and 2 `icf` cases as FerroTERM's to fix, all of them
+  the `useSupplement` cases of #1547 (#1598).
+- The server reads the NamingSystem search with `fhir-search` 0.2.1, the release that moves its optional date support to `jiff` 1.0. FerroTERM keeps that feature off, so the NamingSystem search answers are unchanged (#1604).
+- The server and the console move to `fhir-types` 0.7.0 and `ferrobridge-term` 0.29.0, and the fuzz targets move from `fhir-types` 0.3.0 to 0.7.0, so they fuzz the model the server reads (#1622).
+- FerroTERM moves to `ferrohealth-smart` 0.40.0, `ferrohealth-session` 0.38.0, `ferrohealth-server` 0.15.0 and `ferrobridge-term` 0.30.0. A FHIR request whose handler is still running at `server.request_timeout` is answered `503 Service Unavailable` with an `OperationOutcome` of issue type `timeout`, where it was a `408`; a request whose body has not arrived by then is still answered `408` `timeout`. A client may repeat a `408` and should not repeat a `503` write blindly, since the handler may have made it (#1636).
+- An ICD-11 postcoordination scale value set is named `ICD11_<linearization>_<entity id>_<axis>` and titled `<axis> for <short code>`, as the terminology ecosystem's ICD-11 cases expect (#1645).
+- The concept store and the server's resource store move from `redb` 4.6.0 to 5.0.1. Both keep their files: a code system artifact and a `resources.redb` written by an earlier FerroTERM open and serve as they are, with no rebuild and no migration, since redb 5 keeps file format version 3 and neither store holds a type whose encoding it changed. redb 5 locks a file with byte-range locks only, so stop an older FerroTERM before this one opens the same files: a redb 4.3 or 4.4 read-only handle makes the open fail with `LockProtocolMismatch`, and on Linux redb 4.2 or earlier cannot see the new locks (#1653).
+- FerroTERM moves to `fhir-types` 0.8.1, `ferrobridge-term` 0.31.0 and, in its performance gate, `ferrohealth-perf` 0.26.0. An ICD-11 `$lookup` of a postcoordinated expression now answers a `/` member's own qualifiers as that member's `postcoordination` parts, one level down inside its `value`, as the terminology ecosystem IG's `icd-11.md` (Properties) defines: each axis of the member that has a value, with its `axis` and `value`s, then the values on no axis of it. `fhir-terminology`'s `provider::Subproperty` carries `subproperties`, of the new `NestedSubproperty` and `LeafSubproperty`, so a caller that builds it by its fields adds them (#1662).
+- FerroTERM moves to `ferrohealth-smart` 0.41.0, `ferrohealth-session` 0.39.0, `ferrohealth-server` 0.16.1 and `ferrobridge-term` 0.32.0, one copy of each. `ferrohealth-server` 0.16 answers the stack's own refusals as RFC 9457 problem details when a product names no body. FerroTERM names an `OperationOutcome` under a FHIR base and a problem elsewhere for each, so no answer changes. 0.16.1 watches a request body for at most one allocation (#1669).
+- The ICD-11 Foundation's synonyms are no longer read as index terms, because the terminology ecosystem IG's `icd-11.md` leaves them out. Display Terms lists the designations as index terms, inclusions, coding notes, definitions and fully specified names, and Filter Properties lists what the text filter matches as titles, index terms, inclusions and fully specified names. So a Foundation `$lookup`, the designations `source.details` returns under `source`, and a Foundation `$expand` text filter carry no synonym. A `$lookup` of a linearization (MMS, ICF) still returns its index terms (#1674).
+
+### Removed
+
+- The book's pages describe the current release only: the release ranges, the
+  "today" and milestone wording, the synchronisation service's test diary, the
+  hand-typed memory figures of the sizing page and the performance gate's
+  incident history are gone, and the worked examples, which no test ran, give
+  way to the tutorial at the same address. The changelog holds the history (#1349).
+- Breaking: the console's `[session] store = "sealed"` is gone with `ferrohealth-session` 0.33, and so are `key` and `key_file`. The memory store is the only store, so the console runs as one instance or routes each session to one replica at its ingress. A configuration that names `sealed`, `key` or `key_file` is refused when it loads; remove them (#1359).
+- Breaking: the ICD-11 `$lookup` properties `postcoordinationScale`, `postcoordinationValues`, and the `stem` subproperties `stemLabel` and `stemUri` are removed. An expression's axes and values are the new `postcoordination` properties, and its root is the `stem` Coding, which carries the title. A concept that is no expression no longer lists its axes; its scales stay available as the implicit value sets `<entity uri>/postcoordinationScale/<axis>` (#1391).
+- Breaking: in ICD-11 MMS and ICF, a full entity URI is no longer a code, in either its unversioned or versioned form, alone or in an expression. A client that sent `http://id.who.int/icd/release/11/mms/257068234` as `Coding.code` sends the entity id `257068234`. The `$lookup` property `id`, the entity URI, is removed; derive the URI from the system and the id. The Foundation keeps the entity URI as its code (#1391).
+- Breaking: the server's and the sync service's `[jose] post_quantum_only` is removed in favour of `[auth] post_quantum_only`, `ferrohealth-smart`'s own rule with the same effect: every JWT issuer's `algorithms` and `[auth.dpop] algorithms` left at their default become ML-DSA-44, ML-DSA-65 and ML-DSA-87, and a list naming another algorithm refuses the start. Upgrade: move the key under `[auth]` (`FERROTERM__AUTH__POST_QUANTUM_ONLY`); a configuration that still names `[jose]` is refused as an unknown key. The console's `[jose] post_quantum_only`, which governs its sign-in ID Token, stays (#1477).
+
+### Fixed
+
+- The book's pages agree with the server again: every served FHIR version and the
+  `fhir-types` crate it comes from, the post-coordinated expressions and the
+  synchronisation service on the overview pages, the stability promise of the
+  current release line, the three binaries of a release tarball and the comma
+  that separates the paths of a list variable on the install page, the
+  `jwks_max_age` and `jwks_refresh_interval` keys and the `$closure` scope on the
+  reverse proxy page, and the synchronisation service in the CRA scope (#1345).
+- `SECURITY.md` names the `ferroterm-sync` binary and its image among the
+  supported artefacts and the reporting scope, and says each image is scanned;
+  the quickstart's `compose.yaml` says that several resource directories are
+  separated by commas (#1367); the extension definition pages link the
+  extensions reference (#1369) (#1366).
+- A FHIR code system whose concepts name no parent, with `hierarchyMeaning` absent or `is-a`, is now served as an is-a hierarchy with no edges. The hierarchy filter operators answer over it as the FHIR filter-operator definitions read: `concept is-not-a X` selects every code but `X`, and `is-a X` selects `X`. `$subsumes` answers too, where these systems used to refuse every hierarchy operator. The terminology capabilities declare those operators for such systems. The tx-ecosystem suite passes `ec-vs-expand-is-not-a` and `ec-vs-validate-is-not-a-undefined` on every surface (#1377).
+- `$subsumes` over BCP 13 media types reads the parameter defaults the defining RFCs give into the bare type, as the HL7 terminology ecosystem IG requires: `text/plain` is `charset=us-ascii` (RFC 6657 §4) and `format=fixed` (RFC 3676 §4). So `text/plain` and `text/plain; charset=us-ascii` are `equivalent`, and `text/plain; charset=utf-8` is `not-subsumed` where it used to be subsumed. A `text/*` type whose default charset is not stated, such as `text/csv`, is refused when a charset is compared with its absence (#1382).
+- `$expand` and `CodeSystem/$lookup` report a global supplement as a `used-supplement` only when it gave the answer a display or a designation, as the HL7 terminology ecosystem IG requires, so an expansion no longer names a language pack it did not depend on (#1383).
+- A LOINC `CLASS` filter takes the Part code of a class as well as the class name, and an axis filter that names a Part by its name matches the Part's `PartName` alone, never another Part's `PartDisplayName`, as the HL7 terminology ecosystem IG's LOINC section requires. A LOINC index built before this release has no Part types, so rebuild it with `ferroterm-build --loinc` to filter `CLASS` by a Part code (#1383).
+- LOINC's implicit value sets carry the fields the FHIR LOINC page's templates give them: the LOINC version on every form, and for an answer list (`http://loinc.org/vs/[id]`) or a Multi-Axial Hierarchy Part (`http://loinc.org/vs/[partcode]`) the template's `name` and `description` (#1383).
+- A text `filter` in `$expand` that names no language searches the code system's display language, the server's configured `terminology.default_language` where the code system carries terms in it, instead of every language at once. A LOINC release now follows `terminology.default_language` for its displays too, where the release carries that language (#1383).
+- The console page's example address of the synchronisation service names the
+  port its listener uses, `8181`, and says that the service listens on
+  loopback unless its `listen` names an address the console reaches (#1399).
+- A SNOMED CT display follows the dialect it is asked for. `displayLanguage=en-US` (or `Accept-Language`) selects the US English preferred term and `en-GB` the GB English one, by the language reference set that ECL Appendix C names for each dialect alias. `terminology.default_language` may name a dialect too, such as `en-US`. A bare `en` takes the edition's English reference sets in ascending SCTID order (#1421).
+- `^` over a set of reference sets (`^ *`, `^ (< 900000000000455006 |Reference set|)`, a disjunction) answers the members of the concept reference sets in it, and a concept in the set with no concept members, such as a language reference set or a grouper, adds no concept. A concept `^` names directly that is not a reference set with concept members is still refused (ECL 7.3) (#1422).
+- ECL attribute group cardinality counts only role groups: a relationship in group 0 is in no group (RF2 §4.2.3), so `[0..0] { [0..0] … }` no longer refuses a concept for its ungrouped attributes. A group whose attributes carry an upper bound or a zero minimum, such as `{ [1..1] 363698007 = << 10200004 }`, now finds every concept with a group that matches, also when the concept has more such rows across its groups (#1428).
+- A `constraint` filter tests a post-coordinated expression itself, as ECL defines constraints over precoordinated and postcoordinated expressions. A refined expression is below its focus concepts and their ancestors, and a refinement is counted over the attributes it states beside those of its focus concepts. So `39607008:272741003=24028007` is in `< 39607008`. It is never a child, an ancestor, a top or a bottom of a concept, because that takes a classifier, and no reference set holds it (#1431).
+- A post-coordinated expression passes an `is-a` or `descendent-of` filter on `concept` when one of its focus concepts is in the selection, since the meaning of an expression is a subtype of every focus concept. So an expression `A + B` is in `concept is-a A`. Every other filter still needs all focus concepts (#1433).
+- SNOMED CT `$lookup` gives every concept-valued property (`parent`, `child`, `moduleId` and the defining relationships) the concept's display as its `description`, and lists a relationship value a concept carries in more than one role group once. A display read in the default language no longer allocates a lowered copy of the language for each comparison (#1445).
+- A SNOMED CT post-coordinated expression's display is the one its grammar generates, so an `extension-codes` supplement that gives the expression a display applies to it: a global one's display is the display, another one's a suggestion, and the generated display stays valid (#1462).
+- A SNOMED CT `concept in` filter selects each concept it lists, as the `in` operator defines, and the members of each reference set it lists; before, a listed concept that was not a reference set was refused as unknown (#1470).
+- SNOMED CT `$subsumes` answers `cannot-determine` (422) where a refined expression and the other code entail each other neither way, as the terminology ecosystem IG requires instead of `not-subsumed`; codes with no refinement of their own keep the answer the hierarchy gives, and `$closure` records no entry for such a pair (#1476).
+- A SNOMED CT implicit value set that names a concept or reference set the edition does not hold, or an identifier with a wrong check digit, answers `not-found` naming the value set, as the terminology ecosystem IG requires; a text that is no identifier is still a malformed URI (#1484).
+- An ECL refinement that mixes `AND` or the comma with `OR` without round
+  brackets, such as `< 404684003 : 363698007 = * AND 116676008 = * OR
+  42752001 = *`, is refused at the offending junction, as ECL 6.4
+  Conjunction and Disjunction requires; before, the attribute-set junction
+  bound first (#1489).
+- An ECL match search term that holds punctuation splits into words as the
+  matched text does, so `{{ M mapTarget = "J45.9" }}` selects the map rows
+  with `mapTarget` `J45.9` and `"J45"` those with `J45.0`, the ECL 6.10
+  Member Filters examples; before, such a term matched nothing (#1491).
+- SNOMED CT `$subsumes` meets a sufficiently defined concept with its
+  definition over its proximal primitive supertypes, so a concept whose
+  parent is defined too is `equivalent` to its definition written out, as
+  `9551004 |Hepatic amyloidosis|` is to
+  `64572001:{116676008=68790008,363698007=10200004}`; before, the answer was
+  `subsumed-by` (#1495).
+- An expansion of SNOMED CT, LOINC, RxNorm or a classification leaves the
+  concept's inactive descriptions out of its designations, and `$lookup`
+  lists them marked `withdrawn`, as the terminology ecosystem IG requires of
+  an inactive designation; `$validate-code` given one as the display warns
+  that it is no longer a correct display and stays valid. Before, an inactive
+  description came back as a plain designation (#1500).
+- SNOMED CT `$lookup` types a concrete number by its attribute's MRCM range,
+  as the terminology ecosystem IG requires: an `int(...)` attribute answers
+  `valueInteger` and a `dec(...)` one `valueDecimal`, and with no range a
+  number without a decimal point is an integer. Before, every number was a
+  decimal (#1502).
+- An ICD-11 postcoordination expression's display follows the spelling the request sent, in `$validate-code`, `$lookup`, value set validation and expansion. Before, two spellings of one expression shared one stored display, so a concurrent request, or a value set that enumerates the expression in another spelling, could answer with the other spelling's display. With no spelling to follow, the display renders the normal form. Code system providers gain `CodeSystemProvider::spelled_display`, which answers as `display` unless the system's display follows the spelling, and `MapSelection` and `Successor` move to `provider::concept_map` (#1505).
+- SNOMED CT `$lookup` of a post-coordinated expression lists a refinement
+  attribute whose value is a nested expression, with that expression's terse
+  form as its `code` value (`405813007` =
+  `85562004:272741003=24028007`); before, the attribute was left out (#1512).
+- The `CapabilityStatement` names only the terminology ecosystem parameters the
+  server implements, from one list the request path shares, so a newer
+  generated operation contract cannot add a claim the server does not honour;
+  an ecosystem input the contract declares and the server does not implement
+  is refused with `not-supported` (#1522).
+- The `CapabilityStatement` names the terminology ecosystem parts the server
+  implements under a parameter the FHIR version defines itself, by their dotted
+  path (`match.originMap`), and an ecosystem input part the server does not
+  implement is refused with `not-supported`, the way top-level ecosystem
+  parameters already are (#1542).
+- Every `OperationOutcome` issue the server writes now carries a `tx-issue-type` coding in `details.coding`, as the terminology ecosystem IG requires of every issue: refusals of the server layer (a malformed or undeclared parameter, an unknown resource, a store conflict, a SMART or stack refusal, a server error) used to carry none. A refused query parameter names `http.url` in `expression`, and a refused body parameter `Parameters.parameter[i]` (#1543).
+- `$lookup` of a not-selectable code returns the `notSelectable` property, `true`, whether or not the request asks for it, as the terminology ecosystem IG 1.11.0 requires; a selectable code returns it only when asked (#1548).
+- `$expand` reports a concept the value set deprecates (`valueset-deprecated`, or a `deprecated` standards status on `compose.include.concept`) with the `status` property `deprecated` when the request asks for `status` or `*`, as it reports one its code system deprecates (#1549).
+- The `codeableConcept` output of `CodeSystem/$validate-code` and
+  `ValueSet/$validate-code` echoes the concept the request sent, its codings'
+  extensions, `userSelected` and element ids included (#1557).
+- A `CodeSystem` concept with a `status` property of `inactive`, or with no
+  `status` property and the standards-status extension set to `withdrawn`, is
+  now inactive: expansions flag it, `activeOnly` drops it and `$validate-code`
+  warns about it. A stated `status` property now outranks the extension, as
+  the tx-ecosystem IG's "Inactive, Deprecated and Not-Selectable Codes" says (#1566).
+- A request that names no version now resolves a code system, value set or
+  concept map to the latest version approved for production use: an `active`
+  version is chosen over a draft or retired one, and the versions are ordered
+  by the resource's `versionAlgorithm[x]` (the R5 and R6 element, or the R4
+  and R4B cross-version extension), with every code of the
+  `version-algorithm` code system supported. With none declared, versions
+  compare by dot-separated numbers, so `2.10` follows `2.9`, and SNOMED CT
+  edition version URIs choose the International Edition when it is loaded (#1567).
+- The book's `$translate` page cites the tx-ecosystem IG and HL7 Terminology's
+  SNOMED CT implicit concept maps for the fallback a request with no `url`
+  takes, and names the part that stays FerroTERM's own choice (#1568).
+- `$validate-code` on a `CodeSystem` concept that states `status = inactive`
+  now returns `status = inactive` beside `inactive = true`, as the
+  tx-ecosystem IG asks (§223). A concept made inactive only by
+  `inactive = true` or a past `retirementDate` states no status and still
+  returns none (#1576).
+- A `CodeSystem` property declared under a `concept-properties` URI (`status`,
+  `inactive`, `deprecated`, `deprecationDate`, `retirementDate` or
+  `notSelectable`) is now read as that standard property whatever local code
+  the code system gives it, and a property coded `status` or `inactive` but
+  declared under another URI is no longer read as the standard one, as the
+  tx-ecosystem IG's "Concept Properties" asks (#1577).
+- The SNOMED CT implicit concept map code cites HL7 Terminology's
+  SNOMEDCT.html, where the FHIR SNOMED CT page has moved (#1578).
+- `ValueSet/$validate-code` checks the display of a coding the value set does not hold, so a wrong display adds its issue and the message names the valid display and its language. `valueset-membership-only` still leaves the display unchecked (#1582).
+- `$lookup` now returns a `CodeSystem` property coded `inactive` or
+  `notSelectable` but declared under a URI of its own as the system stated it.
+  It is a different property from the standard one (tx-ecosystem IG, "Concept
+  Properties", §74), and the derived standard property no longer replaces it (#1588).
+- A `CodeSystem` whose parent property goes by a local code declared with the
+  `concept-properties#parent` URI now has its hierarchy, so subsumption,
+  `is-a` filters and nested expansion see it. A property coded `parent` or
+  `subsumedBy` but declared under another URI no longer feeds the hierarchy
+  (tx-ecosystem IG, "Concept Properties") (#1589).
+- `$translate` keeps the version of the translated Coding in the `sourceConcept`
+  of each match, which the tx-ecosystem IG defines as "the Coding that was
+  translated" (#1592).
+- `$translate` through an implicit concept map (the SNOMED CT edition and
+  LOINC Extension maps, the LOINC maps) now reports the map the way the
+  tx-ecosystem IG's cases do: `used-system` with the code system version
+  that defines the map, `used-conceptmap` with each implicit map a match came
+  from, and the map's bare URL in `originMap`. A stored `ConceptMap` keeps
+  `url|version` and reports neither. The IG's `$translate` section says
+  "where they disagree, the tests are right". The CapabilityStatement's claim
+  of `used-system` is now true (#1594).
+- A target in the code system that defines the implicit map, such as an
+  International Edition concept from the edition map, no longer carries the
+  `note` that its code system is not known. A primitive extension concept
+  whose nearest International supertypes are top-level gets a message saying
+  so (#1594).
+- `$lookup` on the standalone ICF releases describes each `parent` and `child`
+  property by its concept's display, the `property.description` of the R4
+  `CodeSystem-lookup` (#1600).
+- `$validate-code` returns no `classificationCode` for an ICD-11 expression
+  written with classification codes in another order, as for one in normal
+  order (#1611).
+- An ICD-11 MMS or ICF `concept` filter that names a code by its full entity
+  URI is refused as an invalid code, since the URI is no code in either
+  system (#1614).
+- `$lookup` of a code the code system does not hold answers issue type `not-found` with tx-issue-type `invalid-code`, as the terminology ecosystem's test cases fix it; it answered `code-invalid`. An unknown code on `$subsumes` and a malformed code keep `code-invalid` (#1632).
+- An ICD-11 chapter, block or window is abstract (`notSelectable`), with or without a short code, as the terminology ecosystem's ICD-11 page defines a grouper; only an entity with no short code was. `$lookup` of a grouper returns `abstract` and the `notSelectable` property whether or not the request asks for it (#1638).
+- `$lookup` returns the ICD-11 `source` property as a Coding in the Foundation, the entity URI as its code and the entity's title as its display, as the terminology ecosystem's ICD-11 page defines it; it returned a code (#1641).
+- `$expand` states `offset` only when the request sends one, as the terminology ecosystem's test cases expect; `count` alone stated it. An expansion of all of ICD-11 MMS or ICF is marked `valueset-unclosed` with its reason, since it lists no postcoordinated expression; a filtered expansion and the Foundation stay closed (#1644).
+- An `$expand` of an ICD-11 MMS or ICF subtree nests each concept's children inside it, since both are strict trees; it came back flat. The Foundation and `excludeNested` stay flat (#1646).
+- `$translate` checks a target in a code system served whole whose resource holds no concepts (`not-present`, such as ICD-11, SNOMED CT and LOINC), as it did for a `complete` one: a target not in normal form also comes back as `normalized-concept`, and an invalid one adds an `error`. A fragment or an example is still not held to it (#1658).
+- `$translate` looks for a map element under the code as given and then under its normal form, before the map's `unmapped` rule applies, so an element written in the normal form applies to the code in any form; a match found that way reports the normal form as `sourceConcept`. The map's own codes are not normalised (#1659).
+- An ICD-11 designation names its `use` as the terminology ecosystem IG's `icd-11.md` (Display Terms) does: the title is `preferredForLanguage` (`http://terminology.hl7.org/CodeSystem/hl7TermMaintInfra`), and every other designation (`fullySpecifiedName`, `inclusion`, `indexTerm`) is a code of `http://id.who.int/icd/schema` with no display. Before, the use was a code of the code system itself, with the code repeated as its display. This holds for a `$lookup`'s designations, for those `source.details` returns under `source`, and for an expansion's (#1674).
+
 ## [0.4.9] - 2026-11-26
 
 ### Added
@@ -3119,7 +3464,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.9...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.9...v0.5.0
 [0.4.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.6...v0.4.7
