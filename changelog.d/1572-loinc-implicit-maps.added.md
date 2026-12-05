@@ -1,1 +1,0 @@
-- `$translate` serves the maps a LOINC release publishes: `http://loinc.org/cm/sct` (Parts to SNOMED CT and back, from `PartRelatedCodeMapping.csv`) and `http://loinc.org/cm/mdc` (terms to IEEE 11073-10101, from the LOINC/IEEE Medical Device Code Mapping Table). `ferroterm-build --loinc` carries both into the artifact (#1572).

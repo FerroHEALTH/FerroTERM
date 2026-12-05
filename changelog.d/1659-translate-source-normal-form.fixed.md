@@ -1,1 +1,0 @@
-- `$translate` looks for a map element under the code as given and then under its normal form, before the map's `unmapped` rule applies, so an element written in the normal form applies to the code in any form; a match found that way reports the normal form as `sourceConcept`. The map's own codes are not normalised.

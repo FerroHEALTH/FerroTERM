@@ -1,1 +1,0 @@
-- An ICD-11 chapter, block or window is abstract (`notSelectable`), with or without a short code, as the terminology ecosystem's ICD-11 page defines a grouper; only an entity with no short code was. `$lookup` of a grouper returns `abstract` and the `notSelectable` property whether or not the request asks for it.

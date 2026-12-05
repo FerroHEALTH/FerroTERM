@@ -1,1 +1,0 @@
-- The server reads the NamingSystem search with `fhir-search` 0.2.1, the release that moves its optional date support to `jiff` 1.0. FerroTERM keeps that feature off, so the NamingSystem search answers are unchanged.
