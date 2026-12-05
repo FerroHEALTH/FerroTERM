@@ -41,6 +41,7 @@ icd-11/expand-adhoc-isa-uri
 icd-11/expand-bad-url
 icd-11/expand-foundation-total
 icd-11/expand-icf-total
+icd-11/expand-inline-vs
 icd-11/expand-mms-extension-total
 icd-11/expand-mms-medicaments-total
 icd-11/expand-mms-total
@@ -102,6 +103,7 @@ icd-11/lookup-pc-uri-form
 icd-11/subsumes-chapter
 icd-11/subsumes-subsumed-by
 icd-11/subsumes-unrelated
+icd-11/term-caps
 icd-11/translate-ciel1
 icd-11/translate-ciel1a
 icd-11/translate-ciel2a
@@ -117,6 +119,7 @@ icd-11/vs-validate-coding-cc-foundation
 icd-11/vs-validate-coding-cc-good
 icd-11/vs-validate-coding-cc-icf
 icd-11/vs-validate-coding-cc-no-short
+icd-11/vs-validate-coding-cc-pc
 icd-11/vs-validate-coding-cc-short
 icd-11/vs-validate-coding-cc-wrong
 icd-11/vs-validate-in
