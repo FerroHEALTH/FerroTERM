@@ -404,6 +404,20 @@ async fn the_capability_statement_lists_only_the_expand_parameters_the_version_d
             parameters.contains(&"tx-resource"),
             "{version}: {parameters:?}"
         );
+        // NOTE: R4 `terminologycapabilities.html`, `expansion.parameter` is a "Supported expansion
+        // parameter"; every served version's `$expand` takes `valueSetVersion`, and the engine honours it.
+        for honoured in [
+            "valueSetVersion",
+            "check-valueset-version",
+            "default-valueset-version",
+            "force-valueset-version",
+            "useSupplement",
+        ] {
+            assert!(
+                parameters.contains(&honoured),
+                "{version}: {honoured} is honoured and not advertised: {parameters:?}"
+            );
+        }
         for name in &parameters {
             if *name == "tx-resource" {
                 continue;

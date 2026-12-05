@@ -498,10 +498,12 @@ const RESOURCE_PARAMETERS: [&str; 1] = ["tx-resource"];
 /// The `$expand` parameters the server evaluates, for
 /// `expansion.parameter`; `tx-resource` is the terminology ecosystem's
 /// (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/requirements.html>).
-pub const EXPANSION_PARAMETERS: [&str; 17] = [
+pub const EXPANSION_PARAMETERS: [&str; 22] = [
     "activeOnly",
     "check-system-version",
+    "check-valueset-version",
     "count",
+    "default-valueset-version",
     "designation",
     "displayLanguage",
     "exclude-system",
@@ -510,12 +512,15 @@ pub const EXPANSION_PARAMETERS: [&str; 17] = [
     "excludePostCoordinated",
     "filter",
     "force-system-version",
+    "force-valueset-version",
     "includeDefinition",
     "includeDesignations",
     "offset",
     "property",
     "system-version",
     "tx-resource",
+    "useSupplement",
+    "valueSetVersion",
 ];
 
 /// `expansion.textFilter`: how the `filter` parameter matches.
