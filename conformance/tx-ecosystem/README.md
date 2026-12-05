@@ -109,10 +109,10 @@ lists are refreshed in the same change.
   `linux/amd64`, so a hand run needs an amd64 host or amd64 emulation;
   `CONTAINER=podman` picks podman over docker. Test cases 1.11.0 rewrite it (132
   cases) against the IG's own `icd-11.md`. `post-coordination-metadata` and
-  the `classificationCode` output are served (#1605, #1607). The cases still
-  open are the `classificationCode` property of an expansion entry, a cluster
-  member's own qualifiers inside its `value` (FerroBRIDGE #2435), and the rest
-  #1391 lists. Two cases are held by upstream reports: `expand-adhoc-enum`
+  the `classificationCode` output are served (#1605, #1607), as are the
+  `classificationCode` property of an expansion entry and a cluster member's
+  own qualifiers inside its `value` (#1681). The cases still open are the
+  ones #1391 lists. Two cases are held by upstream reports: `expand-adhoc-enum`
   expects the title where the value set fixes its own display, "the text to
   display to the user for this concept in the context of this valueset"
   (`ValueSet.compose.include.concept.display`, #1690), and
