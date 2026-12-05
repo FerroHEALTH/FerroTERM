@@ -88,7 +88,7 @@ services:
     # the same provenance and SBOM attestations. For a commit no release
     # carries, build it from docker/Dockerfile.sync under this tag, as the
     # book's sync page shows, and Compose runs the local image.
-    image: ghcr.io/ferrohealth/ferroterm-sync:${FERROTERM_VERSION:-0.4.9}
+    image: ghcr.io/ferrohealth/ferroterm-sync:${FERROTERM_VERSION:-0.5.0}
     container_name: ferroterm-sync
     restart: unless-stopped
     # The server's network namespace: 127.0.0.1 is the server's loopback, so
