@@ -68,7 +68,9 @@ icd-11/lookup-icf-source
 icd-11/lookup-mms-chapter-x
 icd-11/lookup-mms-code
 icd-11/lookup-mms-deepest
+icd-11/lookup-mms-es
 icd-11/lookup-mms-foundation-only
+icd-11/lookup-mms-fr
 icd-11/lookup-mms-grouper
 icd-11/lookup-mms-id
 icd-11/lookup-mms-large-parent
