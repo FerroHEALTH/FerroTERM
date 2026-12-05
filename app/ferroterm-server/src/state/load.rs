@@ -11,7 +11,7 @@ use fhir_terminology::artifact;
 use fhir_terminology::classification::{self, ClassificationProvider};
 use fhir_terminology::conceptmap;
 use fhir_terminology::conceptmap::store::ConceptMapStore;
-use fhir_terminology::fhir_codesystem::load::{FhirVersion, load_dir, package_version};
+use fhir_terminology::fhir_codesystem::load::{FhirVersion, load_each, package_version};
 use fhir_terminology::fhir_core::CoreTerminology;
 use fhir_terminology::icd11::{self, Icd11Provider};
 use fhir_terminology::loinc::{self, LoincProvider};
@@ -36,6 +36,7 @@ use crate::state::ids::{
 };
 use crate::state::layer::Layer;
 use crate::state::persisted::Persisted;
+use crate::state::refused::{Refused, chain, record};
 use crate::state::{AppState, LoadError, Origin, instance_id};
 
 /// The FHIR core terminology of every served version, with the terminology
@@ -83,9 +84,37 @@ pub(super) struct Carried {
     caches: Option<Arc<Caches>>,
 }
 
+/// What the `CodeSystem` directories contribute beyond the providers.
+#[derive(Default)]
+pub(super) struct Gathered {
+    /// The supplements, before their targets are checked.
+    supplements: Vec<Pending>,
+    /// The value sets.
+    value_sets: ValueSetStore,
+    /// The concept maps.
+    concept_maps: ConceptMapStore,
+    /// The resources the load refused.
+    refused: Vec<Refused>,
+    /// The `url` and `version` each refused `CodeSystem` states, when it
+    /// states a `url`.
+    refused_systems: Vec<(String, Option<String>)>,
+}
+
+/// A supplement read from a package, with where it came from.
+struct Pending {
+    /// `CodeSystem.supplements`.
+    target: String,
+    model: CodeSystemModel,
+    package: PathBuf,
+    file: PathBuf,
+}
+
 /// Loads the `CodeSystem`, `ValueSet`, and `ConceptMap` resources in `path`:
 /// complete systems become providers, supplements are collected for
 /// dormant registration, value sets and concept maps go to their stores.
+///
+/// A resource that does not decode, model or build is refused alone and the
+/// rest of the directory loads; anything that depends on it finds it absent.
 ///
 /// The FHIR version is the one the directory's `package.json` declares;
 /// a plain directory of resources is read as R4B, the version the server
@@ -93,9 +122,7 @@ pub(super) struct Carried {
 pub(super) fn load_code_systems(
     path: &Path,
     loaded: &mut Vec<Loaded>,
-    supplements: &mut Vec<(String, CodeSystemModel)>,
-    value_sets: &mut ValueSetStore,
-    concept_maps: &mut ConceptMapStore,
+    gathered: &mut Gathered,
 ) -> Result<(), LoadError> {
     let failed = |source| LoadError::CodeSystems {
         path: path.to_path_buf(),
@@ -104,36 +131,102 @@ pub(super) fn load_code_systems(
     let version = package_version(path)
         .map_err(failed)?
         .unwrap_or(FhirVersion::R4B);
-    for model in load_dir(path, version).map_err(failed)? {
-        if model.content == ContentMode::Supplement {
-            let target =
-                model
-                    .supplements
-                    .clone()
-                    .ok_or_else(|| LoadError::SupplementWithoutTarget {
-                        url: model.url.clone(),
-                    })?;
-            supplements.push((target, model));
-            continue;
-        }
-        let url = model.url.clone();
-        let provider = standalone_icf::serve(model).map_err(|source| LoadError::Build {
-            path: path.to_path_buf(),
-            url,
-            source,
-        })?;
-        loaded.push(Loaded {
-            path: path.to_path_buf(),
-            provider,
+    let refusal = |resource_type, id, file, rule| Refused {
+        resource_type,
+        id,
+        package: path.to_path_buf(),
+        file,
+        rule,
+    };
+    for entry in load_each(path, version).map_err(failed)? {
+        let built = entry.model.map_err(|error| error.rule()).and_then(|model| {
+            if model.content != ContentMode::Supplement {
+                return standalone_icf::serve(model)
+                    .map(Some)
+                    .map_err(|error| chain(&error));
+            }
+            let target = model
+                .supplements
+                .clone()
+                .ok_or_else(|| String::from("a supplement states no `supplements`"))?;
+            gathered.supplements.push(Pending {
+                target,
+                model,
+                package: path.to_path_buf(),
+                file: entry.path.clone(),
+            });
+            Ok(None)
         });
+        match built {
+            Ok(Some(provider)) => loaded.push(Loaded {
+                path: path.to_path_buf(),
+                provider,
+            }),
+            Ok(None) => {}
+            Err(rule) => {
+                if let Some(url) = entry.url {
+                    gathered.refused_systems.push((url, entry.version));
+                }
+                record(
+                    &mut gathered.refused,
+                    refusal("CodeSystem", entry.id, entry.path, rule),
+                );
+            }
+        }
     }
-    for model in valueset::load::load_dir(path, version).map_err(failed)? {
-        value_sets.insert(model)?;
+    for entry in valueset::load::load_each(path, version).map_err(failed)? {
+        match entry.model {
+            Ok(model) => gathered.value_sets.insert(model)?,
+            Err(error) => record(
+                &mut gathered.refused,
+                refusal("ValueSet", entry.id, entry.path, error.rule()),
+            ),
+        }
     }
-    for model in conceptmap::load::load_dir(path, version).map_err(failed)? {
-        concept_maps.insert(model)?;
+    for entry in conceptmap::load::load_each(path, version).map_err(failed)? {
+        match entry.model {
+            Ok(model) => gathered.concept_maps.insert(model)?,
+            Err(error) => record(
+                &mut gathered.refused,
+                refusal("ConceptMap", entry.id, entry.path, error.rule()),
+            ),
+        }
     }
     Ok(())
+}
+
+/// The supplements whose target the load refused are refused too, naming
+/// that target, since they supplement nothing; the rest come back.
+fn cascade(gathered: &mut Gathered, loaded: &[Loaded]) -> Vec<(String, CodeSystemModel)> {
+    let mut kept = Vec::new();
+    for pending in std::mem::take(&mut gathered.supplements) {
+        let (url, version) = split_canonical(&pending.target);
+        let served = loaded.iter().any(|l| {
+            let identity = l.provider.identity();
+            identity.url == url && version.is_none_or(|v| identity.version == v)
+        });
+        let refused = gathered.refused_systems.iter().any(|(refused, stated)| {
+            refused == url && version.is_none_or(|v| stated.as_deref() == Some(v))
+        });
+        if served || !refused {
+            kept.push((pending.target, pending.model));
+            continue;
+        }
+        record(
+            &mut gathered.refused,
+            Refused {
+                resource_type: "CodeSystem",
+                id: pending.model.id.clone(),
+                package: pending.package,
+                file: pending.file,
+                rule: format!(
+                    "it supplements `{}`, a CodeSystem the load refused",
+                    pending.target
+                ),
+            },
+        );
+    }
+    kept
 }
 
 /// The `Provenance` and `NamingSystem` resources in the package directories
@@ -144,9 +237,7 @@ pub(super) fn load_code_systems(
 ///
 /// A manifest or file that cannot be read, and two resources of one type
 /// with one id.
-fn load_held(
-    paths: &[PathBuf],
-) -> Result<(super::held::HeldResources, Vec<super::held::Refused>), LoadError> {
+fn load_held(paths: &[PathBuf]) -> Result<(super::held::HeldResources, Vec<Refused>), LoadError> {
     let mut held = BTreeMap::new();
     let mut refused = Vec::new();
     for path in paths {
@@ -375,19 +466,19 @@ impl AppState {
         });
         // Everything pushed from here on came from a `CodeSystem` directory.
         let from_code_systems = loaded.len();
-        let mut supplements = Vec::new();
-        let mut value_sets = ValueSetStore::default();
-        let mut concept_maps = ConceptMapStore::default();
+        let mut gathered = Gathered::default();
         for path in &config.terminology.code_systems {
-            load_code_systems(
-                path,
-                &mut loaded,
-                &mut supplements,
-                &mut value_sets,
-                &mut concept_maps,
-            )?;
+            load_code_systems(path, &mut loaded, &mut gathered)?;
         }
-        let (held, refused) = load_held(&config.terminology.code_systems)?;
+        let supplements = cascade(&mut gathered, &loaded);
+        let Gathered {
+            value_sets,
+            concept_maps,
+            mut refused,
+            ..
+        } = gathered;
+        let (held, held_refused) = load_held(&config.terminology.code_systems)?;
+        refused.extend(held_refused);
         check_supplement_targets(&loaded, &supplements)?;
         check_distinct_ids(
             ResourceType::CodeSystem,

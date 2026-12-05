@@ -187,7 +187,7 @@ fn two_loaded_resources_with_one_id_refuse_the_load() {
 }
 
 #[test]
-fn an_id_outside_the_fhir_id_alphabet_refuses_the_load() {
+fn an_id_outside_the_fhir_id_alphabet_refuses_the_resource() {
     // An `id` is 1 to 64 characters of `A-Z`, `a-z`, `0-9`, `-`, and `.`
     // (<https://hl7.org/fhir/R4B/datatypes.html#id>).
     for refused in ["not an id", "under_score", "slash/ed", &"a".repeat(65)] {
@@ -198,16 +198,27 @@ fn an_id_outside_the_fhir_id_alphabet_refuses_the_load() {
             Some(refused),
             "https://a.example/vs",
         );
+        let state = AppState::load(&Config {
+            terminology: TerminologySection {
+                code_systems: vec![dir.path().to_path_buf()],
+                ..TerminologySection::default()
+            },
+            ..Config::default()
+        })
+        .expect("one invalid resource leaves the rest of the directory loading");
+        let refusals: Vec<_> = state
+            .refused()
+            .iter()
+            .map(|refusal| (refusal.resource_type, refusal.id.as_deref()))
+            .collect();
+        assert_eq!(
+            refusals,
+            [("ValueSet", Some(refused))],
+            "`{refused}` is no FHIR id, so the resource is refused"
+        );
         assert!(
-            AppState::load(&Config {
-                terminology: TerminologySection {
-                    code_systems: vec![dir.path().to_path_buf()],
-                    ..TerminologySection::default()
-                },
-                ..Config::default()
-            })
-            .is_err(),
-            "`{refused}` is no FHIR id, so the load is refused"
+            state.value_set_instances().is_empty(),
+            "the refused resource is not served"
         );
     }
 }

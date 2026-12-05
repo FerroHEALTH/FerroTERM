@@ -87,6 +87,62 @@ pub enum LoadError {
     },
 }
 
+impl LoadError {
+    /// The rule the resource broke, without the path: the codec's element
+    /// path and kind for a decode, the model's refusal and its causes for a
+    /// model, and the whole message otherwise.
+    #[must_use]
+    pub fn rule(&self) -> String {
+        let (mut out, mut source) = match self {
+            Self::Decode { source, .. } => (source.to_string(), std::error::Error::source(source)),
+            Self::Model { source, .. } => (source.to_string(), source.source()),
+            other => (other.to_string(), std::error::Error::source(other)),
+        };
+        while let Some(cause) = source {
+            out.push_str(": ");
+            out.push_str(&cause.to_string());
+            source = cause.source();
+        }
+        out
+    }
+}
+
+/// One resource file of a directory, read on its own: where it is, the `id`
+/// it states, and its model or the refusal of it.
+#[derive(Debug)]
+pub struct Entry<T> {
+    /// The file.
+    pub path: PathBuf,
+    /// The `id` the resource states, when it states one.
+    pub id: Option<String>,
+    /// The `url` the resource states, when it states one, read even when the
+    /// resource is refused.
+    pub url: Option<String>,
+    /// The `version` the resource states, when it states one.
+    pub version: Option<String>,
+    /// The model, or why the resource is refused.
+    pub model: Result<T, LoadError>,
+}
+
+impl<T> Entry<T> {
+    /// The entry of the resource `value` read from `path`, modelled by `model`.
+    pub(crate) fn of(
+        path: PathBuf,
+        value: &fhir_types::codec::Value,
+        model: impl FnOnce(&Path) -> Result<T, LoadError>,
+    ) -> Self {
+        let model = model(&path);
+        let text = |name: &str| value.get(name).and_then(|v| v.as_str()).map(str::to_owned);
+        Self {
+            id: text("id"),
+            url: text("url"),
+            version: text("version"),
+            path,
+            model,
+        }
+    }
+}
+
 /// Loads a `CodeSystem` JSON file.
 ///
 /// # Errors
@@ -165,11 +221,30 @@ pub(crate) fn model_from_value(
 ///
 /// Returns [`LoadError`] when the directory or a `CodeSystem` file fails.
 pub fn load_dir(dir: &Path, version: FhirVersion) -> Result<Vec<CodeSystemModel>, LoadError> {
-    let mut models = Vec::new();
-    for (path, value) in scan_json(dir, "CodeSystem")? {
-        models.push(model_from_value(&value, version).map_err(|source| source.at(&path, version))?);
-    }
-    Ok(models)
+    load_each(dir, version)?
+        .into_iter()
+        .map(|entry| entry.model)
+        .collect()
+}
+
+/// Reads every `CodeSystem` resource in a directory on its own, so a caller
+/// can refuse one and keep the rest; sorted by file name.
+///
+/// # Errors
+///
+/// Returns [`LoadError::Io`] when the directory or a file does not read.
+pub fn load_each(
+    dir: &Path,
+    version: FhirVersion,
+) -> Result<Vec<Entry<CodeSystemModel>>, LoadError> {
+    Ok(scan_json(dir, "CodeSystem")?
+        .into_iter()
+        .map(|(path, value)| {
+            Entry::of(path, &value, |path| {
+                model_from_value(&value, version).map_err(|source| source.at(path, version))
+            })
+        })
+        .collect())
 }
 
 /// The JSON files in `dir` whose `resourceType` is `resource_type`, sorted by
