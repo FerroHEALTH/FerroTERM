@@ -13,6 +13,7 @@ icd-11/cs-validate-good
 icd-11/cs-validate-good-display
 icd-11/cs-validate-id
 icd-11/cs-validate-lang
+icd-11/cs-validate-nf-axis-not-multiple
 icd-11/cs-validate-nf-binding-a
 icd-11/cs-validate-nf-binding-b
 icd-11/cs-validate-nf-duplicate-member

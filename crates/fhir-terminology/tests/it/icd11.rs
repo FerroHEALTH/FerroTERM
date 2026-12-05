@@ -489,6 +489,46 @@ fn several_values_on_an_axis_that_takes_one_is_a_warning() {
     );
 }
 
+// NOTE: tx-ecosystem `cs-validate-nf-axis-not-multiple` at 9c2bbce: the answer is `result=true` with
+// the warning in `issues` and no `message`, which R4 `CodeSystem/$validate-code` leaves optional.
+#[test]
+fn a_warning_only_answer_itemises_the_advisory_with_no_message() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::Invocation;
+    use fhir_terminology::operations::validate_code::{ValidateCodeInput, validate_code};
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    let answer = validate_code(
+        &registry,
+        &Invocation::Type,
+        &ValidateCodeInput {
+            url: Some(MMS.to_owned()),
+            code: Some(format!("{RESIDUAL}&{CLASSICAL}&{ELTOR}")),
+            ..ValidateCodeInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(answer.result, "{answer:?}");
+    let warnings: Vec<_> = answer
+        .issues
+        .iter()
+        .filter(|issue| issue.severity == "warning")
+        .collect();
+    assert_eq!(warnings.len(), 1, "{answer:?}");
+    assert_eq!(warnings[0].kind, "code-rule");
+    assert!(warnings[0].text.contains("laterality"), "{answer:?}");
+    assert_eq!(answer.message, None, "{answer:?}");
+}
+
 #[test]
 fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
     let (_dir, mms, _icf, _foundation) = providers();
