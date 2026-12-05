@@ -42,6 +42,7 @@ mod mvc;
 mod naming_system;
 mod openehr;
 mod operations;
+mod package_refusals;
 mod persisted;
 mod primitives;
 mod provenance;

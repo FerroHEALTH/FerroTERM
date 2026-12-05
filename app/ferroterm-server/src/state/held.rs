@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use fhir_types::codec::{Object, Value};
 
 use super::LoadError;
+use super::refused::{Refused, record};
 use crate::persistence::ResourceType;
 
 /// The resource types a package directory contributes as held records.
@@ -30,24 +31,6 @@ pub struct Held {
 
 /// Every held resource the deployment loaded, by type and id.
 pub type HeldResources = BTreeMap<(ResourceType, String), Held>;
-
-/// A resource of a [`HELD`] type that a package carried and the load
-/// refused, so it is not served.
-///
-/// It names the resource and the rule it broke, never the resource's content.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refused {
-    /// The resource type.
-    pub resource_type: &'static str,
-    /// The `id` the resource states, when it states one.
-    pub id: Option<String>,
-    /// The package directory it came from.
-    pub package: PathBuf,
-    /// The file that carries it.
-    pub file: PathBuf,
-    /// The rule it broke, with the element path the codec names.
-    pub rule: String,
-}
 
 /// Reads every resource of a [`HELD`] type in the package directory `path`,
 /// written in `fhir_version`, into `held`, and every one the load refuses
@@ -98,29 +81,22 @@ pub(super) fn load(
             continue;
         };
         let id = object.get("id").and_then(Value::as_str).map(str::to_owned);
-        // NOTE: no FHIR specification governs loading a package (checked: packages.html,
-        // NamingSystem, Provenance), so one invalid resource is refused alone: our own design.
         let id = match (crate::served::decode(fhir_version, &object), id) {
             (Ok(()), Some(id)) => id,
             (decoded, id) => {
                 let rule = decoded
                     .err()
                     .unwrap_or_else(|| String::from("it states no `id`"));
-                tracing::warn!(
-                    resource_type = resource_type.name(),
-                    id = id.as_deref(),
-                    package = %path.display(),
-                    file = %file.display(),
-                    rule = %rule,
-                    "a package resource is refused and not served"
+                record(
+                    refused,
+                    Refused {
+                        resource_type: resource_type.name(),
+                        id,
+                        package: path.to_path_buf(),
+                        file,
+                        rule,
+                    },
                 );
-                refused.push(Refused {
-                    resource_type: resource_type.name(),
-                    id,
-                    package: path.to_path_buf(),
-                    file,
-                    rule,
-                });
                 continue;
             }
         };

@@ -27,7 +27,7 @@ use tokio::task::JoinHandle;
 
 use crate::config::Config;
 use crate::metrics::{Metrics, Outcome};
-use crate::state::held::Refused;
+use crate::state::refused::{Refused, chain};
 use crate::state::{AppState, LoadError};
 use crate::usage_report;
 
@@ -294,7 +294,7 @@ impl Serving {
             Ok(next) => Arc::new(next),
             Err(error) => {
                 self.inner.metrics.reloaded(Outcome::Failed);
-                tracing::error!(error = reason(&error), "the served set was not reloaded");
+                tracing::error!(error = chain(&error), "the served set was not reloaded");
                 drop(rebuilding);
                 return Err(ReloadError::Load(error));
             }
@@ -403,7 +403,7 @@ async fn reload(State(serving): State<Serving>) -> Response {
             })),
         )
             .into_response(),
-        Ok(Err(error)) => refused(&reason(&error)),
+        Ok(Err(error)) => refused(&chain(&error)),
         Err(error) => {
             tracing::error!(%error, "the reload task did not finish");
             refused("the reload did not finish")
@@ -439,39 +439,5 @@ pub async fn on_hangup(serving: Serving) {
         if let Err(error) = tokio::task::spawn_blocking(move || serving.reload()).await {
             tracing::error!(%error, "the reload task did not finish");
         }
-    }
-}
-
-/// An error and every cause under it, so one line names the file and the
-/// reason it did not open.
-fn reason(error: &dyn std::error::Error) -> String {
-    let mut out = error.to_string();
-    let mut source = error.source();
-    while let Some(cause) = source {
-        out.push_str(": ");
-        out.push_str(&cause.to_string());
-        source = cause.source();
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::reason;
-
-    #[derive(Debug, thiserror::Error)]
-    #[error("the outer failure")]
-    struct Outer(#[source] Inner);
-
-    #[derive(Debug, thiserror::Error)]
-    #[error("the inner failure")]
-    struct Inner;
-
-    #[test]
-    fn a_reason_carries_every_cause_under_it() {
-        assert_eq!(
-            reason(&Outer(Inner)),
-            "the outer failure: the inner failure"
-        );
     }
 }

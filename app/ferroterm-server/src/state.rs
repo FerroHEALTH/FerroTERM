@@ -15,7 +15,6 @@ use std::sync::{Arc, RwLock};
 
 use fhir_terminology::artifact::ArtifactError;
 use fhir_terminology::classification;
-use fhir_terminology::fhir_codesystem::provider::BuildError;
 use fhir_terminology::fhir_core::CoreTerminology;
 use fhir_terminology::icd11;
 use fhir_terminology::loinc;
@@ -41,6 +40,7 @@ pub mod layer;
 pub mod load;
 pub mod persisted;
 pub mod provenance;
+pub mod refused;
 
 /// A failure to load the state.
 #[derive(Debug, thiserror::Error)]
@@ -125,17 +125,6 @@ pub enum LoadError {
         #[source]
         source: Box<fhir_terminology::fhir_codesystem::load::LoadError>,
     },
-    /// A `CodeSystem` resource does not build into a provider.
-    #[error("cannot serve the CodeSystem `{url}` from {path}")]
-    Build {
-        /// The directory.
-        path: PathBuf,
-        /// The system.
-        url: String,
-        /// The cause.
-        #[source]
-        source: BuildError,
-    },
     /// The embedded FHIR core terminology of a served version does not read.
     #[error("cannot read the FHIR {fhir_version} core terminology")]
     Core {
@@ -161,12 +150,6 @@ pub enum LoadError {
         url: String,
         /// `CodeSystem.supplements`.
         target: String,
-    },
-    /// A supplement names no `supplements` canonical.
-    #[error("the supplement `{url}` names no code system to supplement")]
-    SupplementWithoutTarget {
-        /// The supplement.
-        url: String,
     },
     /// The persisted resource database does not open.
     #[error("cannot open the resource database at {path}")]
@@ -314,9 +297,9 @@ pub struct AppState {
     /// The `Provenance` and `NamingSystem` resources the deployment loaded,
     /// by type and id.
     held: held::HeldResources,
-    /// The `Provenance` and `NamingSystem` resources the packages carried and
-    /// the load refused, in the order it met them.
-    refused: Vec<held::Refused>,
+    /// The resources the packages carried and the load refused, in the order
+    /// it met them.
+    refused: Vec<refused::Refused>,
 }
 
 impl AppState {
@@ -466,10 +449,10 @@ impl AppState {
         out
     }
 
-    /// The `Provenance` and `NamingSystem` resources the packages carried and
-    /// the load refused, so they are not served.
+    /// The resources the packages carried and the load refused, so they are
+    /// not served.
     #[must_use]
-    pub fn refused(&self) -> &[held::Refused] {
+    pub fn refused(&self) -> &[refused::Refused] {
         &self.refused
     }
 
