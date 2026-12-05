@@ -1745,6 +1745,56 @@ fn a_members_own_qualifiers_are_its_postcoordination_one_level_down() {
     }
 }
 
+/// With `post-coordination-metadata=true` a `/` member's own `postcoordination`
+/// is listed as the root's is: every axis of the member, valued or not, with
+/// `allowMultipleValues`, `axis`, `required`, its values and `valueSet`
+/// (tx-ecosystem IG, `icd-11.md` at 9c2bbce, Properties; the ecosystem's
+/// `lookup-pc-*` cluster cases).
+#[test]
+fn a_members_own_postcoordination_carries_every_axis_with_metadata() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let expression = located(&mms, &format!("{OTHER_VIBRIO}/{CHOLERA}&{CLASSICAL}"));
+    let properties = mms
+        .postcoordination_metadata(expression)
+        .expect("reads")
+        .expect("ICD-11 has axes");
+    let value = properties
+        .iter()
+        .flat_map(|p| &p.subproperties)
+        .find(|s| s.code == "value" && text(&s.value).starts_with(&format!("{MMS}|{CHOLERA} ")))
+        .expect("the member is a value of the root's axis");
+    let own: Vec<String> = value
+        .subproperties
+        .iter()
+        .map(|nested| {
+            assert_eq!("postcoordination", nested.code);
+            assert_eq!(None, nested.value);
+            nested
+                .subproperties
+                .iter()
+                .map(|leaf| format!("{}={}", leaf.code, text(&leaf.value)))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect();
+    let scale = |axis: &str| format!("{MMS}/{CHOLERA}/postcoordinationScale/{axis}");
+    let multiple = "http://id.who.int/icd/schema/allowMultipleValues|AllowAlways";
+    assert_eq!(
+        own,
+        [
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent); required=false; value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae); valueSet={}",
+                scale("infectiousAgent")
+            ),
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|associatedWith (Associated with); required=false; valueSet={}",
+                scale("associatedWith")
+            ),
+        ],
+        "the member lists its unvalued axis too, each with its metadata"
+    );
+}
+
 /// `property=source.details` answers `source` with what a `$lookup` of the
 /// Foundation entity returns: its `parent` URIs as subproperties and its
 /// designations as `designation` parts; `*` does not imply it; and with no
