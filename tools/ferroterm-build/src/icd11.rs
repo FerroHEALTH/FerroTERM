@@ -34,8 +34,21 @@ pub const KIND: &str = "icd11";
 pub const KEYS_FILE: &str = "keys.bin";
 /// The postcoordination scales beside the store.
 pub const SCALES_FILE: &str = "scales.json";
-/// The designation uses, by ordinal.
-pub const DESIGNATION_KINDS: [&str; 4] = ["title", "fullySpecifiedName", "inclusion", "indexTerm"];
+/// The designation uses, by ordinal: each a code of `http://id.who.int/icd/schema`.
+pub const DESIGNATION_KINDS: [&str; 7] = [
+    "title",
+    "fullySpecifiedName",
+    "inclusion",
+    "indexTerm",
+    "longDefinition",
+    "codingNote",
+    "diagnosticCriteria",
+];
+/// The designation uses the text filter matches: titles, fully specified
+/// names, inclusions and index terms, the ordinals below this one.
+// NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Filter Properties: the text filter matches titles,
+// index terms, inclusions and fully specified names, never a definition, coding note or criterion.
+const SEARCHED_KINDS: u32 = 4;
 /// The property keys, by ordinal.
 pub const PROPERTY_KEYS: [&str; 7] = [
     "id",
@@ -96,7 +109,8 @@ pub enum Error {
 }
 
 /// The designations of one entity: its titles, fully specified names,
-/// inclusions, and index terms, numbered in that order.
+/// inclusions, index terms, long definitions, coding notes and diagnostic
+/// criteria, numbered in that order.
 fn entity_designations(
     entity: &::icd11::entity::Entity,
     ordinal: Ordinal,
@@ -125,6 +139,9 @@ fn entity_designations(
     place(&entity.fully_specified, 1);
     place(&entity.inclusions, 2);
     place(&entity.index_terms, 3);
+    place(&entity.long_definitions, 4);
+    place(&entity.coding_notes, 5);
+    place(&entity.diagnostic_criteria, 6);
 }
 
 /// The parent edges of one entity; a parent outside the cache has no edge.
@@ -308,7 +325,13 @@ fn write(cached: &Cached, release: String, out: &Path) -> Result<Report, artifac
     let gathered = write_entities(&mut builder, cached, &ordinals, &keys)?;
     artifact::write_designations(&mut builder, &gathered.placed)?;
     artifact::write_hierarchy(out, cached.entities.len(), gathered.edges)?;
-    let words = artifact::write_text_index(out, &gathered.placed, LanguageKey::PrimarySubtag)?;
+    let designations = gathered.placed.len();
+    let searched: Vec<Placed> = gathered
+        .placed
+        .into_iter()
+        .filter(|placed| placed.record.use_ordinal < SEARCHED_KINDS)
+        .collect();
+    let words = artifact::write_text_index(out, &searched, LanguageKey::PrimarySubtag)?;
     artifact::write_key_table(&out.join(KEYS_FILE), gathered.keys)?;
     artifact::write_json(&out.join(SCALES_FILE), &gathered.scales, Layout::Compact)?;
     artifact::finish(builder)?;
@@ -336,7 +359,7 @@ fn write(cached: &Cached, release: String, out: &Path) -> Result<Report, artifac
             "keys": KEYS_FILE,
             "scales": SCALES_FILE,
             "concepts": cached.entities.len(),
-            "designations": gathered.placed.len(),
+            "designations": designations,
             "words": words,
             "languages": gathered.languages,
         }),
@@ -346,7 +369,7 @@ fn write(cached: &Cached, release: String, out: &Path) -> Result<Report, artifac
         version: release,
         dir: out.to_path_buf(),
         concepts: u64::try_from(cached.entities.len()).unwrap_or(u64::MAX),
-        designations: u64::try_from(gathered.placed.len()).unwrap_or(u64::MAX),
+        designations: u64::try_from(designations).unwrap_or(u64::MAX),
         scales: u64::try_from(gathered.scales.len()).unwrap_or(u64::MAX),
         words: u64::try_from(words).unwrap_or(u64::MAX),
     })

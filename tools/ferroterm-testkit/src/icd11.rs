@@ -194,6 +194,9 @@ fn mms_diseases() -> Vec<(&'static str, Value)> {
                 "inclusion": labels("en", &["cholera syndrome"]),
                 "exclusion": labels("en", &["Vibrio vulnificus infection"]),
                 "indexTerm": labels("en", &["Cholera", "asiatic cholera"]),
+                "longDefinition": text("en", "A synthetic long definition of a waterborne enteritis."),
+                "codingNote": text("en", "Synthetic coding note: code the agent too."),
+                "diagnosticCriteria": text("en", "!markdown\n## Synthetic criteria\n\n- quillotropic stools"),
                 "source": format!("{ENTITY}/{CHOLERA}"),
                 "postcoordinationScale": [
                     scale(MMS, "infectiousAgent", false, "AllowAlways", &[VIBRIO]),
@@ -353,7 +356,10 @@ fn write_mms(root_dir: &Path) -> std::io::Result<()> {
             children: &[],
             language: "fr",
             title: "Choléra",
-            extra: json!({"indexTerm": labels("fr", &["Choléra"])}),
+            extra: json!({
+                "indexTerm": labels("fr", &["Choléra"]),
+                "longDefinition": text("fr", "Une définition longue synthétique d'une entérite hydrique."),
+            }),
         }
         .json(),
     )

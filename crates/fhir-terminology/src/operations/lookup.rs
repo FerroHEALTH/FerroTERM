@@ -12,9 +12,9 @@
 use super::{CodingRef, Invocation, OperationError, locate, resolve};
 use crate::language;
 use crate::provider::code_system::NOT_SELECTABLE;
+use crate::provider::subproperty::Subproperty;
 use crate::provider::{
     CodeSystemProvider, Concept, Designation, DesignationUse, Identity, Property, PropertyValue,
-    Subproperty,
 };
 use crate::registry::Registry;
 
@@ -127,6 +127,10 @@ pub struct LookupOutcome {
     /// named and the global ones of the system (`used-supplement`, the
     /// ecosystem's output).
     pub used_supplements: Vec<String>,
+    /// The warnings the system attaches to the answer, such as a
+    /// `displayLanguage` it publishes no content in (`warning`, the
+    /// ecosystem's output for ICD-11).
+    pub warnings: Vec<String>,
 }
 
 /// What the `property` parameters ask for.
@@ -294,9 +298,9 @@ pub fn lookup(
         code: code.to_owned(),
         system: identity.url.clone(),
         abstract_concept,
-        name: identity
-            .name
-            .clone()
+        name: provider
+            .name_in(language.as_deref())
+            .or_else(|| identity.name.clone())
             .or_else(|| identity.title.clone())
             .unwrap_or_else(|| identity.url.clone()),
         version: Some(identity.version.clone()).filter(|v| !v.is_empty()),
@@ -309,6 +313,7 @@ pub fn lookup(
         designations,
         properties,
         used_supplements,
+        warnings: provider.lookup_warnings(input.display_language.as_deref()),
     })
 }
 

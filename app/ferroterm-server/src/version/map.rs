@@ -37,8 +37,8 @@ macro_rules! family_map {
             use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Issue};
             use fhir_terminology::operations::translate::Match;
             use fhir_terminology::provider::{
-                Designation, DesignationUse, LeafSubproperty, NestedSubproperty, Property, PropertyValue,
-                Subproperty,
+                Designation, DesignationUse, Property, PropertyValue,
+                subproperty::{LeafSubproperty, NestedSubproperty, Subproperty},
             };
             use fhir_terminology::{conceptmap, valueset};
             use fhir_types::$fhir::codeable_concept::CodeableConcept;
@@ -82,6 +82,8 @@ macro_rules! family_map {
             /// `designation`, and `property` with its `subproperty` parts, then the
             /// ecosystem's `code`, `system`, `abstract` and `used-supplement`.
             #[must_use]
+            // TODO(#1682): answer `outcome.warnings` as the ecosystem's `warning` output once
+            // fhir-types declares it (FerroHEALTH/FerroBRIDGE#2643).
             pub fn lookup_response(outcome: LookupOutcome) -> CodeSystemLookupResponse {
                 let r#abstract = abstract_of(&outcome);
                 CodeSystemLookupResponse {
