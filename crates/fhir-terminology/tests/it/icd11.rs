@@ -489,6 +489,46 @@ fn several_values_on_an_axis_that_takes_one_is_a_warning() {
     );
 }
 
+// NOTE: tx-ecosystem `cs-validate-nf-axis-not-multiple` at 9c2bbce: the answer is `result=true` with
+// the warning in `issues` and no `message`, which R4 `CodeSystem/$validate-code` leaves optional.
+#[test]
+fn a_warning_only_answer_itemises_the_advisory_with_no_message() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::Invocation;
+    use fhir_terminology::operations::validate_code::{ValidateCodeInput, validate_code};
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    let answer = validate_code(
+        &registry,
+        &Invocation::Type,
+        &ValidateCodeInput {
+            url: Some(MMS.to_owned()),
+            code: Some(format!("{RESIDUAL}&{CLASSICAL}&{ELTOR}")),
+            ..ValidateCodeInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(answer.result, "{answer:?}");
+    let warnings: Vec<_> = answer
+        .issues
+        .iter()
+        .filter(|issue| issue.severity == "warning")
+        .collect();
+    assert_eq!(warnings.len(), 1, "{answer:?}");
+    assert_eq!(warnings[0].kind, "code-rule");
+    assert!(warnings[0].text.contains("laterality"), "{answer:?}");
+    assert_eq!(answer.message, None, "{answer:?}");
+}
+
 #[test]
 fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
     let (_dir, mms, _icf, _foundation) = providers();
@@ -651,11 +691,13 @@ fn a_codeless_grouper_expands_abstract_and_is_refused_when_abstract_is_not_allow
         .find(|c| c.code == block_id)
         .expect("the block");
     assert!(block.abstract_concept, "a codeless grouper is abstract");
+    // NOTE: `icd-11.md` at 9c2bbce, ICD-11 Codes: the classification code is "an alternative
+    // spelling" of the entity id, which is the code and the normal form an expansion carries.
     let cholera = vs
         .contains
         .iter()
-        .find(|c| c.code == "1A00")
-        .expect("cholera");
+        .find(|c| c.code == CHOLERA)
+        .expect("cholera, by its entity id");
     assert!(!cholera.abstract_concept);
     short_codes_ride_along(&vs, cholera, block);
 
@@ -784,7 +826,8 @@ fn the_exclude_flags_drop_a_postcoordinated_expression_and_a_codeless_grouper() 
         ..ExpandInput::default()
     });
     assert_eq!(all.len(), 3, "{all:?}");
-    assert!(all.contains(&String::from("1A00&XN8P1")));
+    // The short-code spelling gives way to the normal form, in entity ids (`icd-11.md`, ICD-11 Codes).
+    assert!(all.contains(&format!("{CHOLERA}&{CLASSICAL}")), "{all:?}");
     let no_expressions = codes(ExpandInput {
         inline_value_set: Some(inline.clone()),
         exclude_post_coordinated: Some(true),
@@ -799,12 +842,12 @@ fn the_exclude_flags_drop_a_postcoordinated_expression_and_a_codeless_grouper() 
         exclude_post_coordinated: Some(true),
         ..ExpandInput::default()
     });
-    assert_eq!(selectable, ["1A00"]);
+    assert_eq!(selectable, [CHOLERA]);
 }
 
-// NOTE: no FHIR specification governs which spelling `expansion.contains.code` carries when
-// a system admits several; the compose's spelling is kept, in every include and through an
-// `include.valueSet` import (the ecosystem's icd-11 `expand-adhoc-enum-uri` pins the direct case).
+// NOTE: `icd-11.md` at 9c2bbce, ICD-11 Codes: the entity id is "the code, and the normal form", so
+// a classification code gives way to it and a spelling in entity ids is kept, in every include
+// and through an `include.valueSet` import (`expand-inline-vs`; the rest is our own design).
 #[test]
 fn the_composes_spelling_survives_an_include_merge_and_a_value_set_import() {
     use std::sync::Arc;
@@ -818,6 +861,7 @@ fn the_composes_spelling_survives_an_include_merge_and_a_value_set_import() {
         ValueSet, ValueSetCompose, ValueSetComposeInclude, ValueSetComposeIncludeConcept,
     };
 
+    let written = format!("{CHOLERA}&{ELTOR}&{CLASSICAL}");
     let dir = tempfile::tempdir().expect("tempdir");
     write_artifacts(dir.path()).expect("builds");
     let mut registry = Registry::default();
@@ -841,7 +885,7 @@ fn the_composes_spelling_survives_an_include_merge_and_a_value_set_import() {
         url: Some("http://example.org/icd11-code".into()),
         status: "active".into(),
         compose: Some(ValueSetCompose {
-            include: vec![enumerated(&["1A00"])],
+            include: vec![enumerated(&[&written, "1A00"])],
             ..Default::default()
         }),
         ..Default::default()
@@ -870,25 +914,31 @@ fn the_composes_spelling_survives_an_include_merge_and_a_value_set_import() {
         vs.contains.iter().map(|c| c.code.clone()).collect()
     };
 
-    // Two includes over one system: the first by entity id, the second by
-    // classification code.
+    // By entity id, by an expression out of normal order, by classification code.
     let merged = codes(ValueSet {
         url: Some("http://example.org/inline".into()),
         status: "active".into(),
         compose: Some(ValueSetCompose {
-            include: vec![enumerated(&[CHOLERA]), enumerated(&["XN7N1"])],
+            include: vec![
+                enumerated(&[CHOLERA]),
+                enumerated(&[&written]),
+                enumerated(&["XN7N1"]),
+            ],
             ..Default::default()
         }),
         ..Default::default()
     });
     assert!(merged.contains(&String::from(CHOLERA)), "{merged:?}");
     assert!(
-        merged.contains(&String::from("XN7N1")),
-        "the second include's classification code spelling: {merged:?}"
+        merged.contains(&written),
+        "the second include's spelling of the expression: {merged:?}"
     );
-    assert!(!merged.contains(&String::from(VIBRIO)), "{merged:?}");
+    assert!(
+        merged.contains(&String::from(VIBRIO)) && !merged.contains(&String::from("XN7N1")),
+        "the third include's classification code, as its entity id: {merged:?}"
+    );
 
-    // An import through `include.valueSet` keeps the imported compose's spelling.
+    // An import keeps the expression's spelling and gives the short code as its entity id.
     let imported = codes(ValueSet {
         url: Some("http://example.org/inline-import".into()),
         status: "active".into(),
@@ -903,8 +953,89 @@ fn the_composes_spelling_survives_an_include_merge_and_a_value_set_import() {
     });
     assert_eq!(
         imported,
-        ["1A00"],
-        "the imported classification code spelling"
+        [written.clone(), String::from(CHOLERA)],
+        "the imported spellings"
+    );
+}
+
+/// A value set that enumerates MMS classification codes expands to their entity ids,
+/// "the code, and the normal form" (`icd-11.md` at 9c2bbce, ICD-11 Codes; the ecosystem's
+/// `expand-inline-vs`), and a display the value set fixes stays: it is "the text to display to
+/// the user for this concept in the context of this valueset" (R4B
+/// `ValueSet.compose.include.concept.display`).
+#[test]
+fn enumerated_classification_codes_expand_to_entity_ids_with_the_value_sets_displays() {
+    use std::sync::Arc;
+
+    use fhir_terminology::conceptmap::store::ConceptMapStore;
+    use fhir_terminology::operations::expand::ExpandInput;
+    use fhir_terminology::operations::{expand, sources::Sources};
+    use fhir_terminology::registry::Registry;
+    use fhir_terminology::valueset::store::ValueSetStore;
+    use fhir_types::r4b::value_set::{
+        ValueSet, ValueSetCompose, ValueSetComposeInclude, ValueSetComposeIncludeConcept,
+    };
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    let value_sets = ValueSetStore::default();
+    let concept_maps = ConceptMapStore::default();
+    let sources = Sources {
+        registry: &registry,
+        value_sets: &value_sets,
+        concept_maps: &concept_maps,
+    };
+    let inline = ValueSet {
+        url: Some("http://example.org/icd11-enumerated".into()),
+        status: "active".into(),
+        compose: Some(ValueSetCompose {
+            include: vec![ValueSetComposeInclude {
+                system: Some(MMS.into()),
+                concept: vec![
+                    ValueSetComposeIncludeConcept {
+                        code: "1A00".into(),
+                        display: Some("Asiatic cholera".into()),
+                        ..Default::default()
+                    },
+                    ValueSetComposeIncludeConcept {
+                        code: "1A01".into(),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let vs = expand::expand(
+        &sources,
+        &ExpandInput {
+            inline_value_set: Some(fhir_terminology::valueset::convert::r4b::convert(&inline)),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    let entries: Vec<(&str, Option<&str>)> = vs
+        .contains
+        .iter()
+        .map(|c| (c.code.as_str(), c.display.as_deref()))
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            (CHOLERA, Some("Asiatic cholera")),
+            (
+                OTHER_VIBRIO,
+                Some("Intestinal infection due to other Vibrio")
+            ),
+        ]
     );
 }
 
@@ -1703,6 +1834,56 @@ fn a_members_own_qualifiers_are_its_postcoordination_one_level_down() {
     for other in plain {
         assert!(other.subproperties.is_empty(), "{other:?}");
     }
+}
+
+/// With `post-coordination-metadata=true` a `/` member's own `postcoordination`
+/// is listed as the root's is: every axis of the member, valued or not, with
+/// `allowMultipleValues`, `axis`, `required`, its values and `valueSet`
+/// (tx-ecosystem IG, `icd-11.md` at 9c2bbce, Properties; the ecosystem's
+/// `lookup-pc-*` cluster cases).
+#[test]
+fn a_members_own_postcoordination_carries_every_axis_with_metadata() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let expression = located(&mms, &format!("{OTHER_VIBRIO}/{CHOLERA}&{CLASSICAL}"));
+    let properties = mms
+        .postcoordination_metadata(expression)
+        .expect("reads")
+        .expect("ICD-11 has axes");
+    let value = properties
+        .iter()
+        .flat_map(|p| &p.subproperties)
+        .find(|s| s.code == "value" && text(&s.value).starts_with(&format!("{MMS}|{CHOLERA} ")))
+        .expect("the member is a value of the root's axis");
+    let own: Vec<String> = value
+        .subproperties
+        .iter()
+        .map(|nested| {
+            assert_eq!("postcoordination", nested.code);
+            assert_eq!(None, nested.value);
+            nested
+                .subproperties
+                .iter()
+                .map(|leaf| format!("{}={}", leaf.code, text(&leaf.value)))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect();
+    let scale = |axis: &str| format!("{MMS}/{CHOLERA}/postcoordinationScale/{axis}");
+    let multiple = "http://id.who.int/icd/schema/allowMultipleValues|AllowAlways";
+    assert_eq!(
+        own,
+        [
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent); required=false; value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae); valueSet={}",
+                scale("infectiousAgent")
+            ),
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|associatedWith (Associated with); required=false; valueSet={}",
+                scale("associatedWith")
+            ),
+        ],
+        "the member lists its unvalued axis too, each with its metadata"
+    );
 }
 
 /// `property=source.details` answers `source` with what a `$lookup` of the

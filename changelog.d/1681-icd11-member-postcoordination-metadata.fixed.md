@@ -1,0 +1,1 @@
+- `$lookup` with `post-coordination-metadata=true` lists an ICD-11 `/` member's own `postcoordination` as it lists the root's: every axis of the member, valued or not, with `allowMultipleValues`, `axis`, `required`, its values and `valueSet`. It listed only the member's valued axes, with `axis` and values.

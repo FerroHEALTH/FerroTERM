@@ -11,6 +11,7 @@
 
 use std::collections::BTreeSet;
 
+use ferrohealth_config::tls::{TlsClientSection, TlsVersion};
 use ferrohealth_config::units::Duration;
 use ferrohealth_secret::secret_url::SecretUrl;
 use ferrohealth_smart::client::ClientAuth;
@@ -107,24 +108,38 @@ pub mod canonical {
 /// A call may take an hour, since a download of a whole edition is one call,
 /// and opening the connection may take 30 seconds. A token is renewed a
 /// minute before it expires, so a token that expires between the decision to
-/// use it and the service reading it does not fail a run. A deployment
-/// writes `client_id` and its secret under `[nts.credentials.oauth]`.
+/// use it and the service reading it does not fail a run. The table speaks
+/// TLS 1.2 as well as 1.3, since the service speaks 1.2 alone; every other
+/// table keeps the 1.3 minimum. A deployment writes `client_id` and its
+/// secret under `[nts.credentials.oauth]`.
 #[must_use]
 pub fn endpoint() -> EndpointSection {
     EndpointSection {
         url: SecretUrl::new(NTS_BASE_URL),
         timeout: Duration::from_hours(1),
         connect_timeout: Some(Duration::from_secs(30)),
+        // NOTE: terminologieserver.nl answers TLS 1.2 alone and refuses 1.3 (checked 2026-12-05),
+        // which RFC 9325 §3.1.1 allows a client to meet; the realm's token calls go to that host too.
+        tls: speaks_tls_1_2(),
         credentials: CredentialsSection {
             oauth: Some(OauthSection {
                 issuer: SecretUrl::new(NTS_ISSUER),
                 client_auth: ClientAuth::ClientSecretPost,
                 refresh_margin: Duration::from_mins(1),
+                tls: speaks_tls_1_2(),
                 ..OauthSection::default()
             }),
             ..CredentialsSection::default()
         },
         ..EndpointSection::default()
+    }
+}
+
+/// The TLS of a connection to the service: TLS 1.2 as well as 1.3.
+fn speaks_tls_1_2() -> TlsClientSection {
+    TlsClientSection {
+        min_version: TlsVersion::Tls12,
+        ..TlsClientSection::default()
     }
 }
 

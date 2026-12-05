@@ -184,6 +184,11 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         Vec::new()
     }
 
+    /// As [`CodeSystemProvider::keeps_spelling`].
+    fn keeps_spelling(_provider: &StoredProvider<Self>, _sent: &str, _located: &Located) -> bool {
+        true
+    }
+
     /// As [`CodeSystemProvider::is_postcoordinated`]; such a concept carries
     /// no stored designation.
     fn is_postcoordinated(_provider: &StoredProvider<Self>, _concept: Concept) -> bool {
@@ -506,6 +511,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn lookup_warnings(&self, requested: Option<&str>) -> Vec<String> {
         S::lookup_warnings(self, requested)
+    }
+
+    fn keeps_spelling(&self, sent: &str, located: &Located) -> bool {
+        S::keeps_spelling(self, sent, located)
     }
 
     fn language(&self) -> Option<&str> {

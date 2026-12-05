@@ -218,10 +218,11 @@ struct Selection {
     /// Why the system says the selection admits codes it does not hold, when
     /// it says.
     unclosed_reason: Option<String>,
-    /// The compose's spelling of an enumerated code the system spells otherwise.
+    /// The compose's spelling of an enumerated code the system spells otherwise
+    /// and keeps ([`CodeSystemProvider::keeps_spelling`]).
     // NOTE: no FHIR specification governs which spelling `contains.code` carries when a
-    // system admits several (the ecosystem's icd-11 `expand-adhoc-enum-uri` keeps the
-    // compose's); the compose's spelling is kept wherever the compose is: our own design.
+    // system admits several; the compose's is kept unless the system's own specification
+    // makes it an alternative spelling of a normal form: our own design.
     spellings: BTreeMap<u32, String>,
 }
 
@@ -617,7 +618,8 @@ impl<'a> Expander<'a> {
                     named.push(located.concept.index());
                 }
             }
-            if located.code != item.code {
+            if located.code != item.code && selection.provider.keeps_spelling(&item.code, &located)
+            {
                 selection
                     .spellings
                     .insert(located.concept.index(), item.code.clone());
@@ -739,7 +741,9 @@ impl<'a> Expander<'a> {
             }
             // NOTE: an expression in normal form locates under the spelling it was
             // sent in, which still differs from the code its handle reads back.
-            if located.code != concept.code || provider.is_postcoordinated(located.concept) {
+            if (located.code != concept.code || provider.is_postcoordinated(located.concept))
+                && provider.keeps_spelling(&concept.code, &located)
+            {
                 spellings.insert(located.concept.index(), concept.code.clone());
             }
         }
