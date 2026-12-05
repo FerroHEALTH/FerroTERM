@@ -114,7 +114,13 @@ operator issues with ML-DSA keys. A deployment whose certificates hold ECDSA,
 RSA or Ed25519 keys authenticates classically, and those rows are then not
 post-quantum safe for it. The MD5 checksum row stays `no` because MD5 is
 broken without a quantum computer; FerroTERM checks it only where a feed
-publishes nothing else.
+publishes nothing else. Of the feeds vendored under
+`crates/terminology-syndication/vendor/feeds/`, SNOMED International's MLDS
+feed publishes only `sct:md5Hash`, and the Ontoserver feeds (NCTS, NHS
+England) publish `ncts:sha256Hash`. FerroTERM keeps accepting an MD5-only
+entry, since refusing it would stop syndication from that feed, and the
+download's integrity in transit rests on TLS; the row turns safe when the
+publisher adds a SHA-256 digest.
 
 ## What the remote services negotiate
 
@@ -185,7 +191,7 @@ it.
 | Console sign-in PKCE challenge | SHA-256 (S256) | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart oidc, app/ferroterm-console/src/server.rs` |
 | Basic password hashing | Argon2id | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart basic, app/ferroterm-server/src/smart/mod.rs, app/ferroterm-sync/src/auth.rs` |
 | Syndication download checksums where the feed publishes a SHA-256 | SHA-256 | yes | NIST IR 8547 4.1.3 | `crates/terminology-syndication/src/download.rs, crates/terminology-syndication/src/model.rs` |
-| Syndication download checksums where the feed publishes only sct:md5Hash | MD5 | no | NIST IR 8547 4.1.3 | `crates/terminology-syndication/src/download.rs, crates/terminology-syndication/src/model.rs` |
+| Syndication download checksums where the feed publishes only sct:md5Hash | MD5, accepted because the publisher offers no other digest: SNOMED International's MLDS feed publishes only sct:md5Hash, while the Ontoserver feeds (NCTS, NHS England) publish ncts:sha256Hash (crates/terminology-syndication/vendor/feeds) | no | NIST IR 8547 4.1.3 | `crates/terminology-syndication/src/download.rs, crates/terminology-syndication/src/model.rs` |
 | FHIR package pin of the offline build | SHA-256 | yes | NIST IR 8547 4.1.3 | `tools/ferroterm-build/src/package.rs` |
 | crates.io publishing | Trusted Publishing (OIDC token from GitHub, RS256) | no | no standard yet | `.github/workflows/release.yml, .github/workflows/publish-crates.yml` |
 | Documentation site deployment | GitHub Pages deployment (OIDC token from GitHub, RS256) | no | no standard yet | `.github/workflows/docs.yml` |
