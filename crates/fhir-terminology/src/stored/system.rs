@@ -204,11 +204,11 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
     fn display_standing(
         provider: &StoredProvider<Self>,
         concept: Concept,
-    ) -> Result<crate::provider::DisplayStanding, ProviderError> {
+    ) -> Result<crate::provider::standing::DisplayStanding, ProviderError> {
         Ok(if Self::is_postcoordinated(provider, concept) {
-            crate::provider::DisplayStanding::Generated
+            crate::provider::standing::DisplayStanding::Generated
         } else {
-            crate::provider::DisplayStanding::Defined
+            crate::provider::standing::DisplayStanding::Defined
         })
     }
 
@@ -536,7 +536,7 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
     fn display_standing(
         &self,
         concept: Concept,
-    ) -> Result<crate::provider::DisplayStanding, ProviderError> {
+    ) -> Result<crate::provider::standing::DisplayStanding, ProviderError> {
         S::display_standing(self, concept)
     }
 

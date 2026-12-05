@@ -384,7 +384,7 @@ fn validate_code_reports_inactive_concepts_and_resource_standing() {
 #[test]
 fn a_draft_experimental_deprecated_or_withdrawn_resource_earns_a_status_note() {
     use fhir_terminology::operations::standing_note;
-    use fhir_terminology::provider::Standing;
+    use fhir_terminology::provider::standing::Standing;
     let world = World::load();
     let draft = Standing {
         status: String::from("draft"),

@@ -90,7 +90,7 @@ fn latest_of<'a>(
     }
     let held: Vec<(&'a String, &'a Arc<dyn CodeSystemProvider>)> =
         std::iter::once(first).chain(versions).collect();
-    let standings: Vec<crate::provider::Standing> = held
+    let standings: Vec<crate::provider::standing::Standing> = held
         .iter()
         .map(|(_, provider)| provider.standing())
         .collect();

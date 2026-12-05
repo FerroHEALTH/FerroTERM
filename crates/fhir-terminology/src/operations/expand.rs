@@ -665,9 +665,9 @@ fn warnings(
     // NOTE: a value set's own `status` states where it sits in its own
     // lifecycle, so only `structuredefinition-standards-status` warns here
     // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
-    let standing_of = |value_set: &ValueSetModel| crate::provider::Standing {
+    let standing_of = |value_set: &ValueSetModel| crate::provider::standing::Standing {
         standards_status: value_set.standards_status.clone(),
-        ..crate::provider::Standing::default()
+        ..crate::provider::standing::Standing::default()
     };
     note(super::standing_word(&standing_of(model)), model.canonical());
     for used in used_value_sets {
