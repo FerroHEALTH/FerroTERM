@@ -13,6 +13,7 @@ icd-11/cs-validate-good
 icd-11/cs-validate-good-display
 icd-11/cs-validate-id
 icd-11/cs-validate-lang
+icd-11/cs-validate-nf-axis-not-multiple
 icd-11/cs-validate-nf-binding-a
 icd-11/cs-validate-nf-binding-b
 icd-11/cs-validate-nf-duplicate-member
@@ -83,13 +84,19 @@ icd-11/lookup-mms-window
 icd-11/lookup-pc-breast
 icd-11/lookup-pc-breast-no-metadata
 icd-11/lookup-pc-cluster
+icd-11/lookup-pc-cluster-medication
+icd-11/lookup-pc-cluster-properties
 icd-11/lookup-pc-id-form
+icd-11/lookup-pc-injury-fall
 icd-11/lookup-pc-injury-fall-no-metadata
 icd-11/lookup-pc-invalid-axis
+icd-11/lookup-pc-nondisjoint
 icd-11/lookup-pc-other
+icd-11/lookup-pc-pneumonia-cluster
 icd-11/lookup-pc-pneumonia-cluster-no-metadata
 icd-11/lookup-pc-repeated-value
 icd-11/lookup-pc-residual-id
+icd-11/lookup-pc-retinopathy
 icd-11/lookup-pc-simple
 icd-11/lookup-pc-uri-form
 icd-11/subsumes-chapter

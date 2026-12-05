@@ -1085,7 +1085,7 @@
       ]
     }
   ],
-  "date": "2026-12-05T13:10:22.450593Z",
+  "date": "2026-12-05T14:25:38.173047Z",
   "expansion": {
     "hierarchical": false,
     "incomplete": false,
@@ -1098,7 +1098,13 @@
         "name": "check-system-version"
       },
       {
+        "name": "check-valueset-version"
+      },
+      {
         "name": "count"
+      },
+      {
+        "name": "default-valueset-version"
       },
       {
         "name": "designation"
@@ -1125,6 +1131,9 @@
         "name": "force-system-version"
       },
       {
+        "name": "force-valueset-version"
+      },
+      {
         "name": "includeDefinition"
       },
       {
@@ -1141,6 +1150,12 @@
       },
       {
         "name": "tx-resource"
+      },
+      {
+        "name": "useSupplement"
+      },
+      {
+        "name": "valueSetVersion"
       }
     ],
     "textFilter": "Each word of the filter is a prefix that must match the start of a word in one designation of the concept, in any order. Matching ignores case and diacritics. No wild cards."
