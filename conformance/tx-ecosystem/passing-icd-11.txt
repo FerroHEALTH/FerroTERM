@@ -77,6 +77,7 @@ icd-11/lookup-mms-pc-scales-required
 icd-11/lookup-mms-residual
 icd-11/lookup-mms-residual-unspecified
 icd-11/lookup-mms-source
+icd-11/lookup-mms-source-details
 icd-11/lookup-mms-uri
 icd-11/lookup-mms-window
 icd-11/lookup-pc-breast
