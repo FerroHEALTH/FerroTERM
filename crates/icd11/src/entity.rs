@@ -54,7 +54,7 @@ pub struct Entity {
     pub inclusions: Vec<Text>,
     /// The exclusion labels.
     pub exclusions: Vec<Text>,
-    /// The index terms (the linearizations) or synonyms (the Foundation).
+    /// The index terms of a linearization; the Foundation's synonyms are none.
     pub index_terms: Vec<Text>,
     /// The postcoordination scales of a stem.
     pub scales: Vec<Scale>,
@@ -151,8 +151,9 @@ impl Entity {
                     .collect()
             })
             .unwrap_or_default();
-        let mut index_terms = labels(json.get("indexTerm"));
-        index_terms.extend(labels(json.get("synonym")));
+        // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms and Filter Properties: designations
+        // and the text filter cover index terms, inclusions and fully specified names, never `synonym`.
+        let index_terms = labels(json.get("indexTerm"));
         Ok(Self {
             id,
             code,

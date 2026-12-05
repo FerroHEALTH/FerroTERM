@@ -481,7 +481,10 @@ fn write_foundation(root_dir: &Path) -> std::io::Result<()> {
             Some(BLOCK),
             &[],
             "Cholera",
-            json!({"synonym": labels("en", &["asiatic cholera"])}),
+            json!({
+                "inclusion": labels("en", &["cholera syndrome"]),
+                "synonym": labels("en", &["asiatic cholera"]),
+            }),
         ),
     ];
     for (id, parent, children, title, extra) in rows {
