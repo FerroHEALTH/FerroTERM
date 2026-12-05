@@ -39,6 +39,9 @@ pub enum KxError {
     /// The server name is not a DNS name.
     #[error("the server name is not a DNS name")]
     Name(#[from] rustls::pki_types::InvalidDnsNameError),
+    /// The client certificate verifier could not be built.
+    #[error("the client certificate verifier could not be built")]
+    Verifier(#[from] rustls::server::VerifierBuilderError),
     /// A socket could not be bound or connected.
     #[error("a loopback socket could not be opened")]
     Io(#[from] std::io::Error),
@@ -88,11 +91,11 @@ impl KxPeer {
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(stream) = stream else { continue };
-                let group = serve(Arc::clone(&config), stream);
+                let served = serve(Arc::clone(&config), stream);
                 record
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .push(group);
+                    .push(served.group);
             }
         });
         Ok(Self { address, agreed })
@@ -135,11 +138,29 @@ impl KxPeer {
     }
 }
 
-/// Drives one connection and returns the group it agreed on.
-fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Option<NamedGroup> {
-    let mut connection = ServerConnection::new(config).ok()?;
-    stream.set_read_timeout(Some(WAIT)).ok()?;
-    stream.set_write_timeout(Some(WAIT)).ok()?;
+/// What one connection to a peer came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Served {
+    /// The group the key exchange agreed on, `None` when it agreed on none.
+    pub(crate) group: Option<NamedGroup>,
+    /// Whether the handshake completed and the request was answered `204`.
+    pub(crate) answered: bool,
+}
+
+/// Drives one connection and returns the group it agreed on and whether it
+/// was answered.
+pub(crate) fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Served {
+    let refused = Served {
+        group: None,
+        answered: false,
+    };
+    let Ok(mut connection) = ServerConnection::new(config) else {
+        return refused;
+    };
+    if stream.set_read_timeout(Some(WAIT)).is_err() || stream.set_write_timeout(Some(WAIT)).is_err()
+    {
+        return refused;
+    }
     let mut handshake = Ok((0, 0));
     while connection.is_handshaking() && handshake.is_ok() {
         handshake = connection.complete_io(&mut stream);
@@ -147,20 +168,22 @@ fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Option<NamedGroup>
     let group = connection
         .negotiated_key_exchange_group()
         .map(SupportedKxGroup::name);
+    let mut answered = false;
     if handshake.is_ok() {
         let mut tls = rustls::Stream::new(&mut connection, &mut stream);
         let mut request = [0_u8; 4096];
-        if tls.read(&mut request).is_ok()
+        if tls.read(&mut request).is_ok_and(|read| read > 0)
             && tls
                 .write_all(b"HTTP/1.1 204 No Content\r\nconnection: close\r\n\r\n")
                 .and_then(|()| tls.flush())
                 .is_ok()
         {
+            answered = true;
             tls.conn.send_close_notify();
             let _closed = tls.conn.complete_io(tls.sock);
         }
     }
-    group
+    Served { group, answered }
 }
 
 /// The group a TLS 1.3 client offering `groups` agrees on with `address`.

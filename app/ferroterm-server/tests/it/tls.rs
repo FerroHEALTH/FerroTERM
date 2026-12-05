@@ -5,6 +5,8 @@
 //! with the configured certificate, and `ferroterm healthcheck` probes over
 //! TLS pinned to that certificate. Both listeners agree on X25519MLKEM768
 //! (RFC 10024) with a client that offers it, and on X25519 with one that does not.
+//! Over material whose every key is ML-DSA-65 (RFC 9881), both listeners
+//! present an ML-DSA chain and verify an ML-DSA client certificate.
 
 use std::net::SocketAddr;
 use std::path::Path;
@@ -12,7 +14,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use ferrohealth_server::healthcheck::Outcome;
-use ferrohealth_server::section::{ServerSection, TlsSection};
+use ferrohealth_server::section::{ClientAuth, ServerSection, TlsSection};
 use ferrohealth_server::serve::{Drained, ServeError};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -255,6 +257,50 @@ async fn both_listeners_agree_on_x25519mlkem768_and_still_on_x25519()
             Some(NamedGroup::X25519),
             classical,
             "the {name} listener still serves a classical-only client"
+        );
+    }
+
+    running.stop().await
+}
+
+#[tokio::test]
+async fn both_listeners_authenticate_both_ways_with_ml_dsa_certificates()
+-> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let pki = ferroterm_testkit::pki::MlDsaPki::generate()?;
+    let file = |name: &str, pem: String| -> Result<std::path::PathBuf, std::io::Error> {
+        let path = dir.path().join(name);
+        std::fs::write(&path, pem)?;
+        Ok(path)
+    };
+    let anonymous = TlsSection {
+        client_auth: ClientAuth::Required,
+        client_ca_file: Some(file("ca.pem", pki.ca())?),
+        ..TlsSection::new(
+            file("server.pem", pki.server_certificate())?,
+            file("server.key", pki.server_key())?,
+        )
+    };
+    let tls = TlsSection {
+        healthcheck_identity_file: Some(file("probe.pem", pki.client_identity("probe")?)?),
+        ..anonymous.clone()
+    };
+    let server = Server::start_with_server(ServerSection {
+        tls: Some(tls.clone()),
+        ..ServerSection::default()
+    });
+    let running = Served::start(&server).await?;
+
+    for (name, address) in [("FHIR", running.fhir), ("admin", running.admin)] {
+        assert_eq!(
+            Outcome::Healthy,
+            ferroterm_server::healthcheck(&probing(address, &tls)).await,
+            "the {name} listener presents its ML-DSA chain and admits the ML-DSA client certificate"
+        );
+        let refused = ferroterm_server::healthcheck(&probing(address, &anonymous)).await;
+        assert!(
+            !matches!(refused, Outcome::Healthy),
+            "the {name} listener requires the client certificate: {refused:?}"
         );
     }
 
