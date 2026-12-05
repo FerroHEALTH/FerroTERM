@@ -33,7 +33,7 @@ pub(super) const SCOPE: Scope = Scope {
 
 impl Icd11Provider {
     /// Whether `sent` writes every code of the expression as an entity id.
-    fn in_id_form(&self, sent: &str) -> bool {
+    pub(super) fn in_id_form(&self, sent: &str) -> bool {
         let Some(expression) = Expression::parse(
             sent.trim(),
             self.system().linearization == Linearization::Icf,

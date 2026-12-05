@@ -391,6 +391,10 @@ impl CodeSystemProvider for Supplemented {
         self.inner.admits_post_coordination(filters)
     }
 
+    fn keeps_spelling(&self, sent: &str, located: &Located) -> bool {
+        self.inner.keeps_spelling(sent, located)
+    }
+
     fn code(&self, concept: Concept) -> Result<Option<String>, ProviderError> {
         self.inner.code(concept)
     }
