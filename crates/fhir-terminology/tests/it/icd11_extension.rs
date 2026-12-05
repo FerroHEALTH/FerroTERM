@@ -323,3 +323,80 @@ fn value_set_validate_code_checks_the_extension_too() {
     assert_eq!(issue.expression.as_deref(), Some("Coding.extension[0]"));
     assert_eq!(wrong.message.as_deref(), Some(issue.text.as_str()));
 }
+
+/// An MMS expression in id form is a code of MMS ("a postcoordinated
+/// expression of entity ids", `icd-11.md` at 9c2bbce, Summary), so a value set
+/// that includes the whole system holds it, and `ValueSet/$validate-code`
+/// answers it as `CodeSystem/$validate-code` does (the ecosystem's
+/// `vs-validate-coding-cc-pc`); a filtered include still admits none.
+#[test]
+fn an_expression_is_a_member_of_a_value_set_of_its_whole_system() {
+    use fhir_terminology::conceptmap::store::ConceptMapStore;
+    use fhir_terminology::operations::sources::Sources;
+    use fhir_terminology::operations::value_set_validate_code::{
+        ValueSetValidateInput, validate_code,
+    };
+    use fhir_terminology::valueset::store::ValueSetStore;
+    use fhir_types::r4b::value_set::{
+        ValueSet, ValueSetCompose, ValueSetComposeInclude, ValueSetComposeIncludeFilter,
+    };
+
+    let (_dir, registry) = registry();
+    let value_sets = ValueSetStore::default();
+    let concept_maps = ConceptMapStore::default();
+    let sources = Sources {
+        registry: &registry,
+        value_sets: &value_sets,
+        concept_maps: &concept_maps,
+    };
+    let include = |filter: Vec<ValueSetComposeIncludeFilter>| {
+        fhir_terminology::valueset::convert::r4b::convert(&ValueSet {
+            url: Some("http://example.org/inline".into()),
+            status: "active".into(),
+            compose: Some(ValueSetCompose {
+                include: vec![ValueSetComposeInclude {
+                    system: Some(MMS.into()),
+                    filter,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+    };
+    let expression = format!("{CHOLERA}&{CLASSICAL}");
+    let ask = |inline| {
+        validate_code(
+            &sources,
+            &ValueSetValidateInput {
+                inline_value_set: Some(inline),
+                coding: Some(coding(MMS, &expression)),
+                coding_extensions: extension("1A00&XN8P1"),
+                ..ValueSetValidateInput::default()
+            },
+        )
+        .expect("validates")
+    };
+
+    let whole = ask(include(Vec::new()));
+    assert!(whole.result, "{whole:?}");
+    assert!(whole.issues.is_empty(), "{whole:?}");
+    assert_eq!(whole.code.as_deref(), Some(expression.as_str()));
+    assert_eq!(
+        whole.display.as_deref(),
+        Some("Cholera [Vibrio cholerae O1, biovar cholerae]"),
+        "the display built from the parts"
+    );
+    assert_eq!(whole.classification_code.as_deref(), Some("1A00&XN8P1"));
+
+    let filtered = ask(include(vec![ValueSetComposeIncludeFilter {
+        property: "concept".into(),
+        op: "is-a".into(),
+        value: CHOLERA.into(),
+        ..Default::default()
+    }]));
+    assert!(
+        !filtered.result,
+        "a filtered include admits no expression: {filtered:?}"
+    );
+}

@@ -565,6 +565,13 @@ impl StoredSystem for Icd11 {
         concept.index() >= provider.stored().concepts
     }
 
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Summary: an MMS or ICF code is "a postcoordinated
+    // expression of entity ids" too, and an include with no codes or filters takes "the entire code system"
+    // (R4B `ValueSet.compose.include.system`); the IG says nothing of filters and expressions.
+    fn admits_post_coordination(_provider: &Icd11Provider, filters: &[Filter]) -> bool {
+        filters.is_empty()
+    }
+
     fn status(provider: &Icd11Provider, concept: Concept) -> Result<Status, ProviderError> {
         // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Properties: `notSelectable` applies to MMS
         // and ICF, "a grouper and cannot be used to code with": a chapter, block, window or codeless entity.
