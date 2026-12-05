@@ -128,7 +128,7 @@ fn value_set_notes(context: &Context<'_>) -> Vec<Issue> {
             return;
         }
         seen.push(canonical.to_owned());
-        let standing = crate::provider::Standing {
+        let standing = crate::provider::standing::Standing {
             status: String::from("active"),
             experimental: false,
             standards_status: standards_status.map(str::to_owned),

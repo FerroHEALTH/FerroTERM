@@ -1,0 +1,1 @@
+- Breaking for a user of the `fhir-terminology` crate: `Standing` and `DisplayStanding` move from `fhir_terminology::provider` to `fhir_terminology::provider::standing`, beside `provider::subproperty`. Nothing they mean changes.

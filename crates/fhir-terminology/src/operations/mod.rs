@@ -533,7 +533,7 @@ pub fn whole(base: &str) -> Option<String> {
 /// and `experimental`
 /// (<https://hl7.org/fhir/R5/extension-structuredefinition-standards-status.html>).
 #[must_use]
-pub fn standing_word(standing: &crate::provider::Standing) -> Option<&'static str> {
+pub fn standing_word(standing: &crate::provider::standing::Standing) -> Option<&'static str> {
     match standing.standards_status.as_deref() {
         Some("deprecated") => Some("deprecated"),
         Some("withdrawn") => Some("withdrawn"),
@@ -550,7 +550,7 @@ pub fn standing_word(standing: &crate::provider::Standing) -> Option<&'static st
 pub fn standing_note(
     kind: &str,
     canonical: impl std::fmt::Display,
-    standing: &crate::provider::Standing,
+    standing: &crate::provider::standing::Standing,
 ) -> Option<Issue> {
     let word = standing_word(standing)?;
     let message = match word {
@@ -587,7 +587,7 @@ pub fn valid_versions(versions: &[String]) -> String {
 mod tests {
     use super::message_id::MessageId;
     use super::{Issue, standing_word};
-    use crate::provider::Standing;
+    use crate::provider::standing::Standing;
 
     #[test]
     fn a_standards_status_outranks_the_resources_own_status() {

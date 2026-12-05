@@ -20,9 +20,10 @@ use crate::provider::declaration::{
 };
 use crate::provider::filter::Filter;
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::standing::DisplayStanding;
 use crate::provider::{
-    CodeSystemProvider, Concept, ConceptSet, Designation, DisplayStanding, Identity, Located,
-    Property, PropertyValue, Status, error::ProviderError,
+    CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property,
+    PropertyValue, Status, error::ProviderError,
 };
 use crate::text_match;
 
@@ -449,8 +450,8 @@ impl CodeSystemProvider for FhirCodeSystem {
         self.model.language.as_deref()
     }
 
-    fn standing(&self) -> crate::provider::Standing {
-        crate::provider::Standing {
+    fn standing(&self) -> crate::provider::standing::Standing {
+        crate::provider::standing::Standing {
             status: self.model.status.clone(),
             experimental: self.model.experimental.unwrap_or(false),
             standards_status: self.model.standards_status.clone(),

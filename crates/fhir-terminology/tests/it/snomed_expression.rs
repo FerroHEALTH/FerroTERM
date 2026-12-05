@@ -969,7 +969,7 @@ fn an_expression_display_is_generated_and_a_concept_display_defined() {
         .expect("an expression of the edition");
     assert_eq!(
         provider.display_standing(located.concept).expect("reads"),
-        fhir_terminology::provider::DisplayStanding::Generated
+        fhir_terminology::provider::standing::DisplayStanding::Generated
     );
     let cat = provider
         .locate(&code(CAT))
@@ -977,7 +977,7 @@ fn an_expression_display_is_generated_and_a_concept_display_defined() {
         .expect("the cat");
     assert_eq!(
         provider.display_standing(cat.concept).expect("reads"),
-        fhir_terminology::provider::DisplayStanding::Defined
+        fhir_terminology::provider::standing::DisplayStanding::Defined
     );
 }
 
