@@ -19,8 +19,13 @@ triggers:
 
 ```console
 $ curl -sS -X POST http://127.0.0.1:8081/reload
-{"outcome":"ok","systems":[{"id":"snomed.info-sct-…","system":"http://snomed.info/sct","version":"…"}]}
+{"outcome":"ok","systems":[{"id":"snomed.info-sct-…","system":"http://snomed.info/sct","version":"…"}],"refused":[]}
 ```
+
+`refused` lists each `NamingSystem` or `Provenance` of a package directory
+that the new set refused and does not serve, with its `resourceType`, its `id`
+when it states one, the `package` directory, the `file` and the `rule` it
+broke, such as `NamingSystem.uniqueId[3].type: required property is missing`.
 
 A reload opens every artifact in `terminology.index` and every resource in
 `terminology.code_systems` again, read-only, builds a new registry, and exchanges

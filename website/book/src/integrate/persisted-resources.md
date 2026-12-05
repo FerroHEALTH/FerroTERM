@@ -121,7 +121,10 @@ Who validated that map, and when, is a `Provenance` whose `target.reference`
 is the same canonical (<https://hl7.org/fhir/R4B/provenance.html>). The server
 keeps the `Provenance` resources of every package directory under
 `FERROTERM__TERMINOLOGY__CODE_SYSTEMS`, and `ferroterm-build --fhir-package`
-keeps them on import; with a resource database, a client writes more. Read
+keeps them on import; with a resource database, a client writes more. A
+`NamingSystem` that does not decode in its package's FHIR version is refused
+alone: the server logs it and serves the rest of the package (see
+[Observability](../operate/observability.md)). Read
 them by the canonical:
 
 ```console

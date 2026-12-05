@@ -97,7 +97,7 @@ async fn a_resource_written_after_the_start_is_served_after_a_reload() {
     );
 
     ferroterm_testkit::fhir::write_code_systems(&resources).expect("writes the resources");
-    let served = serving.reload().expect("the new set builds");
+    let served = serving.reload().expect("the new set builds").systems;
 
     assert!(
         served.iter().any(|system| system.system == SKETCH),
@@ -142,7 +142,7 @@ async fn a_removed_resource_leaves_the_served_set_after_a_reload() {
     );
 
     std::fs::remove_file(resources.join("CodeSystem-sketch.json")).expect("removes");
-    let served = serving.reload().expect("the new set builds");
+    let served = serving.reload().expect("the new set builds").systems;
 
     assert!(
         !served.iter().any(|system| system.system == SKETCH),
@@ -204,7 +204,7 @@ async fn an_artifact_swapped_into_the_configured_path_is_served_after_a_reload()
     ferroterm_testkit::snomed::write_later(&staged).expect("writes the later release");
     std::fs::remove_dir_all(&index).expect("removes");
     std::fs::rename(&staged, &index).expect("renames");
-    let served = serving.reload().expect("the new set builds");
+    let served = serving.reload().expect("the new set builds").systems;
 
     assert!(
         served
@@ -520,7 +520,7 @@ async fn a_child_added_under_a_root_is_served_after_a_reload() {
     std::fs::create_dir_all(&staged).expect("creates");
     ferroterm_testkit::snomed::write_later(&staged).expect("writes the later release");
     std::fs::rename(&staged, root.join("20260301")).expect("renames");
-    let served = serving.reload().expect("the new set builds");
+    let served = serving.reload().expect("the new set builds").systems;
 
     assert!(
         served
@@ -553,7 +553,7 @@ async fn a_child_removed_from_a_root_leaves_the_served_set_after_a_reload() {
     assert_eq!(get(&router, &bird_lookup()).await.0, StatusCode::OK);
 
     std::fs::remove_dir_all(&later).expect("removes");
-    let served = serving.reload().expect("the new set builds");
+    let served = serving.reload().expect("the new set builds").systems;
 
     assert!(
         !served

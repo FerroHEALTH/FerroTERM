@@ -138,13 +138,17 @@ pub(super) fn load_code_systems(
 
 /// The `Provenance` and `NamingSystem` resources in the package directories
 /// `paths`, by type and id, each read in the FHIR version its directory's
-/// `package.json` declares.
+/// `package.json` declares, with the ones the load refused.
 ///
 /// # Errors
 ///
-/// A manifest or file that cannot be read, and a resource the loader refuses.
-fn load_held(paths: &[PathBuf]) -> Result<super::held::HeldResources, LoadError> {
+/// A manifest or file that cannot be read, and two resources of one type
+/// with one id.
+fn load_held(
+    paths: &[PathBuf],
+) -> Result<(super::held::HeldResources, Vec<super::held::Refused>), LoadError> {
     let mut held = BTreeMap::new();
+    let mut refused = Vec::new();
     for path in paths {
         let version = package_version(path)
             .map_err(|source| LoadError::CodeSystems {
@@ -152,9 +156,14 @@ fn load_held(paths: &[PathBuf]) -> Result<super::held::HeldResources, LoadError>
                 source: Box::new(source),
             })?
             .unwrap_or(FhirVersion::R4B);
-        super::held::load(path, crate::served::version_label(version), &mut held)?;
+        super::held::load(
+            path,
+            crate::served::version_label(version),
+            &mut held,
+            &mut refused,
+        )?;
     }
-    Ok(held)
+    Ok((held, refused))
 }
 
 /// Every supplement names a loaded system (`CodeSystem.supplements`, a `url`
@@ -378,7 +387,7 @@ impl AppState {
                 &mut concept_maps,
             )?;
         }
-        let held = load_held(&config.terminology.code_systems)?;
+        let (held, refused) = load_held(&config.terminology.code_systems)?;
         check_supplement_targets(&loaded, &supplements)?;
         check_distinct_ids(
             ResourceType::CodeSystem,
@@ -418,6 +427,7 @@ impl AppState {
             .clone_from(&config.fhir.security_services);
         state.base_url = config.base_url();
         state.held = held;
+        state.refused = refused;
         state.register_supplements(supplements)?;
         state.register_instances(&value_sets, &concept_maps)?;
         state.base.value_sets = value_sets;
@@ -595,6 +605,7 @@ impl AppState {
             security_services: Vec::new(),
             base_url: None,
             held: BTreeMap::new(),
+            refused: Vec::new(),
         }
     }
 

@@ -314,6 +314,9 @@ pub struct AppState {
     /// The `Provenance` and `NamingSystem` resources the deployment loaded,
     /// by type and id.
     held: held::HeldResources,
+    /// The `Provenance` and `NamingSystem` resources the packages carried and
+    /// the load refused, in the order it met them.
+    refused: Vec<held::Refused>,
 }
 
 impl AppState {
@@ -461,6 +464,13 @@ impl AppState {
         }
         out.sort_by(|(left, ..), (right, ..)| left.cmp(right));
         out
+    }
+
+    /// The `Provenance` and `NamingSystem` resources the packages carried and
+    /// the load refused, so they are not served.
+    #[must_use]
+    pub fn refused(&self) -> &[held::Refused] {
+        &self.refused
     }
 
     /// The resource of `resource_type` the deployment loaded under `id`.
