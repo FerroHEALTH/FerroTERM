@@ -1,0 +1,1 @@
+- The NTS add-on reaches the NTS with its shipped `[nts]` table: the table's `tls.min_version` now defaults to `"1.2"`, since `terminologieserver.nl` speaks TLS 1.2 alone and refuses 1.3. Every other outbound table keeps the `"1.3"` minimum. The default moves back to `"1.3"` once the NTS offers it.
