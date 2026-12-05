@@ -80,10 +80,8 @@ macro_rules! family_map {
             ///
             /// It carries `name`, `version`, `display`, R5's `definition`,
             /// `designation`, and `property` with its `subproperty` parts, then the
-            /// ecosystem's `code`, `system`, `abstract` and `used-supplement`.
+            /// ecosystem's `code`, `system`, `abstract`, `used-supplement` and `warning`.
             #[must_use]
-            // TODO(#1682): answer `outcome.warnings` as the ecosystem's `warning` output once
-            // fhir-types declares it (FerroHEALTH/FerroBRIDGE#2643).
             pub fn lookup_response(outcome: LookupOutcome) -> CodeSystemLookupResponse {
                 let r#abstract = abstract_of(&outcome);
                 CodeSystemLookupResponse {
@@ -101,6 +99,7 @@ macro_rules! family_map {
                     system: Some(outcome.system.into()),
                     r#abstract,
                     used_supplement: outcome.used_supplements.into_iter().map(Into::into).collect(),
+                    warning: outcome.warnings.into_iter().map(Into::into).collect(),
                     ..$crate::version::map::family_map!(@definition $flavour, outcome.definition)
                 }
             }

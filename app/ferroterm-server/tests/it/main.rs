@@ -34,6 +34,7 @@ mod fixture;
 mod health;
 mod healthcheck;
 mod history;
+mod icd11_lookup;
 mod incomplete;
 mod logical_id;
 mod metadata;
