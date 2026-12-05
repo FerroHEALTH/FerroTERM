@@ -37,8 +37,8 @@ macro_rules! family_map {
             use fhir_terminology::operations::{CodeableConceptRef, CodingRef, Issue};
             use fhir_terminology::operations::translate::Match;
             use fhir_terminology::provider::{
-                Designation, DesignationUse, LeafSubproperty, NestedSubproperty, Property, PropertyValue,
-                Subproperty,
+                Designation, DesignationUse, Property, PropertyValue,
+                subproperty::{LeafSubproperty, NestedSubproperty, Subproperty},
             };
             use fhir_terminology::{conceptmap, valueset};
             use fhir_types::$fhir::codeable_concept::CodeableConcept;

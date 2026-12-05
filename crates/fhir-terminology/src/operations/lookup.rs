@@ -12,9 +12,9 @@
 use super::{CodingRef, Invocation, OperationError, locate, resolve};
 use crate::language;
 use crate::provider::code_system::NOT_SELECTABLE;
+use crate::provider::subproperty::Subproperty;
 use crate::provider::{
     CodeSystemProvider, Concept, Designation, DesignationUse, Identity, Property, PropertyValue,
-    Subproperty,
 };
 use crate::registry::Registry;
 

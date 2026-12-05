@@ -19,8 +19,9 @@ use ::icd11::expression::{Expression, Group as Written};
 use concept_graph::ordinal::Ordinal;
 
 use crate::provider::{
-    CodeSystemProvider, Concept, LeafSubproperty, Located, NestedSubproperty, Property,
-    PropertyValue, Subproperty, error::ProviderError,
+    CodeSystemProvider, Concept, Located, Property, PropertyValue,
+    error::ProviderError,
+    subproperty::{LeafSubproperty, NestedSubproperty, Subproperty},
 };
 
 use super::{Icd11Provider, Scale, axis_short};
