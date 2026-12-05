@@ -405,13 +405,14 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         Ok(Vec::new())
     }
 
-    /// Whether an include with `filters` admits post-coordinated expressions
-    /// into its selection.
-    ///
-    /// A value set states post-coordination with a filter its code system
-    /// defines, so the system reads its own; the compose layer only asks.
+    /// Whether an include with `filters`, its system's own, admits post-coordinated expressions.
     fn admits_post_coordination(&self, _filters: &[Filter]) -> bool {
         false
+    }
+
+    /// Whether an expansion keeps `sent`, a value set's spelling of `located`, over `located.code`.
+    fn keeps_spelling(&self, _sent: &str, _located: &Located) -> bool {
+        true
     }
 
     /// The language of the system's own displays (`CodeSystem.language`),

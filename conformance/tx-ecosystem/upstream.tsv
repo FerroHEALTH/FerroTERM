@@ -209,6 +209,8 @@ r4b	icd-11	closure/closure-dispose	1068
 r4b	icd-11	closure/closure-init	1068
 r4b	icd-11	closure/closure-resync-0	1068
 r4b	icd-11	closure/closure-resync-2	1068
+r4b	icd-11	icd-11/expand-adhoc-enum	1690
+r4b	icd-11	icd-11/expand-pcs-filter-code	1691
 r4b	loinc	closure/closure-add-code1	1068
 r4b	loinc	closure/closure-add-code2	1068
 r4b	loinc	closure/closure-add-code2a	1068
