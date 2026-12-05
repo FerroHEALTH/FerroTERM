@@ -301,11 +301,13 @@ impl Icd11Provider {
         })
     }
 
-    /// The `value` subproperties of `bounds`.
+    /// The `value` subproperties of `bounds`, each `/` member's own
+    /// `postcoordination` under it, with every axis's metadata when `metadata`.
     fn values<'a>(
         &self,
         bounds: impl Iterator<Item = &'a Bound>,
         language: Option<&str>,
+        metadata: bool,
     ) -> Result<Vec<Subproperty>, ProviderError> {
         bounds
             .map(|bound| {
@@ -313,20 +315,23 @@ impl Icd11Provider {
                     code: String::from("value"),
                     value: self.coding(bound.group.code, language)?,
                     description: None,
-                    subproperties: self.own_postcoordination(&bound.group, language)?,
+                    subproperties: self.own_postcoordination(&bound.group, language, metadata)?,
                 })
             })
             .collect()
     }
 
     /// A `/` member's own `postcoordination`, one level down inside its
-    /// `value`: one part per axis of the member that has a value, with its
-    /// `axis` and `value`s, then one with the `value`s on no axis of it
-    /// (`icd-11.md`, Properties).
+    /// `value`, as the root's is listed: by default one part per axis of the
+    /// member that has a value, with its `axis` and `value`s; with `metadata`
+    /// every axis of the member, valued or not, with `allowMultipleValues`,
+    /// `axis`, `required`, its `value`s and `valueSet`; then one part with the
+    /// `value`s on no axis of the member (`icd-11.md`, Properties).
     fn own_postcoordination(
         &self,
         member: &Group,
         language: Option<&str>,
+        metadata: bool,
     ) -> Result<Vec<NestedSubproperty>, ProviderError> {
         let on = |axis: Option<usize>| {
             member
@@ -353,16 +358,25 @@ impl Icd11Provider {
         };
         let mut out = Vec::new();
         let scales = self.system().scales.get(&member.code);
+        let leaf = |(code, value): (&str, PropertyValue)| LeafSubproperty {
+            code: String::from(code),
+            value,
+            description: None,
+        };
         for (index, scale) in scales.into_iter().flatten().enumerate() {
-            if on(Some(index)).next().is_none() {
+            if !metadata && on(Some(index)).next().is_none() {
                 continue;
             }
-            let mut subproperties = vec![LeafSubproperty {
-                code: String::from("axis"),
-                value: axis_coding(&scale.axis),
-                description: None,
-            }];
+            let mut subproperties = Vec::new();
+            if metadata {
+                subproperties.extend(axis_head(scale).into_iter().map(leaf));
+            } else {
+                subproperties.push(leaf(("axis", axis_coding(&scale.axis))));
+            }
             subproperties.extend(values(Some(index))?);
+            if metadata {
+                subproperties.push(leaf(self.axis_value_set(member.code, scale)));
+            }
             out.push(part(subproperties));
         }
         if on(None).next().is_some() {
@@ -415,7 +429,7 @@ impl Icd11Provider {
                 description: None,
                 subproperties: Vec::new(),
             }];
-            subproperties.extend(self.values(on_root(Some(index)), language)?);
+            subproperties.extend(self.values(on_root(Some(index)), language, false)?);
             out.push(Property {
                 code: String::from("postcoordination"),
                 subproperties,
@@ -425,7 +439,7 @@ impl Icd11Provider {
         if on_root(None).next().is_some() {
             out.push(Property {
                 code: String::from("postcoordination"),
-                subproperties: self.values(on_root(None), language)?,
+                subproperties: self.values(on_root(None), language, false)?,
                 ..Property::default()
             });
         }
@@ -466,8 +480,11 @@ impl Icd11Provider {
         if bounds.iter().any(|b| b.axis.is_none()) {
             out.push(Property {
                 code: String::from("postcoordination"),
-                subproperties: self
-                    .values(bounds.iter().copied().filter(|b| b.axis.is_none()), None)?,
+                subproperties: self.values(
+                    bounds.iter().copied().filter(|b| b.axis.is_none()),
+                    None,
+                    true,
+                )?,
                 ..Property::default()
             });
         }
@@ -482,43 +499,30 @@ impl Icd11Provider {
         scale: &Scale,
         values: impl Iterator<Item = &'a Bound>,
     ) -> Result<Vec<Subproperty>, ProviderError> {
-        let mut subproperties = vec![
-            Subproperty {
-                code: String::from("allowMultipleValues"),
-                value: PropertyValue::Coding {
-                    system: format!("{SCHEMA}allowMultipleValues"),
-                    code: scale.multiple.clone(),
-                    display: None,
-                },
-                description: None,
-                subproperties: Vec::new(),
-            },
-            Subproperty {
-                code: String::from("axis"),
-                value: axis_coding(&scale.axis),
-                description: None,
-                subproperties: Vec::new(),
-            },
-            Subproperty {
-                code: String::from("required"),
-                value: PropertyValue::Boolean(scale.required),
-                description: None,
-                subproperties: Vec::new(),
-            },
-        ];
-        subproperties.extend(self.values(values, None)?);
-        subproperties.push(Subproperty {
-            code: String::from("valueSet"),
-            value: PropertyValue::String(format!(
-                "{}/{}/postcoordinationScale/{}",
-                self.identity().url,
-                self.code_of(root),
-                axis_short(&scale.axis)
-            )),
+        let part = |(code, value): (&str, PropertyValue)| Subproperty {
+            code: String::from(code),
+            value,
             description: None,
             subproperties: Vec::new(),
-        });
+        };
+        let mut subproperties: Vec<Subproperty> = axis_head(scale).into_iter().map(part).collect();
+        subproperties.extend(self.values(values, None, true)?);
+        subproperties.push(part(self.axis_value_set(root, scale)));
         Ok(subproperties)
+    }
+
+    /// The `valueSet` part of an axis of `code`: the canonical of its
+    /// postcoordination scale (`icd-11.md`, Properties).
+    fn axis_value_set(&self, code: u32, scale: &Scale) -> (&'static str, PropertyValue) {
+        (
+            "valueSet",
+            PropertyValue::String(format!(
+                "{}/{}/postcoordinationScale/{}",
+                self.identity().url,
+                self.code_of(code),
+                axis_short(&scale.axis)
+            )),
+        )
     }
 
     /// The axes that take one value and are given several, each a warning.
@@ -581,6 +585,23 @@ fn spell_group(
         text.push_str(&name(bound.group.code)?);
     }
     Some(text)
+}
+
+/// The parts that open an axis's metadata: `allowMultipleValues`, `axis` and
+/// `required` (`icd-11.md`, Properties).
+fn axis_head(scale: &Scale) -> [(&'static str, PropertyValue); 3] {
+    [
+        (
+            "allowMultipleValues",
+            PropertyValue::Coding {
+                system: format!("{SCHEMA}allowMultipleValues"),
+                code: scale.multiple.clone(),
+                display: None,
+            },
+        ),
+        ("axis", axis_coding(&scale.axis)),
+        ("required", PropertyValue::Boolean(scale.required)),
+    ]
 }
 
 /// An axis as a `Coding` in the ICD schema, its display read from its name.
