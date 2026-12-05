@@ -10,7 +10,7 @@
 //! `POST /reload` on the admin listener.
 
 use ferrohealth_health::lifecycle::Lifecycle;
-use ferrohealth_health::registry::Registry;
+use ferrohealth_health::registry::{Check, HealthIndicator, Outcome as Checked, Registry};
 use ferrohealth_server::health::Health;
 use ferrohealth_telemetry::telemetry::Telemetry;
 use ferrohealth_usage_report::envelope::Product;
@@ -27,6 +27,7 @@ use tokio::task::JoinHandle;
 
 use crate::config::Config;
 use crate::metrics::{Metrics, Outcome};
+use crate::state::held::Refused;
 use crate::state::{AppState, LoadError};
 use crate::usage_report;
 
@@ -42,8 +43,9 @@ pub struct Serving {
 /// What the clones share.
 #[derive(Debug)]
 struct Inner {
-    /// The set every new request takes, swapped whole by a reload.
-    current: RwLock<Arc<AppState>>,
+    /// The set every new request takes, swapped whole by a reload; the
+    /// [`Packages`] indicator reads it too.
+    current: Arc<RwLock<Arc<AppState>>>,
     /// What a reload reads again.
     config: Config,
     /// Held for the length of one rebuild, so two triggers arriving together
@@ -72,6 +74,79 @@ pub struct Served {
     pub system: String,
     /// The version served.
     pub version: String,
+}
+
+/// One resource a package carried and the load refused, as the reload
+/// answer names it: identifiers and the rule broken, never the content.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Refusal {
+    /// The resource type.
+    #[serde(rename = "resourceType")]
+    pub resource_type: &'static str,
+    /// The `id` the resource states, when it states one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// The package directory it came from.
+    pub package: String,
+    /// The file that carries it.
+    pub file: String,
+    /// The rule it broke.
+    pub rule: String,
+}
+
+impl From<&Refused> for Refusal {
+    fn from(refused: &Refused) -> Self {
+        Self {
+            resource_type: refused.resource_type,
+            id: refused.id.clone(),
+            package: refused.package.display().to_string(),
+            file: refused.file.display().to_string(),
+            rule: refused.rule.clone(),
+        }
+    }
+}
+
+/// What a reload swapped in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reloaded {
+    /// The code system versions the new set serves.
+    pub systems: Vec<Served>,
+    /// The package resources the new set refused and does not serve.
+    pub refused: Vec<Refusal>,
+}
+
+/// The readiness indicator `packages`: degraded while the served set refused
+/// a package resource, which stays unserved while the rest is served.
+///
+/// No FHIR specification governs readiness: our own design.
+#[derive(Debug)]
+struct Packages(Arc<RwLock<Arc<AppState>>>);
+
+impl HealthIndicator for Packages {
+    fn name(&self) -> &'static str {
+        "packages"
+    }
+
+    fn check(&self) -> Check<'_> {
+        let state = Arc::clone(&self.0.read().unwrap_or_else(PoisonError::into_inner));
+        let outcome = match state.refused() {
+            [] => Checked::up(),
+            refused => Checked::degraded(format!(
+                "{} package resources refused and not served: {}",
+                refused.len(),
+                refused
+                    .iter()
+                    .map(|refused| format!(
+                        "{}/{}",
+                        refused.resource_type,
+                        refused.id.as_deref().unwrap_or("(no id)")
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )),
+        };
+        Box::pin(std::future::ready(outcome))
+    }
 }
 
 /// A reload that did not happen; the old set still answers.
@@ -105,14 +180,16 @@ impl Serving {
         lifecycle.booted();
         let metrics = Metrics::new(&telemetry.meter(crate::metrics::SCOPE));
         metrics.serving(state.instances().map(|(_, url, version)| (url, version)));
+        let current = Arc::new(RwLock::new(state));
+        let packages = Registry::default().and(Arc::new(Packages(Arc::clone(&current))));
         Self {
             inner: Arc::new(Inner {
-                current: RwLock::new(state),
+                current,
                 config,
                 rebuilding: Mutex::new(()),
                 smart,
                 usage: Arc::new(usage_report::window()),
-                health: Health::new(Registry::default(), lifecycle),
+                health: Health::new(packages, lifecycle),
                 telemetry,
                 metrics,
             }),
@@ -194,7 +271,8 @@ impl Serving {
     }
 
     /// Reads the configured directories again, builds a new set, and swaps it
-    /// in; the systems it now serves come back.
+    /// in; the systems it now serves and the package resources it refused
+    /// come back.
     ///
     /// The call opens files and reads indexes, so an async caller runs it on a
     /// blocking task
@@ -204,7 +282,7 @@ impl Serving {
     ///
     /// Returns [`ReloadError`] when the new set does not build, in which case
     /// nothing is swapped and the old set keeps answering.
-    pub fn reload(&self) -> Result<Vec<Served>, ReloadError> {
+    pub fn reload(&self) -> Result<Reloaded, ReloadError> {
         let rebuilding = self
             .inner
             .rebuilding
@@ -229,6 +307,7 @@ impl Serving {
                 version: version.to_owned(),
             })
             .collect();
+        let refused: Vec<Refusal> = next.refused().iter().map(Refusal::from).collect();
         *self
             .inner
             .current
@@ -238,9 +317,16 @@ impl Serving {
             .metrics
             .serving(next.instances().map(|(_, url, version)| (url, version)));
         self.inner.metrics.reloaded(Outcome::Ok);
-        tracing::info!(code_systems = served.len(), "the served set was reloaded");
+        tracing::info!(
+            code_systems = served.len(),
+            refused = refused.len(),
+            "the served set was reloaded"
+        );
         drop(rebuilding);
-        Ok(served)
+        Ok(Reloaded {
+            systems: served,
+            refused,
+        })
     }
 }
 
@@ -303,13 +389,18 @@ pub fn router(serving: Serving) -> Router {
     routes.with_state(serving)
 }
 
-/// `POST /reload`: the systems now served on success, the reason on failure.
+/// `POST /reload`: the systems now served and the package resources refused
+/// on success, the reason on failure.
 async fn reload(State(serving): State<Serving>) -> Response {
     let rebuilt = tokio::task::spawn_blocking(move || serving.reload()).await;
     match rebuilt {
-        Ok(Ok(systems)) => (
+        Ok(Ok(Reloaded { systems, refused })) => (
             StatusCode::OK,
-            axum::Json(serde_json::json!({ "outcome": Outcome::Ok.as_str(), "systems": systems })),
+            axum::Json(serde_json::json!({
+                "outcome": Outcome::Ok.as_str(),
+                "systems": systems,
+                "refused": refused,
+            })),
         )
             .into_response(),
         Ok(Err(error)) => refused(&reason(&error)),

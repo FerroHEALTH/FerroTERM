@@ -31,20 +31,40 @@ pub struct Held {
 /// Every held resource the deployment loaded, by type and id.
 pub type HeldResources = BTreeMap<(ResourceType, String), Held>;
 
-/// Reads every resource of a [`HELD`] type in the package directory `path`,
-/// written in `fhir_version`, into `held`.
+/// A resource of a [`HELD`] type that a package carried and the load
+/// refused, so it is not served.
 ///
-/// Each one is decoded with the generated model of its version, so a
-/// malformed one refuses the start rather than a later read.
+/// It names the resource and the rule it broke, never the resource's content.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refused {
+    /// The resource type.
+    pub resource_type: &'static str,
+    /// The `id` the resource states, when it states one.
+    pub id: Option<String>,
+    /// The package directory it came from.
+    pub package: PathBuf,
+    /// The file that carries it.
+    pub file: PathBuf,
+    /// The rule it broke, with the element path the codec names.
+    pub rule: String,
+}
+
+/// Reads every resource of a [`HELD`] type in the package directory `path`,
+/// written in `fhir_version`, into `held`, and every one the load refuses
+/// into `refused`.
+///
+/// Each one is decoded with the generated model of its version. One that does
+/// not decode, or states no `id`, is refused alone and logged, and the rest
+/// of the package still loads.
 ///
 /// # Errors
 ///
-/// A file that cannot be read, a resource that does not decode in its
-/// version, one without an `id`, and two of one type with one `id`.
+/// A file that cannot be read, and two of one type with one `id`.
 pub(super) fn load(
     path: &Path,
     fhir_version: &'static str,
     held: &mut HeldResources,
+    refused: &mut Vec<Refused>,
 ) -> Result<(), LoadError> {
     let unreadable = |path: &Path, source| LoadError::PackageDir {
         path: path.to_path_buf(),
@@ -77,24 +97,44 @@ pub(super) fn load(
         else {
             continue;
         };
-        let refused = |reason: String| LoadError::Held {
-            resource_type: resource_type.name(),
-            path: file.clone(),
-            reason,
+        let id = object.get("id").and_then(Value::as_str).map(str::to_owned);
+        // NOTE: no FHIR specification governs loading a package (checked: packages.html,
+        // NamingSystem, Provenance), so one invalid resource is refused alone: our own design.
+        let id = match (crate::served::decode(fhir_version, &object), id) {
+            (Ok(()), Some(id)) => id,
+            (decoded, id) => {
+                let rule = decoded
+                    .err()
+                    .unwrap_or_else(|| String::from("it states no `id`"));
+                tracing::warn!(
+                    resource_type = resource_type.name(),
+                    id = id.as_deref(),
+                    package = %path.display(),
+                    file = %file.display(),
+                    rule = %rule,
+                    "a package resource is refused and not served"
+                );
+                refused.push(Refused {
+                    resource_type: resource_type.name(),
+                    id,
+                    package: path.to_path_buf(),
+                    file,
+                    rule,
+                });
+                continue;
+            }
         };
-        crate::served::decode(fhir_version, &object).map_err(refused)?;
-        let id = object
-            .get("id")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| refused(String::from("it states no `id`")))?;
         let key = (resource_type, id);
         if held.contains_key(&key) {
-            return Err(refused(format!(
-                "another loaded {} has the id `{}`",
-                resource_type.name(),
-                key.1
-            )));
+            return Err(LoadError::Held {
+                resource_type: resource_type.name(),
+                path: file.clone(),
+                reason: format!(
+                    "another loaded {} has the id `{}`",
+                    resource_type.name(),
+                    key.1
+                ),
+            });
         }
         held.insert(
             key,

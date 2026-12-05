@@ -94,8 +94,15 @@ async fn run(config: Config, telemetry: Arc<Telemetry>, started: Instant) -> any
         version = env!("CARGO_PKG_VERSION"),
         fhir_versions = ferroterm_server::served::SEGMENTS.join(","),
         code_systems = summaries.len(),
+        refused = state.refused().len(),
         "ferroterm starting"
     );
+    if !state.refused().is_empty() {
+        tracing::warn!(
+            refused = state.refused().len(),
+            "package resources were refused and are not served; each is logged above with its rule"
+        );
+    }
     if summaries.is_empty() {
         tracing::warn!(
             "no code systems loaded: set terminology.index to one or more artifact directories"

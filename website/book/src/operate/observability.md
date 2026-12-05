@@ -22,7 +22,12 @@ three routes, the ones every FerroHEALTH product serves:
 The server binds its listener only after every index and `CodeSystem`
 directory it was configured with is open, and refuses to start on a missing
 or damaged one, so a ready answer means the deployment serves what it was told
-to serve. On `SIGTERM` or `SIGINT` the process moves to `draining`:
+to serve. One exception: a `NamingSystem` or `Provenance` in a package
+directory that its FHIR version refuses (a `NamingSystem.uniqueId` without the
+`type` R4 requires, for example) is not served, and the rest of the package
+is. The server logs each such resource with its package, file, id and the rule
+it broke, and the readiness indicator `packages` reports `degraded` while any
+is refused; a degraded server is still ready. On `SIGTERM` or `SIGINT` the process moves to `draining`:
 `/health` and `/health/readiness` answer `503` at once, the listeners keep
 accepting for `server.drain_delay` so a load balancer stops sending new
 requests, and the requests in flight then get `server.shutdown_timeout` to

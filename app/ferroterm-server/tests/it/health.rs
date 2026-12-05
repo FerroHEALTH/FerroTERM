@@ -42,7 +42,11 @@ async fn the_three_health_routes_answer_a_serving_server() {
         health_of(&server, "/health/readiness").await,
         (
             StatusCode::OK,
-            serde_json::json!({ "state": "up", "phase": "serving", "indicators": [] })
+            serde_json::json!({
+                "state": "up",
+                "phase": "serving",
+                "indicators": [{ "name": "packages", "state": "up" }]
+            })
         )
     );
 }

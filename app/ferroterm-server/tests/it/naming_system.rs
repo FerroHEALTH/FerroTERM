@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::fixture::Server;
 use ferroterm_server::config::{Config, TerminologySection};
 use ferroterm_testkit::mvc::{
-    NATIONAL, NATIONAL_OID, PATIENT_ID_NAME, PATIENT_ID_SYSTEM, imported,
+    NATIONAL, NATIONAL_OID, PATIENT_ID_NAME, PATIENT_ID_SYSTEM, SYSTEM, imported,
 };
 
 /// The id the 10.1.0 release gives its `NamingSystem` of kind `identifier`.
@@ -236,4 +236,175 @@ async fn the_capability_statement_declares_naming_system_read_and_search() {
             "{base}: {declared}"
         );
     }
+}
+
+/// The id of the synthetic `NamingSystem` whose second `uniqueId` states no
+/// `type`, which R4 requires (1..1,
+/// <https://hl7.org/fhir/R4/namingsystem-definitions.html#NamingSystem.uniqueId.type>).
+const UNTYPED: &str = "synthetic-untyped";
+
+/// The 10.1.0 release with two invalid `NamingSystem` resources written into
+/// the package beside its valid ones: one with a `uniqueId` without `type`,
+/// one with no `id`.
+fn release_with_invalid_naming_systems() -> Server {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let release = imported(dir.path(), "10.1.0").expect("imports");
+    let untyped = json!({"resourceType": "NamingSystem", "id": UNTYPED,
+        "name": "SyntheticUntyped", "status": "active", "kind": "codesystem",
+        "date": "2026-11-01",
+        "uniqueId": [{"type": "uri", "value": "http://example.org/fhir/sid/untyped",
+            "preferred": true},
+            {"value": "http://example.org/fhir/sid/untyped/"}]});
+    let anonymous = json!({"resourceType": "NamingSystem",
+        "name": "SyntheticAnonymous", "status": "active", "kind": "identifier",
+        "date": "2026-11-01",
+        "uniqueId": [{"type": "uri", "value": "http://example.org/fhir/sid/anonymous"}]});
+    for (name, resource) in [
+        ("NamingSystem-synthetic-untyped.json", &untyped),
+        ("NamingSystem-synthetic-anonymous.json", &anonymous),
+    ] {
+        std::fs::write(release.join(name), resource.to_string()).expect("writes");
+    }
+    let config = Config {
+        terminology: TerminologySection {
+            code_systems: vec![release],
+            ..TerminologySection::default()
+        },
+        auth: ferrohealth_smart::config::AuthSection {
+            enabled: false,
+            ..Default::default()
+        },
+        ..Config::default()
+    };
+    Server::start_with_config(dir, config)
+}
+
+#[tokio::test]
+async fn an_invalid_naming_system_is_refused_alone_and_the_package_still_loads() {
+    let server = release_with_invalid_naming_systems();
+
+    for id in [PATIENT, ALLERGY] {
+        let (status, body) = server.get(&format!("/r4/NamingSystem/{id}")).await;
+        assert_eq!(status, StatusCode::OK, "{id} is valid and served: {body}");
+    }
+    let (status, body) = server.get(&format!("/r4/NamingSystem/{UNTYPED}")).await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "the invalid one is not served: {body}"
+    );
+    assert_eq!(
+        found(&server, "r4", "").await,
+        [ALLERGY.to_owned(), PATIENT.to_owned()],
+        "a search finds the valid ones alone"
+    );
+    let (status, body) = server.get(&format!("/r4/CodeSystem?url={SYSTEM}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body.get("total"),
+        Some(&json!(1)),
+        "the package's CodeSystem is served: {body}"
+    );
+
+    let state = server.state();
+    let refused: Vec<(&str, Option<&str>, &str)> = state
+        .refused()
+        .iter()
+        .map(|refused| {
+            (
+                refused.resource_type,
+                refused.id.as_deref(),
+                refused.rule.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        refused,
+        [
+            ("NamingSystem", None, "it states no `id`"),
+            (
+                "NamingSystem",
+                Some(UNTYPED),
+                "NamingSystem.uniqueId[1].type: required property is missing"
+            ),
+        ],
+        "each refusal names the resource and the R4 rule it broke, in file order"
+    );
+    assert!(
+        state
+            .refused()
+            .iter()
+            .all(|refused| refused.file.starts_with(&refused.package)),
+        "each refusal names its package and file"
+    );
+}
+
+/// The status and the JSON body of a response that is no FHIR resource.
+async fn answer(response: http::Response<axum::body::Body>) -> (StatusCode, Value) {
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .expect("the body");
+    (status, serde_json::from_slice(&bytes).expect("a JSON body"))
+}
+
+#[tokio::test]
+async fn refused_package_resources_degrade_readiness_and_show_in_the_reload_answer() {
+    let server = release_with_invalid_naming_systems();
+
+    let request = http::Request::get("/health/readiness")
+        .body(axum::body::Body::empty())
+        .expect("request");
+    let (status, body) = answer(server.send(request).await).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "a refusal leaves the server ready: {body}"
+    );
+    assert_eq!(body["state"], "degraded", "{body}");
+    assert_eq!(
+        body["indicators"],
+        json!([{ "name": "packages", "state": "degraded" }]),
+        "the public document names the indicator and never its detail"
+    );
+    let detailed = server
+        .serving
+        .health()
+        .registry()
+        .readiness(server.serving.lifecycle())
+        .await;
+    let detail = detailed
+        .indicators
+        .first()
+        .and_then(|indicator| indicator.detail.clone())
+        .expect("a degraded indicator says why");
+    assert!(
+        detail.contains("2 package resources refused")
+            && detail.contains(&format!("NamingSystem/{UNTYPED}")),
+        "{detail}"
+    );
+
+    let request = http::Request::post("/reload")
+        .body(axum::body::Body::empty())
+        .expect("request");
+    let response = tower::ServiceExt::oneshot(server.admin_router(), request)
+        .await
+        .expect("an answer");
+    let (status, body) = answer(response).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let refused = body["refused"].as_array().expect("the refusals");
+    assert_eq!(refused.len(), 2, "{body}");
+    assert_eq!(refused[1]["resourceType"], "NamingSystem");
+    assert_eq!(refused[1]["id"], UNTYPED);
+    assert_eq!(
+        refused[1]["rule"],
+        "NamingSystem.uniqueId[1].type: required property is missing"
+    );
+    assert!(
+        refused[1]["file"]
+            .as_str()
+            .is_some_and(|file| file.ends_with("NamingSystem-synthetic-untyped.json")),
+        "{body}"
+    );
+    assert!(refused[0].get("id").is_none(), "{body}");
 }
