@@ -71,7 +71,7 @@ const DEFINED_BY_SPECIFICATION: [&str; 13] = [
 
 /// The designation use of the display, from HL7's terminology maintenance
 /// vocabulary (<https://terminology.hl7.org/CodeSystem-hl7TermMaintInfra.html>).
-const PREFERRED_FOR_LANGUAGE: (&str, &str, &str) = (
+pub(crate) const PREFERRED_FOR_LANGUAGE: (&str, &str, &str) = (
     "http://terminology.hl7.org/CodeSystem/hl7TermMaintInfra",
     "preferredForLanguage",
     "Preferred For Language",
