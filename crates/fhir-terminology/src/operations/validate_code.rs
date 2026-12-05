@@ -592,10 +592,13 @@ fn check(
         issues.push(note);
         status_code = Some(code_status);
     }
-    for advisory in super::display::advisories(provider.as_ref(), concept, expression)? {
-        messages.push(advisory.text.clone());
-        issues.push(advisory);
-    }
+    // NOTE: R4 and R5 `CodeSystem/$validate-code` make `message` on result = true optional ("carries
+    // hints and warnings"); a code-rule advisory is itemised in `issues` alone, as the ValueSet form does.
+    issues.extend(super::display::advisories(
+        provider.as_ref(),
+        concept,
+        expression,
+    )?);
     issues.extend(super::standing_note(
         "CodeSystem",
         format_args!("{}|{}", identity.url, identity.version),

@@ -489,6 +489,46 @@ fn several_values_on_an_axis_that_takes_one_is_a_warning() {
     );
 }
 
+// NOTE: tx-ecosystem `cs-validate-nf-axis-not-multiple` at 9c2bbce: the answer is `result=true` with
+// the warning in `issues` and no `message`, which R4 `CodeSystem/$validate-code` leaves optional.
+#[test]
+fn a_warning_only_answer_itemises_the_advisory_with_no_message() {
+    use std::sync::Arc;
+
+    use fhir_terminology::operations::Invocation;
+    use fhir_terminology::operations::validate_code::{ValidateCodeInput, validate_code};
+    use fhir_terminology::registry::Registry;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_artifacts(dir.path()).expect("builds");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(
+            Icd11Provider::open(&dir.path().join("mms")).expect("opens mms"),
+        ))
+        .expect("registers");
+    let answer = validate_code(
+        &registry,
+        &Invocation::Type,
+        &ValidateCodeInput {
+            url: Some(MMS.to_owned()),
+            code: Some(format!("{RESIDUAL}&{CLASSICAL}&{ELTOR}")),
+            ..ValidateCodeInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(answer.result, "{answer:?}");
+    let warnings: Vec<_> = answer
+        .issues
+        .iter()
+        .filter(|issue| issue.severity == "warning")
+        .collect();
+    assert_eq!(warnings.len(), 1, "{answer:?}");
+    assert_eq!(warnings[0].kind, "code-rule");
+    assert!(warnings[0].text.contains("laterality"), "{answer:?}");
+    assert_eq!(answer.message, None, "{answer:?}");
+}
+
 #[test]
 fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
     let (_dir, mms, _icf, _foundation) = providers();
@@ -1703,6 +1743,56 @@ fn a_members_own_qualifiers_are_its_postcoordination_one_level_down() {
     for other in plain {
         assert!(other.subproperties.is_empty(), "{other:?}");
     }
+}
+
+/// With `post-coordination-metadata=true` a `/` member's own `postcoordination`
+/// is listed as the root's is: every axis of the member, valued or not, with
+/// `allowMultipleValues`, `axis`, `required`, its values and `valueSet`
+/// (tx-ecosystem IG, `icd-11.md` at 9c2bbce, Properties; the ecosystem's
+/// `lookup-pc-*` cluster cases).
+#[test]
+fn a_members_own_postcoordination_carries_every_axis_with_metadata() {
+    let (_dir, mms, _icf, _foundation) = providers();
+    let expression = located(&mms, &format!("{OTHER_VIBRIO}/{CHOLERA}&{CLASSICAL}"));
+    let properties = mms
+        .postcoordination_metadata(expression)
+        .expect("reads")
+        .expect("ICD-11 has axes");
+    let value = properties
+        .iter()
+        .flat_map(|p| &p.subproperties)
+        .find(|s| s.code == "value" && text(&s.value).starts_with(&format!("{MMS}|{CHOLERA} ")))
+        .expect("the member is a value of the root's axis");
+    let own: Vec<String> = value
+        .subproperties
+        .iter()
+        .map(|nested| {
+            assert_eq!("postcoordination", nested.code);
+            assert_eq!(None, nested.value);
+            nested
+                .subproperties
+                .iter()
+                .map(|leaf| format!("{}={}", leaf.code, text(&leaf.value)))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .collect();
+    let scale = |axis: &str| format!("{MMS}/{CHOLERA}/postcoordinationScale/{axis}");
+    let multiple = "http://id.who.int/icd/schema/allowMultipleValues|AllowAlways";
+    assert_eq!(
+        own,
+        [
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|infectiousAgent (Infectious agent); required=false; value={MMS}|{CLASSICAL} (Vibrio cholerae O1, biovar cholerae); valueSet={}",
+                scale("infectiousAgent")
+            ),
+            format!(
+                "allowMultipleValues={multiple}; axis=http://id.who.int/icd/schema|associatedWith (Associated with); required=false; valueSet={}",
+                scale("associatedWith")
+            ),
+        ],
+        "the member lists its unvalued axis too, each with its metadata"
+    );
 }
 
 /// `property=source.details` answers `source` with what a `$lookup` of the
