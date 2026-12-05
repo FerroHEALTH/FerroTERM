@@ -1109,7 +1109,7 @@
       ]
     }
   ],
-  "date": "2026-12-05T13:10:22.47913Z",
+  "date": "2026-12-05T14:25:38.209602Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "expansion": {
     "hierarchical": false,
@@ -1123,7 +1123,13 @@
         "name": "check-system-version"
       },
       {
+        "name": "check-valueset-version"
+      },
+      {
         "name": "count"
+      },
+      {
+        "name": "default-valueset-version"
       },
       {
         "name": "designation"
@@ -1150,6 +1156,9 @@
         "name": "force-system-version"
       },
       {
+        "name": "force-valueset-version"
+      },
+      {
         "name": "includeDefinition"
       },
       {
@@ -1169,6 +1178,12 @@
       },
       {
         "name": "tx-resource"
+      },
+      {
+        "name": "useSupplement"
+      },
+      {
+        "name": "valueSetVersion"
       }
     ],
     "textFilter": "Each word of the filter is a prefix that must match the start of a word in one designation of the concept, in any order. Matching ignores case and diacritics. No wild cards."

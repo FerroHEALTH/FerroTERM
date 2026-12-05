@@ -1,0 +1,1 @@
+- `TerminologyCapabilities.expansion.parameter` lists every `$expand` input the server honours: `valueSetVersion`, `useSupplement` and the three `*-valueset-version` parameters join the list.
