@@ -72,12 +72,12 @@ fn the_foundation_and_icf_read_and_a_missing_cache_is_named() {
         "the Foundation's root names no release"
     );
     assert_eq!(foundation.entities.len(), 3);
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: the designations are index terms,
+    // inclusions, coding notes, definitions and fully specified names, so a Foundation synonym is none.
     assert!(
-        foundation.entities[CHOLERA]
-            .index_terms
-            .iter()
-            .any(|t| t.value == "asiatic cholera"),
-        "synonyms are index terms"
+        foundation.entities[CHOLERA].index_terms.is_empty(),
+        "a Foundation synonym is no index term: {:?}",
+        foundation.entities[CHOLERA].index_terms
     );
     let icf = read(dir.path(), Linearization::Icf).expect("reads");
     assert_eq!(icf.entities.len(), 5);

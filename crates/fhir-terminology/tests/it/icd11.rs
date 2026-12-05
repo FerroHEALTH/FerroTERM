@@ -1770,7 +1770,12 @@ fn source_details_answers_the_foundation_entity_and_fails_loud_without_it() {
         .collect();
     assert!(designations.contains(&"Cholera"), "{designations:?}");
     assert!(
-        designations.contains(&"asiatic cholera"),
+        designations.contains(&"cholera syndrome"),
+        "{designations:?}"
+    );
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: a Foundation synonym is no designation.
+    assert!(
+        !designations.contains(&"asiatic cholera"),
         "{designations:?}"
     );
     let every = source(
@@ -1848,9 +1853,9 @@ fn source_details_designations_are_the_display_and_icd_schema_uses() {
     );
     assert!(
         uses.contains(&(
-            "asiatic cholera",
+            "cholera syndrome",
             String::from("http://id.who.int/icd/schema"),
-            String::from("indexTerm"),
+            String::from("inclusion"),
             None,
         )),
         "{uses:?}"

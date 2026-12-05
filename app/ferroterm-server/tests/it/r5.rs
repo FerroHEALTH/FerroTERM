@@ -403,12 +403,15 @@ async fn source_details_writes_designation_parts_under_the_source_property() {
             .iter()
             .filter(|p| p["name"] == "designation")
             .collect();
-        assert!(
+        let has = |text: &str| {
             designations
                 .iter()
-                .any(|d| part(d, "value").is_some_and(|v| v["valueString"] == "asiatic cholera")),
-            "{version}: {source}"
-        );
+                .any(|d| part(d, "value").is_some_and(|v| v["valueString"] == text))
+        };
+        assert!(has("cholera syndrome"), "{version}: {source}");
+        // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: a Foundation synonym is no
+        // designation, so `source.details` carries none (the ecosystem's `lookup-mms-source-details`).
+        assert!(!has("asiatic cholera"), "{version}: {source}");
         assert!(
             designations.iter().all(|d| part(d, "language").is_some()),
             "{version}: every designation part carries its language: {source}"
