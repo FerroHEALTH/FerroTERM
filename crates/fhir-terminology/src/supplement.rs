@@ -412,6 +412,14 @@ impl CodeSystemProvider for Supplemented {
         self.supplemented_display(concept, Some(spelling), language)
     }
 
+    fn name_in(&self, language: Option<&str>) -> Option<String> {
+        self.inner.name_in(language)
+    }
+
+    fn lookup_warnings(&self, requested: Option<&str>) -> Vec<String> {
+        self.inner.lookup_warnings(requested)
+    }
+
     fn language(&self) -> Option<&str> {
         self.inner.language()
     }

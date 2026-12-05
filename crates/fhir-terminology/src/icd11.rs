@@ -97,6 +97,9 @@ struct Manifest {
     scales: String,
     #[serde(default)]
     languages: Vec<String>,
+    /// The code system's title per language, as WHO's release names it.
+    #[serde(default)]
+    titles: BTreeMap<String, String>,
 }
 
 /// One postcoordination scale of a stem, as stored.
@@ -125,6 +128,8 @@ pub struct Icd11 {
     expressions: Interned,
     /// The validated expressions, by interned index.
     clusters: RwLock<Vec<Cluster>>,
+    /// The code system's title per language, by primary subtag.
+    titles: BTreeMap<String, String>,
 }
 
 impl std::fmt::Debug for Icd11 {
@@ -231,6 +236,11 @@ impl Icd11Provider {
                 codes,
                 expressions: Interned::default(),
                 clusters: RwLock::new(Vec::new()),
+                titles: manifest
+                    .titles
+                    .into_iter()
+                    .map(|(language, title)| (stored::primary_subtag(&language), title))
+                    .collect(),
             },
         ))
     }
@@ -375,6 +385,37 @@ impl StoredSystem for Icd11 {
     /// has no display in rather than satisfied by the base-language title.
     fn language(provider: &Icd11Provider) -> Option<&str> {
         provider.base_language()
+    }
+
+    /// WHO's title of the release in the language a `displayLanguage` chose,
+    /// when WHO publishes the release in it.
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: a translation WHO publishes is
+    // selected by `displayLanguage`; lookup-mms-es expects the release's Spanish title as `name`.
+    fn name_in(provider: &Icd11Provider, language: Option<&str>) -> Option<String> {
+        let wanted = stored::primary_subtag(language?);
+        provider.system().titles.get(&wanted).cloned()
+    }
+
+    /// A warning when the `displayLanguage` asks for a language WHO does not
+    /// publish this release in, whose display is then the English title.
+    // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: "A request for a language WHO does
+    // not publish gets the English display, and `$lookup` returns a `warning` saying so."
+    fn lookup_warnings(provider: &Icd11Provider, requested: Option<&str>) -> Vec<String> {
+        let declared = &provider.declaration().languages;
+        let Some(chosen) = crate::language::choose(requested, declared) else {
+            return Vec::new();
+        };
+        let wanted = stored::primary_subtag(&chosen);
+        if declared
+            .iter()
+            .any(|language| stored::primary_subtag(language) == wanted)
+        {
+            return Vec::new();
+        }
+        vec![format!(
+            "WHO publishes ICD-11 release {} in no language matching `{chosen}`; the display is in English",
+            provider.system().release
+        )]
     }
 
     /// In the Foundation an entity URI; in a linearization an entity id, a

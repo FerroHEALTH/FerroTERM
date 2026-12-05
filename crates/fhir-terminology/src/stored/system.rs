@@ -174,6 +174,16 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         false
     }
 
+    /// As [`CodeSystemProvider::name_in`].
+    fn name_in(_provider: &StoredProvider<Self>, _language: Option<&str>) -> Option<String> {
+        None
+    }
+
+    /// As [`CodeSystemProvider::lookup_warnings`].
+    fn lookup_warnings(_provider: &StoredProvider<Self>, _requested: Option<&str>) -> Vec<String> {
+        Vec::new()
+    }
+
     /// As [`CodeSystemProvider::is_postcoordinated`]; such a concept carries
     /// no stored designation.
     fn is_postcoordinated(_provider: &StoredProvider<Self>, _concept: Concept) -> bool {
@@ -488,6 +498,14 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn admits_post_coordination(&self, filters: &[Filter]) -> bool {
         S::admits_post_coordination(self, filters)
+    }
+
+    fn name_in(&self, language: Option<&str>) -> Option<String> {
+        S::name_in(self, language)
+    }
+
+    fn lookup_warnings(&self, requested: Option<&str>) -> Vec<String> {
+        S::lookup_warnings(self, requested)
     }
 
     fn language(&self) -> Option<&str> {

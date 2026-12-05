@@ -56,6 +56,12 @@ pub struct Entity {
     pub exclusions: Vec<Text>,
     /// The index terms of a linearization; the Foundation's synonyms are none.
     pub index_terms: Vec<Text>,
+    /// The long definition per language.
+    pub long_definitions: Vec<Text>,
+    /// The coding note per language.
+    pub coding_notes: Vec<Text>,
+    /// The diagnostic criteria per language.
+    pub diagnostic_criteria: Vec<Text>,
     /// The postcoordination scales of a stem.
     pub scales: Vec<Scale>,
     /// The Foundation entity URI a linearization entity comes from.
@@ -169,6 +175,12 @@ impl Entity {
             inclusions: labels(json.get("inclusion")),
             exclusions: labels(json.get("exclusion")),
             index_terms,
+            // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: coding notes and
+            // definitions are designations, and lookup-mms-text expects `longDefinition` and
+            // `diagnosticCriteria` among them.
+            long_definitions: text(json.get("longDefinition")).into_iter().collect(),
+            coding_notes: text(json.get("codingNote")).into_iter().collect(),
+            diagnostic_criteria: text(json.get("diagnosticCriteria")).into_iter().collect(),
             scales,
             source: json
                 .get("source")
@@ -190,6 +202,9 @@ impl Entity {
             (&mut self.inclusions, other.inclusions),
             (&mut self.exclusions, other.exclusions),
             (&mut self.index_terms, other.index_terms),
+            (&mut self.long_definitions, other.long_definitions),
+            (&mut self.coding_notes, other.coding_notes),
+            (&mut self.diagnostic_criteria, other.diagnostic_criteria),
         ] {
             for text in theirs {
                 if !mine.contains(&text) {

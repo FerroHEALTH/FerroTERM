@@ -414,6 +414,18 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         false
     }
 
+    /// The system's name in `language`, when it names itself in more than one
+    /// language; `None` leaves the name to its identity.
+    fn name_in(&self, _language: Option<&str>) -> Option<String> {
+        None
+    }
+
+    /// The warnings a `$lookup` that asks for the display in `requested` (a
+    /// `displayLanguage`) carries; a system with no such rule has none.
+    fn lookup_warnings(&self, _requested: Option<&str>) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The language of the system's own displays (`CodeSystem.language`),
     /// when the system states one.
     fn language(&self) -> Option<&str> {
