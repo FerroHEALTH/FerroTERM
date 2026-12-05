@@ -22,6 +22,8 @@ pub mod labcodeset;
 pub mod loinc;
 pub mod mvc;
 pub mod openehr;
+#[cfg(feature = "tls")]
+pub mod pki;
 pub mod rxnorm;
 pub mod scaled;
 pub mod snomed;
