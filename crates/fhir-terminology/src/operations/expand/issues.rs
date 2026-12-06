@@ -4,6 +4,7 @@
 //! What an expansion reports about itself (`expansion-issue`).
 
 use crate::compose::Expansion;
+use crate::operations::OperationError;
 use crate::operations::sources::Sources;
 use crate::valueset::expansion::ExpansionIssue;
 
@@ -29,21 +30,38 @@ pub(super) fn of(sources: &Sources<'_>, expansion: &Expansion) -> Vec<ExpansionI
     // NOTE: the ecosystem's `supplement-url-expand-v1` case warns about a supplement that
     // shares its code system's url wherever the code system is expanded (test cases 1.12.0).
     for used in &expansion.versions {
-        if let Some(supplement) = sources.registry.supplement_named(&used.url) {
-            let canonical = match &supplement.version {
-                Some(version) => format!("{}|{version}", used.url),
-                None => used.url.clone(),
-            };
+        if let Some(canonical) =
+            crate::operations::unserved::same_url_canonical(sources.registry, &used.url)
+        {
+            let warning = crate::operations::unserved::same_url_supplement(&canonical);
             out.push(ExpansionIssue {
-                severity: "warning",
-                code: "invalid",
-                kind: "version-error",
-                message_id: "CODESYSTEM_CS_SUPP_SAME_URL",
-                text: format!(
-                    "The supplement '{canonical}' has the url of the code system it supplements, so the url names two resources"
-                ),
+                severity: warning.severity,
+                code: warning.code,
+                kind: warning.kind,
+                message_id: crate::operations::message_id::MessageId::CodeSystemCsSuppSameUrl.key(),
+                text: warning.text,
             });
         }
     }
     out
+}
+
+/// `error`, naming the supplement that has the url of a code system whose
+/// version was not found, so the refusal warns about it as an expansion does
+/// (test cases 1.12.0, `supplement-url-expand-v2`).
+pub(super) fn naming_supplement(sources: &Sources<'_>, error: OperationError) -> OperationError {
+    match error {
+        OperationError::UnknownVersion {
+            url,
+            version,
+            available,
+            supplement: None,
+        } => OperationError::UnknownVersion {
+            supplement: crate::operations::unserved::same_url_canonical(sources.registry, &url),
+            url,
+            version,
+            available,
+        },
+        other => other,
+    }
 }

@@ -238,6 +238,12 @@ pub(super) fn unresolvable_include(
     } = *context;
     let registry = sources.registry;
     let expression = subject.expression;
+    if let Some(sv) = subject.version
+        && let Some(supplement) = super::super::unserved::same_url_canonical(registry, system)
+        && supplement == format!("{system}|{sv}")
+    {
+        return Err(Box::new(supplement_version(system, sv, subject, valid)));
+    }
     // NOTE: a versionless subject the include cannot resolve is shown in the negotiated default
     // (`system-version`), else a version the check allows, else the server's (the ecosystem's `vs1wb` cases).
     let default = negotiation
@@ -258,7 +264,9 @@ pub(super) fn unresolvable_include(
     };
     let bad = literal.unwrap_or_default();
     let mut issues = Vec::new();
-    if let Some(sv) = subject.version {
+    if let Some(sv) = subject.version
+        && !crate::versioned::version_matches(&bad, sv)
+    {
         issues.push(vs_invalid(
             "error",
             crate::operations::message_id::MessageId::ValueSetValueMismatch,
@@ -282,6 +290,33 @@ pub(super) fn unresolvable_include(
         issues,
         unknown_systems: vec![canonical],
     })
+}
+
+/// The failed validation of a subject whose version is the version of a
+/// supplement that has its code system's url: a supplement named as the
+/// system, a version the system does not have, and the warning about the url
+/// (test cases 1.12.0, `supplement-url-validate-v2`).
+fn supplement_version(
+    system: &str,
+    version: &str,
+    subject: &Subject<'_>,
+    valid: &[String],
+) -> Validation {
+    let mut validation = supplement_as_system(system, Some(version), subject);
+    let (canonical, not_found) = super::super::unserved::system(
+        system,
+        Some(version),
+        super::super::at(subject.expression, "system"),
+        valid,
+    );
+    validation.issues.push(not_found);
+    validation
+        .issues
+        .push(super::super::unserved::same_url_supplement(&canonical));
+    validation.version = Some(version.to_owned());
+    validation.unknown_systems = vec![canonical];
+    validation.message = message_of(&validation.issues);
+    validation
 }
 
 /// The include's version before the negotiation touched it, when the
@@ -359,11 +394,22 @@ pub(super) fn unserved_subject(
         return supplement_as_system(system, supplement_version.version.as_deref(), subject);
     }
     let served = registry.resolve(system, None).is_ok();
-    let version = subject.version.filter(|_| served);
+    // NOTE: test cases 1.12.0 (`unknown-system-version`): an unknown system the value set
+    // names with no version is unknown as a whole, and the coding's version is echoed.
+    let unversioned = !served
+        && model
+            .compose
+            .include
+            .iter()
+            .filter_map(|i| i.system.as_ref())
+            .any(|s| s.url == system && s.version.is_none());
+    let version = subject.version.filter(|_| served || unversioned);
     let at = super::super::at(subject.expression, "system");
     let (canonical, not_found) = match subject.version {
-        Some(asked) if !served => super::super::unserved::version_none(system, asked, at),
-        _ => super::super::unserved::system(system, version, at, valid),
+        Some(asked) if !served && !unversioned => {
+            super::super::unserved::version_none(system, asked, at)
+        }
+        _ => super::super::unserved::system(system, version.filter(|_| served), at, valid),
     };
     let referenced = model
         .compose

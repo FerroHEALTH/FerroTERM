@@ -46,6 +46,8 @@ pub struct Failure {
     /// The 1-based column in the value `expression` names where the fault is,
     /// for `operationoutcome-issue-col` (on line 1).
     pub column: Option<usize>,
+    /// The warnings the refusal carries after its error.
+    pub warnings: Box<[fhir_terminology::operations::Issue]>,
 }
 
 /// The `operationoutcome-issue-line` extension
@@ -197,6 +199,7 @@ impl Failure {
             kind: tx_issue_type_of(code),
             expression: None,
             column: None,
+            warnings: Box::default(),
         }
     }
 
@@ -253,7 +256,19 @@ impl Failure {
                     .collect(),
                 extension: self.column.map(position).unwrap_or_default(),
                 ..Default::default()
-            }],
+            }]
+            .into_iter()
+            .chain(self.warnings.iter().map(|warning| OperationOutcomeIssue {
+                severity: warning.severity.into(),
+                code: warning.code.into(),
+                details: Some(CodeableConcept {
+                    coding: vec![tx_issue_coding(warning.kind)],
+                    text: Some(warning.text.as_str().into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }))
+            .collect(),
             ..Default::default()
         }
     }
@@ -306,7 +321,10 @@ fn tx_issue_coding(kind: &str) -> Coding {
 
 impl From<OperationError> for Failure {
     fn from(error: OperationError) -> Self {
-        Self::new(error.status(), error.issue_code(), error.to_string()).kind(error.tx_issue_type())
+        let mut failure = Self::new(error.status(), error.issue_code(), error.to_string())
+            .kind(error.tx_issue_type());
+        failure.warnings = error.warnings().into_boxed_slice();
+        failure
     }
 }
 
@@ -364,6 +382,45 @@ mod tests {
     use http::StatusCode;
 
     use super::{Failure, query_value, refusal, refusal_code, tx_issue_type_of};
+
+    #[test]
+    fn an_unknown_version_a_supplement_shares_the_url_of_warns_after_its_error() {
+        let failure = Failure::from(
+            fhir_terminology::operations::OperationError::UnknownVersion {
+                url: String::from("http://example.org/cs"),
+                version: String::from("2.0.0"),
+                available: vec![String::from("1.0.0")],
+                supplement: Some(String::from("http://example.org/cs|2.0.0")),
+            },
+        );
+        let outcome = failure.outcome();
+        let issues: Vec<(&str, &str)> = outcome
+            .issue
+            .iter()
+            .map(|issue| {
+                (
+                    issue.severity.value.as_deref().unwrap_or_default(),
+                    issue.code.value.as_deref().unwrap_or_default(),
+                )
+            })
+            .collect();
+        assert_eq!(issues, [("error", "not-found"), ("warning", "invalid")]);
+        let warning = outcome.issue[1].details.as_ref().expect("details");
+        assert_eq!(
+            warning.coding[0]
+                .code
+                .as_ref()
+                .and_then(|c| c.value.as_deref()),
+            Some("version-error")
+        );
+        assert!(
+            warning
+                .text
+                .as_ref()
+                .and_then(|t| t.value.as_deref())
+                .is_some_and(|t| t.contains("http://example.org/cs|2.0.0"))
+        );
+    }
 
     #[test]
     fn every_failure_carries_a_tx_issue_type_coding() {

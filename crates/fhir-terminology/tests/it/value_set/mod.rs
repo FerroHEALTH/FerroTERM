@@ -25,6 +25,7 @@ mod invalid_codes;
 mod known_properties;
 mod messages;
 mod references;
+mod single_cases;
 mod stored_expansion;
 mod supplements;
 mod versions;

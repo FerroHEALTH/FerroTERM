@@ -69,3 +69,35 @@ pub fn version_none(url: &str, version: &str, expression: Option<String>) -> (St
         },
     )
 }
+
+/// The warning about a supplement that has the url of the code system it
+/// supplements, by the supplement's canonical (`url` or `url|version`).
+///
+/// The url then names two resources; test cases 1.12.0 warn about it wherever
+/// the code system is used (`supplement-url-expand-v1`, `-expand-v2`,
+/// `-validate-v2`).
+#[must_use]
+pub fn same_url_supplement(canonical: &str) -> Issue {
+    Issue {
+        severity: "warning",
+        code: "invalid",
+        kind: "version-error",
+        message: Some(MessageId::CodeSystemCsSuppSameUrl),
+        text: format!(
+            "The supplement '{canonical}' has the url of the code system it supplements, so the url names two resources"
+        ),
+        expression: None,
+    }
+}
+
+/// The canonical of the supplement that has `url`, the url of a code system,
+/// when the registry holds one.
+#[must_use]
+pub fn same_url_canonical(registry: &crate::registry::Registry, url: &str) -> Option<String> {
+    registry
+        .supplement_named(url)
+        .map(|supplement| match &supplement.version {
+            Some(version) => format!("{url}|{version}"),
+            None => url.to_owned(),
+        })
+}

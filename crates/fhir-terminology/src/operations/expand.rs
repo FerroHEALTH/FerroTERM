@@ -10,7 +10,9 @@
 //! neutral items with their designations; the wire layer of each version
 //! renders the `ValueSet` resource with its `expansion`.
 
+mod defaults;
 mod echo;
+mod global;
 mod issues;
 pub(crate) mod stored;
 mod unasked;
@@ -125,7 +127,10 @@ pub fn expand(
         input.url.as_deref(),
         input.value_set_version.as_deref(),
     )?;
-    let input = &with_defaults(input, &model);
+    let input = &defaults::with_defaults(input, &model);
+    // NOTE: the value set's own version parameters join the request's before any include
+    // is pinned (test cases 1.12.0, `expand-sysver-vs`).
+    let negotiation = self::negotiation(input);
     let compose = pinned_compose(&model.compose, input, &negotiation);
     let options = options(input)?;
     if let Some(stored) = stored::defined_by_expansion(&model) {
@@ -145,8 +150,9 @@ pub fn expand(
         .with_language(options.language.as_deref());
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
-    let expansion = match stored::compose_or_stored(&resolver, &model, &compose, &options, inline)?
-    {
+    let answer = stored::compose_or_stored(&resolver, &model, &compose, &options, inline)
+        .map_err(|error| issues::naming_supplement(sources, error))?;
+    let expansion = match answer {
         stored::Answer::Compose(expansion) => expansion,
         stored::Answer::Stored(stored) => return stored::answer(&model, stored, input, &options),
     };
@@ -181,22 +187,14 @@ pub fn expand(
         &input.property
     };
     let contains = contains(sources, &expansion, &model.compose, input, asked)?;
-    // NOTE: "A server SHALL report a global language pack as a `used-supplement` in
-    // `$lookup` and `$expand` when it contributes a display or a designation"
-    // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, CodeSystem supplements).
-    for used in &expansion.versions {
-        for global in sources
-            .registry
-            .global_supplements(&used.url, &used.version)
-        {
-            let canonical = global.canonical();
-            if !used_supplements.contains(&canonical)
-                && contributes(global, &used.url, options.language.as_deref(), &contains)
-            {
-                used_supplements.push(canonical);
-            }
-        }
-    }
+    global::report(
+        sources,
+        &expansion.versions,
+        options.language.as_deref(),
+        input.filter.as_deref(),
+        &contains,
+        &mut used_supplements,
+    )?;
     let properties = expansion_properties(sources, &contains)?;
     let offset = stored::wire_offset(expansion.offset)?;
     Ok(ExpansionOutcome {
@@ -252,31 +250,6 @@ fn unclosed_reasons(expansion: &Expansion) -> Vec<String> {
         })
         .chain(expansion.unclosed_reasons.iter().cloned())
         .collect()
-}
-
-/// The request with the value set's default expansion parameters filled in
-/// where the client named none (`valueset-expansion-parameter`,
-/// <https://hl7.org/fhir/R4B/extension-valueset-expansion-parameter.html>).
-fn with_defaults(input: &ExpandInput, model: &ValueSetModel) -> ExpandInput {
-    let mut input = input.clone();
-    for default in &model.expansion_parameters {
-        match default.name.as_str() {
-            "displayLanguage" if input.display_language.is_none() => {
-                input.display_language = Some(default.value.clone());
-            }
-            "activeOnly" if input.active_only.is_none() => {
-                input.active_only = Some(default.value == "true");
-            }
-            "excludeNested" if input.exclude_nested.is_none() => {
-                input.exclude_nested = Some(default.value == "true");
-            }
-            "includeDesignations" if input.include_designations.is_none() => {
-                input.include_designations = Some(default.value == "true");
-            }
-            _ => {}
-        }
-    }
-    input
 }
 
 fn refuse_unsupported(input: &ExpandInput) -> Result<(), OperationError> {
@@ -475,26 +448,6 @@ fn parameters(
         push("used-valueset", ParameterValue::Uri(used.clone()));
     }
     out
-}
-
-/// Whether `supplement` gave an entry of `system` in `contains`, at any depth,
-/// its display or a designation.
-fn contributes(
-    supplement: &crate::supplement::Supplement,
-    system: &str,
-    language: Option<&str>,
-    contains: &[Contains],
-) -> bool {
-    contains.iter().any(|entry| {
-        (entry.system == system
-            && supplement.contributes(
-                &entry.code,
-                entry.display.as_deref(),
-                language,
-                &entry.designations,
-            ))
-            || contributes(supplement, system, language, &entry.contains)
-    })
 }
 
 fn contains(

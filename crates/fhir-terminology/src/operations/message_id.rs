@@ -90,6 +90,8 @@ pub enum MessageId {
     UnableToResolveSystemValueSetHasMultipleMatches,
     /// A supplement was named as the code system.
     CodeSystemCsNoSupplement,
+    /// A supplement has the url of the code system it supplements.
+    CodeSystemCsSuppSameUrl,
     /// The coding names a value set as its system.
     TerminologyTxSystemValueSet2,
     /// The coding's system is a relative reference.
@@ -163,6 +165,7 @@ impl MessageId {
                 "Unable_to_resolve_system__value_set_has_multiple_matches"
             }
             Self::CodeSystemCsNoSupplement => "CODESYSTEM_CS_NO_SUPPLEMENT",
+            Self::CodeSystemCsSuppSameUrl => "CODESYSTEM_CS_SUPP_SAME_URL",
             Self::TerminologyTxSystemValueSet2 => "Terminology_TX_System_ValueSet2",
             Self::TerminologyTxSystemRelative => "Terminology_TX_System_Relative",
             Self::CodingHasNoSystemCannotValidate => "Coding_has_no_system__cannot_validate",

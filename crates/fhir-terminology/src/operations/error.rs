@@ -108,6 +108,19 @@ impl OperationError {
         }
     }
 
+    /// The warnings the refusal carries beside its error: a supplement that
+    /// has the url of the code system whose version was not found.
+    #[must_use]
+    pub fn warnings(&self) -> Vec<super::Issue> {
+        match self {
+            Self::UnknownVersion {
+                supplement: Some(canonical),
+                ..
+            } => vec![super::unserved::same_url_supplement(canonical)],
+            _ => Vec::new(),
+        }
+    }
+
     /// The `OperationOutcome.issue.code`.
     #[must_use]
     pub const fn issue_code(&self) -> &'static str {
@@ -262,6 +275,7 @@ impl From<ResolveError> for OperationError {
                 url,
                 version,
                 available,
+                supplement: None,
             },
         }
     }
@@ -310,6 +324,7 @@ impl From<ProviderError> for OperationError {
                 url,
                 version,
                 available: Vec::new(),
+                supplement: None,
             },
             // NOTE: R4B needs `ConceptMap.group.target` whenever the targets are real
             // codes, so a map the server cannot state one for is `not-supported`

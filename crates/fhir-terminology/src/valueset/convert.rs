@@ -436,6 +436,7 @@ macro_rules! convert_value_set {
                                 Some(fhir_types::$module::extension::ExtensionValue::Code(c)) => c.value.clone(),
                                 Some(fhir_types::$module::extension::ExtensionValue::String(s)) => s.value.clone(),
                                 Some(fhir_types::$module::extension::ExtensionValue::Uri(u)) => u.value.clone(),
+                                Some(fhir_types::$module::extension::ExtensionValue::Canonical(c)) => c.value.clone(),
                                 Some(fhir_types::$module::extension::ExtensionValue::Boolean(b)) => {
                                     b.value.map(|b| b.to_string())
                                 }
