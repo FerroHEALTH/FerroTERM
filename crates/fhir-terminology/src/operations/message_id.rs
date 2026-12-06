@@ -106,6 +106,8 @@ pub enum MessageId {
     TxGeneralError,
     /// The code is valid and is not in its system's normal form.
     CodeNotInNormalForm,
+    /// The code system says `versionNeeded`, and the code states no version.
+    CodeSystemVersionNeeded,
     /// A rule of the code system's own, under the message id the system
     /// declares for it (an ICD-11 extension check, for one).
     Declared(&'static str),
@@ -146,6 +148,7 @@ impl MessageId {
             Self::AbstractCodeNotAllowed => "ABSTRACT_CODE_NOT_ALLOWED",
             Self::CodeCaseDifference => "CODE_CASE_DIFFERENCE",
             Self::CodeNotInNormalForm => "CODE_NOT_IN_NORMAL_FORM",
+            Self::CodeSystemVersionNeeded => "CODESYSTEM_VERSION_NEEDED",
             Self::StatusCodeWarningCode => "STATUS_CODE_WARNING_CODE",
             Self::ConceptDeprecatedInValueSet => "CONCEPT_DEPRECATED_IN_VALUESET",
             Self::DeprecatedConceptFound => "DEPRECATED_CONCEPT_FOUND",

@@ -32,6 +32,20 @@ pub enum NegotiationError {
         /// The version the value set names.
         named: String,
     },
+    /// One version parameter names two versions of the same system.
+    #[error(
+        "`{parameter}` names more than one version of the code system '{url}': '{first}' and '{second}'"
+    )]
+    MultipleVersions {
+        /// The parameter, `system-version` or `force-system-version`.
+        parameter: &'static str,
+        /// The system.
+        url: String,
+        /// The first version named.
+        first: String,
+        /// Another version named.
+        second: String,
+    },
     /// A `check-valueset-version` names one version, the reference another.
     #[error(
         "`check-valueset-version` names `{url}|{checked}` but the value set is referenced as version `{named}`"
@@ -46,15 +60,39 @@ pub enum NegotiationError {
     },
 }
 
-/// The canonicals of a version parameter as `(url, version)` pairs.
+/// The canonicals of a version parameter as `(url, version)` pairs, each
+/// once: a canonical given twice is the same as given once (the ecosystem's
+/// `vs-expand-v-n-*-repeated` cases).
 #[must_use]
 pub fn canonicals(list: &[String]) -> Vec<(String, Option<String>)> {
-    list.iter()
-        .map(|c| match c.split_once('|') {
+    let mut out: Vec<(String, Option<String>)> = Vec::with_capacity(list.len());
+    for canonical in list {
+        let pair = match canonical.split_once('|') {
             Some((url, version)) => (url.to_owned(), Some(version.to_owned())),
-            None => (c.clone(), None),
+            None => (canonical.clone(), None),
+        };
+        if !out.contains(&pair) {
+            out.push(pair);
+        }
+    }
+    out
+}
+
+/// Two different versions `pairs` names for one system, when it names any.
+fn conflict(pairs: &[(String, Option<String>)]) -> Option<(&str, &str, &str)> {
+    pairs
+        .iter()
+        .enumerate()
+        .find_map(|(index, (url, version))| {
+            let first = version.as_deref()?;
+            pairs
+                .iter()
+                .skip(index.saturating_add(1))
+                .find(|(other, version)| {
+                    other == url && version.as_deref().is_some_and(|v| v != first)
+                })
+                .and_then(|(_, second)| Some((url.as_str(), first, second.as_deref()?)))
         })
-        .collect()
 }
 
 /// The defaults, checks, and forced versions of one kind of canonical.
@@ -87,12 +125,10 @@ impl Rules {
             }
         }
         let mut version = named.map(str::to_owned);
+        // NOTE: a check never chooses a version, it errs where the one used differs (tx-ecosystem IG
+        // `requirements.md` at 54ae123, Code System Versions; the `vs-expand-v-n-check-request` case).
         if version.is_none()
-            && let Some((_, default)) = self
-                .defaults
-                .iter()
-                .chain(&self.checks)
-                .find(|(u, _)| u == url)
+            && let Some((_, default)) = self.defaults.iter().find(|(u, _)| u == url)
         {
             version.clone_from(default);
         }
@@ -167,6 +203,30 @@ impl Negotiation {
             .map(|(_, version)| version.as_deref().unwrap_or_default())
     }
 
+    /// The client's error of naming two versions of one system in
+    /// `system-version` or in `force-system-version`, when it made it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NegotiationError::MultipleVersions`] naming the parameter,
+    /// the system and two of its versions.
+    pub fn conflicts(&self) -> Result<(), NegotiationError> {
+        for (parameter, pairs) in [
+            ("system-version", &self.systems.defaults),
+            ("force-system-version", &self.systems.forced),
+        ] {
+            if let Some((url, first, second)) = conflict(pairs) {
+                return Err(NegotiationError::MultipleVersions {
+                    parameter,
+                    url: url.to_owned(),
+                    first: first.to_owned(),
+                    second: second.to_owned(),
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Whether no parameter was given.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -235,9 +295,18 @@ impl Negotiation {
         self.systems
             .defaults
             .iter()
-            .chain(&self.systems.checks)
             .find(|(u, _)| u == url)
             .and_then(|(_, v)| v.clone())
+    }
+
+    /// The version pattern a `check-system-version` names for system `url`.
+    #[must_use]
+    pub fn checked(&self, url: &str) -> Option<&str> {
+        self.systems
+            .checks
+            .iter()
+            .find(|(u, _)| u == url)
+            .and_then(|(_, version)| version.as_deref())
     }
 
     /// Whether the checks allow `version` for system `url`.

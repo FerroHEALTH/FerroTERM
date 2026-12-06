@@ -24,6 +24,7 @@ pub(super) fn prepare(
         &input.check_valueset_version,
         &input.force_valueset_version,
     );
+    negotiation.conflicts()?;
     let model = sources.value_set(
         &negotiation,
         input.inline_value_set.clone(),

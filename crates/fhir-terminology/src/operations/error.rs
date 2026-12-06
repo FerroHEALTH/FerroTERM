@@ -355,7 +355,8 @@ impl From<crate::compose::ComposeError> for OperationError {
 impl From<crate::compose::negotiation::NegotiationError> for OperationError {
     fn from(error: crate::compose::negotiation::NegotiationError) -> Self {
         match error {
-            crate::compose::negotiation::NegotiationError::SystemVersion { .. } => {
+            crate::compose::negotiation::NegotiationError::SystemVersion { .. }
+            | crate::compose::negotiation::NegotiationError::MultipleVersions { .. } => {
                 Self::VersionCheck(error.to_string())
             }
             crate::compose::negotiation::NegotiationError::ValueSetVersion { .. } => {

@@ -242,14 +242,18 @@ pub fn validate_code(
             Ok(resolved) => resolved,
             Err(unserved) => return Ok(unserved),
         };
-        return check(
+        let outcome = check(
             &resolved.provider,
             code,
             input.display.as_deref(),
             language,
             input.lenient_display,
             "code",
-        );
+        )?;
+        return Ok(with_notes(
+            outcome,
+            super::version_needed(resolved.provider.as_ref(), version.is_some(), "code"),
+        ));
     }
     if let Some(coding) = &input.coding {
         return validate_coding(registry, invocation, input, coding);
@@ -355,6 +359,14 @@ fn validate_coding(
         input.lenient_display,
         "coding",
     )?;
+    let outcome = with_notes(
+        outcome,
+        super::version_needed(
+            resolved.provider.as_ref(),
+            coding.version.is_some(),
+            "coding",
+        ),
+    );
     let sent = Sent::coding(code, &input.coding_extensions);
     let faults = faults_in(registry, &resolved.provider, sent)?;
     Ok(with_faults(outcome, faults))
@@ -441,6 +453,10 @@ fn check_codeable_concept(
             false,
             &base,
         )?;
+        let outcome = with_notes(
+            outcome,
+            super::version_needed(provider.as_ref(), coding.version.is_some(), &base),
+        );
         let sent = Sent::in_concept(code, extensions, index, &base);
         let faults = faults_in(registry, provider, sent)?;
         let outcome = with_faults(outcome, faults);
@@ -513,6 +529,19 @@ fn check_codeable_concept(
         inactive: None,
         status: None,
     })
+}
+
+/// `outcome` with the warning `note` after its issues and in its message.
+fn with_notes(mut outcome: ValidationOutcome, note: Option<Issue>) -> ValidationOutcome {
+    let Some(note) = note else {
+        return outcome;
+    };
+    outcome.message = Some(match outcome.message.take() {
+        Some(message) => format!("{message}; {}", note.text),
+        None => note.text.clone(),
+    });
+    outcome.issues.push(note);
+    outcome
 }
 
 /// `outcome` with the errors the coding's extensions raise in front: each

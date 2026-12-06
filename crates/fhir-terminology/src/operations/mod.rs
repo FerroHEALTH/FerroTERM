@@ -432,6 +432,36 @@ pub fn at(base: &str, leaf: &str) -> Option<String> {
     })
 }
 
+/// The warning that `provider` says `versionNeeded` and the code at
+/// `expression` was given without a version, when that is so.
+///
+/// R5 `CodeSystem.versionNeeded`: "If true, a version must be specified when
+/// referencing this code system"
+/// (<https://hl7.org/fhir/R5/codesystem-definitions.html#CodeSystem.versionNeeded>).
+/// A version the request, the value set or a version parameter supplies does
+/// not travel with the code, so it does not count.
+#[must_use]
+pub fn version_needed(
+    provider: &dyn CodeSystemProvider,
+    stated: bool,
+    expression: &str,
+) -> Option<Issue> {
+    let identity = provider.identity();
+    // NOTE: the IG says an error (`requirements.md` at 54ae123, `CodeSystem.versionNeeded`); its
+    // `validation-vn-*` cases expect a warning beside a true result, which this follows (#1727).
+    (identity.version_needed && !stated).then(|| Issue {
+        severity: "warning",
+        code: "business-rule",
+        kind: "invalid-data",
+        message: Some(MessageId::CodeSystemVersionNeeded),
+        text: format!(
+            "The code system '{}' says versionNeeded = true, so the version of the code should be stated, and it is not",
+            identity.url
+        ),
+        expression: at(expression, "version"),
+    })
+}
+
 /// The `code-comment` warning, and the `status` output, an active concept
 /// earns when it is deprecated or carries a noted status.
 ///

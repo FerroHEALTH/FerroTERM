@@ -109,6 +109,8 @@ fn expand_takes_an_inline_value_set_and_pins_system_versions() {
         expand::expand(&world.sources(), &both),
         Err(OperationError::Invalid(_))
     ));
+    // A check chooses no version: the one used fails it, an error instead of the
+    // expansion (R4 and R5 `$expand` `check-system-version`).
     let wrong_version = ExpandInput {
         inline_value_set: Some(valueset::convert::r4b::convert(&inline)),
         check_system_version: vec![format!("{COLOURS}|9")],
@@ -116,7 +118,7 @@ fn expand_takes_an_inline_value_set_and_pins_system_versions() {
     };
     assert!(matches!(
         expand::expand(&world.sources(), &wrong_version),
-        Err(OperationError::UnknownVersion { .. })
+        Err(OperationError::VersionCheck(_))
     ));
     let excluded = ExpandInput {
         inline_value_set: Some(valueset::convert::r4b::convert(&inline)),
@@ -396,14 +398,14 @@ fn validate_code_negotiates_system_and_value_set_versions() {
         check_system_version: vec![format!("{ANIMALS}|1.0")],
         ..ValueSetValidateInput::default()
     };
-    // NOTE: on a versionless include the check acts as the default, so a version
-    // the server lacks is the unresolvable-include shape, never a refusal (#177).
+    // NOTE: a check chooses no version (tx-ecosystem IG `requirements.md` at 54ae123, Code System
+    // Versions), so the version used, 2.0, fails it as a version-error, never an unknown version (#1727).
     let validation =
         value_set_validate_code::validate_code(&world.sources(), &mismatch).expect("validates");
     assert!(!validation.result);
     let kinds: Vec<&str> = validation.issues.iter().map(|i| i.kind).collect();
-    assert_eq!(kinds, ["vs-invalid", "not-found"]);
-    assert_eq!(validation.unknown_systems, [format!("{ANIMALS}|1.0")]);
+    assert_eq!(kinds, ["version-error"]);
+    assert_eq!(validation.unknown_systems, Vec::<String>::new());
     let imported = ValueSetValidateInput {
         url: Some(VS_PETS_REF.to_owned()),
         code: Some(String::from("kitten")),
@@ -535,4 +537,65 @@ fn an_unknown_code_at_an_asserted_version_names_that_version() {
             "The provided code '{TWO_VERSION}|1.0.0#code4' was not found in the value set '{VS_BOTH_VERSIONS}|1.0'"
         )
     );
+}
+
+/// A version parameter given twice for one system: the same version is the
+/// same as once, echoed once; two versions are the client's error (the
+/// ecosystem's `vs-expand-v-n-*-repeated` and `*-multiple` cases, #1727).
+#[test]
+fn a_repeated_version_parameter_counts_once_and_a_conflicting_one_is_refused() {
+    let world = World::load();
+    for (repeated, conflicting) in [
+        (
+            ExpandInput {
+                url: Some(VS_PETS.to_owned()),
+                system_version: vec![format!("{ANIMALS}|2.0"), format!("{ANIMALS}|2.0")],
+                ..ExpandInput::default()
+            },
+            ExpandInput {
+                url: Some(VS_PETS.to_owned()),
+                system_version: vec![format!("{ANIMALS}|1.0"), format!("{ANIMALS}|2.0")],
+                ..ExpandInput::default()
+            },
+        ),
+        (
+            ExpandInput {
+                url: Some(VS_PETS.to_owned()),
+                force_system_version: vec![format!("{ANIMALS}|2.0"), format!("{ANIMALS}|2.0")],
+                ..ExpandInput::default()
+            },
+            ExpandInput {
+                url: Some(VS_PETS.to_owned()),
+                force_system_version: vec![format!("{ANIMALS}|1.0"), format!("{ANIMALS}|2.0")],
+                ..ExpandInput::default()
+            },
+        ),
+    ] {
+        let outcome = expand::expand(&world.sources(), &repeated).expect("expands");
+        let echoed = outcome
+            .parameters
+            .iter()
+            .filter(|p| p.name.ends_with("system-version"))
+            .count();
+        assert_eq!(echoed, 1, "echoed once");
+        let refused = expand::expand(&world.sources(), &conflicting).expect_err("refused");
+        let OperationError::VersionCheck(text) = refused else {
+            panic!("a version error, got {refused:?}");
+        };
+        assert!(
+            text.contains(ANIMALS) && text.contains("'1.0'") && text.contains("'2.0'"),
+            "{text}"
+        );
+    }
+    let conflicting_validation = ValueSetValidateInput {
+        url: Some(VS_PETS.to_owned()),
+        code: Some(String::from("kitten")),
+        system: Some(ANIMALS.to_owned()),
+        default_system_version: vec![format!("{ANIMALS}|1.0"), format!("{ANIMALS}|2.0")],
+        ..ValueSetValidateInput::default()
+    };
+    assert!(matches!(
+        value_set_validate_code::validate_code(&world.sources(), &conflicting_validation),
+        Err(OperationError::VersionCheck(_))
+    ));
 }
