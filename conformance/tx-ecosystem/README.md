@@ -73,7 +73,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `general` | `/r4` | `passing-r4.txt` | 1030 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726 (the breakdown on the book's conformance page) |
 | `general` | `/r5` | `passing-r5.txt` | 1038 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 357 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 132 of 147 | the three ICD-11 artifacts | #1391, #1068, #1380, #1690, #1691 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 132 of 147 | the three ICD-11 artifacts | #1068, #1330, #1380, #1690, #1691 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release, measured on test cases 1.11.0 | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release, measured on test cases 1.11.0 | #1383, #1068 |
@@ -115,8 +115,9 @@ lists are refreshed in the same change.
   cases) against the IG's own `icd-11.md`. `post-coordination-metadata` and
   the `classificationCode` output are served (#1605, #1607), as are the
   `classificationCode` property of an expansion entry and a cluster member's
-  own qualifiers inside its `value` (#1681). The cases still open are the
-  ones #1391 lists. Two cases are held by upstream reports: `expand-adhoc-enum`
+  own qualifiers inside its `value` (#1681). Three cases are held by
+  upstream reports: `lookup-mms-text` expects R5's `definition` output on
+  `/r4b`, whose `$lookup` declares none (#1330), `expand-adhoc-enum`
   expects the title where the value set fixes its own display, "the text to
   display to the user for this concept in the context of this valueset"
   (`ValueSet.compose.include.concept.display`, #1690), and
