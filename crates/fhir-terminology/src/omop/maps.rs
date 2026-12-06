@@ -158,29 +158,21 @@ pub(super) fn concept_map(
         Err(error) => return Some(Err(error)),
     };
     let version = provider.identity().version.clone();
-    Some(Ok(ConceptMapModel {
-        id: None,
-        url: url.to_owned(),
-        version: Some(version.clone()),
-        version_algorithm: None,
-        name: Some(format!("OMOP_to_{vocabulary}")),
-        title: Some(format!("OMOP concepts to their {vocabulary} codes")),
-        status: String::from("active"),
-        experimental: None,
-        date: None,
-        publisher: None,
-        description: None,
-        source_scope: None,
-        target_scope: None,
-        groups: vec![Group {
+    let mut map = ConceptMapModel::implicit(
+        url,
+        &version,
+        format!("OMOP_to_{vocabulary}"),
+        Group {
             source: Some(SYSTEM.to_owned()),
-            source_version: Some(version),
+            source_version: Some(version.clone()),
             target: Some(system.to_owned()),
             target_version: None,
             elements,
             unmapped: None,
-        }],
-    }))
+        },
+    );
+    map.title = Some(format!("OMOP concepts to their {vocabulary} codes"));
+    Some(Ok(map))
 }
 
 /// Why `code` has no translation in the map `url`: it is no concept of the

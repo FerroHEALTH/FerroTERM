@@ -492,27 +492,17 @@ pub(super) fn concept_map(
         });
     }
     let version = provider.identity().version.clone();
-    Ok(ConceptMapModel {
-        id: None,
-        url: url.to_owned(),
-        version: Some(version.clone()),
-        name: Some(format!("SNOMED CT edition {module} Concept Map")),
-        title: None,
-        status: String::from("active"),
-        version_algorithm: None,
-        experimental: None,
-        date: None,
-        publisher: None,
-        description: None,
-        source_scope: None,
-        target_scope: None,
-        groups: vec![Group {
+    Ok(ConceptMapModel::implicit(
+        url,
+        &version,
+        format!("SNOMED CT edition {module} Concept Map"),
+        Group {
             source: Some(SYSTEM.to_owned()),
-            source_version: Some(version),
+            source_version: Some(version.clone()),
             target: Some(SYSTEM.to_owned()),
             target_version: Some(target.version),
             elements,
             unmapped: None,
-        }],
-    })
+        },
+    ))
 }
