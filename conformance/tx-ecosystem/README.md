@@ -80,7 +80,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068 |
 | `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
-| `omop` | `/r4b` | `passing-omop.txt` | 23 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1759, #1068, #1380 |
+| `omop` | `/r4b` | `passing-omop.txt` | 24 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1768, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of
 `ci-modes.tsv` weekly and on demand, each lane fetching its content from its
@@ -152,7 +152,10 @@ lists are refreshed in the same change.
   the run's temporary directory alone, and `ferroterm-build --omop` serves it
   (#1748). Its setup ValueSet states no `ValueSet.status`, so the expansions
   the suite expects carry none (#1364); `omop-lookup-code3` expects a deleted
-  concept to be active (#1754); OMOP-to-LOINC `$translate` is #1759.
+  concept to be active (#1754); `translate-loinc-implicit` names its map
+  under a second name in `used-conceptmap` (#1768), and its LOINC target is
+  not validated on the lane, which loads no LOINC release by the licensing
+  rule.
 - **Every mode** also runs the 11 `closure` cases (#1068) and, on `/r4b`, the
   `metadata` case the suite writes for R4 (#1380).
 
