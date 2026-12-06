@@ -4,7 +4,11 @@
 //! One page of an expansion: the inactive and abstract concepts left out, the
 //! nesting of the hierarchy, and the items materialized with their displays.
 
-use super::{ComposeError, Gathered, Item, Options, Page, STATUS_SCAN_LIMIT, Selection};
+use std::collections::BTreeMap;
+
+use super::{
+    ComposeError, Gathered, Item, Options, Page, STATUS_SCAN_LIMIT, Selection, SelectionKey,
+};
 use crate::language;
 use crate::provider::compose::Compose;
 use crate::provider::filter::{Filter, FilterOperator};
@@ -303,4 +307,53 @@ pub(super) fn acceptable_display(
             .as_deref()
             .is_some_and(|tag| language::accepts(requested, tag))
     }))
+}
+
+/// Removes what the compose and the options refuse: the inactive concepts and
+/// the ones no user interface should offer.
+///
+/// `compose.inactive = false` is a floor `activeOnly` cannot lift, and
+/// `activeOnly` removes inactive codes a compose admits
+/// (<https://hl7.org/fhir/R4B/valueset-operation-expand.html>, activeOnly).
+pub(super) fn drop_refused(
+    selections: &mut BTreeMap<SelectionKey, Selection>,
+    compose: &Compose,
+    options: &Options,
+) -> Result<(), ComposeError> {
+    if options.active_only || compose.inactive == Some(false) {
+        for ((url, _), selection) in &mut *selections {
+            drop_inactive(url, selection)?;
+        }
+    }
+    if options.exclude_not_for_ui {
+        for ((url, _), selection) in selections {
+            drop_not_for_ui(url, selection)?;
+        }
+    }
+    Ok(())
+}
+
+/// Narrows imported selections to the concepts `options.text` matches.
+// NOTE: `filter` restricts "the codes that are returned"
+// (<https://hl7.org/fhir/R5/valueset-operation-expand.html>), the imported ones
+// included (the ecosystem's `stored-expansion-import-filter` case).
+pub(super) fn narrow_by_text(
+    selections: &mut BTreeMap<SelectionKey, Selection>,
+    options: &Options,
+) -> Result<(), ComposeError> {
+    let Some(text) = options.text.as_deref().filter(|t| !t.trim().is_empty()) else {
+        return Ok(());
+    };
+    for ((url, _), selection) in selections {
+        let asked =
+            language::for_provider(selection.provider.as_ref(), options.language.as_deref());
+        selection.set &= selection
+            .provider
+            .search(text, asked.as_deref())
+            .map_err(|source| ComposeError::Provider {
+                system: url.clone(),
+                source,
+            })?;
+    }
+    Ok(())
 }

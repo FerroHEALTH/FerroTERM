@@ -120,7 +120,13 @@ impl<'a> Resolver<'a> {
     /// [`ComposeError::Negotiation`] when a check disagrees, or the provider's
     /// error for a malformed implicit form.
     pub fn compose(&self, url: &str) -> Result<Compose, ComposeError> {
-        let compose = match self.lookup(url)? {
+        let found = self.lookup(url)?;
+        Ok(self.pinned(found))
+    }
+
+    /// The compose of what a reference found, its systems pinned.
+    fn pinned(&self, found: Found) -> Compose {
+        let compose = match found {
             Found::Model(model) => match defined_by_expansion(&model) {
                 Some(stored) => stored.compose(),
                 None => model.compose.clone(),
@@ -128,10 +134,10 @@ impl<'a> Resolver<'a> {
             Found::Implicit(compose) => compose,
         };
         self.note_open_systems(&compose);
-        Ok(match self.negotiation {
+        match self.negotiation {
             Some(negotiation) => negotiation.pin_lenient(&compose),
             None => compose,
-        })
+        }
     }
 
     /// What `url` names: a contained or stored value set, or an implicit one.
@@ -182,12 +188,13 @@ impl<'a> Resolver<'a> {
     /// Returns [`ComposeError`] when the value set is unknown, cyclic, or fails
     /// to expand.
     pub fn expand_with(&self, url: &str, options: &Options) -> Result<Expansion, ComposeError> {
-        if let Found::Model(model) = self.lookup(url)?
-            && let Some(stored) = defined_by_expansion(&model)
+        let found = self.lookup(url)?;
+        if let Found::Model(model) = &found
+            && let Some(stored) = defined_by_expansion(model)
         {
-            return self.stored_expansion(&model, stored);
+            return self.stored_expansion(model, stored);
         }
-        let compose = self.compose(url)?;
+        let compose = self.pinned(found);
         self.expand_compose(url, &compose, options)
     }
 

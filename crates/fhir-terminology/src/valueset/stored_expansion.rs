@@ -9,7 +9,7 @@
 
 use std::sync::Arc;
 
-use crate::compose::Item;
+use crate::compose::{ComposeError, Item};
 use crate::fhir_codesystem::provider::{BuildError, FhirCodeSystem};
 use crate::language;
 use crate::provider::code_system::{CodeSystemModel, ConceptEntry, Supplementing};
@@ -358,4 +358,21 @@ pub fn split(canonical: &str) -> (&str, Option<&str>) {
         Some((url, version)) => (url, Some(version)),
         None => (canonical, None),
     }
+}
+
+/// A provider holding the codes `items` lists for the system version of
+/// `item`, a code of a stored expansion.
+///
+/// # Errors
+///
+/// Returns [`ComposeError::StoredCodes`] when the provider cannot be built.
+pub fn listed(items: &[Item], item: &Item) -> Result<Arc<dyn CodeSystemProvider>, ComposeError> {
+    let listed: Vec<&Item> = items
+        .iter()
+        .filter(|other| other.system == item.system && other.version == item.version)
+        .collect();
+    provider(&item.system, &item.version, &listed).map_err(|source| ComposeError::StoredCodes {
+        system: item.system.clone(),
+        source,
+    })
 }

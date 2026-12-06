@@ -26,7 +26,7 @@ use crate::provider::compose::{Compose, Include};
 use crate::provider::declaration::ContentMode;
 use crate::provider::{CodeSystemProvider, ConceptSet, error::ProviderError};
 use crate::registry::{Registry, ResolveError};
-use page::{drop_inactive, drop_not_for_ui, paged};
+use page::{drop_refused, narrow_by_text, paged};
 
 /// The request-time controls of an expansion (`$expand` parameters).
 #[expect(
@@ -365,30 +365,6 @@ struct Page {
     nested: bool,
 }
 
-/// Removes what the compose and the options refuse: the inactive concepts and
-/// the ones no user interface should offer.
-///
-/// `compose.inactive = false` is a floor `activeOnly` cannot lift, and
-/// `activeOnly` removes inactive codes a compose admits
-/// (<https://hl7.org/fhir/R4B/valueset-operation-expand.html>, activeOnly).
-fn drop_refused(
-    selections: &mut BTreeMap<SelectionKey, Selection>,
-    compose: &Compose,
-    options: &Options,
-) -> Result<(), ComposeError> {
-    if options.active_only || compose.inactive == Some(false) {
-        for ((url, _), selection) in &mut *selections {
-            drop_inactive(url, selection)?;
-        }
-    }
-    if options.exclude_not_for_ui {
-        for ((url, _), selection) in selections {
-            drop_not_for_ui(url, selection)?;
-        }
-    }
-    Ok(())
-}
-
 /// Sets at most this large check activity concept by concept; larger ones
 /// subtract the provider's inactive set, which a system that cannot
 /// enumerate never has to produce.
@@ -571,25 +547,7 @@ impl<'a> Expander<'a> {
             // (<https://hl7.org/fhir/R4B/valueset.html#compositions>).
             versions.extend(expansion.versions.iter().cloned());
             let mut referenced = self.selections_of(&expansion)?;
-            // NOTE: `filter` restricts "the codes that are returned"
-            // (<https://hl7.org/fhir/R5/valueset-operation-expand.html>), the imported
-            // ones included (the ecosystem's `stored-expansion-import-filter` case).
-            if let Some(text) = options.text.as_deref().filter(|t| !t.trim().is_empty()) {
-                for ((url, _), selection) in &mut referenced {
-                    let asked = language::for_provider(
-                        selection.provider.as_ref(),
-                        options.language.as_deref(),
-                    );
-                    selection.set &=
-                        selection
-                            .provider
-                            .search(text, asked.as_deref())
-                            .map_err(|source| ComposeError::Provider {
-                                system: url.clone(),
-                                source,
-                            })?;
-                }
-            }
+            narrow_by_text(&mut referenced, options)?;
             parts = Some(match parts {
                 None => referenced,
                 Some(current) => current
@@ -619,35 +577,18 @@ impl<'a> Expander<'a> {
         for item in &expansion.items {
             let key = (item.system.clone(), item.version.clone());
             if !selections.contains_key(&key) {
-                let (provider, stored) = match self
-                    .registry
-                    .resolve(&item.system, Some(&item.version))
-                {
-                    Ok(resolved) => (Arc::clone(&resolved.provider), false),
-                    // NOTE: a stored expansion's codes of a system the server does not
-                    // hold are still the value set's members (the ecosystem's
-                    // `stored-expansion-import` case), so they are served as listed.
-                    Err(_) if item.stored => {
-                        let listed: Vec<&Item> = expansion
-                            .items
-                            .iter()
-                            .filter(|other| {
-                                other.system == item.system && other.version == item.version
-                            })
-                            .collect();
-                        let provider = crate::valueset::stored_expansion::provider(
-                            &item.system,
-                            &item.version,
-                            &listed,
-                        )
-                        .map_err(|source| ComposeError::StoredCodes {
-                            system: item.system.clone(),
-                            source,
-                        })?;
-                        (provider, true)
-                    }
-                    Err(error) => return Err(error.into()),
-                };
+                let (provider, stored) =
+                    match self.registry.resolve(&item.system, Some(&item.version)) {
+                        Ok(resolved) => (Arc::clone(&resolved.provider), false),
+                        // NOTE: a stored expansion's codes of a system the server does not
+                        // hold are still the value set's members (the ecosystem's
+                        // `stored-expansion-import` case), so they are served as listed.
+                        Err(_) if item.stored => (
+                            crate::valueset::stored_expansion::listed(&expansion.items, item)?,
+                            true,
+                        ),
+                        Err(error) => return Err(error.into()),
+                    };
                 selections.insert(
                     key.clone(),
                     Selection {
