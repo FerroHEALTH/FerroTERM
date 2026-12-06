@@ -34,6 +34,7 @@ mod layering;
 mod loinc;
 mod loinc_maps;
 mod metadata;
+mod omop;
 mod operations;
 mod registries;
 mod registry;

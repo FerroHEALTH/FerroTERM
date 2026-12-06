@@ -15,6 +15,7 @@ use fhir_terminology::fhir_codesystem::load::{FhirVersion, load_each, package_ve
 use fhir_terminology::fhir_core::CoreTerminology;
 use fhir_terminology::icd11::{self, Icd11Provider};
 use fhir_terminology::loinc::{self, LoincProvider};
+use fhir_terminology::omop::{self, OmopProvider};
 use fhir_terminology::provider::CodeSystemProvider;
 use fhir_terminology::provider::code_system::CodeSystemModel;
 use fhir_terminology::provider::declaration::ContentMode;
@@ -374,6 +375,14 @@ pub(super) fn open_artifact(
         rxnorm::SYSTEM => {
             Arc::new(
                 RxNormProvider::open(path).map_err(|source| LoadError::OpenRxNorm {
+                    path: path.to_path_buf(),
+                    source: Box::new(source),
+                })?,
+            )
+        }
+        omop::SYSTEM => {
+            Arc::new(
+                OmopProvider::open(path).map_err(|source| LoadError::OpenOmop {
                     path: path.to_path_buf(),
                     source: Box::new(source),
                 })?,

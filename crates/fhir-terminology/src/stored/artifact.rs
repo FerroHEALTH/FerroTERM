@@ -366,7 +366,8 @@ impl Artifact {
             })
             .map(|d| Designation {
                 standards_status: (!d.active).then(|| String::from(WITHDRAWN)),
-                language: Some(d.language.clone()),
+                // An empty tag is a designation in no stated language.
+                language: (!d.language.is_empty()).then(|| d.language.clone()),
                 use_: Some(coding(d.use_ordinal)),
                 value: d.term,
             })

@@ -499,8 +499,16 @@ and it does so **without reading an openEHR artefact**.
   are properties, and the valid relationships are typed edges under their
   `relationship_id` (`relations.bin`). A concept with an `invalid_reason` is
   inactive. `--omop-vocabularies` keeps only the vocabularies named, so an
-  operator leaves out what they are not licensed for. The provider that serves
-  the artifact follows (#1748).
+  operator leaves out what they are not licensed for.
+- **Served.** `OmopProvider` answers the name as the display (`en`,
+  `preferredForLanguage`) and a synonym under the designation use
+  `900000000000013009`; the columns, the concept ids of the domain, class and
+  vocabulary, `source-concept-code` as a `Coding` of the vocabularies FHIR
+  names a system for, and each relationship as a `Coding` are `$lookup`
+  properties; the `domain` filter (`=`, `in`) and the implicit value sets
+  `https://fhir-terminology.ohdsi.org/ValueSet/[domain]` select one domain.
+  `inactive` follows FHIR's definition, so a concept with an `invalid_reason`
+  is inactive.
 
 ## BCP 47, BCP 13, ISO 3166
 
