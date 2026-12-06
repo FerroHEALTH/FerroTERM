@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 1115 cases on every surface. With suite `54ae123`
-(test cases 1.12.0) and validator 7.0.8, `/r4` passes 967, `/r4b` 952 and `/r5` 967. Every case
+(test cases 1.12.0) and validator 7.0.8, `/r4` passes 985, `/r4b` 970 and `/r5` 985. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
@@ -54,7 +54,7 @@ the suite's other modes, which are not in these counts.
 | The cases turn on `versionsMatch`, an expansion parameter no publication defines. | [#507](https://github.com/FerroHEALTH/FerroTERM/issues/507) | 8 | 8 | 8 |
 | The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 7 | 7 | 0 |
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
-| Filters on the built-in properties `inactive`, `deprecated`, `notSelectable` and `status` (the `known-properties` suite). | [#1725](https://github.com/FerroHEALTH/FerroTERM/issues/1725) | 22 | 22 | 22 |
+| The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
 | A designation does not take the code system's language when it states none, as test cases 1.12.0 now expect. | [#1726](https://github.com/FerroHEALTH/FerroTERM/issues/1726) | 9 | 9 | 11 |
 | `check-system-version` as a version error, `versionNeeded` warnings and repeated version parameters. | [#1727](https://github.com/FerroHEALTH/FerroTERM/issues/1727) | 23 | 23 | 23 |
 | `$lookup` parent and child descriptions in the language asked for, supplements included, and an unreadable `Accept-Language`. | [#1729](https://github.com/FerroHEALTH/FerroTERM/issues/1729) | 13 | 13 | 13 |
@@ -62,12 +62,12 @@ the suite's other modes, which are not in these counts.
 | Value sets in concept maps: `targetScope` (R4B's `target[x]`) and the R5 `valueSet` elements of a group, an element and a target. | [#1733](https://github.com/FerroHEALTH/FerroTERM/issues/1733) | 0 | 5 | 8 |
 | Single new cases: case-insensitive spelling, a used supplement, a value set's own `system-version`, an unknown system version, and a supplement sharing its code system's url. | [#1734](https://github.com/FerroHEALTH/FerroTERM/issues/1734) | 7 | 7 | 7 |
 | **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
-| **Total not passing** | | 148 | 163 | 148 |
+| **Total not passing** | | 130 | 145 | 130 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
 R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
-reads `967/1097`, R4B `952/1087` and R5 `967/1101`, and of the 148 cases R4
-does not pass, 130 are FerroTERM's to answer for, 134 on R5 and 135 on R4B. The cases
+reads `985/1097`, R4B `970/1087` and R5 `985/1101`, and of the 130 cases R4
+does not pass, 112 are FerroTERM's to answer for, 116 on R5 and 117 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped,
 the cases that fail only on R4B and the names it reports twice.
@@ -123,9 +123,9 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 967 | 1097 | 18 | 48 | 82 |
-| `general` `/r4b` | 952 | 1087 | 28 | 48 | 87 |
-| `general` `/r5` | 967 | 1101 | 14 | 42 | 92 |
+| `general` `/r4` | 985 | 1097 | 18 | 52 | 60 |
+| `general` `/r4b` | 970 | 1087 | 28 | 52 | 65 |
+| `general` `/r5` | 985 | 1101 | 14 | 46 | 70 |
 | `snomed` `/r4b` | 345 | 393 | 1 | 36 | 12 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
 | `omop` `/r4b` | 24 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
