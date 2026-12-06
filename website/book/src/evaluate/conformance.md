@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 1115 cases on every surface. With suite `54ae123`
-(test cases 1.12.0) and validator 7.0.8, `/r4` passes 1024, `/r4b` 1009 and `/r5` 1024. Every case
+(test cases 1.12.0) and validator 7.0.8, `/r4` passes 1030, `/r4b` 1015 and `/r5` 1030. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
@@ -48,7 +48,7 @@ the suite's other modes, which are not in these counts.
 | **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 1115. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 16 | 12 | 12 |
 | **The R4B surface.** The suite targets R4 and R5: on `/r4b` its `$version$` stands for R4's `4.0.1` (the `metadata`, `exclude` and two `contained-nested` cases), and its `!4.0` gate lets five R5-only `$translate` cases run against R4B: two reverse ones, as R4B keeps `reverse`, and three whose concept maps name value sets in elements R4B's `ConceptMap` does not have. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 0 | 14 | 0 |
 | The case expects a `$lookup` `warning` output no OperationDefinition declares (`simple-lookup-zxx`; on R4 and R4B it also expects R5's `definition` output, #1330). | [#1069](https://github.com/FerroHEALTH/FerroTERM/issues/1069) | 1 | 1 | 1 |
-| **No published definition.** The `$lookup` cases expect a `source` part on a designation, and `ec-validate-outside` expects no `version`, which no publication defines. | [#1376](https://github.com/FerroHEALTH/FerroTERM/issues/1376) | 15 | 15 | 16 |
+| **No published definition.** The `$lookup` cases expect a `source` part on a designation, and `ec-validate-outside` expects no `version`, which no publication defines. | [#1376](https://github.com/FerroHEALTH/FerroTERM/issues/1376) | 16 | 16 | 17 |
 | The cases send `reset` or `dispose` to `$closure`, which `ConceptMap-closure` does not declare and the IG leaves unwritten; nine more `closure` cases fail because the closure the first one sets up is never made. | [#1068](https://github.com/FerroHEALTH/FerroTERM/issues/1068) | 11 | 11 | 11 |
 | The cases expect concept properties (`label`, `order`) and extension placements no published definition allows, `vs-deprecation` among them: `valueset-deprecated` and `standards-status` on `expansion.contains`, where neither extension's context allows them. | [#1107](https://github.com/FerroHEALTH/FerroTERM/issues/1107) | 9 | 9 | 9 |
 | The cases turn on `versionsMatch`, an expansion parameter no publication defines. | [#507](https://github.com/FerroHEALTH/FerroTERM/issues/507) | 8 | 8 | 8 |
@@ -57,14 +57,13 @@ the suite's other modes, which are not in these counts.
 | The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
 | A designation does not take the code system's language when it states none, as test cases 1.12.0 now expect. | [#1726](https://github.com/FerroHEALTH/FerroTERM/issues/1726) | 9 | 9 | 11 |
 | Value sets in concept maps: `targetScope` (R4B's `target[x]`) and the R5 `valueSet` elements of a group, an element and a target. | [#1733](https://github.com/FerroHEALTH/FerroTERM/issues/1733) | 0 | 5 | 8 |
-| Single new cases: case-insensitive spelling, a used supplement, a value set's own `system-version`, an unknown system version, and a supplement sharing its code system's url. | [#1734](https://github.com/FerroHEALTH/FerroTERM/issues/1734) | 7 | 7 | 7 |
 | **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
-| **Total not passing** | | 91 | 106 | 91 |
+| **Total not passing** | | 85 | 100 | 85 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
 R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
-reads `1024/1097`, R4B `1009/1087` and R5 `1024/1101`, and of the 91 cases R4
-does not pass, 73 are FerroTERM's to answer for, 77 on R5 and 78 on R4B. The cases
+reads `1030/1097`, R4B `1015/1087` and R5 `1030/1101`, and of the 85 cases R4
+does not pass, 67 are FerroTERM's to answer for, 71 on R5 and 72 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped,
 the cases that fail only on R4B and the names it reports twice.
@@ -120,9 +119,9 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 1024 | 1097 | 18 | 57 | 16 |
-| `general` `/r4b` | 1009 | 1087 | 28 | 57 | 21 |
-| `general` `/r5` | 1024 | 1101 | 14 | 51 | 26 |
+| `general` `/r4` | 1030 | 1097 | 18 | 58 | 9 |
+| `general` `/r4b` | 1015 | 1087 | 28 | 58 | 14 |
+| `general` `/r5` | 1030 | 1101 | 14 | 52 | 19 |
 | `snomed` `/r4b` | 357 | 393 | 1 | 36 | 0 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
 | `omop` `/r4b` | 24 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
