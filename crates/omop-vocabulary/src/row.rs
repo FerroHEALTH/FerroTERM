@@ -11,7 +11,7 @@ use crate::{Fault, VocabularyError};
 /// A row type read from a record by the columns it names.
 pub trait FromRecord: Sized {
     /// The columns the row reads, in the order [`Fields`] numbers them.
-    const COLUMNS: &'static [&'static str];
+    const COLUMNS: &[&str];
 
     /// Reads the row from `fields`.
     ///
@@ -144,7 +144,7 @@ pub struct Concept {
 }
 
 impl FromRecord for Concept {
-    const COLUMNS: &'static [&'static str] = &[
+    const COLUMNS: &[&str] = &[
         "concept_id",
         "concept_name",
         "domain_id",
@@ -185,8 +185,7 @@ pub struct Synonym {
 }
 
 impl FromRecord for Synonym {
-    const COLUMNS: &'static [&'static str] =
-        &["concept_id", "concept_synonym_name", "language_concept_id"];
+    const COLUMNS: &[&str] = &["concept_id", "concept_synonym_name", "language_concept_id"];
 
     fn from_record(fields: &Fields<'_>) -> Result<Self, VocabularyError> {
         Ok(Self {
@@ -212,7 +211,7 @@ pub struct ConceptRelationship {
 }
 
 impl FromRecord for ConceptRelationship {
-    const COLUMNS: &'static [&'static str] = &[
+    const COLUMNS: &[&str] = &[
         "concept_id_1",
         "concept_id_2",
         "relationship_id",
@@ -247,7 +246,7 @@ pub struct Relationship {
 }
 
 impl FromRecord for Relationship {
-    const COLUMNS: &'static [&'static str] = &[
+    const COLUMNS: &[&str] = &[
         "relationship_id",
         "relationship_name",
         "is_hierarchical",
@@ -284,7 +283,7 @@ pub struct Vocabulary {
 }
 
 impl FromRecord for Vocabulary {
-    const COLUMNS: &'static [&'static str] = &[
+    const COLUMNS: &[&str] = &[
         "vocabulary_id",
         "vocabulary_name",
         "vocabulary_reference",
@@ -315,7 +314,7 @@ pub struct Domain {
 }
 
 impl FromRecord for Domain {
-    const COLUMNS: &'static [&'static str] = &["domain_id", "domain_name", "domain_concept_id"];
+    const COLUMNS: &[&str] = &["domain_id", "domain_name", "domain_concept_id"];
 
     fn from_record(fields: &Fields<'_>) -> Result<Self, VocabularyError> {
         Ok(Self {
@@ -338,7 +337,7 @@ pub struct ConceptClass {
 }
 
 impl FromRecord for ConceptClass {
-    const COLUMNS: &'static [&'static str] = &[
+    const COLUMNS: &[&str] = &[
         "concept_class_id",
         "concept_class_name",
         "concept_class_concept_id",
