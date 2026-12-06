@@ -56,9 +56,10 @@ server. Every crate carries its own `CLAUDE.md` with crate-local discipline.
   `$subsumes`/`$translate` over the code system provider seam, dispatched per
   FHIR version.
 - `crates/loinc`, `crates/classification`, `crates/icd11`, `crates/rxnorm-rrf`,
-  `crates/dhd-thesaurus`, `crates/gstandaard`, `crates/labcodeset`: the other
-  code system loaders, one crate per source format (the LOINC release, ClaML
-  and the ICD-10-CM tabular files, the WHO ICD-API cache, RxNorm RRF, the DHD
+  `crates/omop-vocabulary`, `crates/dhd-thesaurus`, `crates/gstandaard`,
+  `crates/labcodeset`: the other code system loaders, one crate per source
+  format (the LOINC release, ClaML and the ICD-10-CM tabular files, the WHO
+  ICD-API cache, RxNorm RRF, the OMOP vocabulary export (unpublished), the DHD
   thesauri delivery, the G-Standaard product ladder, the Labcodeset
   publication). Each feeds the same neutral substrates as `rf2`.
 - `crates/terminology-syndication`: the Atom terminology syndication client. The feed model

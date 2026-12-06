@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+[package]
+name = "omop-vocabulary"
+description = "OMOP Standardized Vocabularies export reader and typed row model"
+version = "0.19.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["omop", "ohdsi", "vocabulary", "terminology", "healthcare"]
+categories = ["parser-implementations", "science"]
+# NOTE: unpublished: only the unpublished build tool reads it, and a first
+# publish waits for the owner's crates.io steps (.claude/rules/crates-publishing.md).
+# `include` still names the packaged content the lockstep bump rule watches.
+publish = false
+include = ["src/**", "README.md", "LICENSE"]
+
+[dependencies]
+csv.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+ferroterm-testkit.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

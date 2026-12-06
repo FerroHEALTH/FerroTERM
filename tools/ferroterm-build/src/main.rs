@@ -67,6 +67,7 @@ fn main() -> anyhow::Result<()> {
                 );
             }
         }
+        ferroterm_build::Report::Omop(report) => print_omop(&report, &out),
         ferroterm_build::Report::RxNorm(report) => println!(
             "RxNorm {}: {} concepts, {} atoms, {} relationships, {} words, written to {}",
             report.version,
@@ -116,5 +117,18 @@ fn print_package(report: &ferroterm_build::package::Report) {
         report.sha256,
         counts.join(", "),
         report.dir.display()
+    );
+}
+
+/// Reports an OMOP build.
+fn print_omop(report: &ferroterm_build::omop::Report, out: &std::path::Path) {
+    println!(
+        "OMOP {}: {} concepts, {} designations, {} relationships, {} words, written to {}",
+        report.version,
+        report.concepts,
+        report.designations,
+        report.relationships,
+        report.words,
+        out.display()
     );
 }
