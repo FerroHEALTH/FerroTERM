@@ -195,8 +195,9 @@ macro_rules! parameters {
             ///
             /// # Errors
             ///
-            /// Returns `415` for another media type and `400` for a body that is not a
-            /// FHIR object.
+            /// Returns `415` for another media type, `400` for a body that is not a
+            /// FHIR object, and `422` for one that carries a modifier extension
+            /// ([`crate::modifiers::refuse`]).
             pub fn object_from_body(headers: &HeaderMap, body: &Bytes) -> Result<fhir_types::codec::Object, Failure> {
                 let structure = |text: String| Failure::new(StatusCode::BAD_REQUEST, "structure", text);
                 let path = Path::root("Parameters");
@@ -215,6 +216,7 @@ macro_rules! parameters {
                             .map_err(|e| structure(e.to_string()))?
                     }
                 };
+                crate::modifiers::refuse(&object)?;
                 Ok(object)
             }
 
