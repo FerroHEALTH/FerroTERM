@@ -104,6 +104,7 @@ impl<'a> Sources<'a> {
                             copyright: metadata.copyright,
                             immutable: None,
                             compose,
+                            expansion: None,
                             contained: std::collections::BTreeMap::new(),
                         }))
                     }

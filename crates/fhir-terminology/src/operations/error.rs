@@ -5,7 +5,7 @@
 //! `tx-issue-type`, its message id and its status, and the failures of the
 //! layers below it that become one.
 
-use super::{OperationError, Refused, RefusedInput};
+use super::{OperationError, Refused, RefusedInput, StoredRefusal};
 use crate::provider::error::ProviderError;
 use crate::registry::ResolveError;
 use http::StatusCode;
@@ -119,9 +119,10 @@ impl OperationError {
             // NOTE: a cycle is a processing failure, "no point resubmitting the
             // same content unchanged" (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
             Self::ValueSetCyclic(_) | Self::InvalidLanguage(_) => "processing",
-            Self::NotSupported(_) | Self::CannotDetermine(_) | Self::UnsupportedGrammar { .. } => {
-                "not-supported"
-            }
+            Self::NotSupported(_)
+            | Self::CannotDetermine(_)
+            | Self::UnsupportedGrammar { .. }
+            | Self::StoredExpansion { .. } => "not-supported",
             // NOTE: tx-ecosystem IG `requirements.md` at 9c2bbce: the issue type "may be found in
             // the test cases", whose unknown `$lookup` codes are `not-found` (`omop`, `icd-11`).
             Self::UnknownLookupCode { .. }
@@ -155,7 +156,9 @@ impl OperationError {
             Self::UnknownCode { .. }
             | Self::UnknownLookupCode { .. }
             | Self::InvalidCode { .. } => "invalid-code",
-            Self::ValueSetInvalid { .. } | Self::ValueSetCyclic(_) => "vs-invalid",
+            Self::ValueSetInvalid { .. }
+            | Self::ValueSetCyclic(_)
+            | Self::StoredExpansion { .. } => "vs-invalid",
             Self::VersionCheck(_) => "version-error",
             Self::TooCostly(_) => "too-costly",
             Self::CannotDetermine(_) => "cannot-determine",
@@ -182,6 +185,12 @@ impl OperationError {
             | Self::InvalidCode { .. } => "Unknown_Code_in_Version",
             Self::ValueSetCyclic(_) => "VALUESET_CIRCULAR_REFERENCE",
             Self::InvalidLanguage(_) => "INVALID_DISPLAY_NAME",
+            Self::StoredExpansion { reason, .. } => match reason {
+                StoredRefusal::Partial => "VALUESET_STORED_EXPANSION_PARTIAL",
+                StoredRefusal::Parameter => "VALUESET_STORED_EXPANSION_PARAMETER",
+                StoredRefusal::Missing => "VALUESET_STORED_EXPANSION_MISSING",
+                StoredRefusal::Version => "VALUESET_STORED_EXPANSION_VERSION",
+            },
             Self::Invalid(_)
             | Self::ValueSetInvalid { .. }
             | Self::CannotDetermine(_)
@@ -206,7 +215,8 @@ impl OperationError {
             | Self::UnknownLookupCode { .. }
             | Self::InvalidCode { .. }
             | Self::UnsupportedGrammar { .. }
-            | Self::NotSupported(_) => StatusCode::BAD_REQUEST,
+            | Self::NotSupported(_)
+            | Self::StoredExpansion { .. } => StatusCode::BAD_REQUEST,
             Self::UnknownSystem(_)
             | Self::UnknownVersion { .. }
             | Self::UnknownValueSet(_)

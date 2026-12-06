@@ -61,7 +61,109 @@ const COMPOSE_PROPERTY_EXTENSION: &str =
 const FILTER_OP_EXTENSION: &str =
     "http://hl7.org/fhir/5.0/StructureDefinition/extension-ValueSet.compose.include.filter.op";
 
+/// The cross-version extension an R4 resource carries R5's
+/// `ValueSet.expansion.property` in (<https://hl7.org/fhir/versions.html#extensions>).
+const EXPANSION_PROPERTY_EXTENSION: &str =
+    "http://hl7.org/fhir/5.0/StructureDefinition/extension-ValueSet.expansion.property";
+
+/// The cross-version extension an R4 resource carries R5's
+/// `ValueSet.expansion.contains.property` in (<https://hl7.org/fhir/versions.html#extensions>).
+const CONTAINS_PROPERTY_EXTENSION: &str =
+    "http://hl7.org/fhir/5.0/StructureDefinition/extension-ValueSet.expansion.contains.property";
+
 macro_rules! convert_value_set {
+    (@helpers with, $module:ident) => {};
+    (@helpers extended, $module:ident) => {
+            /// The text of the sub-extension `url` of a cross-version extension.
+            fn part_text(parts: &[fhir_types::$module::extension::Extension], url: &str) -> Option<String> {
+                parts.iter().find(|p| p.url == url).and_then(|p| p.value.as_ref()).and_then(extension_value).map(|v| v.as_text())
+            }
+
+            /// An extension value as a property value, for the types a property takes.
+            fn extension_value(value: &fhir_types::$module::extension::ExtensionValue) -> Option<crate::provider::PropertyValue> {
+                use crate::provider::PropertyValue;
+                use fhir_types::$module::extension::ExtensionValue as X;
+                Some(match value {
+                    X::Code(c) => PropertyValue::Code(c.value.clone()?),
+                    X::Uri(u) => PropertyValue::Uri(u.value.clone()?),
+                    X::String(t) => PropertyValue::String(t.value.clone()?),
+                    X::Coding(c) => coding_value(c)?,
+                    X::Integer(i) => PropertyValue::Integer(i64::from(i.value?)),
+                    X::Boolean(b) => PropertyValue::Boolean(b.value?),
+                    X::DateTime(d) => PropertyValue::DateTime(d.value.clone()?),
+                    X::Decimal(d) => PropertyValue::Decimal(d.value.clone()?),
+                    _ => return None,
+                })
+            }
+    };
+    (@expansion_properties with, $module:ident, $source:ident) => {
+        $source
+            .property
+            .iter()
+            .filter_map(|p| {
+                Some(crate::valueset::expansion::ExpansionProperty {
+                    code: p.code.value.clone()?,
+                    uri: p.uri.as_ref().and_then(|u| u.value.clone()),
+                })
+            })
+            .collect()
+    };
+    (@expansion_properties extended, $module:ident, $source:ident) => {
+        $source
+            .extension
+            .iter()
+            .filter(|x| x.url == super::EXPANSION_PROPERTY_EXTENSION)
+            .filter_map(|x| {
+                Some(crate::valueset::expansion::ExpansionProperty {
+                    code: part_text(&x.extension, "code")?,
+                    uri: part_text(&x.extension, "uri"),
+                })
+            })
+            .collect()
+    };
+    (@entry_properties with, $module:ident, $entry:ident) => {
+        $entry
+            .property
+            .iter()
+            .filter_map(|p| {
+                use fhir_types::$module::value_set::ValueSetExpansionContainsPropertyValue as V;
+                let value = match &p.value {
+                    V::Code(c) => crate::provider::PropertyValue::Code(c.value.clone()?),
+                    V::Coding(c) => coding_value(c)?,
+                    V::String(t) => crate::provider::PropertyValue::String(t.value.clone()?),
+                    V::Integer(i) => crate::provider::PropertyValue::Integer(i64::from(i.value?)),
+                    V::Boolean(b) => crate::provider::PropertyValue::Boolean(b.value?),
+                    V::DateTime(d) => crate::provider::PropertyValue::DateTime(d.value.clone()?),
+                    V::Decimal(d) => crate::provider::PropertyValue::Decimal(d.value.clone()?),
+                };
+                Some(crate::provider::Property {
+                    code: p.code.value.clone()?,
+                    value: Some(value),
+                    ..crate::provider::Property::default()
+                })
+            })
+            .collect()
+    };
+    (@entry_properties extended, $module:ident, $entry:ident) => {
+        $entry
+            .extension
+            .iter()
+            .filter(|x| x.url == super::CONTAINS_PROPERTY_EXTENSION)
+            .filter_map(|x| {
+                let value = x
+                    .extension
+                    .iter()
+                    .find(|p| p.url == "value")
+                    .and_then(|p| p.value.as_ref())
+                    .and_then(extension_value);
+                Some(crate::provider::Property {
+                    code: part_text(&x.extension, "code")?,
+                    value,
+                    ..crate::provider::Property::default()
+                })
+            })
+            .collect()
+    };
     (@value required, $f:ident) => {
         $f.value.value.as_deref()
     };
@@ -102,6 +204,80 @@ macro_rules! convert_value_set {
             use super::super::model::{ModelError, ValueSetModel};
             use super::text;
             use crate::provider::compose::{Compose, ConceptRef, Include, SystemRef};
+            use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion, StoredParameter};
+
+            /// A `Coding` as a property value.
+            fn coding_value(coding: &fhir_types::$module::coding::Coding) -> Option<crate::provider::PropertyValue> {
+                Some(crate::provider::PropertyValue::Coding {
+                    system: coding.system.as_ref().and_then(|s| s.value.clone())?,
+                    code: coding.code.as_ref().and_then(|c| c.value.clone())?,
+                    display: coding.display.as_ref().and_then(|d| d.value.clone()),
+                })
+            }
+
+            convert_value_set!(@helpers $property, $module);
+
+            /// One `expansion.contains` entry with its children.
+            fn entry(source: &fhir_types::$module::value_set::ValueSetExpansionContains) -> StoredEntry {
+                StoredEntry {
+                    system: text(source.system.as_ref().and_then(|s| s.value.as_deref())),
+                    version: text(source.version.as_ref().and_then(|v| v.value.as_deref())),
+                    code: text(source.code.as_ref().and_then(|c| c.value.as_deref())),
+                    display: text(source.display.as_ref().and_then(|d| d.value.as_deref())),
+                    inactive: source.inactive.as_ref().and_then(|b| b.value) == Some(true),
+                    abstract_concept: source.r#abstract.as_ref().and_then(|b| b.value) == Some(true),
+                    designations: source
+                        .designation
+                        .iter()
+                        .filter_map(|d| {
+                            Some(crate::provider::Designation {
+                                language: text(d.language.as_ref().and_then(|l| l.value.as_deref())),
+                                use_: d.r#use.as_ref().and_then(|u| {
+                                    Some(crate::provider::DesignationUse {
+                                        system: u.system.as_ref().and_then(|s| s.value.clone())?,
+                                        code: u.code.as_ref().and_then(|c| c.value.clone())?,
+                                        display: u.display.as_ref().and_then(|t| t.value.clone()),
+                                    })
+                                }),
+                                value: d.value.value.clone()?,
+                                standards_status: None,
+                            })
+                        })
+                        .collect(),
+                    properties: convert_value_set!(@entry_properties $property, $module, source),
+                    contains: source.contains.iter().map(entry).collect(),
+                }
+            }
+
+            /// The `expansion` the resource carries.
+            fn expansion_of(source: &fhir_types::$module::value_set::ValueSetExpansion) -> StoredExpansion {
+                use fhir_types::$module::value_set::ValueSetExpansionParameterValue as P;
+                StoredExpansion {
+                    total: source.total.as_ref().and_then(|t| t.value).map(i64::from),
+                    offset: source.offset.as_ref().and_then(|o| o.value).map(i64::from),
+                    parameters: source
+                        .parameter
+                        .iter()
+                        .filter_map(|p| {
+                            let value = match p.value.as_ref()? {
+                                P::String(v) => v.value.clone(),
+                                P::Boolean(v) => v.value.map(|b| b.to_string()),
+                                P::Integer(v) => v.value.map(|i| i.to_string()),
+                                P::Decimal(v) => v.value.clone(),
+                                P::Uri(v) => v.value.clone(),
+                                P::Code(v) => v.value.clone(),
+                                P::DateTime(v) => v.value.clone(),
+                            }?;
+                            Some(StoredParameter {
+                                name: p.name.value.clone()?,
+                                value,
+                            })
+                        })
+                        .collect(),
+                    properties: convert_value_set!(@expansion_properties $property, $module, source),
+                    contains: source.contains.iter().map(entry).collect(),
+                }
+            }
 
             fn include(source: &ValueSetComposeInclude, at: &str) -> Result<Include, ModelError> {
                 super::unmodified(source.modifier_extension.first().map(|x| x.url.as_str()), at)?;
@@ -320,6 +496,7 @@ macro_rules! convert_value_set {
                     ),
                     immutable: flag(&resource.immutable),
                     compose,
+                    expansion: resource.expansion.as_ref().map(expansion_of),
                     contained,
                 })
             }

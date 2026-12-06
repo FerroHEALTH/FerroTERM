@@ -23,6 +23,7 @@ mod expansion;
 mod fragments;
 mod messages;
 mod references;
+mod stored_expansion;
 mod supplements;
 mod versions;
 
