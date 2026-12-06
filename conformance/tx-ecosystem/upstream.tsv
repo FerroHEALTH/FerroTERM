@@ -204,6 +204,9 @@ r4b	omop	closure/closure-dispose	1068
 r4b	omop	closure/closure-init	1068
 r4b	omop	closure/closure-resync-0	1068
 r4b	omop	closure/closure-resync-2	1068
+r4b	omop	omop/omop-expand-explicit	1364
+r4b	omop	omop/omop-expand-property	1364
+r4b	omop	omop/omop-lookup-code3	1754
 r4b	icf	closure/closure-add-code1	1068
 r4b	icf	closure/closure-add-code2	1068
 r4b	icf	closure/closure-add-code2a	1068

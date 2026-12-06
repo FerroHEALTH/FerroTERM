@@ -6,5 +6,5 @@
 # scripts/checks/conformance-badges.sh draws its badge as the message below,
 # and the book's conformance page gives its count and the reason.
 mode	badge	why
-omop	n/a: no OMOP loaded	the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary
+omop	n/a: suite fixture	the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748)
 tx.fhir.org	n/a: tx.fhir.org QA	the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`)

@@ -11,6 +11,7 @@
 //! renders the `ValueSet` resource with its `expansion`.
 
 mod echo;
+mod stored;
 mod unasked;
 
 use std::collections::BTreeSet;
@@ -125,6 +126,9 @@ pub fn expand(
     let input = &with_defaults(input, &model);
     let compose = pinned_compose(&model.compose, input, &negotiation);
     let options = options(input)?;
+    if let Some(stored) = stored::defined_by_expansion(&model) {
+        return stored::answer(&model, stored, input, &options);
+    }
     let mut wanted = input.use_supplement.clone();
     wanted.extend(model.supplements.iter().cloned());
     let mut used_supplements = sources.registry.applied_supplements(&wanted)?;
@@ -139,9 +143,11 @@ pub fn expand(
         .with_language(options.language.as_deref());
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
-    let expansion = resolver
-        .expand_compose(&model.canonical(), &compose, &options)
-        .map_err(|error| OperationError::of_compose(error, inline))?;
+    let expansion = match stored::compose_or_stored(&resolver, &model, &compose, &options, inline)?
+    {
+        stored::Answer::Compose(expansion) => expansion,
+        stored::Answer::Stored(stored) => return stored::answer(&model, stored, input, &options),
+    };
     // The check runs on the version the include resolved to, never on the one
     // the value set wrote. A value set may name a pattern (`1.x.x`), and a
     // version that resolves to nothing is unknown rather than checked, so the
@@ -190,12 +196,7 @@ pub fn expand(
         }
     }
     let properties = expansion_properties(sources, &contains)?;
-    // The message says what is wrong; the conversion error adds nothing to it.
-    let Ok(offset) = u64::try_from(expansion.offset) else {
-        return Err(OperationError::Invalid(String::from(
-            "`offset` is too large",
-        )));
-    };
+    let offset = stored::wire_offset(expansion.offset)?;
     Ok(ExpansionOutcome {
         include_definition: input.include_definition.unwrap_or(false),
         identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
@@ -539,6 +540,7 @@ fn contains(
             Contains {
                 system: item.system.clone(),
                 version: item.version.clone(),
+                stated_version: false,
                 code: item.code.clone(),
                 display: item.display.clone(),
                 abstract_concept: item.abstract_concept,

@@ -50,7 +50,7 @@ ICD11_SHA256=6b538a4d397cfd287de9c28d796592dd502df71e4f0526fe4b7c20c0bf130180
 
 # The lines a run may print. None can carry a term: a case name is the suite's
 # identifier, and the scripts' messages name counts, paths and system URIs.
-ALLOWED='^(tx-ecosystem: |tx-ecosystem-mode: |served-artifacts: |fetching (validator_cli\.jar [0-9.]+|the suite at [0-9a-f]{40})$|newly passing \(add them to [A-Za-z0-9._/-]+\):$|REGRESSION: on the pass list but failing now:$|  [+-] [A-Za-z0-9._/-]+$|[a-z]+://[^ ]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ is-a edges, [0-9]+ words, written to [^ ]+$|[a-z]+://[^ ]+ [0-9-]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ postcoordination scales, [0-9]+ words, written to [^ ]+$)'
+ALLOWED='^(tx-ecosystem: |tx-ecosystem-mode: |served-artifacts: |fetching (validator_cli\.jar [0-9.]+|the suite at [0-9a-f]{40})$|newly passing \(add them to [A-Za-z0-9._/-]+\):$|REGRESSION: on the pass list but failing now:$|  [+-] [A-Za-z0-9._/-]+$|[a-z]+://[^ ]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ is-a edges, [0-9]+ words, written to [^ ]+$|[a-z]+://[^ ]+ [0-9-]+: [0-9]+ concepts, [0-9]+ designations, [0-9]+ postcoordination scales, [0-9]+ words, written to [^ ]+$|OMOP [0-9]{8}: [0-9]+ concepts, [0-9]+ designations, [0-9]+ relationships, [0-9]+ words, written to [^ ]+$|omop-suite-fixture: [0-9]+ concepts, [0-9]+ relationships, release [0-9]{8}$)'
 
 # The lines of the structural report of each failing case, which carry no
 # value of an answer (scripts/checks/tx-ecosystem-structure.sh).
@@ -72,6 +72,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
   probe="$(mktemp)"
   trap 'rm -f "$probe"' EXIT
   printf '%s\n' "tx-ecosystem: 283 of 394 snomed tests pass on /r4b (test cases 1.12.0 at 54ae123, runner 7.0.8)" \
+    "omop-suite-fixture: 10 concepts, 4 relationships, release 20240716" \
+    "OMOP 20240716: 10 concepts, 10 designations, 4 relationships, 27 words, written to /tmp/x/index/omop" \
     "REGRESSION: on the pass list but failing now:" "  - snomed/lookup-de" > "$probe"
   print_allowed "$probe" > /dev/null || { echo "tx-ecosystem-mode: self-test: a run's own lines are withheld" >&2; exit 1; }
   for leak in "    The display 'Liver problem' is not valid" "  - snomed/lookup with a display" \
@@ -148,7 +150,23 @@ case "$mode" in
     # BCP 13 is served from the vendored IANA media types registry.
     ;;
   omop)
-    # The server loads no OMOP vocabulary, so the run measures what it serves.
+    # No public OMOP source allows CI to load it (#1748), so the vocabulary is
+    # the fixture built from the suite's own omop files: the concepts they
+    # name, as an Athena export. It names concepts the suite took from
+    # licensed vocabularies, so it lives in the scratch directory alone.
+    ig="$scratch/ig"
+    git init -q "$ig"
+    git -C "$ig" remote add origin "$SUITE_REPO"
+    git -C "$ig" sparse-checkout set tests/omop
+    git -C "$ig" fetch -q --depth 1 origin "$SUITE_COMMIT"
+    git -C "$ig" checkout -q FETCH_HEAD
+    index="$scratch/index/omop"
+    status=0
+    { scripts/checks/omop-suite-fixture.sh "$ig/tests/omop" "$scratch/omop" \
+        && target/release/ferroterm-build --omop "$scratch/omop" --out "$index"; } > "$scratch/build.log" 2>&1 || status=$?
+    print_allowed "$scratch/build.log" || status=1
+    [[ "$status" == 0 ]] || { echo "tx-ecosystem-mode: the OMOP fixture did not build" >&2; exit 1; }
+    rm -rf "$ig" "$scratch/omop"
     ;;
   icf)
     curl --proto '=https' --tlsv1.2 -sSfL -o "$scratch/package.tgz" "$ICF_PACKAGE"

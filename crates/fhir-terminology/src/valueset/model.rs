@@ -51,6 +51,8 @@ pub struct ValueSetModel {
     pub immutable: Option<bool>,
     /// `compose`, empty when the resource has none.
     pub compose: Compose,
+    /// `expansion`, the expansion the resource carries, when it carries one.
+    pub expansion: Option<crate::valueset::stored_expansion::StoredExpansion>,
     /// The `ValueSet` resources the resource carries in `contained`, by the
     /// `id` a `#id` canonical reference names them with
     /// (<https://hl7.org/fhir/R4B/references.html#canonical>).

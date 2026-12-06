@@ -44,7 +44,8 @@ issue that is closed, unknown or not an `upstream-report` (#1545).
 
 `not-claimed.tsv` lists the modes FerroTERM runs and measures but does not
 claim, each with its reason: `omop`, whose requirements the IG makes
-conditional on the mode while FerroTERM loads no OMOP vocabulary, and
+conditional on the mode and which the lane measures over a fixture built from
+the suite's own files, and
 `tx.fhir.org`, which the suite's own `tests/readme.md` calls the reference
 server's internal QA. Their badges read `n/a` with the reason, and the book's
 table of badge counts gives what each run passed.
@@ -79,7 +80,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068 |
 | `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
-| `omop` | `/r4b` | `passing-omop.txt` | 1 of 40 | an OMOP vocabulary the server does not load | #345, #1364, #1068, #1380 |
+| `omop` | `/r4b` | `passing-omop.txt` | 21 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1757, #1758, #1759, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of
 `ci-modes.tsv` weekly and on demand, each lane fetching its content from its
@@ -144,10 +145,14 @@ lists are refreshed in the same change.
 - **`mimetypes`** needs nothing: BCP 13 is served from the vendored IANA media
   types registry. What stays open is the cross-mode `closure` and `/r4b`
   `metadata` cases.
-- **`omop`** needs the OMOP standardized vocabularies, which this server does
-  not load and which OHDSI distributes through Athena under per-vocabulary
-  licences. Its setup ValueSet states no `ValueSet.status` (#1364), and its
-  27 cases reach the missing vocabulary (#345).
+- **`omop`** needs the OMOP standardized vocabularies, which OHDSI distributes
+  through Athena under per-vocabulary licences. No public source allows CI to
+  load them, so the lane builds a fixture from the suite's own omop files
+  (`scripts/checks/omop-suite-fixture.sh`): the concepts those files name, in
+  the run's temporary directory alone, and `ferroterm-build --omop` serves it
+  (#1748). Its setup ValueSet states no `ValueSet.status`, so the expansions
+  the suite expects carry none (#1364); `omop-lookup-code3` expects a deleted
+  concept to be active (#1754); OMOP-to-LOINC `$translate` is #1759.
 - **Every mode** also runs the 11 `closure` cases (#1068) and, on `/r4b`, the
   `metadata` case the suite writes for R4 (#1380).
 

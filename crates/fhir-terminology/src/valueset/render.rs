@@ -415,8 +415,7 @@ macro_rules! render_value_set {
                     let entry = ValueSetExpansionContains {
                         extension: echoes(&item.echoes),
                         system: Some(item.system.as_str().into()),
-                        version: versioned
-                            .contains(item.system.as_str())
+                        version: (item.stated_version || versioned.contains(item.system.as_str()))
                             .then(|| item.version.as_str().into()),
                         r#abstract: item.abstract_concept.then_some(true.into()),
                         inactive: item.inactive.then_some(true.into()),
