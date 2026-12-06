@@ -69,9 +69,9 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
-| `general` | `/r4b` | `passing.txt` | 917 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1724 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
-| `general` | `/r4` | `passing-r4.txt` | 932 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1724 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 932 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1724 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r4b` | `passing.txt` | 952 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1725 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r4` | `passing-r4.txt` | 967 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1725 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r5` | `passing-r5.txt` | 967 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1725 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 345 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380, #1730, #1740 |
 | `icd-11` | `/r4b` | `passing-icd-11.txt` | 122 of 147 | the three ICD-11 artifacts | #1391, #1068, #1380, #1690, #1691, #1730, #1739 |
 | `icf` | `/r4b` | `passing-icf.txt` | 79 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380, #1727 |
@@ -80,7 +80,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068 |
 | `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
-| `omop` | `/r4b` | `passing-omop.txt` | 23 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1759, #1068, #1380 |
+| `omop` | `/r4b` | `passing-omop.txt` | 24 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1768, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of
 `ci-modes.tsv` weekly and on demand, each lane fetching its content from its
@@ -152,7 +152,10 @@ lists are refreshed in the same change.
   the run's temporary directory alone, and `ferroterm-build --omop` serves it
   (#1748). Its setup ValueSet states no `ValueSet.status`, so the expansions
   the suite expects carry none (#1364); `omop-lookup-code3` expects a deleted
-  concept to be active (#1754); OMOP-to-LOINC `$translate` is #1759.
+  concept to be active (#1754); `translate-loinc-implicit` names its map
+  under a second name in `used-conceptmap` (#1768), and its LOINC target is
+  not validated on the lane, which loads no LOINC release by the licensing
+  rule.
 - **Every mode** also runs the 11 `closure` cases (#1068) and, on `/r4b`, the
   `metadata` case the suite writes for R4 (#1380).
 

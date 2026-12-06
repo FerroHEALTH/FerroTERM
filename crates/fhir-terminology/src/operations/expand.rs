@@ -530,16 +530,7 @@ fn contains(
         } else {
             properties_of(sources, item, &asked)?
         };
-        // NOTE: "the status property may also be used to indicate that a concept
-        // is inactive" (<https://hl7.org/fhir/R5/codesystem.html#defined-props>),
-        // so a system stating only `inactive` still answers a status.
-        if item.inactive && !properties.iter().any(|p| p.code == "status") {
-            properties.push(Property {
-                code: String::from("status"),
-                value: Some(PropertyValue::Code(String::from("inactive"))),
-                ..Property::default()
-            });
-        }
+        unasked::status(item, &mut properties);
         echo::value_set_status(&mut properties, &asked, compose, item);
         out.push((
             item.depth,

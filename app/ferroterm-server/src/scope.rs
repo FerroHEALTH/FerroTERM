@@ -150,13 +150,22 @@ impl Scope {
             | OperationError::UnknownImport(url)
             | OperationError::UnknownSystem(url)
             | OperationError::UnknownConceptMap(url) => url.as_str(),
+            OperationError::UnknownSupplement(unknown) => unknown.0.as_str(),
             _ => return Failure::from(error),
         };
-        let named = named.split('|').next().unwrap_or(named);
+        self.unusable(named).unwrap_or_else(|| Failure::from(error))
+    }
+
+    /// Why the supplied resource `canonical` names cannot be used, when the
+    /// request supplied one the server could not use; a version after `|` is
+    /// ignored.
+    #[must_use]
+    pub fn unusable(&self, canonical: &str) -> Option<Failure> {
+        let named = canonical.split('|').next().unwrap_or(canonical);
         self.unusable
             .iter()
             .find(|held| held.url.as_deref() == Some(named))
-            .map_or_else(|| Failure::from(error), |held| held.failure.clone())
+            .map(|held| held.failure.clone())
     }
 
     /// The layer this request resolves in.
