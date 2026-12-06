@@ -25,6 +25,8 @@ pub const MAPPED_SCT: &str = "999000001";
 /// The synthetic SNOMED CT code the release maps the chemistry Part to, the
 /// target `narrower` than the Part.
 pub const MAPPED_SCT_WIDER: &str = "999000002";
+/// The synthetic SNOMED CT code the answer list gives the answer `NO`.
+pub const ANSWER_SCT: &str = "999000003";
 /// The synthetic IEEE 11073-10101 code the release maps glucose to, the target
 /// `narrower`.
 pub const MAPPED_MDC: &str = "999001";
@@ -472,9 +474,9 @@ pub fn write_release(root: &Path) -> std::io::Result<()> {
                         "",
                         "2",
                         "No",
-                        "",
-                        "",
-                        "",
+                        ANSWER_SCT,
+                        "Synthetic no",
+                        "http://snomed.info/sct",
                         "",
                         "",
                     ]),

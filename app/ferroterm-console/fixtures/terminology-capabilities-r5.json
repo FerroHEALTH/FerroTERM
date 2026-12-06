@@ -515,6 +515,12 @@
               "op": [
                 "="
               ]
+            },
+            {
+              "code": "answer-list",
+              "op": [
+                "="
+              ]
             }
           ],
           "isDefault": true,
@@ -1109,7 +1115,7 @@
       ]
     }
   ],
-  "date": "2026-12-05T14:25:38.197725Z",
+  "date": "2026-12-06T21:05:12.936634Z",
   "expansion": {
     "hierarchical": false,
     "incomplete": false,

@@ -79,23 +79,7 @@ pub(super) fn declaration(keys: &BTreeMap<u32, String>, languages: Vec<String>) 
             value: String::from("a part code"),
         });
     }
-    // NOTE: no specification defines these four; they are what tx.fhir.org
-    // answers, and the FHIR LOINC page has carried a `TODO: Document Ontology`
-    // placeholder since STU3 (<https://hl7.org/fhir/R4B/loinc.html>, #277).
-    for (code, description) in [
-        (LIST_FILTER, "The answers of the answer list"),
-        (
-            ANSWERS_FOR_FILTER,
-            "The answers of the answer list, or of the list the term is linked to",
-        ),
-    ] {
-        filters.push(FilterDefinition {
-            code: code.to_owned(),
-            description: Some(description.to_owned()),
-            operators: vec![FilterOperator::Equal],
-            value: String::from("an answer list code, or a term code"),
-        });
-    }
+    filters.extend(answer_filters());
     for (code, key) in DOCUMENT_AXES {
         if keys.values().any(|name| name == key) {
             filters.push(FilterDefinition {
@@ -124,4 +108,32 @@ pub(super) fn declaration(keys: &BTreeMap<u32, String>, languages: Vec<String>) 
             ImplicitForm::new("http://loinc.org/vs/[partcode]", ImplicitArgument::Code),
         ],
     }
+}
+
+/// The filters over LOINC's answer lists.
+fn answer_filters() -> Vec<FilterDefinition> {
+    let mut out = Vec::with_capacity(3);
+    // NOTE: `answers-for` and `answer-list` are the ecosystem IG's, and `LIST` is tx.fhir.org's own
+    // name for `answers-for` (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, LOINC).
+    for (code, description) in [
+        (LIST_FILTER, "The answers of the answer list"),
+        (
+            ANSWERS_FOR_FILTER,
+            "The answers of the answer list, or of the list the term is linked to",
+        ),
+    ] {
+        out.push(FilterDefinition {
+            code: code.to_owned(),
+            description: Some(description.to_owned()),
+            operators: vec![FilterOperator::Equal],
+            value: String::from("an answer list code, or a term code"),
+        });
+    }
+    out.push(FilterDefinition {
+        code: ANSWER_LIST_KEY.to_owned(),
+        description: Some(String::from("The answer lists the answer is in")),
+        operators: vec![FilterOperator::Equal],
+        value: String::from("an answer code"),
+    });
+    out
 }

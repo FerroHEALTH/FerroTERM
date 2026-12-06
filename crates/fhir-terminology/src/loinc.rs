@@ -59,8 +59,8 @@ const FHIR_PROPERTIES: [(&str, PropertyKind); 12] = [
 /// The filter that selects the answers of an answer list, as tx.fhir.org
 /// spells it.
 const LIST_FILTER: &str = "LIST";
-/// The same, under the other name that server answers to; its value is an
-/// answer list or a term whose answers are wanted.
+/// The ecosystem IG's name for it; its value is an answer list or a term whose
+/// answers are wanted.
 const ANSWERS_FOR_FILTER: &str = "answers-for";
 
 /// The Document Ontology axes: the kebab-case filter name tx.fhir.org answers
@@ -96,6 +96,31 @@ fn class_type_description(value: &str) -> Option<&'static str> {
         "3" => Some("Claims attachments"),
         "4" => Some("Surveys"),
         _ => None,
+    }
+}
+
+/// A `CLASSTYPE` filter with each value that names a class type replaced by
+/// its number; the IG's changelog takes `CLASSTYPE in Claims attachment,Surveys`
+/// as the names of the numbers (test cases 1.12.0, LOINC property `in` filters).
+fn class_types_by_number(filter: &Filter) -> Filter {
+    let value = filter
+        .value
+        .split(',')
+        .map(|value| {
+            let value = value.trim();
+            ["1", "2", "3", "4"]
+                .into_iter()
+                .find(|number| {
+                    class_type_description(number)
+                        .is_some_and(|name| name.to_lowercase() == value.to_lowercase())
+                })
+                .unwrap_or(value)
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    Filter {
+        value,
+        ..filter.clone()
     }
 }
 
@@ -681,12 +706,14 @@ impl StoredSystem for Loinc {
         filter: &Filter,
     ) -> Option<Result<ConceptSet, ProviderError>> {
         Some(match (filter.property.as_str(), filter.op) {
-            // NOTE: no specification defines these; they are what tx.fhir.org answers,
-            // and the FHIR LOINC page has carried a `TODO: Document Ontology`
-            // placeholder since STU3 (<https://hl7.org/fhir/R4B/loinc.html>, #277).
+            // NOTE: `answers-for` = code: "all the answers (LA) in the answer list associated with
+            // the code"; `LIST` is tx.fhir.org's own name for it (tx-ecosystem requirements, LOINC).
             (LIST_FILTER | ANSWERS_FOR_FILTER, FilterOperator::Equal) => {
                 provider.answers_filter(&filter.value)
             }
+            // NOTE: "the filter `answer-list` = code: all the answer lists (LL) that the answer
+            // (LA) is in" (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, LOINC).
+            (ANSWER_LIST_KEY, FilterOperator::Equal) => provider.lists_of_answer(&filter.value),
             (property, FilterOperator::Equal | FilterOperator::Exists)
                 if document_axis(property).is_some() =>
             {
@@ -701,6 +728,22 @@ impl StoredSystem for Loinc {
             ("CLASS", FilterOperator::Equal | FilterOperator::In) => provider.class_filter(filter),
             ("parent" | "ancestor", FilterOperator::Equal | FilterOperator::In) => {
                 provider.part_filter(filter)
+            }
+            // NOTE: "For comparison purposes, LOINC codes, displays, and property values are not
+            // case sensitive" (<https://terminology.hl7.org/7.0.1/LOINC.html>, Case Sensitivity).
+            (property, FilterOperator::Equal | FilterOperator::In | FilterOperator::NotIn)
+                if provider
+                    .declaration()
+                    .properties
+                    .iter()
+                    .any(|definition| definition.code == property) =>
+            {
+                let filter = if property == "CLASSTYPE" {
+                    class_types_by_number(filter)
+                } else {
+                    filter.clone()
+                };
+                crate::provider::filter::on_property(provider, &filter, true)
             }
             _ => return None,
         })

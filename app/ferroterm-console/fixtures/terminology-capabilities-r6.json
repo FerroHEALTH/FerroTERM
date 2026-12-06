@@ -514,6 +514,12 @@
               "op": [
                 "="
               ]
+            },
+            {
+              "code": "answer-list",
+              "op": [
+                "="
+              ]
             }
           ],
           "isDefault": true,
@@ -1109,7 +1115,7 @@
       ]
     }
   ],
-  "date": "2026-12-05T14:25:38.209602Z",
+  "date": "2026-12-06T21:05:12.946349Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "expansion": {
     "hierarchical": false,

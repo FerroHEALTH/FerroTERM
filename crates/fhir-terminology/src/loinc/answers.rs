@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! LOINC's answer lists: the answers of a list, and the `LIST` and
-//! `answers-for` filters over them.
+//! LOINC's answer lists: the answers of a list, the `LIST` and
+//! `answers-for` filters over them, and the `answer-list` filter, their inverse.
 
+use concept_graph::ordinal::Ordinal;
 use concept_store::record;
 
 use super::{ANSWER_LIST_KEY, ANSWERS_KEY, LoincProvider};
@@ -38,8 +39,10 @@ impl LoincProvider {
     /// The answer codes `value` asks for: the answers of an answer list, or the
     /// answers of the list a term is linked to.
     ///
-    /// No specification defines this filter; it is what tx.fhir.org answers
-    /// (#277).
+    /// The ecosystem IG defines the filter: "all the answers (LA) in the answer list
+    /// associated with the code, which is either the answer list itself (LL)
+    /// or a LOINC term that has an associated answer list"
+    /// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, LOINC).
     pub(super) fn answers_filter(&self, value: &str) -> Result<ConceptSet, ProviderError> {
         let mut set = ConceptSet::new();
         for list in self.answer_lists(value)? {
@@ -47,6 +50,28 @@ impl LoincProvider {
                 if let Some(ordinal) = self.stored().store.ordinal(&answer).map_err(storage)? {
                     set.insert(ordinal.index());
                 }
+            }
+        }
+        Ok(set)
+    }
+
+    /// The answer lists the answer `value` is in: every concept whose answers
+    /// name it.
+    pub(super) fn lists_of_answer(&self, value: &str) -> Result<ConceptSet, ProviderError> {
+        let mut set = ConceptSet::new();
+        let Some(key) = self.stored().key_of(ANSWERS_KEY) else {
+            return Ok(set);
+        };
+        for index in 0..self.stored().concepts {
+            let answers = self
+                .stored()
+                .store
+                .property(Ordinal::new(index), key)
+                .map_err(storage)?;
+            if answers.iter().any(
+                |answer| matches!(answer, record::PropertyValueRef::Code(code) if *code == value),
+            ) {
+                set.insert(index);
             }
         }
         Ok(set)
