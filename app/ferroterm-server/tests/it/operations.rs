@@ -436,6 +436,34 @@ async fn accept_language_selects_the_display_when_no_parameter_does() {
     );
 }
 
+/// An `Accept-Language` entry the server cannot read is ignored and the rest
+/// used; a header of nothing else asks for no language (test cases 1.12.0,
+/// `language-echo-de-multi-de-header-unreadable`).
+#[tokio::test]
+async fn an_unreadable_accept_language_entry_is_ignored() {
+    let server = Server::start();
+    let cat = sctid(item(CAT));
+    let uri = format!("/r4b/CodeSystem/$lookup?system={SCT}&code={cat}&property=display");
+    let (status, body) = server
+        .get_with_header(&uri, "Accept-Language", "nl,en-a-bbb-a-ccc;q=0.5")
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(parameter(&body, "display").unwrap()["valueString"], "Kat");
+    let (status, body) = server
+        .get_with_header(&uri, "Accept-Language", "en-a-bbb-a-ccc")
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(parameter(&body, "display").unwrap()["valueString"], "Cat");
+    let (status, _) = server
+        .get(&format!("{uri}&displayLanguage=en-a-bbb-a-ccc"))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "the parameter is still refused"
+    );
+}
+
 /// The `sourceCode` spelling of the version served under `base`.
 ///
 /// R5 renames `$translate`'s `code` to `sourceCode`, and the R6 ballot keeps

@@ -33,6 +33,7 @@ mod labcodeset;
 mod layering;
 mod loinc;
 mod loinc_maps;
+mod lookup_language;
 mod metadata;
 mod omop;
 mod operations;
