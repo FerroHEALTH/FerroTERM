@@ -237,7 +237,8 @@ echo "tx-ecosystem: $passed of $total $mode tests pass on /$fhir (test cases $su
 # case held as an R4B artefact still runs and still fails.
 inventory=conformance/tx-ecosystem/not-applicable.tsv
 inventory_rows() {
-  awk -F'\t' -v surface="$fhir" -v mode="$mode" -v reason="$1" \
+  local reason="$1"
+  awk -F'\t' -v surface="$fhir" -v mode="$mode" -v reason="$reason" \
     '!/^#/ && $1 == surface && $2 == mode && $4 == reason { print $3 }' "$inventory" | sort
 }
 jq -r '.test[] | select(.action[0].operation.result == "skip") | .name' "$report" | sort > "$out/skipped.txt"

@@ -70,8 +70,9 @@ die() {
 
 # idle_table PLAN: the [idle] table of PLAN, comments and blank lines off.
 idle_table() {
+  local plan="$1"
   awk '/^\[/ { inside = ($0 == "[idle]") ; next }
-       inside && !/^[[:space:]]*(#|$)/ { print }' "$1"
+       inside && !/^[[:space:]]*(#|$)/ { print }' "$plan"
 }
 
 # twelve_hours_on HH: the time of day, as HH:00, twelve hours after the
@@ -130,23 +131,25 @@ base_binaries() {
 # fixture_writer BASE_DIR HEAD_DIR: the fixture writer that writes the
 # base's edition, the base's own when it has one, else the head's.
 fixture_writer() {
-  if [[ -x "$1/$FIXTURE" ]]; then
-    echo "$1/$FIXTURE"
+  local base_dir="$1" head_dir="$2"
+  if [[ -x "$base_dir/$FIXTURE" ]]; then
+    echo "$base_dir/$FIXTURE"
   else
-    echo "$2/$FIXTURE"
+    echo "$head_dir/$FIXTURE"
   fi
 }
 
 # cargo_build BINARY... [-- CARGO_ARG...]: the release builds of BINARY of
 # the tree in the working directory.
 cargo_build() {
-  local args=(--release --locked -p ferroterm-server -p ferroterm-sync)
-  while [[ $# -gt 0 && "$1" != "--" ]]; do
-    [[ "$1" != "$FIXTURE" ]] || args+=(-p ferroterm-testkit)
-    args+=(--bin "$1")
+  local args=(--release --locked -p ferroterm-server -p ferroterm-sync) binary
+  while [[ $# -gt 0 ]]; do
+    binary="$1"
     shift
+    [[ "$binary" != "--" ]] || break
+    [[ "$binary" != "$FIXTURE" ]] || args+=(-p ferroterm-testkit)
+    args+=(--bin "$binary")
   done
-  [[ $# -eq 0 ]] || shift
   cargo build "${args[@]}" "$@"
 }
 
@@ -336,10 +339,11 @@ busy_loop() {
 }
 
 report_busy_loop() {
+  local verdict="$1" report="$2"
   [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] || return 0
   {
-    printf '## The planted idle busy-loop\n\nA sync service whose schedule never waits %s.\n\n' "$1"
-    awk '/^### Breaches/ { on = 1 } /^### Checks/ { on = 0 } on' "$2"
+    printf '## The planted idle busy-loop\n\nA sync service whose schedule never waits %s.\n\n' "$verdict"
+    awk '/^### Breaches/ { on = 1 } /^### Checks/ { on = 0 } on' "$report"
   } >> "$GITHUB_STEP_SUMMARY"
 }
 
@@ -372,9 +376,10 @@ self_test() {
   # shellcheck disable=SC2064 # expand $work now
   trap "rm -r -- '$work'" EXIT
   check() {
+    local what="$1" expected="$2" got="$3"
     n=$((n + 1))
-    if [[ "$2" != "$3" ]]; then
-      echo "  FAIL: $1: expected [$2], got [$3]" >&2
+    if [[ "$expected" != "$got" ]]; then
+      echo "  FAIL: $what: expected [$expected], got [$got]" >&2
       failed=1
     fi
   }
@@ -394,7 +399,10 @@ self_test() {
   }
   local repo="$work/repo" saved_root="$root"
   git init --quiet "$repo"
-  commit() { git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false commit --quiet --allow-empty -m "$1"; }
+  commit() {
+    local message="$1"
+    git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false commit --quiet --allow-empty -m "$message"
+  }
   commit one
   commit two
   git -C "$repo" -c tag.gpgsign=false tag v0.0.1
