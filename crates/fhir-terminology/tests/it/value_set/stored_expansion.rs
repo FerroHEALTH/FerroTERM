@@ -756,7 +756,7 @@ fn an_import_the_stored_expansion_cannot_answer_is_refused() {
         },
     ) {
         Err(OperationError::StoredExpansion { reason, .. }) => {
-            assert_eq!(reason, StoredRefusal::Parameter)
+            assert_eq!(reason, StoredRefusal::Parameter);
         }
         other => panic!("a refusal, got {other:?}"),
     }
@@ -765,7 +765,7 @@ fn an_import_the_stored_expansion_cannot_answer_is_refused() {
     let (world, outer) = importing(&short);
     match run(&world, &outer, ExpandInput::default()) {
         Err(OperationError::StoredExpansion { reason, .. }) => {
-            assert_eq!(reason, StoredRefusal::Partial)
+            assert_eq!(reason, StoredRefusal::Partial);
         }
         other => panic!("a refusal, got {other:?}"),
     }
