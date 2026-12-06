@@ -96,8 +96,8 @@ the content from its public source, checks it against a pinned sha256, and
 deletes it when the run ends; none of it is committed, cached or uploaded.
 `snomed` runs this way, over the suite's own SNOMED CT test edition, with
 `mimetypes`, which needs no content beyond the IANA media types registry the
-server ships, `omop`, which fetches nothing because the server loads no
-OMOP vocabulary, `icf`, over the ICF releases of the `fhir.tx.support`
+server ships, `omop`, over a fixture built from the suite's own omop files,
+since no public OMOP source allows CI to load one, `icf`, over the ICF releases of the `fhir.tx.support`
 package, and `icd-11`, over WHO's ICD-API local deployment, which the lane
 starts from its image digest and walks into the three ICD-11 artifacts.
 
@@ -130,7 +130,7 @@ The table below is written from those files and the pass lists:
 | `general` `/r5` | 868 | 1101 | 14 | 42 | 191 |
 | `snomed` `/r4b` | 345 | 393 | 1 | 36 | 12 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
-| `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
+| `omop` `/r4b` | 21 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
 | `icf` `/r4b` | 79 | 95 | 1 | 14 | 2 |
 | `icd-11` `/r4b` | 122 | 146 | 1 | 13 | 11 |
 | `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
