@@ -70,8 +70,8 @@ rows in `not-applicable.tsv` are the ones that run checked.
 |---|---|---|---|---|---|
 | `general` | `/r4b` | `passing.txt` | 1029 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
 | `general` | `/r4` | `passing-r4.txt` | 1039 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 1049 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
-| `snomed` | `/r4b` | `passing-snomed.txt` | 357 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
+| `general` | `/r5` | `passing-r5.txt` | 1049 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1773 (the breakdown on the book's conformance page) |
+| `snomed` | `/r4b` | `passing-snomed.txt` | 357 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1068, #1380 |
 | `icd-11` | `/r4b` | `passing-icd-11.txt` | 132 of 147 | the three ICD-11 artifacts | #1068, #1330, #1380, #1690, #1691 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 94 of 147 | a LOINC release | #1419, #1564, #1798, #349, #1068, #1380 |
@@ -130,9 +130,8 @@ lists are refreshed in the same change.
   three `$lookup` cases want a top-level `definition` (#1330), a designation
   `source` (#1376), or a qualified code without the `notSelectable` that
   `icf.md` gives it and a `used-supplement` for a global supplement that
-  contributes nothing (#1376). Two send `useSupplement` on
-  `CodeSystem/$validate-code`, which #1547 accepts once `fhir-types` declares
-  it.
+  contributes nothing (#1376). The two that send `useSupplement` on
+  `CodeSystem/$validate-code` pass (#1547).
 - **`loinc`** needs a LOINC artifact (`--mode loinc --index <loinc>`), since
   the release needs a LOINC account. Test cases 1.11.0 moved the LOINC cases
   here from `tx.fhir.org`, and every request names LOINC 2.83. What stays
