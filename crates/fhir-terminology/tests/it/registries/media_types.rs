@@ -281,3 +281,38 @@ fn a_filtered_media_type_expansion_is_unclosed_and_an_enumerated_one_is_not() {
         Vec::<fhir_types::r4b::extension::Extension>::new()
     );
 }
+
+#[test]
+fn bcp13_reads_a_semicolon_inside_a_quoted_value_as_part_of_the_value() {
+    let media = bcp13::parse(r#"text/plain; z="a;b=c"; a=1"#).expect("a media type");
+    assert_eq!(
+        vec![
+            (String::from("z"), String::from("a;b=c")),
+            (String::from("a"), String::from("1")),
+        ],
+        media.parameters
+    );
+    assert_eq!(r#"text/plain; a=1; z="a;b=c""#, media.canonical());
+}
+
+#[test]
+fn bcp13_reads_quoted_values_and_refuses_what_the_grammar_leaves_out() {
+    let media = bcp13::parse(r#"application/fhir+json; profile="http://example.org/X""#)
+        .expect("a quoted value may hold what a token cannot");
+    assert_eq!(
+        r#"application/fhir+json; profile="http://example.org/x""#,
+        media.canonical()
+    );
+    let escaped = bcp13::parse(r#"text/plain; q="say \"hi\"""#).expect("an escaped quote");
+    assert_eq!(r#"text/plain; q="say \"hi\"""#, escaped.canonical());
+    for bad in [
+        r#"text/plain; foo="a"#,
+        "application/fhir+json; profile=http://example.org/X",
+        "text/plain; =v",
+        "text/plain; foo",
+        "text/plain;",
+        r#"text/plain; foo="a" b"#,
+    ] {
+        assert!(bcp13::parse(bad).is_none(), "{bad} is not a media type");
+    }
+}
