@@ -46,7 +46,7 @@ pub enum Issuer {
 
 impl Issuer {
     /// Every issuing entity, by the name [`Issuer::from_str`] reads.
-    pub const ALL: [(&'static str, Self); 5] = [
+    pub const ALL: [(&str, Self); 5] = [
         ("gs1", Self::Gs1),
         ("hibcc", Self::Hibcc),
         ("iccbba-blood", Self::IccbbaBlood),

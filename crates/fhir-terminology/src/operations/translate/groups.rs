@@ -262,69 +262,102 @@ fn element_targets<'a>(
 ) -> Result<Vec<(&'a Element, Vec<Hit<'a>>)>, OperationError> {
     let mut out = Vec::new();
     for element in &group.elements {
-        let mut hits = Vec::new();
-        if reverse {
-            for target in &element.targets {
-                if !names_subject(
-                    sources,
-                    target.code.as_deref(),
-                    target.value_set.as_deref(),
-                    subject,
-                )? {
-                    continue;
-                }
-                let relationship = target.relationship.inverse();
-                match &element.value_set {
-                    Some(value_set) if element.code.is_none() => {
-                        for (code, display) in members(sources, value_set, to)? {
-                            hits.push(Hit::new(target, relationship, Some(code), display));
-                        }
-                    }
-                    _ => hits.push(Hit::new(
-                        target,
-                        relationship,
-                        element.code.clone(),
-                        element.display.clone(),
-                    )),
-                }
-            }
-            if !hits.is_empty() {
-                out.push((element, hits));
-            }
-            continue;
+        let hits = if reverse {
+            reverse_hits(sources, element, subject, to)?
+        } else {
+            forward_hits(sources, element, subject, to)?
+        };
+        if let Some(hits) = hits {
+            out.push((element, hits));
         }
+    }
+    Ok(out)
+}
+
+/// What `element` maps `subject` from, read target to source: a hit for each
+/// target that names `subject`, or `None` when no target does.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a value set cannot be evaluated.
+fn reverse_hits<'a>(
+    sources: &Sources<'_>,
+    element: &'a Element,
+    subject: &Subject,
+    to: Option<&str>,
+) -> Result<Option<Vec<Hit<'a>>>, OperationError> {
+    let mut hits = Vec::new();
+    for target in &element.targets {
         if !names_subject(
             sources,
-            element.code.as_deref(),
-            element.value_set.as_deref(),
+            target.code.as_deref(),
+            target.value_set.as_deref(),
             subject,
         )? {
             continue;
         }
-        for target in &element.targets {
-            match &target.value_set {
-                Some(value_set) if target.code.is_none() => {
-                    for (code, display) in members(sources, value_set, to)? {
-                        hits.push(Hit::new(target, target.relationship, Some(code), display));
-                    }
+        let relationship = target.relationship.inverse();
+        match &element.value_set {
+            Some(value_set) if element.code.is_none() => {
+                for (code, display) in members(sources, value_set, to)? {
+                    hits.push(Hit::new(target, relationship, Some(code), display));
                 }
-                _ => hits.push(Hit::new(
-                    target,
-                    target.relationship,
-                    target.code.clone(),
-                    target.display.clone(),
-                )),
             }
+            _ => hits.push(Hit::new(
+                target,
+                relationship,
+                element.code.clone(),
+                element.display.clone(),
+            )),
         }
-        // NOTE: R5 `group.element.target.valueSet`: "If the the value set expansion is
-        // empty then the source concept(s) are unmapped and the behavior of
-        // ConceptMap.group.unmapped (if present) applies" (conceptmap-definitions.html).
-        if hits.is_empty() && !element.targets.is_empty() {
-            continue;
-        }
-        out.push((element, hits));
     }
-    Ok(out)
+    Ok((!hits.is_empty()).then_some(hits))
+}
+
+/// What `element` maps `subject` to, read source to target: a hit for each
+/// target, or `None` when the element does not name `subject` or every
+/// target names an empty value set.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a value set cannot be evaluated.
+fn forward_hits<'a>(
+    sources: &Sources<'_>,
+    element: &'a Element,
+    subject: &Subject,
+    to: Option<&str>,
+) -> Result<Option<Vec<Hit<'a>>>, OperationError> {
+    if !names_subject(
+        sources,
+        element.code.as_deref(),
+        element.value_set.as_deref(),
+        subject,
+    )? {
+        return Ok(None);
+    }
+    let mut hits = Vec::new();
+    for target in &element.targets {
+        match &target.value_set {
+            Some(value_set) if target.code.is_none() => {
+                for (code, display) in members(sources, value_set, to)? {
+                    hits.push(Hit::new(target, target.relationship, Some(code), display));
+                }
+            }
+            _ => hits.push(Hit::new(
+                target,
+                target.relationship,
+                target.code.clone(),
+                target.display.clone(),
+            )),
+        }
+    }
+    // NOTE: R5 `group.element.target.valueSet`: "If the the value set expansion is
+    // empty then the source concept(s) are unmapped and the behavior of
+    // ConceptMap.group.unmapped (if present) applies" (conceptmap-definitions.html).
+    if hits.is_empty() && !element.targets.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(hits))
 }
 
 /// Whether a rule that states `code`, or else `value_set`, names `subject`.

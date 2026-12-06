@@ -105,6 +105,63 @@ fn read_product(path: &Path) -> Result<Product, OrphaError> {
     })
 }
 
+/// The class of `code`, added to `classes` and indexed in `by_code` when it
+/// is not there yet.
+fn class_for<'c>(
+    classes: &'c mut Vec<Class>,
+    by_code: &mut std::collections::BTreeMap<String, usize>,
+    code: &str,
+) -> Option<&'c mut Class> {
+    let index = if let Some(&i) = by_code.get(code) {
+        i
+    } else {
+        classes.push(Class {
+            code: code.to_owned(),
+            kind: KIND.to_owned(),
+            ..Class::default()
+        });
+        let i = classes.len().saturating_sub(1);
+        by_code.insert(code.to_owned(), i);
+        i
+    };
+    classes.get_mut(index)
+}
+
+/// Adds what `disorder` states in `language` to `class`: its name and
+/// synonyms from every file, and its type, group and flags from the primary
+/// file alone.
+fn add_rubrics(class: &mut Class, disorder: &Element, language: &str, primary: bool) {
+    let text = |kind: &str, text: &str| Rubric {
+        kind: kind.to_owned(),
+        language: language.to_owned(),
+        text: collapse(text),
+    };
+    if let Some(name) = disorder.text_at("Name") {
+        class.rubrics.push(text(PREFERRED, name));
+    }
+    if let Some(list) = disorder.child("SynonymList") {
+        for synonym in list.all("Synonym") {
+            class.rubrics.push(text(SYNONYM, &synonym.text));
+        }
+    }
+    if !primary {
+        return;
+    }
+    for (kind, path) in [(TYPE, "DisorderType/Name"), (GROUP, "DisorderGroup/Name")] {
+        if let Some(value) = disorder.text_at(path) {
+            class.rubrics.push(text(kind, value));
+        }
+    }
+    if let Some(flags) = disorder.child("DisorderFlagList") {
+        for label in flags.all("DisorderFlag").filter_map(|f| f.text_at("Label")) {
+            if label == INACTIVE {
+                class.active = false;
+            }
+            class.rubrics.push(text(FLAG, label));
+        }
+    }
+}
+
 /// Reads one or more `<lang>_product1.xml` files; the first file's language
 /// is the display language and every other file adds designations.
 ///
@@ -129,50 +186,10 @@ pub fn read(paths: &[&Path], version: Option<&str>) -> Result<Classification, Or
             let Some(code) = disorder.text_at("OrphaCode") else {
                 continue;
             };
-            let index = if let Some(&i) = by_code.get(code) {
-                i
-            } else {
-                classes.push(Class {
-                    code: code.to_owned(),
-                    kind: KIND.to_owned(),
-                    ..Class::default()
-                });
-                let i = classes.len().saturating_sub(1);
-                by_code.insert(code.to_owned(), i);
-                i
-            };
-            let Some(class) = classes.get_mut(index) else {
+            let Some(class) = class_for(&mut classes, &mut by_code, code) else {
                 continue;
             };
-            let text = |kind: &str, text: &str| Rubric {
-                kind: kind.to_owned(),
-                language: product.language.clone(),
-                text: collapse(text),
-            };
-            if let Some(name) = disorder.text_at("Name") {
-                class.rubrics.push(text(PREFERRED, name));
-            }
-            if let Some(list) = disorder.child("SynonymList") {
-                for synonym in list.all("Synonym") {
-                    class.rubrics.push(text(SYNONYM, &synonym.text));
-                }
-            }
-            if !primary {
-                continue;
-            }
-            for (kind, path) in [(TYPE, "DisorderType/Name"), (GROUP, "DisorderGroup/Name")] {
-                if let Some(value) = disorder.text_at(path) {
-                    class.rubrics.push(text(kind, value));
-                }
-            }
-            if let Some(flags) = disorder.child("DisorderFlagList") {
-                for label in flags.all("DisorderFlag").filter_map(|f| f.text_at("Label")) {
-                    if label == INACTIVE {
-                        class.active = false;
-                    }
-                    class.rubrics.push(text(FLAG, label));
-                }
-            }
+            add_rubrics(class, disorder, &product.language, primary);
         }
     }
     let (language, date) = first.unwrap_or_default();
