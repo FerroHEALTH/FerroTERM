@@ -28,7 +28,6 @@ use crate::valueset::expansion::{
 };
 use crate::valueset::model::{ModelError, ValueSetModel};
 use crate::valueset::store::Resolver;
-use crate::valueset::stored_expansion::StoredExpansion;
 use crate::versioned::Versioned;
 
 /// The most concepts an unpaged expansion returns before it is `too-costly`.
@@ -127,7 +126,7 @@ pub fn expand(
     let input = &with_defaults(input, &model);
     let compose = pinned_compose(&model.compose, input, &negotiation);
     let options = options(input)?;
-    if let Some(stored) = defined_by_expansion(&model) {
+    if let Some(stored) = stored::defined_by_expansion(&model) {
         return stored::answer(&model, stored, input, &options);
     }
     let mut wanted = input.use_supplement.clone();
@@ -144,9 +143,10 @@ pub fn expand(
         .with_language(options.language.as_deref());
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
-    let expansion = match compose_or_stored(&resolver, &model, &compose, &options, inline)? {
-        Answer::Compose(expansion) => expansion,
-        Answer::Stored(stored) => return stored::answer(&model, stored, input, &options),
+    let expansion = match stored::compose_or_stored(&resolver, &model, &compose, &options, inline)?
+    {
+        stored::Answer::Compose(expansion) => expansion,
+        stored::Answer::Stored(stored) => return stored::answer(&model, stored, input, &options),
     };
     // The check runs on the version the include resolved to, never on the one
     // the value set wrote. A value set may name a pattern (`1.x.x`), and a
@@ -196,12 +196,7 @@ pub fn expand(
         }
     }
     let properties = expansion_properties(sources, &contains)?;
-    // The message says what is wrong; the conversion error adds nothing to it.
-    let Ok(offset) = u64::try_from(expansion.offset) else {
-        return Err(OperationError::Invalid(String::from(
-            "`offset` is too large",
-        )));
-    };
+    let offset = stored::wire_offset(expansion.offset)?;
     Ok(ExpansionOutcome {
         include_definition: input.include_definition.unwrap_or(false),
         identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
@@ -227,48 +222,6 @@ pub fn expand(
         unclosed: expansion.unclosed,
         model,
     })
-}
-
-/// The expansion a value set carries, when nothing else defines it.
-// NOTE: a value set with no compose is defined only by the expansion it carries
-// (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
-fn defined_by_expansion(model: &ValueSetModel) -> Option<&StoredExpansion> {
-    if model.compose.include.is_empty() {
-        model.expansion.as_ref()
-    } else {
-        None
-    }
-}
-
-/// Where an expansion comes from: the compose, or the value set's stored
-/// expansion when the compose cannot be expanded.
-enum Answer<'a> {
-    /// The compose, expanded.
-    Compose(Expansion),
-    /// The stored expansion.
-    Stored(&'a StoredExpansion),
-}
-
-/// The compose expanded, or the stored expansion when the compose names a code
-/// system the server does not hold.
-// NOTE: a compose over a code system the server does not hold cannot be expanded, so
-// the expansion the value set carries is the answer it has (the ecosystem's
-// `stored-expansion-compose-unavailable` case).
-fn compose_or_stored<'a>(
-    resolver: &Resolver<'_>,
-    model: &'a ValueSetModel,
-    compose: &Compose,
-    options: &Options,
-    inline: Option<&Compose>,
-) -> Result<Answer<'a>, OperationError> {
-    match (
-        resolver.expand_compose(&model.canonical(), compose, options),
-        &model.expansion,
-    ) {
-        (Ok(expansion), _) => Ok(Answer::Compose(expansion)),
-        (Err(crate::compose::ComposeError::Resolve(_)), Some(stored)) => Ok(Answer::Stored(stored)),
-        (Err(error), _) => Err(OperationError::of_compose(error, inline)),
-    }
 }
 
 /// Why the expansion is unclosed: one reason per fragment it drew on, then

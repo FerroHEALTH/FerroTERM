@@ -24,6 +24,7 @@ use std::sync::Arc;
 use designation_index::tokenize::prefixes;
 
 use super::{ExpandInput, canonical, parameters};
+use crate::compose::ComposeError;
 use crate::compose::{Expansion, Options};
 use crate::language;
 use crate::operations::{OperationError, StoredRefusal};
@@ -33,7 +34,9 @@ use crate::valueset::expansion::{
     Contains, ExpansionOutcome, ExpansionParameter, ExpansionProperty, ParameterValue,
 };
 use crate::valueset::model::ValueSetModel;
+use crate::valueset::store::Resolver;
 use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion};
+use crate::versioned::Versioned;
 
 /// The language of a stored expansion that records none and whose value set
 /// states none.
@@ -98,23 +101,19 @@ pub(super) fn answer(
         .collect();
     let mut properties = Vec::new();
     declared(stored, &contains, &mut properties);
-    let Ok(offset) = u64::try_from(options.offset) else {
-        return Err(OperationError::Invalid(String::from(
-            "`offset` is too large",
-        )));
-    };
+    let offset = wire_offset(options.offset)?;
     Ok(ExpansionOutcome {
-        include_definition: input.include_definition.unwrap_or(false),
-        identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
-        timestamp: crate::clock::now().to_string(),
-        total: u64::try_from(total).unwrap_or(u64::MAX),
-        offset: input.offset.is_some().then_some(offset),
+        model: Arc::clone(model),
         parameters: echoed(stored, input, total, options),
         contains,
         properties,
+        total: u64::try_from(total).unwrap_or(u64::MAX),
+        offset: input.offset.is_some().then_some(offset),
         unclosed: false,
         unclosed_reasons: Vec::new(),
-        model: Arc::clone(model),
+        include_definition: input.include_definition.unwrap_or(false),
+        identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
+        timestamp: crate::clock::now().to_string(),
     })
 }
 
@@ -584,4 +583,57 @@ fn enumerate(stored: &StoredExpansion, entries: &[StoredEntry], out: &mut Vec<In
         }
         enumerate(stored, &entry.contains, out);
     }
+}
+
+/// The expansion a value set carries, when nothing else defines it.
+// NOTE: a value set with no compose is defined only by the expansion it carries
+// (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
+pub(super) fn defined_by_expansion(model: &ValueSetModel) -> Option<&StoredExpansion> {
+    if model.compose.include.is_empty() {
+        model.expansion.as_ref()
+    } else {
+        None
+    }
+}
+
+/// Where an expansion comes from: the compose, or the value set's stored
+/// expansion when the compose cannot be expanded.
+pub(super) enum Answer<'a> {
+    /// The compose, expanded.
+    Compose(Expansion),
+    /// The stored expansion.
+    Stored(&'a StoredExpansion),
+}
+
+/// The compose expanded, or the stored expansion when the compose names a code
+/// system the server does not hold.
+// NOTE: a compose over a code system the server does not hold cannot be expanded, so
+// the expansion the value set carries is the answer it has (the ecosystem's
+// `stored-expansion-compose-unavailable` case).
+pub(super) fn compose_or_stored<'a>(
+    resolver: &Resolver<'_>,
+    model: &'a ValueSetModel,
+    compose: &Compose,
+    options: &Options,
+    inline: Option<&Compose>,
+) -> Result<Answer<'a>, OperationError> {
+    match (
+        resolver.expand_compose(&model.canonical(), compose, options),
+        &model.expansion,
+    ) {
+        (Ok(expansion), _) => Ok(Answer::Compose(expansion)),
+        (Err(ComposeError::Resolve(_)), Some(stored)) => Ok(Answer::Stored(stored)),
+        (Err(error), _) => Err(OperationError::of_compose(error, inline)),
+    }
+}
+
+/// An expansion's offset as the resource states it.
+pub(super) fn wire_offset(offset: usize) -> Result<u64, OperationError> {
+    // The message says what is wrong; the conversion error adds nothing to it.
+    let Ok(offset) = u64::try_from(offset) else {
+        return Err(OperationError::Invalid(String::from(
+            "`offset` is too large",
+        )));
+    };
+    Ok(offset)
 }
