@@ -121,8 +121,8 @@ jobs:
           FHIR: ${{ matrix.fhir }}
         run: |
           set -euo pipefail
-          title="test(conformance): the tx-ecosystem ${MODE} lane fails on /${FHIR}"
-          export title
+          TITLE="test(conformance): the tx-ecosystem ${MODE} lane fails on /${FHIR}"
+          export TITLE
           body="$RUNNER_TEMP/tx-ecosystem-failure.md"
           {
             echo "The ${MODE} mode of the HL7 terminology ecosystem suite failed on /${FHIR}."
@@ -134,11 +134,11 @@ jobs:
             echo "that fails is a regression to fix; the suite's own text decides"
             echo "(<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/>)."
           } > "$body"
-          open=$(gh issue list --state open --search "$title in:title" \
-            --json number,title --jq '[.[] | select(.title == env.title)][0].number // empty')
+          open=$(gh issue list --state open --search "$TITLE in:title" \
+            --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [[ -n "$open" ]]; then
             gh issue comment "$open" --body-file "$body"
           else
             bash scripts/gh/fields.sh new task high medium \
-              --title "$title" --body-file "$body" --label test
+              --title "$TITLE" --body-file "$body" --label test
           fi

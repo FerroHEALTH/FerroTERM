@@ -283,7 +283,6 @@ section { padding: clamp(3rem, 7vw, 4.5rem) 0; }
 }
 .cmd code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; white-space: pre; }
 
-.prose { max-width: 68ch; margin: 1.75rem auto 0; color: var(--ft-muted); }
 .prose p { margin: 0 0 0.9rem; }
 
 /* A card that is one link reads as a card, not as link text: hovering lifts
@@ -428,7 +427,7 @@ a.card:focus-visible {
 .hero-compact { text-align: left; }
 .hero-compact h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); margin-left: 0; max-width: 28ch; }
 .hero-compact .sub { margin-left: 0; text-align: left; }
-.prose { max-width: 80ch; margin: 0 auto; }
+.prose { max-width: 80ch; margin: 0 auto; color: var(--ft-muted); }
 .prose h3 { margin-top: 2.5rem; }
 .prose h4 { margin: 1.75rem 0 0.5rem; font-weight: 600; }
 
