@@ -46,6 +46,10 @@ pub struct Contains {
     pub system: String,
     /// The code system version served.
     pub version: String,
+    /// Whether the entry states its version whatever the rest of the
+    /// expansion draws on: an entry of a stored expansion keeps the version
+    /// the resource gave it.
+    pub stated_version: bool,
     /// The code.
     pub code: String,
     /// The display in the requested language.

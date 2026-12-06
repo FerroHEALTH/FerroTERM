@@ -11,6 +11,7 @@
 //! renders the `ValueSet` resource with its `expansion`.
 
 mod echo;
+mod stored;
 mod unasked;
 
 use std::collections::BTreeSet;
@@ -27,6 +28,7 @@ use crate::valueset::expansion::{
 };
 use crate::valueset::model::{ModelError, ValueSetModel};
 use crate::valueset::store::Resolver;
+use crate::valueset::stored_expansion::StoredExpansion;
 use crate::versioned::Versioned;
 
 /// The most concepts an unpaged expansion returns before it is `too-costly`.
@@ -125,6 +127,9 @@ pub fn expand(
     let input = &with_defaults(input, &model);
     let compose = pinned_compose(&model.compose, input, &negotiation);
     let options = options(input)?;
+    if let Some(stored) = defined_by_expansion(&model) {
+        return stored::answer(&model, stored, input, &options);
+    }
     let mut wanted = input.use_supplement.clone();
     wanted.extend(model.supplements.iter().cloned());
     let mut used_supplements = sources.registry.applied_supplements(&wanted)?;
@@ -139,9 +144,10 @@ pub fn expand(
         .with_language(options.language.as_deref());
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
-    let expansion = resolver
-        .expand_compose(&model.canonical(), &compose, &options)
-        .map_err(|error| OperationError::of_compose(error, inline))?;
+    let expansion = match compose_or_stored(&resolver, &model, &compose, &options, inline)? {
+        Answer::Compose(expansion) => expansion,
+        Answer::Stored(stored) => return stored::answer(&model, stored, input, &options),
+    };
     // The check runs on the version the include resolved to, never on the one
     // the value set wrote. A value set may name a pattern (`1.x.x`), and a
     // version that resolves to nothing is unknown rather than checked, so the
@@ -221,6 +227,48 @@ pub fn expand(
         unclosed: expansion.unclosed,
         model,
     })
+}
+
+/// The expansion a value set carries, when nothing else defines it.
+// NOTE: a value set with no compose is defined only by the expansion it carries
+// (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
+fn defined_by_expansion(model: &ValueSetModel) -> Option<&StoredExpansion> {
+    if model.compose.include.is_empty() {
+        model.expansion.as_ref()
+    } else {
+        None
+    }
+}
+
+/// Where an expansion comes from: the compose, or the value set's stored
+/// expansion when the compose cannot be expanded.
+enum Answer<'a> {
+    /// The compose, expanded.
+    Compose(Expansion),
+    /// The stored expansion.
+    Stored(&'a StoredExpansion),
+}
+
+/// The compose expanded, or the stored expansion when the compose names a code
+/// system the server does not hold.
+// NOTE: a compose over a code system the server does not hold cannot be expanded, so
+// the expansion the value set carries is the answer it has (the ecosystem's
+// `stored-expansion-compose-unavailable` case).
+fn compose_or_stored<'a>(
+    resolver: &Resolver<'_>,
+    model: &'a ValueSetModel,
+    compose: &Compose,
+    options: &Options,
+    inline: Option<&Compose>,
+) -> Result<Answer<'a>, OperationError> {
+    match (
+        resolver.expand_compose(&model.canonical(), compose, options),
+        &model.expansion,
+    ) {
+        (Ok(expansion), _) => Ok(Answer::Compose(expansion)),
+        (Err(crate::compose::ComposeError::Resolve(_)), Some(stored)) => Ok(Answer::Stored(stored)),
+        (Err(error), _) => Err(OperationError::of_compose(error, inline)),
+    }
 }
 
 /// Why the expansion is unclosed: one reason per fragment it drew on, then
@@ -539,6 +587,7 @@ fn contains(
             Contains {
                 system: item.system.clone(),
                 version: item.version.clone(),
+                stated_version: false,
                 code: item.code.clone(),
                 display: item.display.clone(),
                 abstract_concept: item.abstract_concept,
