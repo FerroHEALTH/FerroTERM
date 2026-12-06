@@ -108,9 +108,9 @@ pub enum Error {
     Artifact(#[from] artifact::Error),
 }
 
-/// The designations of one entity: its titles, fully specified names,
-/// inclusions, index terms, long definitions, coding notes and diagnostic
-/// criteria, numbered in that order.
+/// The designations of one entity: its titles, fully specified names, index
+/// terms, inclusions, long definitions, coding notes and diagnostic criteria,
+/// numbered in that order.
 fn entity_designations(
     entity: &::icd11::entity::Entity,
     ordinal: Ordinal,
@@ -135,10 +135,12 @@ fn entity_designations(
             index = index.saturating_add(1);
         }
     };
+    // NOTE: no specification orders designations: our own design. WHO repeats a text under
+    // several kinds, and `icd-11/lookup-mms-text` keeps the index term ahead of an equal inclusion.
     place(&entity.titles, 0);
     place(&entity.fully_specified, 1);
-    place(&entity.inclusions, 2);
     place(&entity.index_terms, 3);
+    place(&entity.inclusions, 2);
     place(&entity.long_definitions, 4);
     place(&entity.coding_notes, 5);
     place(&entity.diagnostic_criteria, 6);

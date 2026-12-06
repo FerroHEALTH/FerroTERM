@@ -193,7 +193,7 @@ fn mms_diseases() -> Vec<(&'static str, Value)> {
                 "fullySpecifiedName": text("en", "Intestinal infection due to Vibrio cholerae"),
                 "inclusion": labels("en", &["cholera syndrome"]),
                 "exclusion": labels("en", &["Vibrio vulnificus infection"]),
-                "indexTerm": labels("en", &["Cholera", "asiatic cholera"]),
+                "indexTerm": labels("en", &["Cholera", "asiatic cholera", "cholera syndrome"]),
                 "longDefinition": text("en", "A synthetic long definition of a waterborne enteritis."),
                 "codingNote": text("en", "Synthetic coding note: code the agent too."),
                 "diagnosticCriteria": text("en", "!markdown\n## Synthetic criteria\n\n- quillotropic stools"),
