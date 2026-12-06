@@ -44,7 +44,8 @@ fn world() -> World {
                 "name": "Tiers", "status": "active", "language": "en",
                 "caseSensitive": true, "hierarchyMeaning": "is-a", "content": "complete",
                 "concept": [{
-                    "code": "top", "display": "Top", "designation": german("Oben"),
+                    "code": "top", "display": "Top",
+                    "designation": [{"language": "de", "value": "Oben"}, {"value": "Summit"}],
                     "concept": [{
                         "code": "middle", "display": "Middle", "designation": german("Mitte"),
                         "concept": [{"code": "bottom", "display": "Bottom"}]
@@ -151,4 +152,18 @@ fn a_display_with_nothing_in_the_language_asked_for_keeps_its_own_language() {
         .map(|designation| (designation.language.as_deref(), designation.value.as_str()))
         .collect();
     assert_eq!(own, [(Some("en"), "Bottom")], "the display is English");
+}
+
+// NOTE: R5 `Resource.language` is "the base language in which the resource is written"; test
+// cases 1.12.0 (`simple-lookup-1`) answer a designation that states none in it.
+#[test]
+fn a_designation_that_states_no_language_is_in_the_code_systems_own() {
+    let world = world();
+    let outcome = look(&world, "top", None, &[]);
+    let summit = outcome
+        .designations
+        .iter()
+        .find(|designation| designation.value == "Summit")
+        .expect("the designation is returned");
+    assert_eq!(summit.language.as_deref(), Some("en"));
 }
