@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 1115 cases on every surface. With suite `54ae123`
-(test cases 1.12.0) and validator 7.0.8, `/r4` passes 1016, `/r4b` 1001 and `/r5` 1016. Every case
+(test cases 1.12.0) and validator 7.0.8, `/r4` passes 1024, `/r4b` 1009 and `/r5` 1024. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
@@ -56,16 +56,15 @@ the suite's other modes, which are not in these counts.
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
 | The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
 | A designation does not take the code system's language when it states none, as test cases 1.12.0 now expect. | [#1726](https://github.com/FerroHEALTH/FerroTERM/issues/1726) | 9 | 9 | 11 |
-| Invalid codes in a value set, and expansion issues carried as a contained `OperationOutcome`. | [#1730](https://github.com/FerroHEALTH/FerroTERM/issues/1730) | 8 | 8 | 8 |
 | Value sets in concept maps: `targetScope` (R4B's `target[x]`) and the R5 `valueSet` elements of a group, an element and a target. | [#1733](https://github.com/FerroHEALTH/FerroTERM/issues/1733) | 0 | 5 | 8 |
 | Single new cases: case-insensitive spelling, a used supplement, a value set's own `system-version`, an unknown system version, and a supplement sharing its code system's url. | [#1734](https://github.com/FerroHEALTH/FerroTERM/issues/1734) | 7 | 7 | 7 |
 | **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
-| **Total not passing** | | 99 | 114 | 99 |
+| **Total not passing** | | 91 | 106 | 91 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
 R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
-reads `1016/1097`, R4B `1001/1087` and R5 `1016/1101`, and of the 99 cases R4
-does not pass, 81 are FerroTERM's to answer for, 85 on R5 and 86 on R4B. The cases
+reads `1024/1097`, R4B `1009/1087` and R5 `1024/1101`, and of the 91 cases R4
+does not pass, 73 are FerroTERM's to answer for, 77 on R5 and 78 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped,
 the cases that fail only on R4B and the names it reports twice.
@@ -121,14 +120,14 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 1016 | 1097 | 18 | 57 | 24 |
-| `general` `/r4b` | 1001 | 1087 | 28 | 57 | 29 |
-| `general` `/r5` | 1016 | 1101 | 14 | 51 | 34 |
-| `snomed` `/r4b` | 345 | 393 | 1 | 36 | 12 |
+| `general` `/r4` | 1024 | 1097 | 18 | 57 | 16 |
+| `general` `/r4b` | 1009 | 1087 | 28 | 57 | 21 |
+| `general` `/r5` | 1024 | 1101 | 14 | 51 | 26 |
+| `snomed` `/r4b` | 357 | 393 | 1 | 36 | 0 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
 | `omop` `/r4b` | 24 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
-| `icd-11` `/r4b` | 122 | 146 | 1 | 13 | 11 |
+| `icd-11` `/r4b` | 124 | 146 | 1 | 13 | 9 |
 | `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
 | `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |
 | `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |

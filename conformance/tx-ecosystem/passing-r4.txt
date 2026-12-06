@@ -363,6 +363,7 @@ notSelectable/notSelectable-unprop-true-unknown
 other/dual-filter
 other/validation-dual-filter-in
 other/validation-dual-filter-out
+overload/expand-enum-bad
 overload/expand-enum-good
 overload/expand-mixed
 overload/expand-sysver-vs-override
@@ -549,8 +550,11 @@ simple-cases/simple-expand-contained
 simple-cases/simple-expand-contained-circular
 simple-cases/simple-expand-contained-nested
 simple-cases/simple-expand-enum
+simple-cases/simple-expand-enum-bad
+simple-cases/simple-expand-enum-invalid
 simple-cases/simple-expand-inactive
 simple-cases/simple-expand-isa
+simple-cases/simple-expand-isa-invalid
 simple-cases/simple-expand-prop
 simple-cases/simple-expand-prop-exists-false
 simple-cases/simple-expand-prop-exists-true
@@ -583,6 +587,8 @@ simple-cases/simple-subsumes-unknown-code
 simple-cases/simple-subsumes-unknown-code-coding
 simple-cases/simple-subsumes-unrelated
 simple-cases/simple-subsumes-unrelated-coding
+simple-cases/simple-validate-enum-invalid
+simple-cases/simple-validate-isa-invalid
 simple-cases/simple-validate-prop-exists-false-bad
 simple-cases/simple-validate-prop-exists-false-good
 simple-cases/simple-validate-prop-exists-true-bad
@@ -656,6 +662,8 @@ stored-expansion/stored-expansion-validate-refuse-made-activeonly
 stored-expansion/stored-expansion-validate-refuse-partial
 stored-expansion/stored-expansion-validate-refuse-version
 stored-expansion/stored-expansion-validate-version-other-system
+supplement-url/supplement-url-expand-v1
+supplement-url/supplement-url-expand-v1-use-supplement
 tho/act-class
 tho/act-class-activeonly
 tho/act-exclusion
