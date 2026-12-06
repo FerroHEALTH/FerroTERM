@@ -27,7 +27,7 @@ use super::{ExpandInput, canonical, parameters};
 use crate::compose::{Expansion, Options};
 use crate::language;
 use crate::operations::{OperationError, StoredRefusal};
-use crate::provider::compose::Echoes;
+use crate::provider::compose::{Compose, ConceptRef, Echoes, Include, SystemRef};
 use crate::text_match::{matches_all, same_language};
 use crate::valueset::expansion::{
     Contains, ExpansionOutcome, ExpansionParameter, ExpansionProperty, ParameterValue,
@@ -125,20 +125,8 @@ fn check(
     input: &ExpandInput,
 ) -> Result<(), OperationError> {
     let name = value_set_name(model);
-    if stored.is_partial() {
-        return Err(OperationError::StoredExpansion {
-            reason: StoredRefusal::Partial,
-            message: format!(
-                "The value set '{name}' carries only part of an expansion, so it cannot be expanded from it"
-            ),
-        });
-    }
-    let parameter = |parameter: &str| OperationError::StoredExpansion {
-        reason: StoredRefusal::Parameter,
-        message: format!(
-            "The stored expansion of the value set '{name}' was made with a different value of the parameter {parameter}"
-        ),
-    };
+    check_partial(stored, &name)?;
+    let parameter = |parameter: &str| parameter_refusal(&name, parameter);
     let missing = |what: &str| OperationError::StoredExpansion {
         reason: StoredRefusal::Missing,
         message: format!(
@@ -201,7 +189,83 @@ fn check(
             return Err(missing(url));
         }
     }
-    check_versions(model, stored, input, &name)
+    check_versions(
+        model,
+        stored,
+        Rules {
+            force: &input.force_system_version,
+            check: &input.check_system_version,
+            default: &input.system_version,
+        },
+        &name,
+    )
+}
+
+/// The code system version rules of a request.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Rules<'a> {
+    /// `force-system-version`.
+    pub(crate) force: &'a [String],
+    /// `check-system-version`.
+    pub(crate) check: &'a [String],
+    /// `system-version`, or `default-to-version` on `$validate-code`.
+    pub(crate) default: &'a [String],
+}
+
+/// Refuses a membership question the stored expansion of `model` cannot
+/// answer: only what decides membership has to match, which is whether it is
+/// the whole expansion, the narrowing parameters it was made with, and the
+/// code system versions (the ecosystem's `stored-expansion-validate-*` cases).
+///
+/// # Errors
+///
+/// Returns [`OperationError::StoredExpansion`] for a partial expansion, a
+/// narrowing parameter the request does not share, or a version it does not
+/// accept.
+pub(crate) fn check_membership(
+    model: &ValueSetModel,
+    stored: &StoredExpansion,
+    active_only: Option<bool>,
+    rules: Rules<'_>,
+) -> Result<(), OperationError> {
+    let name = value_set_name(model);
+    check_partial(stored, &name)?;
+    if stored.flag("activeOnly") && active_only != Some(true) {
+        return Err(parameter_refusal(&name, "activeOnly"));
+    }
+    for flag in ["excludeNotForUI", "excludePostCoordinated"] {
+        if stored.flag(flag) {
+            return Err(parameter_refusal(&name, flag));
+        }
+    }
+    if stored.values("filter").next().is_some() {
+        return Err(parameter_refusal(&name, "filter"));
+    }
+    check_versions(model, stored, rules, &name)
+}
+
+/// Refuses a stored expansion that is only part of an expansion.
+fn check_partial(stored: &StoredExpansion, name: &str) -> Result<(), OperationError> {
+    if stored.is_partial() {
+        return Err(OperationError::StoredExpansion {
+            reason: StoredRefusal::Partial,
+            message: format!(
+                "The value set '{name}' carries only part of an expansion, so it cannot be expanded from it"
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// The refusal for a parameter the stored expansion was made with another
+/// value of.
+fn parameter_refusal(name: &str, parameter: &str) -> OperationError {
+    OperationError::StoredExpansion {
+        reason: StoredRefusal::Parameter,
+        message: format!(
+            "The stored expansion of the value set '{name}' was made with a different value of the parameter {parameter}"
+        ),
+    }
 }
 
 /// Refuses a code system version the request names that the stored expansion
@@ -216,7 +280,7 @@ fn check(
 fn check_versions(
     model: &ValueSetModel,
     stored: &StoredExpansion,
-    input: &ExpandInput,
+    rules: Rules<'_>,
     name: &str,
 ) -> Result<(), OperationError> {
     let pinned = |url: &str| {
@@ -227,12 +291,12 @@ fn check_versions(
                 .is_some_and(|s| s.url == url && s.version.is_some())
         })
     };
-    let rules = input
-        .force_system_version
+    let rules = rules
+        .force
         .iter()
-        .chain(&input.check_system_version)
+        .chain(rules.check)
         .map(|c| (c, false))
-        .chain(input.system_version.iter().map(|c| (c, true)));
+        .chain(rules.default.iter().map(|c| (c, true)));
     for (rule, default) in rules {
         let (url, Some(version)) = split(rule) else {
             continue;
@@ -472,4 +536,52 @@ fn echoed(
         }
     }
     out
+}
+
+/// The stored expansion as an enumerating compose: one include per code system
+/// version its entries name, at the version it records, so a membership
+/// question is answered by the code systems themselves.
+pub(crate) fn compose_of(stored: &StoredExpansion) -> Compose {
+    let mut includes: Vec<Include> = Vec::new();
+    enumerate(stored, &stored.contains, &mut includes);
+    Compose {
+        include: includes,
+        ..Compose::default()
+    }
+}
+
+fn enumerate(stored: &StoredExpansion, entries: &[StoredEntry], out: &mut Vec<Include>) {
+    for entry in entries {
+        if let (Some(system), Some(code)) = (&entry.system, &entry.code) {
+            let version = entry.version.clone().or_else(|| {
+                stored
+                    .values("used-codesystem")
+                    .map(split)
+                    .find(|(url, _)| url == system)
+                    .and_then(|(_, version)| version.map(str::to_owned))
+            });
+            let concept = ConceptRef {
+                code: code.clone(),
+                ..ConceptRef::default()
+            };
+            let same = |include: &&mut Include| {
+                include
+                    .system
+                    .as_ref()
+                    .is_some_and(|s| s.url == *system && s.version == version)
+            };
+            match out.iter_mut().find(same) {
+                Some(include) => include.concepts.push(concept),
+                None => out.push(Include {
+                    system: Some(SystemRef {
+                        url: system.clone(),
+                        version,
+                    }),
+                    concepts: vec![concept],
+                    ..Include::default()
+                }),
+            }
+        }
+        enumerate(stored, &entry.contains, out);
+    }
 }

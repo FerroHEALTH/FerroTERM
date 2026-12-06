@@ -11,7 +11,7 @@
 //! renders the `ValueSet` resource with its `expansion`.
 
 mod echo;
-mod stored;
+pub(crate) mod stored;
 mod unasked;
 
 use std::collections::BTreeSet;
