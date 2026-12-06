@@ -44,10 +44,11 @@ requirements() {
 
 # Prints every locked version of one crate in a lock, one per line.
 locked() {
-  awk -v name="\"$2\"" '
+  local lock="$1" crate="$2"
+  awk -v name="\"$crate\"" '
     $1 == "name" && $3 == name { hit = 1; next }
     hit && $1 == "version" { gsub(/"/, "", $3); print $3; hit = 0 }
-    /^\[\[package\]\]/ { hit = 0 }' "$1"
+    /^\[\[package\]\]/ { hit = 0 }' "$lock"
 }
 
 check() {
@@ -146,6 +147,7 @@ self_test() {
       requirement) req='"0.3.0"'; lock="$one"; want='requires fhir-types 0.3.0, the workspace pins 0.7.0' ;;
       copies) req='"0.7.0"'; lock="$two"; want='holds 2 copies of fhir-types (0.3.0 0.7.0)' ;;
       version) req='"0.7.0"'; lock="$other"; want='resolves fhir-types 0.7.1, the root Cargo.lock holds 0.7.0' ;;
+      *) echo "self-test: no drift case named $name" >&2; return 1 ;;
     esac
     fixture "$dir/$name" "$req" "$lock"
     if out="$(check "$dir/$name" 2>&1)"; then

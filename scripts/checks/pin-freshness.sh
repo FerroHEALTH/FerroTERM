@@ -63,6 +63,12 @@ readonly THO_PACKAGE=https://packages.fhir.org/hl7.terminology.r4
 readonly CHROME_LABEL="Chrome for Testing"
 readonly CHROME_FEED=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json
 
+# GET over HTTPS only, at TLS 1.2 or above, failing on an HTTP error status;
+# the arguments are curl's (a URL, and -L to follow redirects).
+https_get() {
+  curl --proto '=https' --tlsv1.2 -fsS "$@"
+}
+
 # The second cell of the matrix row whose first cell is $1, both with their
 # backticks stripped.
 matrix_cell() {
@@ -140,31 +146,33 @@ unreadable_pin() {
 # The taiki-e/install-action commit pinned on the step of the workflow $2 that
 # installs the tool $1 at a version, or nothing.
 install_action_commit() {
-  awk -v tool="$1" '
+  local tool="$1" workflow="$2"
+  awk -v tool="$tool" '
     /uses: taiki-e\/install-action@[0-9a-f]+/ {
       commit = $0; sub(/.*install-action@/, "", commit); sub(/[^0-9a-f].*/, "", commit)
     }
     /^[ \t]*tool:/ {
       line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
       for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print commit; exit }
-    }' "$2"
+    }' "$workflow"
 }
 
 # The version the workflow $2 installs the tool $1 at through
 # taiki-e/install-action, or nothing.
 install_action_pin() {
-  awk -v tool="$1" '
+  local tool="$1" workflow="$2"
+  awk -v tool="$tool" '
     /^[ \t]*tool:/ {
       line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
       for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print substr(tools[i], length(tool) + 2); exit }
-    }' "$2"
+    }' "$workflow"
 }
 
 # The newest version of the tool $1 the manifest of the taiki-e/install-action
 # commit $2 lists, the newest the action installs against its checksum.
 install_action_latest() {
-  curl --proto '=https' --tlsv1.2 -fsS \
-    "https://raw.githubusercontent.com/taiki-e/install-action/$2/manifests/$1.json" \
+  local tool="$1" commit="$2"
+  https_get "https://raw.githubusercontent.com/taiki-e/install-action/$commit/manifests/$tool.json" \
     | jq -er '.latest.version | select(type == "string" and length > 0)'
 }
 
@@ -297,7 +305,7 @@ cell="$(matrix_cell "$SUITE_LABEL")"
 pinned="$(cell_suite_version <<< "$cell")"
 if [[ -z "$pinned" ]]; then
   unreadable_pin "$SUITE_LABEL" "no (test cases X) version in $MATRIX"
-elif ! latest="$(curl --proto '=https' --tlsv1.2 -fsSL "$SUITE_PACKAGE" | registry_latest 2>&1)"; then
+elif ! latest="$(https_get -L "$SUITE_PACKAGE" | registry_latest 2>&1)"; then
   unreadable_pin "$SUITE_LABEL" "could not read the latest version at $SUITE_PACKAGE ($latest)"
 else
   report "$SUITE_LABEL" "$pinned" "$latest" "$SUITE_PACKAGE" "$(cell_held <<< "$cell")"
@@ -307,7 +315,7 @@ cell="$(matrix_cell "$R6_LABEL")"
 pinned="$(cell_version <<< "$cell")"
 if [[ -z "$pinned" ]]; then
   unreadable_pin "$R6_LABEL" "no pin row in $MATRIX"
-elif ! latest="$(curl --proto '=https' --tlsv1.2 -fsSL "$R6_PACKAGE" | registry_latest 2>&1)"; then
+elif ! latest="$(https_get -L "$R6_PACKAGE" | registry_latest 2>&1)"; then
   unreadable_pin "$R6_LABEL" "could not read the latest version at $R6_PACKAGE ($latest)"
 else
   report "$R6_LABEL" "$pinned" "$latest" "$R6_PACKAGE" "$(cell_held <<< "$cell")"
@@ -317,7 +325,7 @@ cell="$(matrix_cell "$THO_LABEL")"
 pinned="$(cell_version <<< "$cell")"
 if [[ -z "$pinned" ]]; then
   unreadable_pin "$THO_LABEL" "no pin row in $MATRIX"
-elif ! latest="$(curl --proto '=https' --tlsv1.2 -fsSL "$THO_PACKAGE" | registry_latest 2>&1)"; then
+elif ! latest="$(https_get -L "$THO_PACKAGE" | registry_latest 2>&1)"; then
   unreadable_pin "$THO_LABEL" "could not read the latest version at $THO_PACKAGE ($latest)"
 else
   report "$THO_LABEL" "$pinned" "$latest" "$THO_PACKAGE" "$(cell_held <<< "$cell")"
@@ -327,7 +335,7 @@ cell="$(matrix_cell "$CHROME_LABEL")"
 pinned="$(cell_version <<< "$cell")"
 if [[ -z "$pinned" ]]; then
   unreadable_pin "$CHROME_LABEL" "no pin row in $MATRIX"
-elif ! latest="$(curl --proto '=https' --tlsv1.2 -fsSL "$CHROME_FEED" | chrome_stable 2>&1)"; then
+elif ! latest="$(https_get -L "$CHROME_FEED" | chrome_stable 2>&1)"; then
   unreadable_pin "$CHROME_LABEL" "could not read the newest Stable release from $CHROME_FEED ($latest)"
 else
   report "$CHROME_LABEL" "$pinned" "$latest" "$CHROME_FEED" "$(cell_held <<< "$cell")"

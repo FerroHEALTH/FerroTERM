@@ -18,15 +18,16 @@ readonly DIR=conformance/tx-ecosystem
 
 # The pass count of surface $1 (r4, r4b, r5).
 passed() {
-  local list=$DIR/passing.txt
-  [[ "$1" = r4b ]] || list="$DIR/passing-$1.txt"
+  local surface="$1" list=$DIR/passing.txt
+  [[ "$surface" = r4b ]] || list="$DIR/passing-$surface.txt"
   grep -c . "$list"
 }
 
 # The general rows of not-applicable.tsv for surface $1 with reason $2 (any
 # when empty).
 inapplicable() {
-  awk -F'\t' -v surface="$1" -v reason="$2" \
+  local surface="$1" reason="$2"
+  awk -F'\t' -v surface="$surface" -v reason="$reason" \
     '!/^#/ && $1 == surface && $2 == "general" && (reason == "" || $4 == reason)' "$DIR/not-applicable.tsv" | wc -l | tr -d ' '
 }
 

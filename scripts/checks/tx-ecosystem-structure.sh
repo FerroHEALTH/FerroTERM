@@ -275,8 +275,9 @@ EOF
 EOF
   report="$(structure "$work/out" "$work/tests")"
   check() {
-    if ! grep -qxF -- "$1" <<< "$report"; then
-      echo "  FAIL: no line [$1]" >&2
+    local line="$1"
+    if ! grep -qxF -- "$line" <<< "$report"; then
+      echo "  FAIL: no line [$line]" >&2
       failed=1
     fi
   }

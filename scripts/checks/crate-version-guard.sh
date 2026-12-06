@@ -97,13 +97,13 @@ self_test() {
 
   # bump VERSION: moves the whole line, the root requirements and the lock.
   bump() {
-    local file
+    local version="$1" file
     for file in Cargo.toml crates/rf2/Cargo.toml crates/quiet/Cargo.toml Cargo.lock; do
-      sed -i.bak -E "s/(version = \"?)0\.[0-9]+\.[0-9]+/\1$1/" "$dir/repo/$file"
-      sed -i.bak -E "s/(path = \"crates\/[a-z0-9-]+\", version = \")[0-9.]+/\1$1/" "$dir/repo/$file"
+      sed -i.bak -E "s/(version = \"?)0\.[0-9]+\.[0-9]+/\1$version/" "$dir/repo/$file"
+      sed -i.bak -E "s/(path = \"crates\/[a-z0-9-]+\", version = \")[0-9.]+/\1$version/" "$dir/repo/$file"
       rm "$dir/repo/$file.bak"
     done
-    sed -i.bak -E "/^name = \"(rf2|quiet)\"/{n;s/^version = \"[0-9.]+\"/version = \"$1\"/;}" "$dir/repo/Cargo.lock"
+    sed -i.bak -E "/^name = \"(rf2|quiet)\"/{n;s/^version = \"[0-9.]+\"/version = \"$version\"/;}" "$dir/repo/Cargo.lock"
     rm "$dir/repo/Cargo.lock.bak"
   }
   change() { echo "// $1" >>"$dir/repo/crates/rf2/src/lib.rs"; }
@@ -269,18 +269,22 @@ done
 [[ "$fail" -eq 0 ]] || exit 1
 
 # The compatibility line of version $1 (the Cargo caret rule).
-line_of() { compat_line "$1"; }
+line_of() {
+  local version="$1"
+  compat_line "$version"
+}
 
 # Whether version $1 sorts strictly above version $2.
 version_above() {
-  [[ "$1" != "$2" ]] && [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]]
+  local candidate="$1" baseline="$2"
+  [[ "$candidate" != "$baseline" ]] && [[ "$(printf '%s\n%s\n' "$candidate" "$baseline" | sort -V | tail -n 1)" = "$candidate" ]]
 }
 
 # The sparse index path of crate $1 (Cargo Book, "Registry Index", Index
 # files): 1/, 2/, 3/<first char>/ or <first two>/<next two>/ before the name.
 index_path() {
-  local name
-  name="$(tr '[:upper:]' '[:lower:]' <<<"$1")"
+  local crate="$1" name
+  name="$(tr '[:upper:]' '[:lower:]' <<<"$crate")"
   case "${#name}" in
     1) echo "1/$name" ;;
     2) echo "2/$name" ;;
@@ -292,8 +296,8 @@ index_path() {
 # The newest stable, unyanked release of crate $1 on the index; empty when the
 # index has none. Exits the guard when the index cannot be read.
 published_version() {
-  local index="${CRATE_GUARD_INDEX:-https://index.crates.io}" path body status file
-  path="$(index_path "$1")"
+  local crate="$1" index="${CRATE_GUARD_INDEX:-https://index.crates.io}" path body status file
+  path="$(index_path "$crate")"
   if [[ "$index" == file://* ]]; then
     [[ -d "${index#file://}" ]] || { echo "::error::crate-version-guard: the index ${index} is not a directory." >&2; exit 1; }
     [[ -f "${index#file://}/$path" ]] || return 0
@@ -305,7 +309,7 @@ published_version() {
     case "$status" in
       200) body="$(cat "$file")"; rm -f "$file" ;;
       404) rm -f "$file"; return 0 ;;
-      *) rm -f "$file"; echo "::error::crate-version-guard: the index answered $status for $1 at $index/$path; the newest release cannot be read." >&2; exit 1 ;;
+      *) rm -f "$file"; echo "::error::crate-version-guard: the index answered $status for $crate at $index/$path; the newest release cannot be read." >&2; exit 1 ;;
     esac
   fi
   jq -r 'select(.yanked | not) | .vers | select(test("-") | not)' <<<"$body" | sort -V | tail -n 1

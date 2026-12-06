@@ -28,12 +28,14 @@ readonly SELF=scripts/quickstart/tour.sh
 
 # anchor_body NAME: the lines between `# ANCHOR: NAME` and its end.
 anchor_body() {
-  awk -v name="$1" '$0 == "# ANCHOR_END: " name { p = 0 } p { print } $0 == "# ANCHOR: " name { p = 1 }' "$SELF"
+  local name="$1"
+  awk -v name="$name" '$0 == "# ANCHOR_END: " name { p = 0 } p { print } $0 == "# ANCHOR: " name { p = 1 }' "$SELF"
 }
 
 # readme_body NAME: the fenced block under README.md's `<!-- tour:NAME -->`.
 readme_body() {
-  awk -v name="$1" '
+  local name="$1"
+  awk -v name="$name" '
     $0 == "<!-- tour:" name " -->" { want = 1; next }
     want && $0 == "```sh" { want = 0; p = 1; next }
     p && $0 == "```" { exit }

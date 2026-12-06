@@ -118,7 +118,8 @@ trap '[[ -z "$container" ]] || "$runtime" rm -f -v "$container" > /dev/null 2>&1
 
 # The sha256 of a directory: the sorted listing of its files' digests, hashed.
 tree_digest() {
-  (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
+  local dir="$1"
+  (cd "$dir" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 
 index=""

@@ -43,7 +43,8 @@ counts_close='<!-- end of badge counts -->'
 
 # The rows of a mode table, header and comments left out.
 mode_rows() {
-  awk -F'\t' '!/^#/ && NF && $1 != "surface"' "$1"
+  local table="$1"
+  awk -F'\t' '!/^#/ && NF && $1 != "surface"' "$table"
 }
 
 # The book's table of hand runs, rendered from hand-run.tsv between its markers.
@@ -56,35 +57,40 @@ hand_run_table() {
 # The page $4 with the block between the lines $1 and $2 replaced by the
 # file $3, which carries both lines.
 page_with_block() {
-  awk -v first="$1" -v last="$2" -v table="$3" '
+  local first="$1" last="$2" table="$3" page="$4"
+  awk -v first="$first" -v last="$last" -v table="$table" '
     $0 == first { while ((getline line < table) > 0) print line; skip = 1; next }
     $0 == last { skip = 0; next }
-    !skip { print }' "$4"
+    !skip { print }' "$page"
 }
 
 # The book page with its table of hand runs replaced by TABLE_FILE.
 book_with_table() {
-  page_with_block "$hand_open" "$hand_close" "$1" "$book"
+  local table_file="$1"
+  page_with_block "$hand_open" "$hand_close" "$table_file" "$book"
 }
 
 # The cases of mode $2 on surface $1 that do not apply there, from the
 # inventory scripts/checks/tx-ecosystem.sh holds to each run. Each badge counts
 # them out of its fraction, and the book's conformance page names them (#1544).
 not_applicable() {
-  awk -F'\t' -v surface="$1" -v mode="$2" '!/^#/ && $1 == surface && $2 == mode' \
+  local surface="$1" mode="$2"
+  awk -F'\t' -v surface="$surface" -v mode="$mode" '!/^#/ && $1 == surface && $2 == mode' \
     conformance/tx-ecosystem/not-applicable.tsv | wc -l | tr -d ' '
 }
 
 # The failing cases of mode $2 on surface $1 an open upstream report holds,
 # which colour its badge as upstream's (#1545).
 held() {
-  awk -F'\t' -v surface="$1" -v mode="$2" '!/^#/ && $1 == surface && $2 == mode' "$held_rows" | wc -l | tr -d ' '
+  local surface="$1" mode="$2"
+  awk -F'\t' -v surface="$surface" -v mode="$mode" '!/^#/ && $1 == surface && $2 == mode' "$held_rows" | wc -l | tr -d ' '
 }
 
 # The field $2 of the not-claimed row of mode $1 (2: the badge message, 3: the
 # reason), empty for a claimed mode.
 claim_field() {
-  awk -F'\t' -v mode="$1" -v field="$2" '!/^#/ && $1 == mode { print $field }' "$not_claimed"
+  local mode="$1" field="$2"
+  awk -F'\t' -v mode="$mode" -v field="$field" '!/^#/ && $1 == mode { print $field }' "$not_claimed"
 }
 
 # The book's table of badge counts: per tx-ecosystem badge, what it passes,
@@ -127,6 +133,13 @@ fi
 mkdir -p "$out"
 
 total="$(tr -d '[:space:]' < conformance/tx-ecosystem/total.txt)"
+
+# The text of file $1 with every run of white space read as one space, so a
+# sentence the book wraps across lines still matches.
+one_line() {
+  local file="$1"
+  tr -s '[:space:]' ' ' < "$file"
+}
 
 # The suite version the pin table names (docs/VERSIONS.md is the source of truth).
 suite="$(grep -oE 'test cases [0-9]+\.[0-9]+\.[0-9]+' docs/VERSIONS.md | head -1 | sed 's/test cases //')"
@@ -175,9 +188,9 @@ badge() {
 # The pass list of a surface and a mode, named as scripts/checks/tx-ecosystem.sh
 # names it.
 pass_list() {
-  local list=conformance/tx-ecosystem/passing
-  [[ "$1" = r4b ]] || list="$list-$1"
-  [[ "$2" = general ]] || list="$list-$2"
+  local surface="$1" mode="$2" list=conformance/tx-ecosystem/passing
+  [[ "$surface" = r4b ]] || list="$list-$surface"
+  [[ "$mode" = general ]] || list="$list-$mode"
   printf '%s.txt' "$list"
 }
 
@@ -258,7 +271,8 @@ jq -cn --arg message "$served" --argjson logo "$(badge_logo_fields exchange)" \
 echo "conformance-badges: fhir-versions.json $served"
 
 count_rows() {
-  grep -cvE '^(#|[[:space:]]*$)' "$1" || true
+  local file="$1"
+  grep -cvE '^(#|[[:space:]]*$)' "$file" || true
 }
 
 mvc=conformance/ehds/mvc-synthetic.tsv
@@ -323,7 +337,7 @@ if [[ "$(grep -cE "$table_row" "$table")" != "$(badge_rows | wc -l | tr -d ' ')"
   table_failures=$((table_failures + 1))
 fi
 for measured in $(mode_rows "$hand_run" | cut -f4 | sort -u); do
-  if ! tr -s '[:space:]' ' ' < "$table" | grep -qF "measured by hand on $measured"; then
+  if ! one_line "$table" | grep -qF "measured by hand on $measured"; then
     echo "conformance-badges: $table does not say the hand runs were measured by hand on $measured" >&2
     table_failures=$((table_failures + 1))
   fi
@@ -346,12 +360,12 @@ rm -f "$rendered"
 # general badge reads, and says each mode badge on /r4b leaves out its R4B
 # surface cases.
 inapplicable_sentence="do not apply on their surface: $(not_applicable r4 general) cases on R4, $(not_applicable r4b general) on R4B and $(not_applicable r5 general) on R5."
-if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$inapplicable_sentence"; then
+if ! one_line "$book" | grep -qF "$inapplicable_sentence"; then
   echo "conformance-badges: $book does not say the first two rows $inapplicable_sentence" >&2
   table_failures=$((table_failures + 1))
 fi
 fraction_sentence="R4 reads \`$(jq -r .message "$out/r4.json")\`, R4B \`$(jq -r .message "$out/r4b.json")\` and R5 \`$(jq -r .message "$out/r5.json")\`"
-if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$fraction_sentence"; then
+if ! one_line "$book" | grep -qF "$fraction_sentence"; then
   echo "conformance-badges: $book does not say $fraction_sentence" >&2
   table_failures=$((table_failures + 1))
 fi
@@ -362,7 +376,7 @@ while IFS= read -r mode; do
     table_failures=$((table_failures + 1))
   fi
 done < <(awk -F'\t' '!/^#/ && $1 == "r4b" && $2 != "general" && $2 != "mode" { print $2 }' conformance/tx-ecosystem/not-applicable.tsv | sort -u)
-if ! tr -s '[:space:]' ' ' < "$book" | grep -qF "$mode_sentence"; then
+if ! one_line "$book" | grep -qF "$mode_sentence"; then
   echo "conformance-badges: $book does not say each mode $mode_sentence" >&2
   table_failures=$((table_failures + 1))
 fi
@@ -381,7 +395,7 @@ if [[ -n "$self_test" ]]; then
       exit 1
     fi
   done
-  if tr -s '[:space:]' ' ' < "$book" | grep -qF "do not apply on their surface: 999 cases on R4,"; then
+  if one_line "$book" | grep -qF "do not apply on their surface: 999 cases on R4,"; then
     echo "conformance-badges: self-test: the not-applicable sentence matches a wrong count" >&2
     exit 1
   fi

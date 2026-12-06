@@ -20,7 +20,8 @@ page=docs/post-quantum.md
 badge_url='https://img.shields.io/endpoint?url=https%3A%2F%2Fferroterm.eu%2Fconformance%2Fpost-quantum.json'
 
 rows() {
-  grep -vE '^(#|$)' "$1" | tail -n +2
+  local inventory="$1"
+  grep -vE '^(#|$)' "$inventory" | tail -n +2
 }
 
 # The markdown table of the inventory.
