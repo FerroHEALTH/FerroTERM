@@ -25,8 +25,13 @@ pub(super) fn codes(
     Ok(invalid_codes(sources.registry, &model.compose)?)
 }
 
-/// `validation` with the error that its value set is invalid for validation,
-/// when `invalid` names codes.
+/// `validation` with the issue that its value set is invalid for validation,
+/// when `invalid` names codes: an error beside a code the value set does not
+/// hold, a warning beside one it does.
+///
+/// `result` says whether the code supplied is valid in the value set
+/// (<https://hl7.org/fhir/R5/valueset-operation-validate-code.html>), so a
+/// member stays valid and only learns that the value set is defective.
 // NOTE: the ecosystem's `simple-validate-enum-invalid` and `-isa-invalid` cases answer a
 // validation against such a value set and add this error to the usual ones (test cases 1.12.0).
 pub(super) fn noted(
@@ -38,7 +43,7 @@ pub(super) fn noted(
         return validation;
     }
     validation.issues.push(Issue {
-        severity: "error",
+        severity: if validation.result { "warning" } else { "error" },
         code: "invalid",
         kind: "vs-invalid",
         message: Some(MessageId::Declared("VALUESET_INVALID_FOR_VALIDATION")),
@@ -49,7 +54,6 @@ pub(super) fn noted(
         ),
         expression: None,
     });
-    validation.result = false;
     validation.message = message_of(&validation.issues);
     validation
 }

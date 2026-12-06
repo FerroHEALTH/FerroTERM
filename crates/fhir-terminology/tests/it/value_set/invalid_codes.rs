@@ -192,3 +192,27 @@ fn a_supplement_sharing_its_code_system_url_is_warned_about_in_the_expansion() {
         issue.text
     );
 }
+
+#[test]
+fn a_member_of_an_invalid_value_set_stays_valid_with_a_warning() {
+    let outcome = value_set_validate_code::validate_code(
+        &world().sources(),
+        &ValueSetValidateInput {
+            inline_value_set: Some(Ok(model(&enumerated()))),
+            system: Some(SYSTEM.to_owned()),
+            code: Some(String::from("code1")),
+            ..ValueSetValidateInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(outcome.result, "a member stays valid: {outcome:?}");
+    let invalid = outcome
+        .issues
+        .iter()
+        .find(|i| i.message_id() == Some("VALUESET_INVALID_FOR_VALIDATION"))
+        .unwrap_or_else(|| panic!("the value set is reported defective: {:?}", outcome.issues));
+    assert_eq!(
+        (invalid.severity, invalid.code, invalid.kind),
+        ("warning", "invalid", "vs-invalid")
+    );
+}
