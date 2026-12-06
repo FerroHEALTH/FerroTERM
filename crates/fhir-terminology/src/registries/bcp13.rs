@@ -128,15 +128,20 @@ impl MediaType {
         format!("{}/{}", self.kind, self.subtype)
     }
 
-    /// `type/subtype; name=value; …`.
+    /// `type/subtype; name=value; …`, the parameters sorted by name and a
+    /// value that is no token quoted.
+    // NOTE: tx-ecosystem IG test cases 1.12.0 (54ae123), mimetype-cs-validate-quoted-semicolon: the
+    // normal form of `text/plain; z="a;b=c"; a=1` is `text/plain; a=1; z="a;b=c"`.
     #[must_use]
     pub fn canonical(&self) -> String {
+        let mut parameters: Vec<&(String, String)> = self.parameters.iter().collect();
+        parameters.sort_by(|a, b| a.0.cmp(&b.0));
         let mut text = self.base();
-        for (name, value) in &self.parameters {
+        for (name, value) in parameters {
             text.push_str("; ");
             text.push_str(name);
             text.push('=');
-            text.push_str(value);
+            text.push_str(&written(value));
         }
         text
     }
@@ -181,29 +186,41 @@ fn is_token(s: &str) -> bool {
 }
 
 /// Parses `text` as a media type with parameters.
+// NOTE: RFC 9110 §5.6.4 and §8.3.1: a parameter value is a token or a quoted-string, and a `;`
+// or `=` inside the quotes is part of the value, so the split follows the quotes.
 #[must_use]
 pub fn parse(text: &str) -> Option<MediaType> {
-    let mut pieces = text.split(';');
-    let base = pieces.next()?.trim();
+    let (base, mut rest) = text.split_once(';').map_or((text, ""), |(b, r)| (b, r));
+    let base = base.trim();
     let (kind, subtype) = base.split_once('/')?;
     if !is_restricted_name(kind) || !is_restricted_name(subtype) {
         return None;
     }
     let mut parameters = Vec::new();
-    for piece in pieces {
-        let piece = piece.trim();
-        if piece.is_empty() {
+    let mut more = text.contains(';');
+    while more {
+        let (name, after) = rest.split_once('=')?;
+        let name = name.trim();
+        if !is_token(name) {
             return None;
         }
-        let (name, value) = piece.split_once('=')?;
-        let name = name.trim();
-        let value = value.trim();
-        let value = value
-            .strip_prefix('"')
-            .and_then(|v| v.strip_suffix('"'))
-            .unwrap_or(value);
-        if !is_token(name) || !is_token(value) {
-            return None;
+        let after = after.trim_start();
+        let (value, tail) = if let Some(quoted) = after.strip_prefix('"') {
+            quoted_string(quoted)?
+        } else {
+            let end = after.find(';').unwrap_or(after.len());
+            let (token, tail) = after.split_at(end);
+            let token = token.trim_end();
+            if !is_token(token) {
+                return None;
+            }
+            (token.to_owned(), tail)
+        };
+        let tail = tail.trim_start();
+        match tail.strip_prefix(';') {
+            Some(next) => rest = next,
+            None if tail.is_empty() => more = false,
+            None => return None,
         }
         parameters.push((name.to_ascii_lowercase(), value.to_ascii_lowercase()));
     }
@@ -212,6 +229,41 @@ pub fn parse(text: &str) -> Option<MediaType> {
         subtype: subtype.to_ascii_lowercase(),
         parameters,
     })
+}
+
+/// The value of a quoted-string whose opening `"` is already read, and the
+/// text after its closing `"`; `None` when it never closes or holds a
+/// character RFC 9110 §5.6.4 leaves out.
+fn quoted_string(text: &str) -> Option<(String, &str)> {
+    let mut value = String::new();
+    let mut chars = text.char_indices();
+    while let Some((at, c)) = chars.next() {
+        match c {
+            '"' => return Some((value, text.get(at + 1..)?)),
+            '\\' => value.push(chars.next().map(|(_, escaped)| escaped)?),
+            '\t' | ' '..='~' => value.push(c),
+            c if u32::from(c) >= 0x80 => value.push(c),
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// `value` as it is written in a normal form: a token as it is, anything
+/// else as a quoted-string with `"` and `\` escaped (RFC 9110 §5.6.4).
+fn written(value: &str) -> String {
+    if is_token(value) {
+        return value.to_owned();
+    }
+    let mut out = String::from('"');
+    for c in value.chars() {
+        if c == '"' || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    out
 }
 
 /// The BCP 13 grammar: RFC 6838 media types over the IANA registry.
