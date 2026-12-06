@@ -80,7 +80,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068 |
 | `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
-| `omop` | `/r4b` | `passing-omop.txt` | 21 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1757, #1758, #1759, #1068, #1380 |
+| `omop` | `/r4b` | `passing-omop.txt` | 23 of 40 | a fixture built from the suite's omop files | #1364, #1754, #1759, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of
 `ci-modes.tsv` weekly and on demand, each lane fetching its content from its

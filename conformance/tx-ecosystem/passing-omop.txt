@@ -9,6 +9,8 @@ omop/omop-basic-validation-code-good-vs
 omop/omop-basic-validation-code-good-vs-url
 omop/omop-basic-validation-codeableconcept-bad
 omop/omop-basic-validation-codeableconcept-bad-display
+omop/omop-basic-validation-codeableconcept-bad-version
+omop/omop-basic-validation-codeableconcept-bad-vs
 omop/omop-basic-validation-codeableconcept-good
 omop/omop-basic-validation-codeableconcept-good-vs
 omop/omop-basic-validation-coding-bad

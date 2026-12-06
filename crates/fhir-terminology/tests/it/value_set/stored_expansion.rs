@@ -6,9 +6,11 @@
 //! `stored-expansion` cases (test cases 1.12.0).
 
 use fhir_terminology::operations::expand::ExpandInput;
-use fhir_terminology::operations::{OperationError, StoredRefusal, expand};
+use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
+use fhir_terminology::operations::{OperationError, expand};
 use fhir_terminology::valueset::expansion::{Contains, ExpansionOutcome, ParameterValue};
 use fhir_terminology::valueset::model::ValueSetModel;
+use fhir_terminology::valueset::stored_expansion::StoredRefusal;
 use fhir_types::codec::Json;
 use serde_json::{Value, json};
 
@@ -554,4 +556,217 @@ fn an_r4_value_set_carries_its_expansion_properties_in_the_cross_version_extensi
         outcome.properties.first().and_then(|p| p.uri.as_deref()),
         Some("http://hl7.org/fhir/concept-properties#status")
     );
+}
+
+/// A world serving `SYSTEM` 1.0.0 with `a`, an inactive `b`, `c`, `c1` and a
+/// `d` the stored expansion leaves out.
+fn served() -> World {
+    World::of(&[(
+        "CodeSystem-stored.json",
+        json!({
+          "resourceType": "CodeSystem", "url": SYSTEM, "version": "1.0.0", "name": "Stored",
+          "status": "active", "content": "complete",
+          "concept": [
+            {"code": "a", "display": "Alpha"},
+            {"code": "b", "display": "Beta",
+             "property": [{"code": "status", "valueCode": "retired"}]},
+            {"code": "c", "display": "Gamma", "concept": [{"code": "c1", "display": "Gamma one"}]},
+            {"code": "d", "display": "Delta"}
+          ]
+        }),
+    )])
+}
+
+fn validated(
+    resource: &Value,
+    request: ValueSetValidateInput,
+) -> Result<value_set_validate_code::Validation, OperationError> {
+    value_set_validate_code::validate_code(
+        &served().sources(),
+        &ValueSetValidateInput {
+            inline_value_set: Some(Ok(model(resource))),
+            system: Some(SYSTEM.to_owned()),
+            ..request
+        },
+    )
+}
+
+#[test]
+fn membership_is_answered_from_the_stored_codes_by_the_code_system() {
+    let plain = value_set(&stored(&[]));
+    let member = validated(
+        &plain,
+        ValueSetValidateInput {
+            code: Some(String::from("a")),
+            ..ValueSetValidateInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(member.result, "{member:?}");
+    assert_eq!(member.display.as_deref(), Some("Alpha"));
+    let outside = validated(
+        &plain,
+        ValueSetValidateInput {
+            code: Some(String::from("d")),
+            ..ValueSetValidateInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(
+        !outside.result,
+        "a code of the system the stored expansion leaves out is no member"
+    );
+    let language = validated(
+        &plain,
+        ValueSetValidateInput {
+            code: Some(String::from("a")),
+            display_language: Some(String::from("de")),
+            ..ValueSetValidateInput::default()
+        },
+    )
+    .expect("validates");
+    assert!(
+        language.result,
+        "displays are the code system's, so the display language decides nothing"
+    );
+}
+
+#[test]
+fn a_membership_question_is_refused_on_what_decides_membership() {
+    let refused =
+        |resource: &Value, request: ValueSetValidateInput| match validated(resource, request) {
+            Err(OperationError::StoredExpansion { reason, .. }) => reason,
+            other => panic!("a stored expansion refusal, got {other:?}"),
+        };
+    let mut short = stored(&[]);
+    short["total"] = json!(10);
+    assert_eq!(
+        refused(
+            &value_set(&short),
+            ValueSetValidateInput {
+                code: Some(String::from("a")),
+                ..ValueSetValidateInput::default()
+            }
+        ),
+        StoredRefusal::Partial
+    );
+    let made_active = value_set(&stored(&[
+        json!({"name": "activeOnly", "valueBoolean": true}),
+    ]));
+    assert_eq!(
+        refused(
+            &made_active,
+            ValueSetValidateInput {
+                code: Some(String::from("a")),
+                ..ValueSetValidateInput::default()
+            }
+        ),
+        StoredRefusal::Parameter
+    );
+    assert_eq!(
+        refused(
+            &value_set(&stored(&[])),
+            ValueSetValidateInput {
+                code: Some(String::from("a")),
+                force_system_version: vec![format!("{SYSTEM}|2.0.0")],
+                ..ValueSetValidateInput::default()
+            }
+        ),
+        StoredRefusal::Version
+    );
+}
+
+/// A world holding the stored value set alone, and an outer value set
+/// importing it.
+fn importing(expansion: &Value) -> (World, Value) {
+    let world = World::of(&[("ValueSet-stored.json", value_set(expansion))]);
+    let outer = json!({
+      "resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/outer",
+      "version": "1.0.0", "name": "Outer", "status": "active",
+      "compose": {"include": [{"valueSet": [SET]}]}
+    });
+    (world, outer)
+}
+
+#[test]
+fn an_import_of_a_value_set_defined_by_its_stored_expansion_takes_its_codes() {
+    let (world, outer) = importing(&stored(&[]));
+    let all = run(&world, &outer, ExpandInput::default()).expect("expands");
+    assert_eq!(
+        tree(&all.contains),
+        ["a", "b!", "c~", "c1"],
+        "an import is flat"
+    );
+    assert!(
+        all.contains
+            .iter()
+            .all(|c| c.stated_version && c.properties.is_empty())
+    );
+    assert_eq!(
+        uri_parameters(&all, "used-codesystem"),
+        [format!("{SYSTEM}|1.0.0").as_str()]
+    );
+    let active = run(
+        &world,
+        &outer,
+        ExpandInput {
+            active_only: Some(true),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(tree(&active.contains), ["a", "c~", "c1"]);
+    let filtered = run(
+        &world,
+        &outer,
+        ExpandInput {
+            filter: Some(String::from("gamma")),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(
+        (filtered.total, tree(&filtered.contains)),
+        (2, vec![String::from("c~"), String::from("c1")])
+    );
+    let page = run(
+        &world,
+        &outer,
+        ExpandInput {
+            count: Some(2),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(
+        (page.total, tree(&page.contains)),
+        (4, vec![String::from("a"), String::from("b!")])
+    );
+}
+
+#[test]
+fn an_import_the_stored_expansion_cannot_answer_is_refused() {
+    let (world, outer) = importing(&stored(&[]));
+    match run(
+        &world,
+        &outer,
+        ExpandInput {
+            display_language: Some(String::from("de")),
+            ..ExpandInput::default()
+        },
+    ) {
+        Err(OperationError::StoredExpansion { reason, .. }) => {
+            assert_eq!(reason, StoredRefusal::Parameter);
+        }
+        other => panic!("a refusal, got {other:?}"),
+    }
+    let mut short = stored(&[]);
+    short["total"] = json!(10);
+    let (world, outer) = importing(&short);
+    match run(&world, &outer, ExpandInput::default()) {
+        Err(OperationError::StoredExpansion { reason, .. }) => {
+            assert_eq!(reason, StoredRefusal::Partial);
+        }
+        other => panic!("a refusal, got {other:?}"),
+    }
 }

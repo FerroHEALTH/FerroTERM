@@ -22,6 +22,7 @@ use roaring::RoaringBitmap;
 use serde::Deserialize;
 
 use crate::provider::compose::{Compose, ImplicitMetadata, Include, SystemRef};
+use crate::provider::concept_map::{ConceptMapModel, MapSelection};
 use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, FilterDefinition, ImplicitArgument,
     ImplicitForm, PropertyDefinition, PropertyKind,
@@ -33,6 +34,8 @@ use crate::provider::{
     PropertyValue, Status, error::ProviderError,
 };
 use crate::stored;
+
+mod maps;
 use crate::stored::artifact::{Artifact, Layout};
 use crate::stored::system::{StoredProvider, StoredSystem};
 
@@ -112,6 +115,10 @@ pub struct Omop {
     codes: Vec<String>,
     /// The concepts per `domain_id`.
     domains: BTreeMap<String, RoaringBitmap>,
+    /// The concepts per `vocabulary_id`.
+    vocabularies: BTreeMap<String, RoaringBitmap>,
+    /// The `vocabulary_concept_id` of each vocabulary.
+    vocabulary_concepts: BTreeMap<String, String>,
     /// The language of the `concept_name`s.
     language: String,
 }
@@ -128,32 +135,63 @@ impl std::fmt::Debug for Omop {
 /// One OMOP vocabulary release behind the seam.
 pub type OmopProvider = StoredProvider<Omop>;
 
-/// Reads the code of every concept and the concepts of each domain.
-fn columns(
-    artifact: &Artifact,
-) -> Result<(Vec<String>, BTreeMap<String, RoaringBitmap>), concept_store::store::StoreError> {
+/// What the provider reads from every concept once, at open.
+#[derive(Default)]
+struct Columns {
+    codes: Vec<String>,
+    domains: BTreeMap<String, RoaringBitmap>,
+    vocabularies: BTreeMap<String, RoaringBitmap>,
+    vocabulary_concepts: BTreeMap<String, String>,
+}
+
+/// Reads the code of every concept, the concepts of each domain and of each
+/// vocabulary, and the concept id of each vocabulary.
+fn columns(artifact: &Artifact) -> Result<Columns, concept_store::store::StoreError> {
     let domain_key = artifact.key_of(DOMAIN_KEY);
-    let mut codes = Vec::new();
-    let mut domains: BTreeMap<String, RoaringBitmap> = BTreeMap::new();
+    let vocabulary_key = artifact.key_of(VOCABULARY_KEY);
+    let vocabulary_concept_key = artifact.key_of(maps::VOCABULARY_CONCEPT_KEY);
+    let mut out = Columns::default();
     for index in 0..artifact.concepts {
         let ordinal = Ordinal::new(index);
         let Some(concept) = artifact.store.concept(ordinal)? else {
-            codes.push(String::new());
+            out.codes.push(String::new());
             continue;
         };
-        codes.push(concept.code);
+        out.codes.push(concept.code);
+        let mut vocabulary = None;
+        let mut vocabulary_concept = None;
         for (key, values) in artifact.store.properties(ordinal)? {
-            if Some(key) != domain_key {
-                continue;
-            }
             for value in values {
-                if let record::PropertyValueRef::Code(domain) = value {
-                    domains.entry(domain.to_owned()).or_default().insert(index);
+                let (record::PropertyValueRef::Code(text) | record::PropertyValueRef::String(text)) =
+                    value
+                else {
+                    continue;
+                };
+                if Some(key) == domain_key {
+                    out.domains
+                        .entry(text.to_owned())
+                        .or_default()
+                        .insert(index);
+                } else if Some(key) == vocabulary_key {
+                    vocabulary = Some(text.to_owned());
+                } else if Some(key) == vocabulary_concept_key {
+                    vocabulary_concept = Some(text.to_owned());
                 }
             }
         }
+        if let Some(vocabulary) = vocabulary {
+            if let Some(concept_id) = vocabulary_concept {
+                out.vocabulary_concepts
+                    .entry(vocabulary.clone())
+                    .or_insert(concept_id);
+            }
+            out.vocabularies
+                .entry(vocabulary)
+                .or_default()
+                .insert(index);
+        }
     }
-    Ok((codes, domains))
+    Ok(out)
 }
 
 impl OmopProvider {
@@ -168,7 +206,7 @@ impl OmopProvider {
             stored::serves(&manifest.system, SYSTEM, OpenError::NotOmop)
         })?;
         let relations = Relations::read_from(&mut stored::side_file(dir, &manifest.relations)?)?;
-        let (codes, domains) = columns(&artifact)?;
+        let columns = columns(&artifact)?;
         Ok(Self::new(
             Identity {
                 url: SYSTEM.to_owned(),
@@ -182,8 +220,10 @@ impl OmopProvider {
             artifact,
             Omop {
                 relations,
-                codes,
-                domains,
+                codes: columns.codes,
+                domains: columns.domains,
+                vocabularies: columns.vocabularies,
+                vocabulary_concepts: columns.vocabulary_concepts,
                 language: if manifest.language.is_empty() {
                     String::from(DEFAULT_LANGUAGE)
                 } else {
@@ -367,6 +407,35 @@ impl StoredSystem for Omop {
             description: Some(format!("All OMOP concepts of the domain {domain}")),
             ..ImplicitMetadata::default()
         }
+    }
+
+    /// The map from OMOP to a vocabulary FHIR names a system for: each
+    /// concept of the vocabulary to its own code there (#1759).
+    fn implicit_concept_map(
+        provider: &OmopProvider,
+        url: &str,
+        selection: MapSelection<'_>,
+    ) -> Option<Result<ConceptMapModel, ProviderError>> {
+        maps::concept_map(provider, url, selection)
+    }
+
+    /// The map to `target`, when the release holds the vocabulary FHIR names
+    /// that system for.
+    fn implicit_concept_maps(
+        provider: &OmopProvider,
+        source: &str,
+        target: &str,
+    ) -> Result<Vec<String>, ProviderError> {
+        Ok(maps::urls(provider, source, target))
+    }
+
+    /// A concept outside the map's vocabulary has no code there.
+    fn untranslated(
+        provider: &OmopProvider,
+        url: &str,
+        code: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        maps::untranslated(provider, url, code)
     }
 
     /// `domain` from the index of the concepts per `domain_id`; everything
