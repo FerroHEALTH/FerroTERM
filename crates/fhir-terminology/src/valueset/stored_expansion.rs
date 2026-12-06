@@ -258,6 +258,7 @@ impl StoredExpansion {
                 display: entry.display.clone(),
                 inactive: entry.inactive,
                 abstract_concept: entry.abstract_concept,
+                deprecated: false,
                 depth: 0,
                 stored: true,
             })
