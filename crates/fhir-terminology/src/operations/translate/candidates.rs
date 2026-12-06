@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The concept maps one translation reads: the inline map, the stored or
-//! implicit map `url` names, or the stored maps the source scope fits, with the
+//! implicit map `url` names, or every stored map, with the
 //! implicit maps between the source and target systems
 //! (<https://hl7.org/fhir/R5/conceptmap-operation-translate.html>).
 
@@ -23,7 +23,7 @@ pub(super) struct Candidate {
 /// Where the maps of a translation come from.
 pub(super) enum Candidates {
     /// Maps that stand whole whatever code is translated: the inline one, the
-    /// stored one `url` names, or the stored maps the source scope fits.
+    /// stored one `url` names, or every stored map.
     Stored(Vec<Arc<ConceptMapModel>>),
     /// The implicit map `url` names, built per code out of the system that
     /// defines it.
@@ -31,8 +31,8 @@ pub(super) enum Candidates {
 }
 
 /// The maps to consult: the inline one, the one `url` names, or every stored
-/// map whose source scope fits `source`; a `target` value set limits the
-/// matches, never the maps (`scope`).
+/// map; a `source` or `target` value set limits the matches, never the maps
+/// (`scope`).
 pub(super) fn candidate_maps(
     sources: &Sources<'_>,
     input: &TranslateInput,
@@ -57,17 +57,9 @@ pub(super) fn candidate_maps(
                 None => Ok(Candidates::Implicit(url.to_owned())),
             }
         }
-        (None, None) => {
-            let source = input.source.as_deref();
-            Ok(Candidates::Stored(
-                sources
-                    .concept_maps
-                    .iter()
-                    .filter(|map| source.is_none_or(|s| map.source_scope.as_deref() == Some(s)))
-                    .cloned()
-                    .collect(),
-            ))
-        }
+        (None, None) => Ok(Candidates::Stored(
+            sources.concept_maps.iter().cloned().collect(),
+        )),
     }
 }
 

@@ -293,7 +293,7 @@ fn maps_are_chosen_by_scope_and_target_system_and_read_in_reverse() {
     assert_eq!(
         translation.matches.len(),
         1,
-        "the fallback map has no matching scope"
+        "the fallback map chains to the same target, reported once"
     );
     let wrong_target = TranslateInput {
         url: Some(CM_ANIMALS_COLOURS.to_owned()),
