@@ -18,6 +18,7 @@ mod fhir_package;
 mod fixture;
 mod gstandaard;
 mod icd11;
+mod icd11_walk;
 mod labcodeset;
 mod layered;
 mod local_edition;
