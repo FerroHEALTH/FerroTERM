@@ -65,16 +65,16 @@ the suite's other modes, which are not in these counts.
 | The wrong-display message leaves out designations whose use is `display` (the `designation-display` suite). | [#1732](https://github.com/FerroHEALTH/FerroTERM/issues/1732) | 4 | 4 | 4 |
 | Value sets in concept maps: `targetScope` (R4B's `target[x]`) and the R5 `valueSet` elements of a group, an element and a target. | [#1733](https://github.com/FerroHEALTH/FerroTERM/issues/1733) | 0 | 5 | 8 |
 | Single new cases: case-insensitive spelling, a used supplement, a value set's own `system-version`, an unknown system version, and a supplement sharing its code system's url. | [#1734](https://github.com/FerroHEALTH/FerroTERM/issues/1734) | 7 | 7 | 7 |
-| **Counted twice.** The suite gives `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` two cases each; the runner counts both and the pass list holds each name once. | [#1722](https://github.com/FerroHEALTH/FerroTERM/issues/1722) | 2 | 2 | 2 |
+| **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
 | **Total not passing** | | 258 | 273 | 258 |
 
-The first two rows do not apply on their surface: 16 cases on R4, 26 on
-R4B and 12 on R5. Each badge counts them out of its fraction, so R4 reads
-`857/1099`, R4B `842/1089` and R5 `857/1103`, and of the 258 cases R4 does not
-pass, 242 are FerroTERM's to answer for, 246 on R5 and 247 on R4B. The cases
+The first two rows and the last do not apply on their surface: 18 cases on
+R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
+reads `857/1097`, R4B `842/1087` and R5 `857/1101`, and of the 258 cases R4
+does not pass, 240 are FerroTERM's to answer for, 244 on R5 and 245 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
-which every CI run of the suite checks against the cases the runner skipped
-and the cases that fail only on R4B.
+which every CI run of the suite checks against the cases the runner skipped,
+the cases that fail only on R4B and the names it reports twice.
 
 The rest are upstream reports: FerroTERM answers what the published
 OperationDefinitions and extensions define, and each report names the change
@@ -127,16 +127,16 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 755 | 800 | 5 | 45 | 0 |
-| `general` `/r4b` | 740 | 785 | 20 | 45 | 0 |
-| `general` `/r5` | 754 | 796 | 9 | 42 | 0 |
-| `snomed` `/r4b` | 341 | 377 | 1 | 36 | 0 |
-| `mimetypes` `/r4b` | 40 | 51 | 1 | 11 | 0 |
+| `general` `/r4` | 857 | 1097 | 18 | 48 | 192 |
+| `general` `/r4b` | 842 | 1087 | 28 | 48 | 197 |
+| `general` `/r5` | 857 | 1101 | 14 | 42 | 202 |
+| `snomed` `/r4b` | 341 | 393 | 1 | 36 | 16 |
+| `mimetypes` `/r4b` | 40 | 58 | 1 | 11 | 7 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
-| `icd-11` `/r4b` | 130 | 144 | 1 | 13 | 1 |
-| `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
-| `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |
+| `icd-11` `/r4b` | 130 | 146 | 1 | 13 | 3 |
+| `loinc` `/r4b` | 62 | 95 | 15 | 24 | 9 |
+| `loinc` `/r5` | 63 | 96 | 14 | 24 | 9 |
 | `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 | `tx.fhir.org` `/r5` | 31 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 <!-- end of badge counts -->

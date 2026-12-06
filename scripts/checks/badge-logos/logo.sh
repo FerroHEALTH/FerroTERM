@@ -375,7 +375,7 @@ badge_length_self_test() {
     return 1
   fi
   badge_length_case "IHE ATNA interoperability" "3/3 2026-10-29" fail || return 1
-  badge_length_case "tx 1.11.0 snomed R4B" "2/378, by hand" fail || return 1
+  badge_length_case "tx 1.12.0 snomed R4B" "2/394, by hand" fail || return 1
   badge_length_case "Xt-EHR D8.2 2026-05-19" "11/11 evidenced" pass || return 1
   printf '# T\n\n[![a](x)](y)\n\n**Group**<br>\n<sub>Self-tested; none is a certification.</sub><br>\n[![b](x)](y)\n<br>\n<!-- c -->\n</div>\n\n## Next\n\nprose\nmore prose\n' > "$work/r.md"
   if ! badge_block_check "$work/r.md" 2> /dev/null; then

@@ -107,3 +107,11 @@ r5	tx.fhir.org	UCUM/expand-ucum-all-4	gated	the case declares "version": "4.0"
 r5	tx.fhir.org	bugs/sct-msg-4	gated	the case declares "version": "4.0"
 r5	tx.fhir.org	translate-check/loinc-cc-sct-confirmed	gated	the case declares "mode": "loinc"
 r5	tx.fhir.org	translate-check/loinc-cc-sct-other	gated	the case declares "mode": "loinc"
+r4	general	version/codeableconcept-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r4	general	version/coding-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r4b	general	version/codeableconcept-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r4b	general	version/coding-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r5	general	version/codeableconcept-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r5	general	version/coding-v10-vsbb	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r4b	tx.fhir.org	compare/related-systems	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once
+r5	tx.fhir.org	compare/related-systems	duplicate	the suite defines the name twice; the runner counts both copies and a pass list holds the name once

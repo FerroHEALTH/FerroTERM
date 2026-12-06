@@ -258,7 +258,17 @@ if [[ -n "$missing" || -n "$passing_now" ]]; then
   for name in $passing_now; do echo "  passes now: $name" >&2; done
   exit 1
 fi
-echo "tx-ecosystem: $gated gated and $(wc -l < "$out/surface.txt" | tr -d ' ') R4B-surface $mode cases match $inventory"
+# A name the suite defines twice runs twice and a pass list holds it once, so
+# its second copy is counted out of the badge's fraction as well (#1735): the
+# duplicate rows are exactly the names this run reports twice.
+inventory_rows duplicate > "$out/duplicate.txt"
+uniq -d "$out/ran.txt" > "$out/twice.txt"
+if ! diff -u "$out/duplicate.txt" "$out/twice.txt" > "$out/duplicate.diff"; then
+  echo "tx-ecosystem: the names the run on /$fhir $mode reports twice differ from the duplicate rows of $inventory (- listed, + twice):" >&2
+  tail -n +3 "$out/duplicate.diff" >&2
+  exit 1
+fi
+echo "tx-ecosystem: $gated gated, $(wc -l < "$out/surface.txt" | tr -d ' ') R4B-surface and $(wc -l < "$out/duplicate.txt" | tr -d ' ') duplicate $mode cases match $inventory"
 
 # A case an open upstream report holds colours the badge as upstream's, so it
 # has to run and fail here (#1545).
