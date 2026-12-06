@@ -5,8 +5,8 @@
 //! cannot be expanded.
 //!
 //! A stored expansion is "a record of the set of codes in the value set at a
-//! point in time under a given set of conditions", and its parameters are
-//! there so "users of expanded value sets [can] check whether the expansion is
+//! point in time under a given set of conditions", and its parameters "may be
+//! used by users of expanded value sets to check whether the expansion is
 //! suitable for a particular purpose"
 //! (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
 //! The terminology ecosystem adds that "Servers SHALL only return an existing
