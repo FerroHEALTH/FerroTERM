@@ -713,6 +713,14 @@ translate/translate-2
 translate/translate-2b
 translate/translate-3
 translate/translate-4
+translate/translate-scope-1
+translate/translate-scope-2
+translate/translate-scope-3
+translate/translate-scope-4
+translate/translate-scope-5
+translate/translate-vs-reverse-element
+translate/translate-vs-target
+translate/translate-vs-unmapped
 translate2/translate-5
 translate2/translate-5a
 translate2/translate-5b
