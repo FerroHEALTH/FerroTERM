@@ -103,10 +103,11 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # without one, the platform's verifier otherwise); 0.15 answers a handler
 # past `request_timeout` with `503` and a panic with RFC 9457 problem details;
 # 0.16 answers the stack's refusals as problem details by default, and 0.16.1
-# watches a request body for at most one allocation. It is the line
-# ferrohealth-smart 0.41 builds on, so the lock holds one copy. Verified
-# against crates.io on 2026-12-04.
-ferrohealth-server = { version = "=0.16.1" }
+# watches a request body for at most one allocation; 0.16.3 asks revocation
+# sources over that TLS and gives the healthcheck its listener's versions. It
+# is the line ferrohealth-smart 0.41 builds on, so the lock holds one copy.
+# Verified against crates.io on 2026-12-06.
+ferrohealth-server = { version = "=0.16.3" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
