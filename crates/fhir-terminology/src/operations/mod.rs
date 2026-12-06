@@ -125,6 +125,9 @@ pub enum OperationError {
         version: String,
         /// The versions the server does hold for the system.
         available: Vec<String>,
+        /// A supplement that has the system's url, which the answer warns
+        /// about (`CODESYSTEM_CS_SUPP_SAME_URL`), by its canonical.
+        supplement: Option<String>,
     },
     /// The code is not in the code system.
     #[error("code `{code}` is not in code system `{system}` version `{version}`")]

@@ -94,6 +94,28 @@ impl Supplement {
         }
     }
 
+    /// Whether a designation this supplement gives `code` in `searched`
+    /// matches every word of a text filter (`words`, from
+    /// `designation_index::tokenize::prefixes`).
+    #[must_use]
+    pub fn matches_text(&self, code: &str, words: &[String], searched: Option<&str>) -> bool {
+        let Some(additions) = self.concepts.get(code) else {
+            return false;
+        };
+        let terms: Vec<&str> = additions
+            .designations
+            .iter()
+            .filter(|d| {
+                d.language
+                    .as_deref()
+                    .zip(searched)
+                    .is_some_and(|(l, wanted)| crate::text_match::same_language(l, wanted))
+            })
+            .map(|d| d.value.as_str())
+            .collect();
+        !terms.is_empty() && crate::text_match::matches_all(words, &terms)
+    }
+
     /// Whether this supplement gave `code` its `display`, shown in `language`,
     /// or one of the `designations` returned for it.
     #[must_use]
@@ -542,20 +564,8 @@ impl CodeSystemProvider for Supplemented {
         let words = designation_index::tokenize::prefixes(text);
         let searched = language.or_else(|| self.inner.language());
         for supplement in &self.supplements {
-            for (code, additions) in &supplement.concepts {
-                let terms: Vec<&str> = additions
-                    .designations
-                    .iter()
-                    .filter(|d| {
-                        d.language
-                            .as_deref()
-                            .zip(searched)
-                            .is_some_and(|(l, wanted)| crate::text_match::same_language(l, wanted))
-                    })
-                    .map(|d| d.value.as_str())
-                    .collect();
-                if !terms.is_empty()
-                    && crate::text_match::matches_all(&words, &terms)
+            for code in supplement.concepts.keys() {
+                if supplement.matches_text(code, &words, searched)
                     && let Some(located) = self.inner.locate(code)?
                 {
                     hits.insert(located.concept.index());

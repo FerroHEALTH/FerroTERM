@@ -478,6 +478,12 @@ impl CodeSystemProvider for FhirCodeSystem {
         }))
     }
 
+    // NOTE: a code written in another case is the same code of a case-insensitive system, and
+    // its expansion lists the code as the system has it (test cases 1.12.0, `case-ci-include-other-case`).
+    fn keeps_spelling(&self, _sent: &str, _located: &Located) -> bool {
+        self.model.case_sensitive
+    }
+
     fn code(&self, concept: Concept) -> Result<Option<String>, ProviderError> {
         Ok(self
             .entry(concept)
