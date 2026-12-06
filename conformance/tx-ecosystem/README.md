@@ -69,12 +69,12 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
-| `general` | `/r4b` | `passing.txt` | 970 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
-| `general` | `/r4` | `passing-r4.txt` | 985 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 985 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726 to #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r4b` | `passing.txt` | 993 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726, #1729, #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r4` | `passing-r4.txt` | 1008 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726, #1729, #1730, #1733, #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r5` | `passing-r5.txt` | 1008 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1726, #1729, #1730, #1733, #1734 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 345 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380, #1730, #1740 |
 | `icd-11` | `/r4b` | `passing-icd-11.txt` | 122 of 147 | the three ICD-11 artifacts | #1391, #1068, #1380, #1690, #1691, #1730, #1739 |
-| `icf` | `/r4b` | `passing-icf.txt` | 79 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380, #1727 |
+| `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release, measured on test cases 1.11.0 | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release, measured on test cases 1.11.0 | #1383, #1068 |
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |

@@ -765,7 +765,17 @@ validation/validation-simple-coding-good-language-none
 validation/validation-simple-coding-no-system
 validation/validation-simple-concept-not-in-child-of-listed
 validation/validation-simple-concept-not-in-listed
+validation/validation-vn-cs-cc
+validation/validation-vn-cs-code
+validation/validation-vn-cs-coding
+validation/validation-vn-cs-coding-version-param
 validation/validation-vn-cs-coding-versioned
+validation/validation-vn-vs-cc
+validation/validation-vn-vs-code
+validation/validation-vn-vs-coding
+validation/validation-vn-vs-coding-default
+validation/validation-vn-vs-coding-force
+validation/validation-vn-vs-coding-pinned
 validation/validation-vn-vs-coding-versioned
 version/code-v10-vs10
 version/code-v10-vs10-check
@@ -796,6 +806,7 @@ version/code-vbb-vs10-check
 version/code-vbb-vs10-default
 version/code-vbb-vs10-force
 version/code-vbb-vsnn
+version/code-vbb-vsnn-check
 version/code-vbb-vsnn-default
 version/code-vbb-vsnn-force
 version/code-vnn-vs10
@@ -816,6 +827,7 @@ version/code-vnn-vsbb-force
 version/code-vnn-vsmix-1
 version/code-vnn-vsmix-2
 version/code-vnn-vsnn
+version/code-vnn-vsnn-check
 version/code-vnn-vsnn-default
 version/code-vnn-vsnn-force
 version/codeableconcept-v10-vs10
@@ -847,6 +859,7 @@ version/codeableconcept-vbb-vs10-check
 version/codeableconcept-vbb-vs10-default
 version/codeableconcept-vbb-vs10-force
 version/codeableconcept-vbb-vsnn
+version/codeableconcept-vbb-vsnn-check
 version/codeableconcept-vbb-vsnn-default
 version/codeableconcept-vbb-vsnn-force
 version/codeableconcept-vnn-vs10
@@ -866,6 +879,7 @@ version/codeableconcept-vnn-vsbb-check
 version/codeableconcept-vnn-vsbb-default
 version/codeableconcept-vnn-vsbb-force
 version/codeableconcept-vnn-vsnn
+version/codeableconcept-vnn-vsnn-check
 version/codeableconcept-vnn-vsnn-default
 version/codeableconcept-vnn-vsnn-force
 version/coding-v10-vs10
@@ -897,6 +911,7 @@ version/coding-vbb-vs10-check
 version/coding-vbb-vs10-default
 version/coding-vbb-vs10-force
 version/coding-vbb-vsnn
+version/coding-vbb-vsnn-check
 version/coding-vbb-vsnn-default
 version/coding-vbb-vsnn-force
 version/coding-vnn-vs10
@@ -916,9 +931,12 @@ version/coding-vnn-vsbb-check
 version/coding-vnn-vsbb-default
 version/coding-vnn-vsbb-force
 version/coding-vnn-vsnn
+version/coding-vnn-vsnn-check
 version/coding-vnn-vsnn-default
+version/coding-vnn-vsnn-default-multiple
 version/coding-vnn-vsnn-default-repeated
 version/coding-vnn-vsnn-force
+version/coding-vnn-vsnn-force-multiple
 version/coding-vnn-vsnn-force-repeated
 version/validation-version-profile-coding
 version/version-simple-code-bad-version1
@@ -948,7 +966,12 @@ version/vs-expand-v-mixed
 version/vs-expand-v-mixed-check
 version/vs-expand-v-mixed-default
 version/vs-expand-v-mixed-force
+version/vs-expand-v-n-check-request
+version/vs-expand-v-n-default-multiple
+version/vs-expand-v-n-default-repeated
 version/vs-expand-v-n-default-request
+version/vs-expand-v-n-force-multiple
+version/vs-expand-v-n-force-repeated
 version/vs-expand-v-n-force-request
 version/vs-expand-v-n-request
 version/vs-expand-v-w
