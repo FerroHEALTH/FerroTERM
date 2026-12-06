@@ -141,6 +141,20 @@ pub struct Designation {
     pub standards_status: Option<String>,
 }
 
+impl Designation {
+    /// This designation, in `language` when it states none.
+    #[must_use]
+    pub fn or_language(&self, language: Option<&str>) -> Self {
+        Self {
+            language: self
+                .language
+                .clone()
+                .or_else(|| language.map(str::to_owned)),
+            ..self.clone()
+        }
+    }
+}
+
 /// A typed property value (`Parameters.parameter.part.value[x]` of `$lookup`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PropertyValue {
