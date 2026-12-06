@@ -267,13 +267,25 @@ pub fn validate_code(
     let named = concept
         .coding
         .iter()
-        .find(|coding| coding.system.is_some() && coding.code.is_some())
+        .position(|coding| coding.system.is_some() && coding.code.is_some())
         .filter(|_| url.is_none() && matches!(invocation, Invocation::Type));
-    let url = url.or_else(|| named.and_then(|coding| coding.system.as_deref()));
-    let version = version.or_else(|| named.and_then(|coding| coding.version.as_deref()));
-    let resolved = match resolve_for(registry, invocation, url, version, None, "codeableConcept")? {
+    let coding = named.and_then(|index| concept.coding.get(index));
+    let url = url.or_else(|| coding.and_then(|coding| coding.system.as_deref()));
+    let version = version.or_else(|| coding.and_then(|coding| coding.version.as_deref()));
+    let base = named.map_or_else(
+        || String::from("codeableConcept"),
+        |index| format!("CodeableConcept.coding[{index}]"),
+    );
+    let resolved = match resolve_for(registry, invocation, url, version, None, &base)? {
         Ok(resolved) => resolved,
-        Err(unserved) => return Ok(unserved),
+        Err(mut unserved) => {
+            // NOTE: R5 `CodeSystem/$validate-code` echoes the `codeableConcept` and places `issues` on
+            // its codings; `system` and `version` belong to a `code` or `coding` input (#1757).
+            unserved.codeable_concept = Some(concept.clone());
+            unserved.system = None;
+            unserved.version = None;
+            return Ok(unserved);
+        }
     };
     let mut outcome = check_codeable_concept(
         registry,
