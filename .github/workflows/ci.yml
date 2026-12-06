@@ -162,6 +162,23 @@ jobs:
             done
           } | { grep -zc . >/dev/null && xargs -0 -r shellcheck --severity=style; } \
             || echo "no shell files to check"
+      # A tracked *.sh that opens with a shebang is a program, so git records
+      # it executable (100755); a sourced library opens without one and is
+      # exempt. Run directly, a program without the bit is "permission denied".
+      - name: shellcheck / Every tracked shell script with a shebang is executable
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS= read -r -d '' entry; do
+            mode="${entry%% *}"
+            path="${entry#*$'\t'}"
+            if [[ "$mode" != 100755 ]] && head -c2 "$path" | grep -q '#!'; then
+              echo "::error file=$path::$path opens with a shebang but is mode $mode; run git update-index --chmod=+x $path"
+              bad=1
+            fi
+          done < <(git ls-files -s -z '*.sh')
+          exit "$bad"
       - name: shellcheck / The performance gate reads its schedule, holds the sync plans' idle tables equal and resolves its base
         if: ${{ !cancelled() }}
         run: bash scripts/perf/gate.sh --self-test
