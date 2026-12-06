@@ -952,3 +952,67 @@ fn a_codeable_concept_naming_an_unserved_version_is_echoed_with_the_issue_at_its
     );
     assert_eq!(outcome.unknown_systems, vec![format!("{url}|9.9.9")]);
 }
+
+/// R5 `CodeSystem.versionNeeded`: a code given without its version warns,
+/// beside a true result; a `version` parameter supplies the version of a
+/// `code`, never of a `coding` (the ecosystem's `validation-vn-*`, #1727).
+#[test]
+fn a_code_of_a_version_needed_system_given_without_a_version_warns() {
+    let url = "http://example.org/fhir/CodeSystem/version-needed";
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("CodeSystem-vn.json");
+    let resource = serde_json::json!({
+        "resourceType": "CodeSystem", "url": url, "version": "1.0.0", "status": "active",
+        "content": "complete", "versionNeeded": true,
+        "concept": [{"code": "code1", "display": "Display 1"}]
+    });
+    std::fs::write(&path, resource.to_string()).expect("writes");
+    let model =
+        fhir_terminology::fhir_codesystem::load::load_file(&path, FhirVersion::R5).expect("loads");
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(FhirCodeSystem::new(model).expect("builds")))
+        .expect("registers");
+    let run = |request: &validate_code::ValidateCodeInput| {
+        validate_code::validate_code(&registry, &Invocation::Type, request).expect("validates")
+    };
+    let bare = run(&validate_code::ValidateCodeInput {
+        url: Some(url.to_owned()),
+        code: Some(String::from("code1")),
+        ..validate_code::ValidateCodeInput::default()
+    });
+    assert!(bare.result);
+    assert_eq!(bare.issues.len(), 1);
+    assert_eq!(bare.issues[0].severity, "warning");
+    assert_eq!(
+        bare.issues[0].message_id(),
+        Some("CODESYSTEM_VERSION_NEEDED")
+    );
+    assert_eq!(bare.issues[0].expression.as_deref(), Some("version"));
+    assert!(bare.message.is_some(), "the warning speaks in the message");
+    let versioned = run(&validate_code::ValidateCodeInput {
+        url: Some(url.to_owned()),
+        version: Some(String::from("1.0.0")),
+        code: Some(String::from("code1")),
+        ..validate_code::ValidateCodeInput::default()
+    });
+    assert_eq!(
+        versioned.issues.len(),
+        0,
+        "the version parameter states a code's version"
+    );
+    let coding = run(&validate_code::ValidateCodeInput {
+        version: Some(String::from("1.0.0")),
+        coding: Some(fhir_terminology::operations::CodingRef {
+            system: Some(url.to_owned()),
+            code: Some(String::from("code1")),
+            ..fhir_terminology::operations::CodingRef::default()
+        }),
+        ..validate_code::ValidateCodeInput::default()
+    });
+    assert_eq!(coding.issues.len(), 1, "it does not travel with a coding");
+    assert_eq!(
+        coding.issues[0].expression.as_deref(),
+        Some("Coding.version")
+    );
+}

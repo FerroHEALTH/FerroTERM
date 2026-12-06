@@ -60,7 +60,6 @@ pub(super) fn resolve_target(
     };
     let mut issues = Vec::new();
     let mut unknown_systems = Vec::new();
-    let expression = subject.expression;
     let Some(resolved) = resolved else {
         return unresolvable_include(context, system, subject, subject_served, literal, &valid);
     };
@@ -72,7 +71,9 @@ pub(super) fn resolve_target(
             kind: "version-error",
             message: Some(crate::operations::message_id::MessageId::ValueSetVersionCheck),
             text: error.to_string(),
-            expression: super::super::at(expression, "version"),
+            // NOTE: the check concerns the request's parameter, not an element of the subject,
+            // so the issue names no path (the ecosystem's `*-vsnn-check` cases at 54ae123).
+            expression: None,
         });
     }
     disagreement(
@@ -102,6 +103,11 @@ pub(super) fn resolve_target(
     } else {
         Vec::new()
     };
+    issues.extend(super::super::version_needed(
+        resolved.provider.as_ref(),
+        subject.version.is_some(),
+        subject.expression,
+    ));
     Ok(Target {
         provider: resolved.provider,
         alternatives,
@@ -232,9 +238,13 @@ pub(super) fn unresolvable_include(
     } = *context;
     let registry = sources.registry;
     let expression = subject.expression;
-    // NOTE: a versionless subject falls back to the negotiated default
-    // (`system-version`), else the server's (the ecosystem's `vs1wb` cases).
-    let default = negotiation.system_version(system, None).ok().flatten();
+    // NOTE: a versionless subject the include cannot resolve is shown in the negotiated default
+    // (`system-version`), else a version the check allows, else the server's (the ecosystem's `vs1wb` cases).
+    let default = negotiation
+        .system_version(system, None)
+        .ok()
+        .flatten()
+        .or_else(|| negotiation.checked(system).map(str::to_owned));
     let fallback = subject.version.filter(|_| subject_served).map_or_else(
         || {
             registry

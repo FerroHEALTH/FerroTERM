@@ -117,6 +117,7 @@ pub fn expand(
     crate::language::check(input.display_language.as_deref())?;
     refuse_unsupported(input)?;
     let negotiation = negotiation(input);
+    negotiation.conflicts()?;
     let model = sources.value_set(
         &negotiation,
         input.inline_value_set.clone(),
@@ -422,9 +423,9 @@ fn parameters(
         ("system-version", &input.system_version),
         ("check-system-version", &input.check_system_version),
     ] {
-        for value in list {
+        for (index, value) in list.iter().enumerate() {
             let url = value.split_once('|').map_or(value.as_str(), |(url, _)| url);
-            if open_systems.contains(url) {
+            if open_systems.contains(url) && !list.iter().take(index).any(|seen| seen == value) {
                 push(name, ParameterValue::Uri(value.clone()));
             }
         }
@@ -436,7 +437,12 @@ fn parameters(
         ("check-valueset-version", &input.check_valueset_version),
         ("force-valueset-version", &input.force_valueset_version),
     ] {
-        for value in list {
+        // NOTE: a canonical given twice is the same as given once, echoed once (the ecosystem's
+        // `vs-expand-v-n-*-repeated` cases).
+        for (index, value) in list.iter().enumerate() {
+            if list.iter().take(index).any(|seen| seen == value) {
+                continue;
+            }
             push(name, ParameterValue::Uri(value.clone()));
         }
     }
