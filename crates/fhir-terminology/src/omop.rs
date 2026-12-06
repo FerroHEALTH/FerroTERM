@@ -168,7 +168,10 @@ fn columns(artifact: &Artifact) -> Result<Columns, concept_store::store::StoreEr
                     continue;
                 };
                 if Some(key) == domain_key {
-                    out.domains.entry(text.to_owned()).or_default().insert(index);
+                    out.domains
+                        .entry(text.to_owned())
+                        .or_default()
+                        .insert(index);
                 } else if Some(key) == vocabulary_key {
                     vocabulary = Some(text.to_owned());
                 } else if Some(key) == vocabulary_concept_key {
@@ -182,7 +185,10 @@ fn columns(artifact: &Artifact) -> Result<Columns, concept_store::store::StoreEr
                     .entry(vocabulary.clone())
                     .or_insert(concept_id);
             }
-            out.vocabularies.entry(vocabulary).or_default().insert(index);
+            out.vocabularies
+                .entry(vocabulary)
+                .or_default()
+                .insert(index);
         }
     }
     Ok(out)
