@@ -908,3 +908,47 @@ fn the_hierarchy_reads_the_parent_property_by_its_canonical_uri() {
         "a `parent` code under another URI is a different property"
     );
 }
+
+/// R5 `CodeSystem/$validate-code`: the `codeableConcept` output echoes the
+/// input, and `issues` take the path of the coding
+/// (<https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>).
+#[test]
+fn a_codeable_concept_naming_an_unserved_version_is_echoed_with_the_issue_at_its_coding() {
+    let url = "http://example.org/fhir/CodeSystem/versioned";
+    let (_dir, registry) = content_mode(url, "complete");
+    let request = validate_code::ValidateCodeInput {
+        codeable_concept: Some(fhir_terminology::operations::CodeableConceptRef {
+            coding: vec![fhir_terminology::operations::CodingRef {
+                system: Some(url.to_owned()),
+                version: Some(String::from("9.9.9")),
+                code: Some(String::from("code1")),
+                ..fhir_terminology::operations::CodingRef::default()
+            }],
+            ..fhir_terminology::operations::CodeableConceptRef::default()
+        }),
+        ..validate_code::ValidateCodeInput::default()
+    };
+    let outcome =
+        validate_code::validate_code(&registry, &Invocation::Type, &request).expect("validates");
+    assert!(!outcome.result);
+    assert_eq!(
+        outcome
+            .codeable_concept
+            .as_ref()
+            .map(|concept| concept.coding.len()),
+        Some(1),
+        "the codeableConcept is echoed"
+    );
+    assert_eq!(outcome.system, None);
+    assert_eq!(outcome.version, None);
+    assert_eq!(outcome.issues.len(), 1);
+    assert_eq!(
+        outcome.issues[0].expression.as_deref(),
+        Some("CodeableConcept.coding[0].system")
+    );
+    assert_eq!(
+        outcome.issues[0].message_id(),
+        Some("UNKNOWN_CODESYSTEM_VERSION")
+    );
+    assert_eq!(outcome.unknown_systems, vec![format!("{url}|9.9.9")]);
+}
