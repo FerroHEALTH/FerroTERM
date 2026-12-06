@@ -472,6 +472,44 @@ and it does so **without reading an openEHR artefact**.
   answers in under 1 ms once the codes are held in memory.
 
 
+## OMOP Standardized Vocabularies
+
+- **Identity.** System `https://fhir-terminology.ohdsi.org`, the URI the
+  terminology ecosystem's `omop` cases name; no HL7 page defines an OMOP
+  canonical. Version: the release as `YYYYMMDD`, from the `vocabulary_version`
+  of the export's `None` vocabulary (`v5.0 16-JUL-24` is `20240716`). Codes:
+  the `concept_id`, matched as written. Display: the `concept_name`.
+- **Distribution and licence.** OHDSI Athena delivers an export of the
+  vocabularies a user selects, one tab-delimited table per file with a header
+  row (the OMOP CDM v5.4 vocabulary tables,
+  <https://ohdsi.github.io/CommonDataModel/cdm54.html>). Each vocabulary keeps
+  its owner's licence: CPT4 needs a UMLS licence, and others need their
+  publisher's terms. Nothing of an export is committed; fixtures invent their
+  concepts.
+- **Requirements.** The ecosystem IG's `omop` mode: validate a code, a
+  `Coding` and a `CodeableConcept`, checking display and version; `$lookup` of
+  standard concepts; value sets filtered by OMOP domain; translating to LOINC
+  without a named map is optional (`requirements.md` §OMOP).
+- **Built.** `ferroterm-build --omop <dir> [--omop-version <YYYYMMDD>]
+  [--omop-vocabularies <ID,...>]` reads `CONCEPT`, `CONCEPT_SYNONYM`,
+  `CONCEPT_RELATIONSHIP`, `RELATIONSHIP`, `VOCABULARY`, `DOMAIN` and
+  `CONCEPT_CLASS`: the name is the first designation (English), the synonyms
+  follow with the language their language concept names, the columns of
+  `CONCEPT` and the concept ids of a concept's domain, class and vocabulary
+  are properties, and the valid relationships are typed edges under their
+  `relationship_id` (`relations.bin`). A concept with an `invalid_reason` is
+  inactive. `--omop-vocabularies` keeps only the vocabularies named, so an
+  operator leaves out what they are not licensed for.
+- **Served.** `OmopProvider` answers the name as the display (`en`,
+  `preferredForLanguage`) and a synonym under the designation use
+  `900000000000013009`; the columns, the concept ids of the domain, class and
+  vocabulary, `source-concept-code` as a `Coding` of the vocabularies FHIR
+  names a system for, and each relationship as a `Coding` are `$lookup`
+  properties; the `domain` filter (`=`, `in`) and the implicit value sets
+  `https://fhir-terminology.ohdsi.org/ValueSet/[domain]` select one domain.
+  `inactive` follows FHIR's definition, so a concept with an `invalid_reason`
+  is inactive.
+
 ## BCP 47, BCP 13, ISO 3166
 
 - **BCP 47** (`urn:ietf:bcp:47`, languages) and **BCP 13** (`urn:ietf:bcp:13`,

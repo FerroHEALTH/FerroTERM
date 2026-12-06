@@ -18,6 +18,7 @@ use fhir_terminology::classification;
 use fhir_terminology::fhir_core::CoreTerminology;
 use fhir_terminology::icd11;
 use fhir_terminology::loinc;
+use fhir_terminology::omop;
 use fhir_terminology::provider::code_system::CodeSystemModel;
 use fhir_terminology::provider::concept_map::ConceptMapModel;
 use fhir_terminology::provider::{CodeSystemProvider, error::ProviderError};
@@ -71,6 +72,15 @@ pub enum LoadError {
         /// The cause.
         #[source]
         source: Box<rxnorm::OpenError>,
+    },
+    /// An OMOP artifact directory does not open.
+    #[error("cannot open the OMOP artifact at {path}")]
+    OpenOmop {
+        /// The directory.
+        path: PathBuf,
+        /// The cause.
+        #[source]
+        source: Box<omop::OpenError>,
     },
     /// An ICD-11 artifact directory does not open.
     #[error("cannot open the ICD-11 artifact at {path}")]

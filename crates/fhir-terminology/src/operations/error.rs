@@ -5,7 +5,7 @@
 //! `tx-issue-type`, its message id and its status, and the failures of the
 //! layers below it that become one.
 
-use super::{OperationError, Refused, RefusedInput};
+use super::{OperationError, Refused, RefusedInput, StoredRefusal};
 use crate::provider::error::ProviderError;
 use crate::registry::ResolveError;
 use crate::valueset::stored_expansion::{Refusal, StoredRefusal};

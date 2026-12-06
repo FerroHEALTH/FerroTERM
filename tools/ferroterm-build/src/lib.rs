@@ -20,6 +20,7 @@ pub mod gps;
 pub mod icd11;
 pub mod labcodeset;
 pub mod loinc;
+pub mod omop;
 pub mod output;
 pub mod package;
 pub mod pipeline;
@@ -38,8 +39,8 @@ pub struct Cli {
     #[arg(
         long,
         value_name = "DIR_OR_ZIP",
-        conflicts_with_all = ["loinc", "claml", "icd10cm", "rxnorm", "icd11", "atc", "dhd", "gstandaard", "release", "fhir_package"],
-        required_unless_present_any = ["loinc", "claml", "icd10cm", "rxnorm", "icd11", "atc", "dhd", "gstandaard", "labcodeset", "release", "fhir_package"]
+        conflicts_with_all = ["loinc", "claml", "icd10cm", "rxnorm", "omop", "icd11", "atc", "dhd", "gstandaard", "release", "fhir_package"],
+        required_unless_present_any = ["loinc", "claml", "icd10cm", "rxnorm", "omop", "icd11", "atc", "dhd", "gstandaard", "labcodeset", "release", "fhir_package"]
     )]
     pub rf2: Option<PathBuf>,
     /// A refset-only RF2 package layered onto the edition `--rf2` names (repeatable).
@@ -112,6 +113,15 @@ pub struct Cli {
     /// The sha256 the operator pinned for `--fhir-package`; a package whose digest differs is refused.
     #[arg(long, value_name = "HEX", requires = "fhir_package")]
     pub fhir_package_sha256: Option<String>,
+    /// An OMOP vocabulary export as OHDSI Athena delivers it: the unpacked directory of tab-delimited tables (`CONCEPT.csv`, ...).
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["loinc", "claml", "icd10cm", "rxnorm", "icd11", "atc", "dhd", "gstandaard", "labcodeset", "fhir_package", "release"])]
+    pub omop: Option<PathBuf>,
+    /// The release to record when the export's `None` vocabulary names none (`20240716`).
+    #[arg(long, value_name = "YYYYMMDD", requires = "omop")]
+    pub omop_version: Option<String>,
+    /// The OMOP vocabularies (`vocabulary_id`) whose concepts are kept, all when absent: leave out any the export carries under a licence you do not hold.
+    #[arg(long, value_name = "ID", value_delimiter = ',', action = clap::ArgAction::Append, requires = "omop")]
+    pub omop_vocabularies: Vec<String>,
     /// The `RxNorm` sources (`SAB`) whose names are kept beside the unrestricted `RXNORM` and `MTHSPL` (a full release under a UMLS licence).
     #[arg(long, value_name = "SAB", value_delimiter = ',', action = clap::ArgAction::Append, requires = "rxnorm")]
     pub rxnorm_sources: Vec<String>,
@@ -182,6 +192,14 @@ pub fn run_into(cli: &Cli, out: &Path) -> Result<Report, RunError> {
     }
     if let Some(reports) = run_icd11(cli, out)? {
         return Ok(Report::Icd11(reports));
+    }
+    if let Some(omop) = &cli.omop {
+        return Ok(Report::Omop(omop::build(
+            omop,
+            cli.omop_version.as_deref(),
+            &cli.omop_vocabularies,
+            out,
+        )?));
     }
     if let Some(report) = run_rxnorm(cli, out)? {
         return Ok(Report::RxNorm(report));
@@ -443,6 +461,8 @@ pub enum Report {
     Classifications(Vec<classification::Report>),
     /// An `RxNorm` release.
     RxNorm(rxnorm::Report),
+    /// An OMOP vocabulary export.
+    Omop(omop::Report),
     /// The ICD-11 code systems, one report each.
     Icd11(Vec<icd11::Report>),
     /// The Nederlandse Labcodeset as FHIR resources.
@@ -458,7 +478,7 @@ pub enum Report {
 pub enum RunError {
     /// No input was given.
     #[error(
-        "give `--rf2`, `--loinc`, `--claml`, `--icd10cm`, `--rxnorm`, `--icd11`, `--atc`, `--dhd`, `--gstandaard`, `--labcodeset`, `--npu`, `--icdo`, `--emdn`, `--isco`, `--orpha`, `--dicom`, `--edqm`, `--spor`, or `--gps`"
+        "give `--rf2`, `--loinc`, `--claml`, `--icd10cm`, `--rxnorm`, `--omop`, `--icd11`, `--atc`, `--dhd`, `--gstandaard`, `--labcodeset`, `--npu`, `--icdo`, `--emdn`, `--isco`, `--orpha`, `--dicom`, `--edqm`, `--spor`, or `--gps`"
     )]
     NoInput,
     /// A `--fhir-package` that cannot be imported.
@@ -521,6 +541,9 @@ pub enum RunError {
     /// The classification build failed.
     #[error(transparent)]
     Classification(#[from] classification::Error),
+    /// The OMOP build failed.
+    #[error(transparent)]
+    Omop(#[from] omop::Error),
     /// The `RxNorm` build failed.
     #[error(transparent)]
     RxNorm(#[from] rxnorm::Error),

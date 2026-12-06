@@ -288,6 +288,28 @@ fn an_rxnorm_artifact_is_served_beside_the_others() {
 }
 
 #[test]
+fn an_omop_artifact_is_served_beside_the_others() {
+    let omop = tempfile::tempdir().expect("tempdir");
+    ferroterm_testkit::omop::write_artifact(omop.path()).expect("builds");
+    let config = Config {
+        terminology: TerminologySection {
+            index: vec![omop.path().to_path_buf()],
+            ..TerminologySection::default()
+        },
+        ..Config::default()
+    };
+    let state = AppState::load(&config).expect("loads");
+    let summary = state
+        .summaries()
+        .expect("summarises")
+        .into_iter()
+        .find(|s| s.url == "https://fhir-terminology.ohdsi.org")
+        .expect("omop");
+    assert_eq!(summary.version, ferroterm_testkit::omop::VERSION);
+    assert_eq!(summary.concepts, Some(8));
+}
+
+#[test]
 fn the_three_icd11_artifacts_are_served_by_their_manifest_kind() {
     let out = tempfile::tempdir().expect("tempdir");
     ferroterm_testkit::icd11::write_artifacts(out.path()).expect("builds");

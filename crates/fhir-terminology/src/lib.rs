@@ -25,6 +25,7 @@ pub mod icd11;
 pub mod language;
 pub mod loinc;
 pub mod normal_form;
+pub mod omop;
 pub mod operations;
 pub mod position;
 pub mod provider;

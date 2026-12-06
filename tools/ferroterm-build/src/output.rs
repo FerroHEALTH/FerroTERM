@@ -55,7 +55,7 @@ pub fn output(cli: &Cli) -> Result<PathBuf, OutputError> {
 /// relative path read against `cwd`.
 ///
 /// `--out` wins when given. Without it, the build writes into a child of the
-/// index root named for the source (`snomed`, `loinc`, `rxnorm`, `atc`, `dhd`,
+/// index root named for the source (`snomed`, `loinc`, `rxnorm`, `omop`, `atc`, `dhd`,
 /// `icd-10-cm`, `npu`, `icd-o-3`, `emdn`, `isco-08`, `orphanet`, `dicom`,
 /// `edqm`, `spor`, `udi`, the last segment of a `ClaML` system), or into the root itself
 /// for the sources that already lay out their own children (ICD-11, the
@@ -102,6 +102,8 @@ fn default_child(cli: &Cli) -> Option<String> {
         "loinc"
     } else if cli.rxnorm.is_some() {
         "rxnorm"
+    } else if cli.omop.is_some() {
+        "omop"
     } else if cli.atc.is_some() {
         "atc"
     } else if cli.dhd.is_some() {
