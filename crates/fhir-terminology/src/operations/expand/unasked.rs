@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use crate::compose::Item;
 use crate::operations::sources::Sources;
-use crate::provider::CodeSystemProvider;
+use crate::provider::{CodeSystemProvider, Property, PropertyValue};
 
 /// The code system version the last entry came from.
 struct Held<'a> {
@@ -50,4 +50,30 @@ impl<'a> Unasked<'a> {
             None => &[],
         }
     }
+}
+
+/// Adds the `status` an inactive or deprecated `item` carries unasked, where
+/// `properties` has none.
+///
+/// "the status property may also be used to indicate that a concept is
+/// inactive" (<https://hl7.org/fhir/R5/codesystem.html#defined-props>), so a
+/// system stating only `inactive` still answers a status.
+pub(super) fn status(item: &Item, properties: &mut Vec<Property>) {
+    if properties.iter().any(|p| p.code == "status") {
+        return;
+    }
+    let status = if item.inactive {
+        "inactive"
+    } else if item.deprecated {
+        // NOTE: the ecosystem's `known-properties` cases state a deprecated concept's
+        // status in an expansion as an inactive one's (test cases 1.12.0).
+        "deprecated"
+    } else {
+        return;
+    };
+    properties.push(Property {
+        code: String::from("status"),
+        value: Some(PropertyValue::Code(String::from(status))),
+        ..Property::default()
+    });
 }

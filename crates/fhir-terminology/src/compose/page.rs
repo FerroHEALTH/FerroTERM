@@ -284,6 +284,7 @@ pub(super) fn materialize(
         display,
         inactive: !status.active,
         abstract_concept: status.abstract_concept,
+        deprecated: status.active && status.standards_status.as_deref() == Some("deprecated"),
         depth,
         stored: selection.stored,
     })

@@ -18,7 +18,7 @@ use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, HierarchyMeaning, PropertyDefinition,
     PropertyKind,
 };
-use crate::provider::filter::Filter;
+use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
 use crate::provider::standing::DisplayStanding;
 use crate::provider::{
@@ -293,6 +293,9 @@ impl FhirCodeSystem {
                         _ => {}
                     }
                 }
+                // NOTE: R5 types `deprecated` as a `dateTime`, and the ecosystem's
+                // `known-properties` cases state it as a boolean, whose `true` says so outright.
+                (Some(DEPRECATED), Some(PropertyValue::Boolean(true))) => deprecated = true,
                 (Some(DEPRECATED | DEPRECATION_DATE), Some(PropertyValue::DateTime(date))) => {
                     let now = *at.get_or_insert_with(crate::clock::now);
                     deprecated = deprecated || super::date_time::retires_at(date, now);
@@ -335,6 +338,85 @@ impl FhirCodeSystem {
             noted_status: None,
             abstract_concept,
         }
+    }
+
+    /// The value a filter reads for the built-in property `name` of `entry`;
+    /// `None` when the concept has none.
+    ///
+    /// `notSelectable` and `status` have a value only when something states
+    /// it, `inactive` and `deprecated` always have one, and `status` falls back
+    /// to what `inactive` or `deprecated` say (test cases 1.12.0 changelog,
+    /// `known-properties`; tx-ecosystem IG "Inactive, Deprecated and
+    /// Not-Selectable Codes", <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+    fn builtin_value(&self, name: &str, entry: &ConceptEntry) -> Option<String> {
+        let status = self.status_of(entry);
+        let deprecated = status.active && status.standards_status.as_deref() == Some(DEPRECATED);
+        let stated = |wanted: &str| {
+            entry
+                .properties
+                .iter()
+                .find(|p| self.standard_name(&p.code) == Some(wanted))
+                .and_then(|p| p.value.as_ref())
+                .map(PropertyValue::as_text)
+        };
+        match name {
+            INACTIVE => Some((!status.active).to_string()),
+            DEPRECATED => Some(deprecated.to_string()),
+            NOT_SELECTABLE => stated(NOT_SELECTABLE),
+            STATUS => stated(STATUS).or_else(|| {
+                if !status.active {
+                    Some(
+                        status
+                            .inactive_reason
+                            .unwrap_or_else(|| INACTIVE.to_owned()),
+                    )
+                } else if deprecated {
+                    Some(DEPRECATED.to_owned())
+                } else {
+                    entry.standards_status.clone()
+                }
+            }),
+            _ => None,
+        }
+    }
+
+    /// The concepts a filter on a built-in property selects, by the values
+    /// [`Self::builtin_value`] gives; `None` for any other filter.
+    fn builtin_filter(&self, filter: &Filter) -> Option<Result<ConceptSet, ProviderError>> {
+        let name = self.standard_name(&filter.property)?;
+        if ![INACTIVE, DEPRECATED, NOT_SELECTABLE, STATUS].contains(&name) {
+            return None;
+        }
+        let wanted: Vec<&str> = filter.value.split(',').map(str::trim).collect();
+        let exists = match filter.op {
+            FilterOperator::Exists => match crate::provider::filter::boolean(filter) {
+                Ok(exists) => Some(exists),
+                Err(error) => return Some(Err(error)),
+            },
+            FilterOperator::Equal | FilterOperator::In | FilterOperator::NotIn => None,
+            _ => return None,
+        };
+        let mut set = ConceptSet::new();
+        for index in &self.all {
+            let Some(entry) = self.entry(Concept::new(index)) else {
+                continue;
+            };
+            let value = self.builtin_value(name, entry);
+            // NOTE: "A concept with no value for the property is selected by `not-in` and
+            // `exists false`, and by nothing else" (test cases 1.12.0 changelog).
+            let selected = match (filter.op, value.as_deref()) {
+                (FilterOperator::Equal, Some(value)) => value == filter.value,
+                (FilterOperator::In, Some(value)) => wanted.contains(&value),
+                (FilterOperator::NotIn, Some(value)) => !wanted.contains(&value),
+                (FilterOperator::NotIn, None) => true,
+                (FilterOperator::Exists, value) => exists == Some(value.is_some()),
+                _ => false,
+            };
+            if selected {
+                set.insert(index);
+            }
+        }
+        Some(Ok(set))
     }
 
     /// The `parent` and `child` properties the hierarchy states for `concept`.
@@ -565,6 +647,9 @@ impl CodeSystemProvider for FhirCodeSystem {
     // `concept in` or `code in` filter that lists it"
     // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>), so a selection keeps defined concepts only.
     fn filter(&self, filter: &Filter) -> Result<ConceptSet, ProviderError> {
+        if let Some(selected) = self.builtin_filter(filter) {
+            return selected;
+        }
         Ok(crate::provider::filter::evaluate(self, filter)? & &self.all)
     }
 

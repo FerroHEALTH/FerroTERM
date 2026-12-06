@@ -55,6 +55,10 @@ pub struct Options {
 }
 
 /// One expansion entry.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is one fact the expansion states about the entry"
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     /// The system.
@@ -69,6 +73,9 @@ pub struct Item {
     pub inactive: bool,
     /// Whether the concept is abstract.
     pub abstract_concept: bool,
+    /// Whether the concept is active and deprecated in its system
+    /// (`Status::standards_status`).
+    pub deprecated: bool,
     /// The item's depth in a nested expansion; `0` for a root and for every
     /// item of a flat one.
     pub depth: usize,
