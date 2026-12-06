@@ -10,6 +10,7 @@
 surface	mode	case	issue
 r4	general	batch/batch-validate-bad	349
 r4	general	batch/cs-batch-validate-bad	349
+r4	general	case/case-cs-list-other-case	1376
 r4	general	closure/closure-add-code1	1068
 r4	general	closure/closure-add-code2	1068
 r4	general	closure/closure-add-code2a	1068
@@ -67,6 +68,7 @@ r4	general	deprecated/vs-deprecation	1107
 r4	general	simple-cases/simple-lookup-zxx	1069
 r4b	general	batch/batch-validate-bad	349
 r4b	general	batch/cs-batch-validate-bad	349
+r4b	general	case/case-cs-list-other-case	1376
 r4b	general	closure/closure-add-code1	1068
 r4b	general	closure/closure-add-code2	1068
 r4b	general	closure/closure-add-code2a	1068
@@ -124,6 +126,7 @@ r4b	general	deprecated/vs-deprecation	1107
 r4b	general	simple-cases/simple-lookup-zxx	1069
 r5	general	batch/batch-validate-bad	349
 r5	general	batch/cs-batch-validate-bad	349
+r5	general	case/case-cs-list-other-case	1376
 r5	general	closure/closure-add-code1	1068
 r5	general	closure/closure-add-code2	1068
 r5	general	closure/closure-add-code2a	1068

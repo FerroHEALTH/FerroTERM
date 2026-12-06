@@ -12,6 +12,7 @@ case/case-ci-equivalent-other-case
 case/case-ci-exclude-other-case
 case/case-ci-in-filter-expand-other-case
 case/case-ci-in-filter-other-case
+case/case-ci-include-other-case
 case/case-ci-isa-filter-expand-other-case
 case/case-ci-isa-filter-other-case
 case/case-ci-isa-other-case
@@ -72,6 +73,7 @@ errors/combination-ok
 errors/filter-modifier-expand
 errors/infer-unknown-system
 errors/infer-unknown-system-import
+errors/unknown-system-version
 errors/unknown-system1
 errors/unknown-system2
 exclude/exclude-1
@@ -366,6 +368,7 @@ other/validation-dual-filter-out
 overload/expand-enum-bad
 overload/expand-enum-good
 overload/expand-mixed
+overload/expand-sysver-vs
 overload/expand-sysver-vs-override
 overload/validate-all-bad2
 overload/validate-all-bad2v
@@ -540,6 +543,7 @@ search/search-filter-no
 search/search-filter-yes
 search/search-lang-own
 search/search-lang-supplement-display
+search/search-lang-supplement-only
 simple-cases/simple-expand-active
 simple-cases/simple-expand-all
 simple-cases/simple-expand-all-count
@@ -664,6 +668,8 @@ stored-expansion/stored-expansion-validate-refuse-version
 stored-expansion/stored-expansion-validate-version-other-system
 supplement-url/supplement-url-expand-v1
 supplement-url/supplement-url-expand-v1-use-supplement
+supplement-url/supplement-url-expand-v2
+supplement-url/supplement-url-validate-v2
 tho/act-class
 tho/act-class-activeonly
 tho/act-exclusion
