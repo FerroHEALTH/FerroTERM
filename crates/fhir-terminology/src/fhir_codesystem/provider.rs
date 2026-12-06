@@ -404,6 +404,11 @@ impl CodeSystemProvider for FhirCodeSystem {
     fn display_standing(&self, concept: Concept) -> Result<DisplayStanding, ProviderError> {
         Ok(if self.reserved.code(concept).is_some() {
             DisplayStanding::Placeholder
+        } else if self
+            .entry(concept)
+            .is_some_and(|entry| entry.display.is_none())
+        {
+            DisplayStanding::Absent
         } else {
             DisplayStanding::Defined
         })

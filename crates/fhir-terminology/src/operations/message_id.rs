@@ -35,6 +35,9 @@ pub enum MessageId {
     DisplayNameWsForShouldBeOneOfInsteadOf,
     /// The display is wrong.
     DisplayNameForShouldBeOneOfInsteadOf,
+    /// The display is wrong, and the concept has no display to name, only
+    /// designations that are not displays.
+    NoKnownDisplay,
     /// A supplement the value set requires is not loaded.
     ValueSetSupplementMissing,
     /// The value set cannot be resolved.
@@ -128,6 +131,7 @@ impl MessageId {
             Self::DisplayNameForShouldBeOneOfInsteadOf => {
                 "Display_Name_for__should_be_one_of__instead_of"
             }
+            Self::NoKnownDisplay => "NO_KNOWN_DISPLAY",
             Self::ValueSetSupplementMissing => "VALUESET_SUPPLEMENT_MISSING",
             Self::UnableToResolveValueSet => "Unable_to_resolve_value_Set_",
             Self::UnknownCodeSystemVersionExp => "UNKNOWN_CODESYSTEM_VERSION_EXP",
