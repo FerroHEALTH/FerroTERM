@@ -11,6 +11,7 @@
 //! renders the `ValueSet` resource with its `expansion`.
 
 mod echo;
+mod issues;
 pub(crate) mod stored;
 mod unasked;
 
@@ -220,6 +221,7 @@ pub fn expand(
         contains,
         properties,
         unclosed_reasons: unclosed_reasons(&expansion),
+        issues: issues::of(sources, &expansion),
         unclosed: expansion.unclosed,
         model,
     })

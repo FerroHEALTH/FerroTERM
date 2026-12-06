@@ -104,6 +104,7 @@ pub(super) fn answer(
         offset: input.offset.is_some().then_some(offset),
         unclosed: false,
         unclosed_reasons: Vec::new(),
+        issues: Vec::new(),
         include_definition: input.include_definition.unwrap_or(false),
         identifier: format!("urn:uuid:{}", uuid::Uuid::new_v4()),
         timestamp: crate::clock::now().to_string(),
@@ -483,6 +484,7 @@ fn echoed(
         nested: false,
         unclosed: false,
         unclosed_reasons: Vec::new(),
+        unknown_codes: Vec::new(),
     };
     let mut out = parameters(&request, &expansion, &[], &[], &BTreeSet::new());
     for parameter in &stored.parameters {
