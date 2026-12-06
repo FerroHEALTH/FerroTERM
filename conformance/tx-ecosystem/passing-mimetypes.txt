@@ -1,6 +1,7 @@
 metadata/term-caps
 mimetypes/mimetype-cs-validate-empty-param-name
 mimetypes/mimetype-cs-validate-param-no-value
+mimetypes/mimetype-cs-validate-quoted-semicolon
 mimetypes/mimetype-cs-validate-space-in-type
 mimetypes/mimetype-cs-validate-unclosed-quote
 mimetypes/mimetype-cs-validate-unquoted-uri
