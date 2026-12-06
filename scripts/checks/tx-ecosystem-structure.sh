@@ -46,6 +46,13 @@ def marker: type == "string" and startswith("$") and endswith("$") and length > 
 def optional: (type == "object" and (has("$optional$") or has("$only$")))
   or (type == "array" and length > 0 and all(.[]; type == "object" and (has("$optional$") or has("$only$"))));
 def listed: . as $n | any($names[]; . == $n);
+# A property list in canonical order: the suite's runner ignores property order
+# (`tests/readme.md` of the suite, "Property order never matters either").
+def unordered($p): if ($p | test("(^\\.expansion|\\.contains\\[[0-9]+\\])\\.property$"))
+  then sort_by(if type == "object"
+    then [(.code // "" | tostring), (with_entries(select(.key | startswith("$") | not)) | tojson)]
+    else ["", tojson] end)
+  else . end;
 def tag($i): if type == "object" and (.name | type) == "string" and (.name | listed)
   then .name else "#\($i)" end;
 def diff($e; $a; $p):
@@ -76,8 +83,9 @@ def diff($e; $a; $p):
           | ([$es[] | select(.n == $group[0].n)] | length) as $want
           | $group[$want:][] | . as $x | "extra \($p)[\($x.v | tag($x.i))]"))
     else
-      (if ($e | length) != ($a | length) then "count \($p) expected \($e | length) got \($a | length)" else empty end),
-      (range(0; [($e | length), ($a | length)] | min) as $i | diff($e[$i]; $a[$i]; "\($p)[\($i)]"))
+      ($e | unordered($p)) as $e | ($a | unordered($p)) as $a
+      | (if ($e | length) != ($a | length) then "count \($p) expected \($e | length) got \($a | length)" else empty end),
+        (range(0; [($e | length), ($a | length)] | min) as $i | diff($e[$i]; $a[$i]; "\($p)[\($i)]"))
     end
   elif $e != $a then "differs \($p)"
   else empty end;
@@ -180,13 +188,15 @@ self_test() {
  {"name":"lookup-x","operation":"lookup","response":"icd-11/lookup-x-response.json"},
  {"name":"lookup-y","operation":"lookup","http-code":"4xx","response":"icd-11/lookup-y-response.json"},
  {"name":"lookup-z","operation":"lookup","response":"icd-11/lookup-z-response.json"},
- {"name":"translate-w","operation":"translate","response":"icd-11/translate-w-response.json"}]}]}
+ {"name":"translate-w","operation":"translate","response":"icd-11/translate-w-response.json"},
+ {"name":"expand-v","operation":"expand","response":"icd-11/expand-v-response.json"}]}]}
 EOF
   cat > "$work/out/report.json" << 'EOF'
 {"test":[{"name":"icd-11/lookup-x","action":[{"operation":{"result":"fail","message":"Expected Zqwho display"}}]},
  {"name":"icd-11/lookup-y","action":[{"operation":{"result":"fail"}}]},
  {"name":"icd-11/lookup-z","action":[{"operation":{"result":"fail"}}]},
- {"name":"icd-11/translate-w","action":[{"operation":{"result":"fail"}}]}]}
+ {"name":"icd-11/translate-w","action":[{"operation":{"result":"fail"}}]},
+ {"name":"icd-11/expand-v","action":[{"operation":{"result":"fail"}}]}]}
 EOF
   cat > "$work/out/expected/icd-11/lookup-x-response.json" << 'EOF'
 {"resourceType":"Parameters","parameter":[
@@ -229,11 +239,24 @@ EOF
 {"resourceType":"Parameters","parameter":[{"name":"match","part":[
  {"name":"equivalence","valueCode":"equivalent"}]}]}
 EOF
+  # The same properties declared and given in another order are no difference;
+  # the case fails on its total alone.
+  cat > "$work/out/expected/icd-11/expand-v-response.json" << 'EOF'
+{"resourceType":"ValueSet","expansion":{"total":2,
+ "property":[{"code":"ZqwhoB","uri":"http://id.who.int/Zqwho/b"},{"code":"ZqwhoA","uri":"http://id.who.int/Zqwho/a"}],
+ "contains":[{"code":"Zqwho1A00","property":[{"code":"ZqwhoA","valueString":"Zqwho a"},{"code":"ZqwhoB","valueCode":"Zqwho"}]}]}}
+EOF
+  cat > "$work/out/actual/icd-11/expand-v-response.json" << 'EOF'
+{"resourceType":"ValueSet","expansion":{"total":1,
+ "property":[{"code":"ZqwhoA","uri":"http://id.who.int/Zqwho/a"},{"code":"ZqwhoB","uri":"http://id.who.int/Zqwho/b"}],
+ "contains":[{"code":"Zqwho1A00","property":[{"code":"ZqwhoB","valueCode":"Zqwho"},{"code":"ZqwhoA","valueString":"Zqwho a"}]}]}}
+EOF
   printf '%s\n' "10:00:00.000 INFO  Server version 4.3 from \$versions" "10:00:01.000 INFO  Group icd-11" \
     "10:00:01.100 INFO    Testing lookup-x: " "10:00:01.200 INFO     -- lookup-x: Fail (00:00:00.10)" \
     "10:00:01.300 INFO    Testing lookup-y: " "10:00:01.400 INFO     -- lookup-y: Fail (00:00:00.10)" \
     "10:00:01.500 INFO    Testing lookup-z: " "10:00:01.600 INFO     -- lookup-z: Fail (00:00:00.10)" \
-    "10:00:01.700 INFO    Testing translate-w: " "10:00:01.800 INFO     -- translate-w: Fail (00:00:00.10)" > "$work/out/test.log"
+    "10:00:01.700 INFO    Testing translate-w: " "10:00:01.800 INFO     -- translate-w: Fail (00:00:00.10)" \
+    "10:00:01.900 INFO    Testing expand-v: " "10:00:02.000 INFO     -- expand-v: Fail (00:00:00.10)" > "$work/out/test.log"
   cat > "$work/out/server.log" << 'EOF'
 {"timestamp":"2026-12-02T09:00:00.001Z","message":"request","route":"/r4b/$versions","status":200}
 {"timestamp":"2026-12-02T09:00:01.150Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200}
@@ -270,6 +293,11 @@ EOF
       failed=1
     fi
   done
+  check "tx-ecosystem-structure: icd-11/expand-v: differs .expansion.total"
+  if grep -qE "expand-v: (differs|missing|extra|count) .*property" <<< "$report"; then
+    echo "  FAIL: a reordered property list is reported" >&2
+    failed=1
+  fi
   if grep -qiF "$secret" <<< "$report"; then
     echo "  FAIL: a planted WHO string reached the output:" >&2
     grep -iF "$secret" <<< "$report" >&2
