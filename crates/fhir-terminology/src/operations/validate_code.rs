@@ -262,6 +262,15 @@ pub fn validate_code(
     if let Some(outcome) = unidentified(invocation, url, concept) {
         return Ok(outcome);
     }
+    // NOTE: R4 and R5 `CodeSystem/$validate-code` leave `url` to the caller beside a `codeableConcept`;
+    // as with a `coding`, its first coding naming a system and a code names the system (#1731).
+    let named = concept
+        .coding
+        .iter()
+        .find(|coding| coding.system.is_some() && coding.code.is_some())
+        .filter(|_| url.is_none() && matches!(invocation, Invocation::Type));
+    let url = url.or_else(|| named.and_then(|coding| coding.system.as_deref()));
+    let version = version.or_else(|| named.and_then(|coding| coding.version.as_deref()));
     let resolved = match resolve_for(registry, invocation, url, version, None, "codeableConcept")? {
         Ok(resolved) => resolved,
         Err(unserved) => return Ok(unserved),
@@ -401,6 +410,8 @@ fn check_codeable_concept(
     let target = identity.url.clone();
     let mut messages = Vec::new();
     let mut any = false;
+    let mut issues = Vec::new();
+    let mut found: Option<ValidationOutcome> = None;
     for (index, coding) in codings.iter().enumerate() {
         if coding.system.as_deref().is_some_and(|s| s != target) {
             continue;
@@ -424,15 +435,45 @@ fn check_codeable_concept(
         if outcome.result {
             return Ok(outcome);
         }
-        if let Some(message) = outcome.message {
+        if let Some(message) = outcome.message.clone() {
             messages.push(message);
         }
+        issues.extend(outcome.issues.iter().cloned());
+        if found.is_none() && provider.locate(code)?.is_some() {
+            found = Some(outcome);
+        }
     }
-    let message = if any {
-        messages.join("; ")
-    } else {
-        format!("no coding of the CodeableConcept is in code system `{target}`")
-    };
+    if any {
+        // NOTE: each coding's issues stand at its own path
+        // (<https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>, `issues`), and the
+        // code, display and system are those of the first coding the system has, if any (#1731).
+        let message = messages.join("; ");
+        return Ok(match found {
+            Some(first) => ValidationOutcome {
+                result: false,
+                message: Some(message),
+                issues,
+                ..first
+            },
+            None => ValidationOutcome {
+                result: false,
+                message: Some(message),
+                display: None,
+                code: None,
+                normalized_code: None,
+                classification_code: None,
+                system: None,
+                version: None,
+                issues,
+                unknown_systems: Vec::new(),
+                x_unknown_systems: Vec::new(),
+                codeable_concept: None,
+                inactive: None,
+                status: None,
+            },
+        });
+    }
+    let message = format!("no coding of the CodeableConcept is in code system `{target}`");
     Ok(ValidationOutcome {
         result: false,
         message: Some(message.clone()),

@@ -46,4 +46,8 @@ pub enum DisplayStanding {
     /// extension-codes supplement's display for the code replaces it, "but the
     /// display the grammar generates stays a valid display".
     Generated,
+    /// The concept has no display of its own
+    /// (<https://hl7.org/fhir/R5/codesystem-definitions.html#CodeSystem.concept.display>
+    /// is `0..1`), so only its designations can stand in for one.
+    Absent,
 }
