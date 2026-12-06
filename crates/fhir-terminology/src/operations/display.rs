@@ -24,36 +24,58 @@ struct Candidate {
     /// Whether the message offers it as a display to use. A designation the
     /// concept accepts is not always one to suggest.
     offered: bool,
+    /// Whether it is a display: the concept's own, or a designation whose use
+    /// makes it one. A concept with none has "no known display".
+    display: bool,
 }
 
-/// The designation uses that make a designation a display to offer.
+/// The designation uses that make a designation a display.
 ///
-/// A designation with no use is a display; a use of `preferredForLanguage`, or
-/// SNOMED CT's fully specified name, preferred term, or synonym, is a display;
-/// any other use is a term the concept carries for some other purpose, so it is
-/// accepted as a display and never suggested as one. No FHIR version fixes
-/// this, and the terminology ecosystem IG says the behaviour "is effectively
-/// specified by the test cases"
-/// (<https://hl7.org/fhir/uv/tx-ecosystem/languages.html>), which is where the
-/// list comes from (#290).
-const DISPLAY_USES: [(&str, &str); 4] = [
+/// A designation with no use is a display, and so is one whose use is
+/// `designation-usage#display`, "a designation suitable for display to an
+/// end-user" (<https://terminology.hl7.org/CodeSystem-designation-usage.html>),
+/// or `preferredForLanguage`.
+const DISPLAY_USES: [(&str, &str); 2] = [
+    (
+        "http://terminology.hl7.org/CodeSystem/designation-usage",
+        "display",
+    ),
     (
         "http://terminology.hl7.org/CodeSystem/hl7TermMaintInfra",
         "preferredForLanguage",
     ),
+];
+
+/// The designation uses that make a designation a term to offer without making
+/// it a display: SNOMED CT's fully specified name, preferred term, and synonym.
+///
+/// Any other use is a term the concept carries for some other purpose, so it is
+/// accepted as a display and never suggested as one. No FHIR version fixes
+/// this, and the terminology ecosystem IG says the behaviour "is effectively
+/// specified by the test cases"
+/// (<https://hl7.org/fhir/uv/tx-ecosystem/languages.html>), which is where the
+/// list comes from (#290); its `no-display` cases call a synonym of a concept
+/// with no display "a designation that is not a display" (#1731).
+const TERM_USES: [(&str, &str); 3] = [
     ("http://snomed.info/sct", "900000000000003001"),
     ("http://snomed.info/sct", "900000000000548007"),
     ("http://snomed.info/sct", "900000000000013009"),
 ];
 
+/// Whether `use_` is one of `uses`.
+fn named(use_: &crate::provider::DesignationUse, list: &[(&str, &str)]) -> bool {
+    list.iter()
+        .any(|(system, code)| *system == use_.system && *code == use_.code)
+}
+
+/// Whether a designation's use makes it a display.
+fn is_display(use_: Option<&crate::provider::DesignationUse>) -> bool {
+    use_.is_none_or(|use_| named(use_, &DISPLAY_USES))
+}
+
 /// Whether a designation's use makes it a display to offer.
 fn offered(use_: Option<&crate::provider::DesignationUse>) -> bool {
-    let Some(use_) = use_ else {
-        return true;
-    };
-    DISPLAY_USES
-        .iter()
-        .any(|(system, code)| *system == use_.system && *code == use_.code)
+    use_.is_none_or(|use_| named(use_, &DISPLAY_USES) || named(use_, &TERM_USES))
 }
 
 impl Candidate {
@@ -74,19 +96,23 @@ fn fold(text: &str) -> String {
         .to_lowercase()
 }
 
-/// The displays `concept` accepts: its display in the system's language and
-/// every designation in its own.
+/// The displays `concept` accepts: its display in the system's language, when
+/// it has one of its own, and every designation in its own.
 fn candidates(
     provider: &Arc<dyn CodeSystemProvider>,
     concept: Concept,
     sent: &str,
+    standing: DisplayStanding,
 ) -> Result<Vec<Candidate>, ProviderError> {
     let mut out: Vec<Candidate> = Vec::new();
-    if let Some(display) = provider.spelled_display(concept, sent, None)? {
+    if standing != DisplayStanding::Absent
+        && let Some(display) = provider.spelled_display(concept, sent, None)?
+    {
         out.push(Candidate {
             text: display,
             language: provider.language().map(str::to_owned),
             offered: true,
+            display: true,
         });
     }
     for designation in provider.designations(concept, None)? {
@@ -99,12 +125,79 @@ fn candidates(
         if !duplicate {
             out.push(Candidate {
                 offered: offered(designation.use_.as_ref()),
+                display: is_display(designation.use_.as_ref()),
                 text: designation.value,
                 language: designation.language,
             });
         }
     }
     Ok(out)
+}
+
+/// `'a' (en)`, or `N <noun>s: 'a' (en) or 'b' (de)`.
+fn choices(list: &[&Candidate], noun: &str) -> String {
+    match list {
+        [one] => one.quoted(),
+        many => {
+            let quoted: Vec<String> = many.iter().map(|c| c.quoted()).collect();
+            let (leading, final_one) = quoted.split_at(quoted.len() - 1);
+            format!(
+                "{} {noun}s: {} or {}",
+                many.len(),
+                leading.join(", "),
+                final_one.join("")
+            )
+        }
+    }
+}
+
+/// The text of a wrong display for a concept with no known display in
+/// `languages`: the designations it does have, which no display stands among.
+fn no_known_display(asserted: &Asserted<'_>, list: &[&Candidate], languages: &str) -> String {
+    let Asserted {
+        system,
+        code,
+        given,
+        ..
+    } = asserted;
+    let only = match list {
+        [_] => format!("the designation {}", choices(list, "designation")),
+        many => choices(many, "designation"),
+    };
+    format!(
+        "Wrong Display Name '{given}' for {system}#{code}. There is no known display for this code (for the language(s) '{languages}'), only {only}"
+    )
+}
+
+/// The message id and text of a display that fits none of `list`, the
+/// displays in `languages`.
+fn wrong_display(
+    standing: DisplayStanding,
+    asserted: &Asserted<'_>,
+    list: &[&Candidate],
+    languages: &str,
+) -> (super::message_id::MessageId, String) {
+    // NOTE: the ecosystem's `no-display` cases answer a concept whose
+    // designations hold no display with `NO_KNOWN_DISPLAY`, naming them (#1731).
+    if standing == DisplayStanding::Absent && !list.is_empty() && list.iter().all(|c| !c.display) {
+        return (
+            super::message_id::MessageId::NoKnownDisplay,
+            no_known_display(asserted, list, languages),
+        );
+    }
+    let Asserted {
+        system,
+        code,
+        given,
+        ..
+    } = asserted;
+    (
+        super::message_id::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
+        format!(
+            "Wrong Display Name '{given}' for {system}#{code}. {} (for the language(s) '{languages}')",
+            valid_display(list)
+        ),
+    )
 }
 
 /// `Valid display is 'a' (en)`, or `one of N choices: 'a' (en) or 'b' (de)`.
@@ -115,16 +208,7 @@ fn valid_display(list: &[&Candidate]) -> String {
     let list: &[&Candidate] = if offered.is_empty() { list } else { &offered };
     match list {
         [one] => format!("Valid display is {}", one.quoted()),
-        many => {
-            let quoted: Vec<String> = many.iter().map(|c| c.quoted()).collect();
-            let (leading, final_one) = quoted.split_at(quoted.len() - 1);
-            format!(
-                "Valid display is one of {} choices: {} or {}",
-                many.len(),
-                leading.join(", "),
-                final_one.join("")
-            )
-        }
+        many => format!("Valid display is one of {}", choices(many, "choice")),
     }
 }
 
@@ -243,12 +327,15 @@ fn judgement(
         requested,
         lenient,
     } = asserted;
-    let lenient = match provider.display_standing(concept)? {
+    let standing = provider.display_standing(concept)?;
+    let lenient = match standing {
         DisplayStanding::Placeholder => return Ok(None),
         DisplayStanding::Suggested => true,
-        DisplayStanding::Defined | DisplayStanding::Generated => lenient,
+        DisplayStanding::Defined | DisplayStanding::Generated | DisplayStanding::Absent => lenient,
     };
-    let all = candidates(provider, concept, sent)?;
+    let all = candidates(provider, concept, sent, standing)?;
+    let wrong =
+        |list: &[&Candidate], languages: &str| wrong_display(standing, &asserted, list, languages);
     let wanted = fold(given);
     let matches = |c: &&Candidate| fold(&c.text) == wanted;
     // NOTE: a display that differs only in its whitespace is still wrong, and
@@ -274,15 +361,8 @@ fn judgement(
                 whitespace(&valid),
             )));
         }
-        return Ok(Some((
-            severity,
-            "invalid-display",
-            super::message_id::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
-            format!(
-                "Wrong Display Name '{given}' for {system}#{code}. {} (for the language(s) '--')",
-                valid_display(&valid)
-            ),
-        )));
+        let (id, text) = wrong(&valid, "--");
+        return Ok(Some((severity, "invalid-display", id, text)));
     };
     // NOTE: `displayLanguage` is a BCP 47 range list (`de,it,zh`); a display in any
     // of its languages counts.
@@ -312,15 +392,8 @@ fn judgement(
                 whitespace(&in_language),
             )));
         }
-        return Ok(Some((
-            severity,
-            "invalid-display",
-            super::message_id::MessageId::DisplayNameForShouldBeOneOfInsteadOf,
-            format!(
-                "Wrong Display Name '{given}' for {system}#{code}. {} (for the language(s) '{requested}')",
-                valid_display(&in_language)
-            ),
-        )));
+        let (id, text) = wrong(&in_language, requested);
+        return Ok(Some((severity, "invalid-display", id, text)));
     }
     if all.iter().any(|c| matches(&c)) {
         return Ok(Some((

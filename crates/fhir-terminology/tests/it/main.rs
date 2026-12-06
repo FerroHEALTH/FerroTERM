@@ -19,6 +19,7 @@ mod compose;
 mod concept_map;
 mod concept_status;
 mod default_version;
+mod designation_displays;
 mod ecl;
 mod fhir_codesystem;
 mod fhir_core;

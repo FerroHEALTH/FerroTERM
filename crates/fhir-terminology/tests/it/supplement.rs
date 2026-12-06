@@ -25,6 +25,7 @@ fn dutch(url: &str, code: &str, term: &str) -> Supplement {
         url: String::from(url),
         version: Some(String::from("1")),
         supplementing: fhir_terminology::provider::code_system::Supplementing::default(),
+        properties: Vec::new(),
         concepts: BTreeMap::from([(
             String::from(code),
             Additions {
@@ -55,6 +56,7 @@ fn a_supplement_layers_designations_and_properties_over_the_system() {
         url: String::from("http://example.org/fixture-de"),
         version: Some(String::from("1")),
         supplementing: fhir_terminology::provider::code_system::Supplementing::default(),
+        properties: Vec::new(),
         concepts: BTreeMap::from([(
             String::from("cat"),
             Additions {
@@ -304,6 +306,7 @@ fn sized(version: &str) -> Supplement {
         url: String::from("http://example.org/fixture-sizes"),
         version: Some(String::from(version)),
         supplementing: fhir_terminology::provider::code_system::Supplementing::default(),
+        properties: Vec::new(),
         concepts: BTreeMap::from([(
             String::from("cat"),
             Additions {

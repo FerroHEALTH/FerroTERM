@@ -6,8 +6,8 @@
 # the mode needs; scripts/checks/tx-ecosystem.sh fails a run whose count differs
 # from its row, and scripts/checks/conformance-badges.sh draws its badge.
 surface	mode	ran
-r4b	snomed	378
-r4b	mimetypes	52
+r4b	snomed	394
+r4b	mimetypes	59
 r4b	omop	40
 r4b	icf	96
-r4b	icd-11	145
+r4b	icd-11	147

@@ -32,7 +32,7 @@ cd "$(dirname "$0")/../.."
 VALIDATOR_VERSION=7.0.8
 VALIDATOR_SHA256=c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407
 SUITE_REPO=https://github.com/HL7/fhir-tx-ecosystem-ig
-SUITE_COMMIT=9c2bbce57366319d6a5265cbfbf6697f094822e3
+SUITE_COMMIT=54ae12377c4b6d8d558a655b9ad23b88556dfd06
 # Seconds to wait for the started server to answer /health. Generous because it
 # covers reading an artifact, and safe because the wait ends the moment the
 # server exits.
@@ -258,7 +258,17 @@ if [[ -n "$missing" || -n "$passing_now" ]]; then
   for name in $passing_now; do echo "  passes now: $name" >&2; done
   exit 1
 fi
-echo "tx-ecosystem: $gated gated and $(wc -l < "$out/surface.txt" | tr -d ' ') R4B-surface $mode cases match $inventory"
+# A name the suite defines twice runs twice and a pass list holds it once, so
+# its second copy is counted out of the badge's fraction as well (#1735): the
+# duplicate rows are exactly the names this run reports twice.
+inventory_rows duplicate > "$out/duplicate.txt"
+uniq -d "$out/ran.txt" > "$out/twice.txt"
+if ! diff -u "$out/duplicate.txt" "$out/twice.txt" > "$out/duplicate.diff"; then
+  echo "tx-ecosystem: the names the run on /$fhir $mode reports twice differ from the duplicate rows of $inventory (- listed, + twice):" >&2
+  tail -n +3 "$out/duplicate.diff" >&2
+  exit 1
+fi
+echo "tx-ecosystem: $gated gated, $(wc -l < "$out/surface.txt" | tr -d ' ') R4B-surface and $(wc -l < "$out/duplicate.txt" | tr -d ' ') duplicate $mode cases match $inventory"
 
 # A case an open upstream report holds colours the badge as upstream's, so it
 # has to run and fail here (#1545).
@@ -275,7 +285,8 @@ fi
 echo "tx-ecosystem: $(wc -l < "$out/held.txt" | tr -d ' ') $mode cases held upstream still fail, as $held_rows says"
 
 regressions=$(comm -23 "$PASSING" "$out/passing.txt")
-gains=$(comm -13 "$PASSING" "$out/passing.txt")
+# A name the suite defines twice passes twice and is listed once (#1735).
+gains=$(comm -13 "$PASSING" <(uniq "$out/passing.txt"))
 if [[ -n "$gains" ]]; then
   echo "newly passing (add them to $PASSING):"
   for name in $gains; do echo "  + $name"; done

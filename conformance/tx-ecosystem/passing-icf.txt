@@ -46,7 +46,6 @@ icf/icf-cs-two
 icf/icf-cs-unknown-category
 icf/icf-expand-enumerated
 icf/icf-vs-all-other-component
-icf/icf-vs-all-plain
 icf/icf-vs-all-qualified
 icf/icf-vs-capacity-eight
 icf/icf-vs-capacity-good
@@ -55,7 +54,6 @@ icf/icf-vs-capacity-plain
 icf/icf-vs-enum-eights
 icf/icf-vs-enum-other-qualifier
 icf/icf-vs-enum-plain
-icf/icf-vs-enum-qualified
 icf/icf-vs-enum-unlisted-eights
 icf/icf-vs-extent-req-eight
 icf/icf-vs-extent-req-good

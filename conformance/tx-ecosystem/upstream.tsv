@@ -36,6 +36,9 @@ r4	general	global-lang-pack/glp-lookup-de	1376
 r4	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
 r4	general	global-lang-pack/glp-lookup-other	1376
 r4	general	global-lang-pack/glp-own-lookup-de	1376
+r4	general	language/language-lookup-en-multi-de-header	1330
+r4	general	language/language-lookup-en-multi-de-param	1330
+r4	general	language/language-lookup-en-multi-none	1330
 r4	general	overload/expand-all	507
 r4	general	overload/expand-all-merged	507
 r4	general	overload/expand-all-sysver	507
@@ -81,6 +84,9 @@ r4b	general	global-lang-pack/glp-lookup-de	1376
 r4b	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
 r4b	general	global-lang-pack/glp-lookup-other	1376
 r4b	general	global-lang-pack/glp-own-lookup-de	1376
+r4b	general	language/language-lookup-en-multi-de-header	1330
+r4b	general	language/language-lookup-en-multi-de-param	1330
+r4b	general	language/language-lookup-en-multi-none	1330
 r4b	general	overload/expand-all	507
 r4b	general	overload/expand-all-merged	507
 r4b	general	overload/expand-all-sysver	507
@@ -187,6 +193,17 @@ r4b	mimetypes	closure/closure-dispose	1068
 r4b	mimetypes	closure/closure-init	1068
 r4b	mimetypes	closure/closure-resync-0	1068
 r4b	mimetypes	closure/closure-resync-2	1068
+r4b	omop	closure/closure-add-code1	1068
+r4b	omop	closure/closure-add-code2	1068
+r4b	omop	closure/closure-add-code2a	1068
+r4b	omop	closure/closure-add-code2aI	1068
+r4b	omop	closure/closure-add-code2aI-again	1068
+r4b	omop	closure/closure-add-code2aII	1068
+r4b	omop	closure/closure-add-code2b	1068
+r4b	omop	closure/closure-dispose	1068
+r4b	omop	closure/closure-init	1068
+r4b	omop	closure/closure-resync-0	1068
+r4b	omop	closure/closure-resync-2	1068
 r4b	icf	closure/closure-add-code1	1068
 r4b	icf	closure/closure-add-code2	1068
 r4b	icf	closure/closure-add-code2a	1068
