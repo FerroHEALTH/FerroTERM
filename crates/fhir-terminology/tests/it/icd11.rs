@@ -473,17 +473,25 @@ fn several_values_on_an_axis_that_takes_one_is_a_warning() {
     let (_dir, mms, _icf, _foundation) = providers();
     let crowded = format!("{RESIDUAL}&{CLASSICAL}&{ELTOR}");
     assert_eq!(normal(&mms, &crowded), crowded);
-    let advisories = mms.advisories(located(&mms, &crowded)).expect("reads");
+    let advisories = mms
+        .advisories(located(&mms, &crowded), &crowded)
+        .expect("reads");
     assert_eq!(advisories.len(), 1, "{advisories:?}");
     assert!(advisories[0].contains("laterality"), "{advisories:?}");
     assert_eq!(
-        mms.advisories(located(&mms, &format!("{RESIDUAL}&{CLASSICAL}")))
-            .expect("reads"),
+        mms.advisories(
+            located(&mms, &format!("{RESIDUAL}&{CLASSICAL}")),
+            &format!("{RESIDUAL}&{CLASSICAL}")
+        )
+        .expect("reads"),
         Vec::<String>::new()
     );
     assert_eq!(
-        mms.advisories(located(&mms, &format!("{CHOLERA}&{CLASSICAL}&{ELTOR}")))
-            .expect("reads"),
+        mms.advisories(
+            located(&mms, &format!("{CHOLERA}&{CLASSICAL}&{ELTOR}")),
+            &format!("{CHOLERA}&{CLASSICAL}&{ELTOR}")
+        )
+        .expect("reads"),
         Vec::<String>::new(),
         "an AllowAlways axis takes several"
     );

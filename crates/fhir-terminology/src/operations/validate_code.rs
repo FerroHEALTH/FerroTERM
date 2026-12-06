@@ -679,6 +679,7 @@ fn check(
     issues.extend(super::display::advisories(
         provider.as_ref(),
         concept,
+        code,
         expression,
     )?);
     issues.extend(super::standing_note(

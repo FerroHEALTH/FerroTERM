@@ -165,6 +165,7 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
     fn advisories(
         _provider: &StoredProvider<Self>,
         _concept: Concept,
+        _spelling: &str,
     ) -> Result<Vec<String>, ProviderError> {
         Ok(Vec::new())
     }
@@ -497,8 +498,8 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
         S::coding_extension_scope(self, url)
     }
 
-    fn advisories(&self, concept: Concept) -> Result<Vec<String>, ProviderError> {
-        S::advisories(self, concept)
+    fn advisories(&self, concept: Concept, spelling: &str) -> Result<Vec<String>, ProviderError> {
+        S::advisories(self, concept, spelling)
     }
 
     fn admits_post_coordination(&self, filters: &[Filter]) -> bool {
