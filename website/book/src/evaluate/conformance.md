@@ -128,7 +128,7 @@ The table below is written from those files and the pass lists:
 | `general` `/r4` | 868 | 1097 | 18 | 48 | 181 |
 | `general` `/r4b` | 853 | 1087 | 28 | 48 | 186 |
 | `general` `/r5` | 868 | 1101 | 14 | 42 | 191 |
-| `snomed` `/r4b` | 345 | 393 | 1 | 36 | 12 |
+| `snomed` `/r4b` | 347 | 393 | 1 | 36 | 10 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
 | `icf` `/r4b` | 79 | 95 | 1 | 14 | 2 |

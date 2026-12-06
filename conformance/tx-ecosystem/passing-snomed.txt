@@ -259,6 +259,8 @@ snomed/snomed-expand-loinc
 snomed/snomed-expand-loinc-isa
 snomed/snomed-expand-loinc-isa-none
 snomed/snomed-expand-property-inactive-rel
+snomed/snomed-expand-supplement-property
+snomed/snomed-expand-supplement-property-mixed
 snomed/snomed-expand-supplement-property-not-asked
 snomed/snomed-isa-in
 snomed/snomed-isa-out
