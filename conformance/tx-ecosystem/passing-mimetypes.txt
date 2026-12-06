@@ -1,4 +1,10 @@
 metadata/term-caps
+mimetypes/mimetype-cs-validate-empty-param-name
+mimetypes/mimetype-cs-validate-param-no-value
+mimetypes/mimetype-cs-validate-space-in-type
+mimetypes/mimetype-cs-validate-unclosed-quote
+mimetypes/mimetype-cs-validate-unquoted-uri
+mimetypes/mimetype-enumerated-case
 mimetypes/mimetype-expand-all
 mimetypes/mimetype-expand-base
 mimetypes/mimetype-expand-enumerated

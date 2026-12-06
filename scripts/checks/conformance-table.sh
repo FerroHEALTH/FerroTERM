@@ -7,7 +7,7 @@
 # a count per cause and a total per surface, and says how many cases do not
 # apply. Each is checked against conformance/tx-ecosystem/: the pass lists,
 # total.txt and not-applicable.tsv. The rows have to add up to the total, and
-# the first two rows have to match the inventory.
+# the first two rows and the last have to match the inventory.
 #
 #   conformance-table.sh [book page]
 #   conformance-table.sh --self-test
@@ -71,6 +71,11 @@ check() {
     || fail "the first row says $(sed -n 1p <<< "$body"), and not-applicable.tsv gates $gated"
   [[ "$(sed -n 2p <<< "$body")" == "$surface_row" ]] \
     || fail "the second row says $(sed -n 2p <<< "$body"), and not-applicable.tsv holds $surface_row R4B-surface cases"
+
+  local twice
+  twice="$(inapplicable r4 duplicate)	$(inapplicable r4b duplicate)	$(inapplicable r5 duplicate)"
+  [[ "$(tail -n 1 <<< "$body")" == "$twice" ]] \
+    || fail "the last row says $(tail -n 1 <<< "$body"), and not-applicable.tsv holds $twice duplicate names"
 
   local na4 na4b na5
   na4=$(inapplicable r4 ""); na4b=$(inapplicable r4b ""); na5=$(inapplicable r5 "")

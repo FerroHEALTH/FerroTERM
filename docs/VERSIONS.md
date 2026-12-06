@@ -182,7 +182,7 @@ trailing `# vX.Y.Z` comment (`.claude/rules/ci-cd.md`); Dependabot bumps them.
 
 | Item | Pin |
 |---|---|
-| HL7 terminology ecosystem test cases | `HL7/fhir-tx-ecosystem-ig` at `9c2bbce57366319d6a5265cbfbf6697f094822e3` (test cases 1.11.0), `tests/` only. The requirements are cited by their unversioned page (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): the versioned path does not resolve, and this table is where the version is pinned. |
+| HL7 terminology ecosystem test cases | `HL7/fhir-tx-ecosystem-ig` at `54ae12377c4b6d8d558a655b9ad23b88556dfd06` (test cases 1.12.0), `tests/` only. The requirements are cited by their unversioned page (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): the versioned path does not resolve, and this table is where the version is pinned. |
 | FHIR Validator (`txTests` runner) | 7.0.8, `validator_cli.jar` sha256 `c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407` |
 
 Both pins live in `scripts/checks/tx-ecosystem.sh`; the pass list is

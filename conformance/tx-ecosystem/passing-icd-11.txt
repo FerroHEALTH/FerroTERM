@@ -14,12 +14,8 @@ icd-11/cs-validate-good-display
 icd-11/cs-validate-id
 icd-11/cs-validate-lang
 icd-11/cs-validate-nf-axis-not-multiple
-icd-11/cs-validate-nf-binding-a
-icd-11/cs-validate-nf-binding-b
-icd-11/cs-validate-nf-duplicate-member
 icd-11/cs-validate-nf-duplicate-qualifier
 icd-11/cs-validate-nf-icf-dot
-icd-11/cs-validate-nf-member-order
 icd-11/cs-validate-nf-member-qualifiers
 icd-11/cs-validate-nf-normal
 icd-11/cs-validate-nf-not-duplicate
@@ -29,12 +25,8 @@ icd-11/cs-validate-nf-short-codes
 icd-11/cs-validate-nf-syntax-kept
 icd-11/cs-validate-pc
 icd-11/cs-validate-pc-injury-fall
-icd-11/cs-validate-pc-pneumonia-cluster
-icd-11/cs-validate-pc-retinopathy
 icd-11/cs-validate-uri
-icd-11/expand-adhoc-bad-code
 icd-11/expand-adhoc-enum-id
-icd-11/expand-adhoc-enum-uri
 icd-11/expand-adhoc-isa
 icd-11/expand-adhoc-isa-id
 icd-11/expand-adhoc-isa-uri

@@ -28,8 +28,8 @@ cd "$(dirname "$0")/../.."
 # at the commit scripts/checks/tx-ecosystem.sh pins. The digest is the sha256
 # of the `shasum -a 256` listing of every file, sorted by path.
 SUITE_REPO=https://github.com/HL7/fhir-tx-ecosystem-ig
-SUITE_COMMIT=9c2bbce57366319d6a5265cbfbf6697f094822e3
-SNOMED_SHA256=b70fb3a4f7e565b34c832670171133d3d69a8844eb35deb29d6e60d0f0bd29b5
+SUITE_COMMIT=54ae12377c4b6d8d558a655b9ad23b88556dfd06
+SNOMED_SHA256=d24e33082f0ed9f5e173a5154442f466cf3fe45740ea92e7996cea89303443a1
 # The ICF releases 2001a and 2017a, as the CodeSystem resources of the
 # fhir.tx.support package (CC0-1.0, publisher WHO) on the FHIR package registry.
 ICF_PACKAGE=https://packages-cdn.fhir.org/web/fhir.tx.support-1.0.5.tgz
@@ -71,7 +71,7 @@ print_allowed() {
 if [[ "${1:-}" == "--self-test" ]]; then
   probe="$(mktemp)"
   trap 'rm -f "$probe"' EXIT
-  printf '%s\n' "tx-ecosystem: 283 of 378 snomed tests pass on /r4b (test cases 1.11.0 at 9c2bbce, runner 7.0.6)" \
+  printf '%s\n' "tx-ecosystem: 283 of 394 snomed tests pass on /r4b (test cases 1.12.0 at 54ae123, runner 7.0.8)" \
     "REGRESSION: on the pass list but failing now:" "  - snomed/lookup-de" > "$probe"
   print_allowed "$probe" > /dev/null || { echo "tx-ecosystem-mode: self-test: a run's own lines are withheld" >&2; exit 1; }
   for leak in "    The display 'Liver problem' is not valid" "  - snomed/lookup with a display" \

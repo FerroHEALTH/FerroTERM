@@ -48,8 +48,8 @@ mode_rows() {
 
 # The book's table of hand runs, rendered from hand-run.tsv between its markers.
 hand_run_table() {
-  printf '%s\n| mode | surface | ran | measured | why by hand |\n|---|---|---|---|---|\n' "$hand_open"
-  mode_rows "$hand_run" | awk -F'\t' '{ printf "| `%s` | `/%s` | %s | %s | %s |\n", $2, $1, $3, $4, $5 }'
+  printf '%s\n| mode | surface | ran | measured | test cases | why by hand |\n|---|---|---|---|---|---|\n' "$hand_open"
+  mode_rows "$hand_run" | awk -F'\t' '{ printf "| `%s` | `/%s` | %s | %s | %s | %s |\n", $2, $1, $3, $4, $6, $5 }'
   printf '%s\n' "$hand_close"
 }
 
@@ -206,7 +206,7 @@ if [[ -n "$(printf '%s\n' "$mode_keys" | uniq -d)" ]]; then
   printf '%s\n' "$mode_keys" | uniq -d >&2
   exit 1
 fi
-while IFS=$'\t' read -r surface mode ran measured reason; do
+while IFS=$'\t' read -r surface mode ran measured reason measured_suite; do
   list="$(pass_list "$surface" "$mode")"
   if [[ ! -f "$list" || ! "$ran" =~ ^[0-9]+$ ]]; then
     echo "conformance-badges: mode row '$surface $mode $ran' names no pass list or count" >&2
@@ -223,6 +223,11 @@ while IFS=$'\t' read -r surface mode ran measured reason; do
     exit 1
   fi
   label="$mode $(printf '%s' "$surface" | tr '[:lower:]' '[:upper:]')"
+  # A hand run measured on an earlier suite says which on its badge, since the
+  # README heading names the suite the other badges were measured on.
+  if [[ -n "$measured_suite" && "$measured_suite" != "$suite" ]]; then
+    label="$label $measured_suite"
+  fi
   file="$(printf '%s' "$mode" | tr '.' '-')-$surface.json"
   claim="$(claim_field "$mode" 2)"
   if [[ -n "$claim" ]]; then
@@ -235,8 +240,8 @@ while IFS=$'\t' read -r surface mode ran measured reason; do
   fi
   badge "$file" "$label" "$passed" "$applicable" "" shield-check "$(held "$surface" "$mode")"
 done < <(mode_rows "$ci_modes"; mode_rows "$hand_run")
-if mode_rows "$hand_run" | awk -F'\t' '$4 == "" || $5 == "" { bad = 1 } END { exit !bad }'; then
-  echo "conformance-badges: every row of $hand_run names the day it was measured and why CI does not run it" >&2
+if mode_rows "$hand_run" | awk -F'\t' '$4 == "" || $5 == "" || $6 !~ /^[0-9]+\.[0-9]+\.[0-9]+$/ { bad = 1 } END { exit !bad }'; then
+  echo "conformance-badges: every row of $hand_run names the day it was measured, why CI does not run it and the test cases version it ran" >&2
   exit 1
 fi
 
@@ -388,7 +393,7 @@ if [[ -n "$self_test" ]]; then
     exit 1
   fi
   rm "$out/table.md"
-  badge long.json "tx-ecosystem 1.11.0 terminology tx.fhir.org R4B" 29 189 " cases passed of all" shield-check > /dev/null
+  badge long.json "tx-ecosystem 1.12.0 terminology tx.fhir.org R4B" 29 297 " cases passed of all" shield-check > /dev/null
   if badge_length_check "$out/long.json" 2>/dev/null; then
     echo "conformance-badges: self-test: a badge past the length limits passes" >&2
     exit 1

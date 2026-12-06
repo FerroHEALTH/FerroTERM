@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
 # SPDX-License-Identifier: BUSL-1.1
 # The suite modes measured by hand before a release, one row per mode and
-# surface: the cases the run ran, the day it was measured, and why CI does not
-# run it. scripts/checks/tx-ecosystem.sh fails a hand run whose count of cases
-# differs from its row; scripts/checks/conformance-badges.sh draws one badge
-# per row and writes the table of the book's conformance page from this file.
-surface	mode	ran	measured	reason
-r4b	loinc	110	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)
-r5	loinc	110	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)
-r4b	tx.fhir.org	189	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)
-r5	tx.fhir.org	189	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)
+# surface: the cases the run ran, the day it was measured, why CI does not run
+# it, and the test cases version it ran (a row measured on an earlier suite
+# says so on its badge until the next hand run). scripts/checks/tx-ecosystem.sh
+# fails a hand run whose count of cases differs from its row;
+# scripts/checks/conformance-badges.sh draws one badge per row and writes the
+# table of the book's conformance page from this file.
+surface	mode	ran	measured	reason	suite
+r4b	loinc	110	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.11.0
+r5	loinc	110	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.11.0
+r4b	tx.fhir.org	189	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.11.0
+r5	tx.fhir.org	189	2026-12-01	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.11.0
