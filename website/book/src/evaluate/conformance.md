@@ -101,10 +101,10 @@ it:
 <!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->
 | mode | surface | ran | measured | test cases | why by hand |
 |---|---|---|---|---|---|
-| `loinc` | `/r4b` | 110 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `loinc` | `/r5` | 110 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r4b` | 189 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r5` | 189 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r4b` | 147 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r5` | 147 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r4b` | 297 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r5` | 297 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
 <!-- end of hand-run.tsv -->
 
 Every tx-ecosystem badge colours by the cases FerroTERM answers for: green
@@ -125,10 +125,10 @@ The table below is written from those files and the pass lists:
 | `omop` `/r4b` | 24 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
 | `icd-11` `/r4b` | 132 | 146 | 1 | 14 | 0 |
-| `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
-| `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |
-| `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
-| `tx.fhir.org` `/r5` | 31 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
+| `loinc` `/r4b` | 94 | 132 | 15 | 38 | 0 |
+| `loinc` `/r5` | 95 | 133 | 14 | 38 | 0 |
+| `tx.fhir.org` `/r4b` | 34 | not claimed | 297 of 297 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
+| `tx.fhir.org` `/r5` | 36 | not claimed | 297 of 297 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 <!-- end of badge counts -->
 
 ![tx-ecosystem snomed R4B](https://img.shields.io/endpoint?url=https%3A%2F%2Fferroterm.eu%2Fconformance%2Fsnomed-r4b.json)

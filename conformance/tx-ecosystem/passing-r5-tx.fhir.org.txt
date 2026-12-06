@@ -10,6 +10,8 @@ UCUM/ucum-subsumes-same-canonical
 UCUM/ucum-subsumes-scaled
 UCUM/ucum-subsumes-unrelated
 UCUM/validate-all-canonical-good
+UCUM/validate-ucum-all-annotated-bracket
+UCUM/validate-ucum-all-annotated-number
 UCUM/validate-ucum-canonical-good
 bugs/no-system
 bugs/provenance
@@ -29,3 +31,6 @@ langcodes/subsumes-lang-unrelated
 langcodes/subsumes-lang-variant
 metadata/metadata
 metadata/term-caps
+translate-check/translate-cc-element-vs
+translate-check/translate-cc-target-vs
+translate-check/translate-cc-unmapped-vs
