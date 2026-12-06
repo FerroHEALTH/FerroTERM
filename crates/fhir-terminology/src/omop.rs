@@ -21,7 +21,7 @@ use concept_store::record;
 use roaring::RoaringBitmap;
 use serde::Deserialize;
 
-use crate::provider::compose::{Compose, Include, SystemRef};
+use crate::provider::compose::{Compose, ImplicitMetadata, Include, SystemRef};
 use crate::provider::declaration::{
     Capability, Compositional, ContentMode, Declaration, FilterDefinition, ImplicitArgument,
     ImplicitForm, PropertyDefinition, PropertyKind,
@@ -353,6 +353,20 @@ impl StoredSystem for Omop {
             }],
             ..Compose::default()
         }))
+    }
+
+    /// A domain value set is versioned by the release it is drawn from, as
+    /// the ecosystem's `omop-basic-validation-*-bad-vs` cases name it.
+    fn implicit_metadata(provider: &OmopProvider, url: &str) -> ImplicitMetadata {
+        let Some(domain) = url.strip_prefix(DOMAIN_VALUE_SETS) else {
+            return ImplicitMetadata::default();
+        };
+        ImplicitMetadata {
+            version: Some(provider.identity().version.clone()),
+            name: Some(format!("OMOP domain {domain}")),
+            description: Some(format!("All OMOP concepts of the domain {domain}")),
+            ..ImplicitMetadata::default()
+        }
     }
 
     /// `domain` from the index of the concepts per `domain_id`; everything

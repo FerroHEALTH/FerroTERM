@@ -197,6 +197,14 @@ fn the_domain_filter_and_the_domain_value_sets_select_one_domain() {
             .is_err()
     );
     assert!(provider.implicit_value_set("http://loinc.org/vs").is_none());
+    assert_eq!(
+        provider
+            .implicit_metadata("https://fhir-terminology.ohdsi.org/ValueSet/Drug")
+            .version
+            .as_deref(),
+        Some(VERSION),
+        "a domain value set is versioned by the release"
+    );
 }
 
 #[test]
