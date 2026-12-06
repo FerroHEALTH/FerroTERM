@@ -318,6 +318,15 @@ macro_rules! operations {
                     &map::validate_code_input(request),
                 )
                 .map_err(|e| scope.refused(e))?;
+                // NOTE: a system the request supplied and the server cannot use is refused for
+                // why it cannot be used, not answered as one the server does not know (#1724).
+                if let Some(failure) = outcome
+                    .unknown_systems
+                    .iter()
+                    .find_map(|system| scope.unusable(system))
+                {
+                    return Err(failure);
+                }
                 Ok(map::validate_code_response(outcome, sent.as_ref()).into_parameters())
             }
 

@@ -131,6 +131,12 @@ macro_rules! resources {
                         .and_then(fhir_types::codec::Value::as_str)
                         .map(str::to_owned)
                 };
+                if let Some(failure) = crate::modifiers::resource_refusal(carried) {
+                    return Ok(Loaded::Unusable(Unusable {
+                        url: stated("url"),
+                        failure,
+                    }));
+                }
                 let root = stated("resourceType").unwrap_or_else(|| "Resource".to_owned());
                 let mut path = fhir_types::codec::Path::lenient(&root);
                 let read =

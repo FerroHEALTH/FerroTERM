@@ -39,6 +39,7 @@ mod incomplete;
 mod logical_id;
 mod metadata;
 mod metrics;
+mod modifiers;
 mod mvc;
 mod naming_system;
 mod openehr;
