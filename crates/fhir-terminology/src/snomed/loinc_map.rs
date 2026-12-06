@@ -40,6 +40,7 @@ pub(super) fn held(provider: &SnomedProvider) -> bool {
 
 fn target(code: String, display: Option<String>) -> Target {
     Target {
+        value_set: None,
         code: Some(code),
         display,
         relationship: Relationship::Equivalent,
@@ -102,6 +103,7 @@ pub(super) fn concept_map(
             .collect();
         if !forward.is_empty() {
             to_loinc.push(Element {
+                value_set: None,
                 code: Some(sctid.clone()),
                 display: display.clone(),
                 no_map: false,
@@ -112,6 +114,7 @@ pub(super) fn concept_map(
         for code in &loinc {
             if wanted(code, Side::Source) || wanted(&sctid, Side::Target) {
                 to_snomed.push(Element {
+                    value_set: None,
                     code: Some(code.clone()),
                     display: None,
                     no_map: false,

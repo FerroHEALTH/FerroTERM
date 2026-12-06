@@ -469,6 +469,7 @@ pub(super) fn concept_map(
             continue;
         }
         elements.push(Element {
+            value_set: None,
             code: provider
                 .stored()
                 .store
@@ -481,6 +482,7 @@ pub(super) fn concept_map(
             targets: translations
                 .into_iter()
                 .map(|translation| Target {
+                    value_set: None,
                     code: Some(translation.code),
                     display: translation.display,
                     relationship: translation.relationship,

@@ -17,6 +17,7 @@ mod capabilities;
 mod classification;
 mod compose;
 mod concept_map;
+mod concept_map_value_sets;
 mod concept_status;
 mod default_version;
 mod designation_displays;
