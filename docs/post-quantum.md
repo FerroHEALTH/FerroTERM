@@ -120,7 +120,7 @@ feed publishes only `sct:md5Hash`, and the Ontoserver feeds (NCTS, NHS
 England) publish `ncts:sha256Hash`. FerroTERM keeps accepting an MD5-only
 entry, since refusing it would stop syndication from that feed, and the
 download's integrity in transit rests on TLS; the row turns safe when the
-publisher adds a SHA-256 digest.
+publisher adds a SHA-256 digest (the upstream report is #1362).
 
 ## What the remote services negotiate
 
