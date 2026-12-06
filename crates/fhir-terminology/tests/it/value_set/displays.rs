@@ -255,11 +255,43 @@ fn validate_code_judges_a_codeable_concept_coding_by_coding() {
     );
     assert_eq!(validation.x_unknown_systems, ["http://example.org/none"]);
     assert_eq!(validation.unknown_systems, Vec::<String>::new());
-    // The missing system speaks first, then the concept's verdict (the
-    // ecosystem's `codeableconcept-bad-version2` case).
+    // The known code the value set lacks, the missing system, then the
+    // concept's verdict (the ecosystem's `codeableconcept-bad-version2` case
+    // asks for the last two; #1758 names the code).
     assert_eq!(
         validation.message.as_deref(),
-        Some(format!("A definition for CodeSystem 'http://example.org/none' could not be found, so the code cannot be validated; No valid coding was found for the value set '{VS_ENUMERATED}|1.0'").as_str())
+        Some(format!("Code 'dodo' is not in the value set; A definition for CodeSystem 'http://example.org/none' could not be found, so the code cannot be validated; No valid coding was found for the value set '{VS_ENUMERATED}|1.0'").as_str())
+    );
+}
+
+/// A `CodeableConcept` whose codings the value set lacks names the codes the
+/// system knows in the message beside the value set (the ecosystem's
+/// `omop-basic-validation-codeableconcept-bad-vs`, #1758); `unicorn` is no code.
+#[test]
+fn a_codeable_concept_not_in_the_value_set_names_its_codes_in_the_message() {
+    let world = World::load();
+    let coding = |code: &str| CodingRef {
+        system: Some(ANIMALS.to_owned()),
+        version: None,
+        code: Some(code.to_owned()),
+        display: None,
+    };
+    let request = ValueSetValidateInput {
+        url: Some(VS_ENUMERATED.to_owned()),
+        codeable_concept: Some(codeable(vec![
+            coding("fish"),
+            coding("kitten"),
+            coding("unicorn"),
+        ])),
+        ..ValueSetValidateInput::default()
+    };
+    let validation =
+        value_set_validate_code::validate_code(&world.sources(), &request).expect("validates");
+    assert!(!validation.result);
+    assert_eq!(
+        validation.message.as_deref(),
+        Some(format!("Code 'fish' is not in the value set; Code 'kitten' is not in the value set; No valid coding was found for the value set '{VS_ENUMERATED}|1.0'; Unknown code 'unicorn' in the CodeSystem '{ANIMALS}' version '2.0'").as_str()),
+        "an unknown code speaks through its own error, not as a code the value set lacks"
     );
 }
 

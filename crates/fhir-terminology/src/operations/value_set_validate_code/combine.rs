@@ -235,6 +235,24 @@ pub(super) fn none_in_value_set(
                 .cloned(),
         );
     }
-    answer.message = message_of(&answer.issues);
+    // NOTE: R5 `ValueSet/$validate-code` leaves `message` to the server ("Error details"); a known code
+    // the value set lacks speaks first, as the ecosystem's `omop-basic-validation-codeableconcept-bad-vs` expects (#1758).
+    let lacking = judged
+        .iter()
+        .filter(|(_, other)| {
+            other.display.is_some()
+                && !other
+                    .issues
+                    .iter()
+                    .any(|issue| issue.severity == "error" && issue.kind != "not-in-vs")
+        })
+        .filter_map(|(coding, _)| coding.code.as_deref())
+        .map(|code| format!("Code '{code}' is not in the value set"));
+    answer.message = message_of(&answer.issues).map(|message| {
+        lacking
+            .chain(std::iter::once(message))
+            .collect::<Vec<_>>()
+            .join("; ")
+    });
     answer
 }
