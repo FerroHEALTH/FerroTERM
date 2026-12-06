@@ -232,3 +232,49 @@ fn lookup_answers_the_name_the_version_and_the_properties() {
             .any(|p| p.code == "domain-concept-id")
     );
 }
+
+/// `$translate` to LOINC without a named map finds the OMOP map of the LOINC
+/// vocabulary: a concept of that vocabulary translates to its own code (the
+/// ecosystem's `translate-loinc-implicit` and `-bad` cases, #1759).
+#[test]
+fn translate_to_loinc_follows_the_concept_code_of_the_loinc_vocabulary() {
+    use fhir_terminology::conceptmap::store::ConceptMapStore;
+    use fhir_terminology::operations::sources::Sources;
+    use fhir_terminology::operations::translate::{TranslateInput, translate};
+    use fhir_terminology::provider::concept_map::Relationship;
+    use fhir_terminology::valueset::store::ValueSetStore;
+
+    let (_dir, provider) = provider();
+    let mut registry = Registry::default();
+    registry.register(Arc::new(provider)).expect("registers");
+    let value_sets = ValueSetStore::default();
+    let concept_maps = ConceptMapStore::default();
+    let sources = Sources {
+        registry: &registry,
+        value_sets: &value_sets,
+        concept_maps: &concept_maps,
+    };
+    let request = |code: &str| TranslateInput {
+        system: Some(SYSTEM.to_owned()),
+        code: Some(code.to_owned()),
+        target_system: Some(String::from("http://loinc.org")),
+        ..TranslateInput::default()
+    };
+    let found = translate(&sources, &request(MEASUREMENT)).expect("translates");
+    assert!(found.result);
+    assert_eq!(found.matches.len(), 1);
+    let first = &found.matches[0];
+    assert_eq!(first.relationship, Relationship::Equivalent);
+    let concept = first.concept.as_ref().expect("a target");
+    assert_eq!(concept.system.as_deref(), Some("http://loinc.org"));
+    assert_eq!(concept.code.as_deref(), Some("X0001-1"));
+    assert_eq!(concept.display.as_deref(), Some("Example serum level"));
+    assert_eq!(
+        first.origin.origin_map,
+        "https://fhir-terminology.ohdsi.org/ConceptMap/9000301"
+    );
+    let other = translate(&sources, &request(INGREDIENT)).expect("translates");
+    assert!(!other.result);
+    assert_eq!(other.message.as_deref(), Some("No translations found"));
+    assert_eq!(other.used_systems, vec![format!("{SYSTEM}|{VERSION}")]);
+}
