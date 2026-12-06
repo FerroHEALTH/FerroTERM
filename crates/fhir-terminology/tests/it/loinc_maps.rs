@@ -5,8 +5,8 @@
 //! the testkit's synthetic release.
 
 use ferroterm_testkit::loinc::{
-    CHEMISTRY_PART, GLUCOSE, GLUCOSE_PART, MAPPED_MDC, MAPPED_SCT, MAPPED_SCT_WIDER, VERSION, code,
-    write_artifact,
+    ANSWER_SCT, CHEMISTRY_PART, GLUCOSE, GLUCOSE_PART, MAPPED_MDC, MAPPED_SCT, MAPPED_SCT_WIDER,
+    NO, VERSION, code, write_artifact,
 };
 use fhir_terminology::loinc::LoincProvider;
 use fhir_terminology::loinc::maps::{MDC_MAP, SCT_MAP};
@@ -56,6 +56,7 @@ fn the_part_map_carries_the_snomed_rows_and_inverts_them() {
     assert_eq!(
         forward,
         [
+            (code(NO), ANSWER_SCT.to_owned(), Relationship::Equivalent),
             (
                 code(CHEMISTRY_PART),
                 MAPPED_SCT_WIDER.to_owned(),
@@ -67,7 +68,7 @@ fn the_part_map_carries_the_snomed_rows_and_inverts_them() {
                 Relationship::Equivalent
             ),
         ],
-        "only the SNOMED CT rows, the target's view kept"
+        "only the SNOMED CT rows, the target's view kept, the answer's code among them"
     );
     let back = rows(
         &provider,
@@ -93,6 +94,17 @@ fn the_part_map_carries_the_snomed_rows_and_inverts_them() {
     assert_eq!(
         map.groups[1].source.as_deref(),
         Some("http://snomed.info/sct")
+    );
+}
+
+// NOTE: test cases 1.12.0 (`loinc-translate-answer-sct`, `-sct-answer`): an answer's SNOMED CT
+// code in `AnswerList.csv` is the same answer, equivalent, in `/cm/sct` either way.
+#[test]
+fn the_part_map_carries_an_answers_snomed_code_both_ways() {
+    let (_dir, provider) = provider();
+    assert_eq!(
+        rows(&provider, SCT_MAP, 1, MapSelection::Source(ANSWER_SCT)),
+        [(ANSWER_SCT.to_owned(), code(NO), Relationship::Equivalent)]
     );
 }
 

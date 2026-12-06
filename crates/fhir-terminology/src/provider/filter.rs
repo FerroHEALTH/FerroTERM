@@ -187,7 +187,7 @@ pub fn evaluate<P: CodeSystemProvider + ?Sized>(
             {
                 return Err(unsupported(filter));
             }
-            on_property(provider, filter)
+            on_property(provider, filter, false)
         }
     }
 }
@@ -306,9 +306,18 @@ fn with_self(mut set: ConceptSet, concept: Concept) -> ConceptSet {
     set
 }
 
-fn on_property<P: CodeSystemProvider + ?Sized>(
+/// The concepts whose `filter.property` values the filter selects, compared
+/// case-insensitively when `fold` (a system whose property values are not case
+/// sensitive for comparison).
+///
+/// # Errors
+///
+/// Returns [`ProviderError::UnsupportedFilter`] for a hierarchy operator, and
+/// the regular-expression and value errors.
+pub(crate) fn on_property<P: CodeSystemProvider + ?Sized>(
     provider: &P,
     filter: &Filter,
+    fold: bool,
 ) -> Result<ConceptSet, ProviderError> {
     if filter.op.hierarchical() {
         return Err(unsupported(filter));
@@ -318,7 +327,15 @@ fn on_property<P: CodeSystemProvider + ?Sized>(
     } else {
         None
     };
+    let same = |text: &str, value: &str| {
+        if fold {
+            text.to_lowercase() == value.to_lowercase()
+        } else {
+            text == value
+        }
+    };
     let wanted: Vec<&str> = values(&filter.value).collect();
+    let listed = |text: &str| wanted.iter().any(|value| same(text, value));
     let exists = if filter.op == FilterOperator::Exists {
         Some(boolean(filter)?)
     } else {
@@ -333,9 +350,9 @@ fn on_property<P: CodeSystemProvider + ?Sized>(
             .filter_map(|property| property.value.as_ref().map(PropertyValue::as_text))
             .collect();
         let selected = match filter.op {
-            FilterOperator::Equal => texts.iter().any(|text| text == &filter.value),
-            FilterOperator::In => texts.iter().any(|text| wanted.contains(&text.as_str())),
-            FilterOperator::NotIn => !texts.iter().any(|text| wanted.contains(&text.as_str())),
+            FilterOperator::Equal => texts.iter().any(|text| same(text, &filter.value)),
+            FilterOperator::In => texts.iter().any(|text| listed(text)),
+            FilterOperator::NotIn => !texts.iter().any(|text| listed(text)),
             FilterOperator::Regex => texts
                 .iter()
                 .any(|text| regex.as_ref().is_some_and(|regex| regex.is_match(text))),

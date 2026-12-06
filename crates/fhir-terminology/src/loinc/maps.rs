@@ -4,7 +4,8 @@
 //! The maps a LOINC release publishes, served as implicit concept maps.
 //!
 //! `http://loinc.org/cm/sct` comes from the SNOMED CT rows of
-//! `PartRelatedCodeMapping.csv` (Part to SNOMED CT, and back), and
+//! `PartRelatedCodeMapping.csv` (Part to SNOMED CT) and the answers' SNOMED CT
+//! codes of `AnswerList.csv` (answer to SNOMED CT), both used either way, and
 //! `http://loinc.org/cm/mdc` from the LOINC/IEEE Medical Device Code Mapping
 //! Table (term to IEEE 11073-10101).
 //!

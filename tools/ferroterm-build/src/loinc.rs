@@ -155,7 +155,8 @@ struct Tables {
     lists: BTreeMap<String, answer::AnswerList>,
     links: Vec<part::Link>,
     variants: Vec<variant::Variant>,
-    /// The Part to SNOMED CT rows of `PartRelatedCodeMapping.csv`.
+    /// The Part to SNOMED CT rows of `PartRelatedCodeMapping.csv`, then the
+    /// answers' SNOMED CT codes of `AnswerList.csv`.
     sct_maps: Vec<mapping::Mapping>,
     /// The LOINC/IEEE Medical Device Code Mapping Table.
     mdc_maps: Vec<mapping::Mapping>,
@@ -288,7 +289,8 @@ fn read_tables(root: &Path) -> Result<Tables, Error> {
     let lists = answer::read(&release)?;
     let links = part::read_links(&release)?;
     let variants = variant::read(&release)?;
-    let sct_maps = mapping::read_part_mappings(&release, SNOMED_SYSTEM)?;
+    let mut sct_maps = mapping::read_part_mappings(&release, SNOMED_SYSTEM)?;
+    sct_maps.extend(mapping::read_answer_mappings(&release, SNOMED_SYSTEM)?);
     let mdc_maps = mapping::read_ieee_mappings(&release)?;
     Ok(Tables {
         terms,
@@ -677,7 +679,7 @@ fn map_rows(rows: &[mapping::Mapping]) -> Vec<serde_json::Value> {
         .collect()
 }
 
-/// Writes the side file of the release's maps: the Part to SNOMED CT rows
+/// Writes the side file of the release's maps: the Part and answer to SNOMED CT rows
 /// and the term to IEEE 11073 rows.
 ///
 /// # Errors

@@ -3,11 +3,14 @@
 
 //! The maps a release publishes to other code systems.
 //!
-//! These are the Part mappings of `PartRelatedCodeMapping.csv` and the
-//! LOINC/IEEE Medical Device Code Mapping Table, each row a source LOINC code,
-//! a target code and the equivalence the release states for it.
+//! These are the Part mappings of `PartRelatedCodeMapping.csv`, the answers'
+//! external codes of `AnswerList.csv` and the LOINC/IEEE Medical Device Code
+//! Mapping Table, each row a source LOINC code, a target code and the
+//! equivalence the release states for it.
 
-use crate::release::{Release, ReleaseError, Table, csv_at, field};
+use std::collections::BTreeSet;
+
+use crate::release::{ANSWER_LISTS, Release, ReleaseError, Table, csv_at, field};
 
 /// `AccessoryFiles/PartFile/PartRelatedCodeMapping.csv`.
 pub const PART_MAPPINGS: &str = "PartRelatedCodeMapping.csv";
@@ -56,6 +59,48 @@ pub fn read_part_mappings(release: &Release, system: &str) -> Result<Vec<Mapping
             target: field(&record, code_at).to_owned(),
             target_display: field(&record, display_at).to_owned(),
             equivalence: field(&record, equivalence_at).to_owned(),
+        });
+    }
+    Ok(rows)
+}
+
+/// Reads the external codes `AnswerList.csv` gives answers in `system`, each
+/// answer once per code, as `equivalent`; a release without the file has none.
+///
+/// The release states no equivalence for an answer's external code, which is
+/// the same answer in the other system; test cases 1.12.0 read it as
+/// equivalent (`loinc-translate-answer-sct`, `loinc-translate-sct-answer`).
+///
+/// # Errors
+///
+/// Returns [`ReleaseError`] when the file does not parse or lacks a column.
+pub fn read_answer_mappings(release: &Release, system: &str) -> Result<Vec<Mapping>, ReleaseError> {
+    let Some(path) = release.optional(ANSWER_LISTS) else {
+        return Ok(Vec::new());
+    };
+    let mut table = Table::open(path)?;
+    let answer_at = table.column("AnswerStringId")?;
+    let code_at = table.column("ExtCodeId")?;
+    let display_at = table.column("ExtCodeDisplayName")?;
+    let system_at = table.column("ExtCodeSystem")?;
+    let path = table.path.clone();
+    let mut seen = BTreeSet::new();
+    let mut rows = Vec::new();
+    for record in table.reader.records() {
+        let record = record.map_err(|e| csv_at(&path, e))?;
+        let (answer, code) = (field(&record, answer_at), field(&record, code_at));
+        if field(&record, system_at) != system
+            || answer.is_empty()
+            || code.is_empty()
+            || !seen.insert((answer.to_owned(), code.to_owned()))
+        {
+            continue;
+        }
+        rows.push(Mapping {
+            source: answer.to_owned(),
+            target: code.to_owned(),
+            target_display: field(&record, display_at).to_owned(),
+            equivalence: String::from("equivalent"),
         });
     }
     Ok(rows)

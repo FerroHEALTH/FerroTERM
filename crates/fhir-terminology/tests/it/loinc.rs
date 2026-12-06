@@ -584,6 +584,93 @@ fn the_answer_list_and_document_filters_answer_what_tx_fhir_org_answers() {
         "the filter answers `=` alone"
     );
 }
+
+// NOTE: "For comparison purposes, LOINC codes, displays, and property values are not case
+// sensitive" (<https://terminology.hl7.org/7.0.1/LOINC.html>, Case Sensitivity).
+#[test]
+fn a_property_value_is_compared_without_case() {
+    let (_dir, provider) = provider();
+    let count = |op: FilterOperator, value: &str| {
+        provider
+            .filter(&Filter {
+                property: String::from("ORDER_OBS"),
+                op,
+                value: value.to_owned(),
+            })
+            .expect("filters")
+            .len()
+    };
+    let exact = count(FilterOperator::In, "Order,Both");
+    assert!(exact > 0, "the fixture has such terms");
+    assert_eq!(count(FilterOperator::In, "order,BOTH"), exact);
+    assert_eq!(
+        count(FilterOperator::Equal, "both"),
+        count(FilterOperator::Equal, "Both")
+    );
+    assert_eq!(
+        count(FilterOperator::NotIn, "ORDER,both"),
+        count(FilterOperator::NotIn, "Order,Both")
+    );
+}
+
+// NOTE: test cases 1.12.0 take `CLASSTYPE in Claims attachment,Surveys` as the names of the
+// numbers (the IG's changelog, LOINC property `in` filters); the names are UTG's.
+#[test]
+fn a_class_type_filter_takes_the_names_of_the_numbers() {
+    let (_dir, provider) = provider();
+    let count = |op: FilterOperator, value: &str| {
+        provider
+            .filter(&Filter {
+                property: String::from("CLASSTYPE"),
+                op,
+                value: value.to_owned(),
+            })
+            .expect("filters")
+            .len()
+    };
+    let by_number = count(FilterOperator::In, "1,4");
+    assert!(by_number > 0, "the fixture has such terms");
+    assert_eq!(
+        count(FilterOperator::In, "Laboratory class,surveys"),
+        by_number
+    );
+    assert_eq!(
+        count(FilterOperator::Equal, "Laboratory class"),
+        count(FilterOperator::Equal, "1")
+    );
+}
+
+// NOTE: "the filter `answer-list` = code: all the answer lists (LL) that the answer (LA) is in"
+// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, LOINC).
+#[test]
+fn answer_list_selects_the_lists_an_answer_is_in() {
+    let (_dir, provider) = provider();
+    let lists = |value: &str| -> Vec<String> {
+        provider
+            .filter(&Filter {
+                property: String::from("answer-list"),
+                op: FilterOperator::Equal,
+                value: value.to_owned(),
+            })
+            .expect("filters")
+            .iter()
+            .map(|index| {
+                provider
+                    .code(Concept::new(index))
+                    .expect("reads")
+                    .unwrap_or_default()
+            })
+            .collect()
+    };
+    assert_eq!(lists(&code(YES)), [code(ANSWER_LIST)]);
+    assert_eq!(lists(&code(NO)), [code(ANSWER_LIST)]);
+    assert_eq!(
+        lists(&code(ANSWER_LIST)),
+        Vec::<String>::new(),
+        "a list is in no list"
+    );
+    assert_eq!(lists("no-such-answer"), Vec::<String>::new());
+}
 // NOTE: `displayLanguage` "Specifies the language to be used for description
 // when validating the display property"
 // (<https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>).
