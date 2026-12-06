@@ -50,9 +50,9 @@ fn the_cache_builds_three_artifacts_with_keys_and_scales() {
         .expect("a block is keyed by its URI");
     assert_eq!(
         store.designations(cholera).expect("read").len(),
-        11,
-        "en and fr titles, the FSN, an inclusion, three index terms, en and fr long \
-         definitions, a coding note and diagnostic criteria"
+        12,
+        "en and fr titles, the FSN, an inclusion, four index terms (one the inclusion's \
+         text), en and fr long definitions, a coding note and diagnostic criteria"
     );
     let keys = KeyTable::read_from(
         &mut std::fs::read(mms.dir.join("keys.bin"))

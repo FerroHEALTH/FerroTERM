@@ -146,3 +146,20 @@ fn the_text_filter_never_matches_a_definition_a_note_or_a_criterion() {
     assert_eq!(0, matched("quillotropic"), "a criterion is not");
     assert_eq!(0, matched("waterborne"), "a long definition is not");
 }
+
+// NOTE: no specification orders designations: our own design. The suite's runner sorts them by
+// language and value and keeps a server's order for equal values (`icd-11/lookup-mms-text`).
+#[test]
+fn a_text_under_several_kinds_lists_the_title_and_index_term_first() {
+    let outcome = looked_up(None, &["designation"]);
+    let uses = |value: &str| -> Vec<String> {
+        outcome
+            .designations
+            .iter()
+            .filter(|d| d.language.as_deref() == Some("en") && d.value == value)
+            .filter_map(|d| d.use_.as_ref().map(|u| u.code.clone()))
+            .collect()
+    };
+    assert_eq!(uses("cholera syndrome"), ["indexTerm", "inclusion"]);
+    assert_eq!(uses("Cholera"), ["preferredForLanguage", "indexTerm"]);
+}
