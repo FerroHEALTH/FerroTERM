@@ -44,7 +44,11 @@ else decides the step. While the line is `0.y.z`, a change in `y` is the
 major release and a change in `z` the minor one, because "only changes in
 the left-most non-zero component are considered incompatible". The judge is
 `cargo-semver-checks` (<https://github.com/obi1kenobi/cargo-semver-checks>),
-pinned in `docs/VERSIONS.md` and run by `scripts/checks/semver.sh`.
+pinned in `docs/VERSIONS.md` and run by `scripts/checks/semver.sh`. It runs
+every lint (`--release-type patch`) and names the level the change needs, and
+the step from the baseline must reach that level: left to infer the release
+type from the step, the judge skips every lint the step allows, which on a
+step in `y` is all of them.
 
 - **A PR that changes any packaged content of any `crates/*` member leaves
   the crate line above its newest release on crates.io.** The line steps
