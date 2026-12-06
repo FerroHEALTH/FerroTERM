@@ -31,6 +31,11 @@ r4	general	extensions/expand-supplement-version	1107
 r4	general	extensions/extensions-echo-all	1107
 r4	general	extensions/extensions-echo-enumerated	1107
 r4	general	extensions/lookup-supplements-hierarchy-child	1376
+r4	general	extensions/lookup-supplements-hierarchy-child-de	1376
+r4	general	extensions/lookup-supplements-hierarchy-child-de-param	1376
+r4	general	extensions/lookup-supplements-hierarchy-child-de-param-nl-header	1376
+r4	general	extensions/lookup-supplements-hierarchy-child-nl	1376
+r4	general	extensions/lookup-supplements-hierarchy-child-nl-param	1376
 r4	general	extensions/lookup-supplements-hierarchy-grandchild	1376
 r4	general	global-lang-pack/glp-lookup-de	1376
 r4	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
@@ -83,6 +88,11 @@ r4b	general	extensions/expand-supplement-version	1107
 r4b	general	extensions/extensions-echo-all	1107
 r4b	general	extensions/extensions-echo-enumerated	1107
 r4b	general	extensions/lookup-supplements-hierarchy-child	1376
+r4b	general	extensions/lookup-supplements-hierarchy-child-de	1376
+r4b	general	extensions/lookup-supplements-hierarchy-child-de-param	1376
+r4b	general	extensions/lookup-supplements-hierarchy-child-de-param-nl-header	1376
+r4b	general	extensions/lookup-supplements-hierarchy-child-nl	1376
+r4b	general	extensions/lookup-supplements-hierarchy-child-nl-param	1376
 r4b	general	extensions/lookup-supplements-hierarchy-grandchild	1376
 r4b	general	global-lang-pack/glp-lookup-de	1376
 r4b	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
@@ -135,6 +145,11 @@ r5	general	extensions/expand-supplement-version	1107
 r5	general	extensions/extensions-echo-all	1107
 r5	general	extensions/extensions-echo-enumerated	1107
 r5	general	extensions/lookup-supplements-hierarchy-child	1376
+r5	general	extensions/lookup-supplements-hierarchy-child-de	1376
+r5	general	extensions/lookup-supplements-hierarchy-child-de-param	1376
+r5	general	extensions/lookup-supplements-hierarchy-child-de-param-nl-header	1376
+r5	general	extensions/lookup-supplements-hierarchy-child-nl	1376
+r5	general	extensions/lookup-supplements-hierarchy-child-nl-param	1376
 r5	general	extensions/lookup-supplements-hierarchy-grandchild	1376
 r5	general	global-lang-pack/glp-lookup-de	1376
 r5	general	global-lang-pack/glp-lookup-nl-unreferenced	1376

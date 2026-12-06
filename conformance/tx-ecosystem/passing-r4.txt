@@ -119,6 +119,8 @@ extension-codes/ec-vs-validate-listed-a2
 extension-codes/ec-vs-validate-listed-undefined
 extension-codes/ec-vs-validate-regex-undefined
 extensions/extensions-echo-bad-supplement
+extensions/lookup-supplements-hierarchy-grandchild-nolang-fr
+extensions/lookup-supplements-hierarchy-grandchild-nolang-fr-param
 extensions/validate-code-bad-supplement
 extensions/validate-code-inactive
 extensions/validate-code-inactive-display-lenient
@@ -209,6 +211,7 @@ language/language-echo-de-de-header
 language/language-echo-de-de-param
 language/language-echo-de-de-vs
 language/language-echo-de-multi-de-header
+language/language-echo-de-multi-de-header-unreadable
 language/language-echo-de-multi-de-param
 language/language-echo-de-multi-de-vs
 language/language-echo-de-multi-none
@@ -226,6 +229,11 @@ language/language-echo-en-multi-en-param
 language/language-echo-en-multi-en-vs
 language/language-echo-en-multi-none
 language/language-echo-en-none
+language/language-lookup-en-multi-child-de-header
+language/language-lookup-en-multi-child-de-param
+language/language-lookup-en-multi-child-de-param-es-header
+language/language-lookup-en-multi-parent-de-header
+language/language-lookup-en-multi-parent-de-param
 language/language-xform-de-multi-en-default
 language/language-xform-de-multi-en-hard
 language/language-xform-de-multi-en-soft
