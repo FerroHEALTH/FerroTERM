@@ -9,7 +9,8 @@
 //! every URI, so the walker rewrites that host to its base URL. A
 //! linearization is enumerated from its root's children, each with
 //! `?include=descendant`; the Foundation from its two roots the same way.
-//! Every entity is then fetched once per language and written as
+//! Every entity is then fetched once per language, with
+//! `?include=diagnosticCriteria`, and written as
 //! `<cache>/<linearization>/<language>/<id>.json`, the residual `/` spelled
 //! `~`; the root document goes to `<cache>/<linearization>/<language>/_root.json`.
 
@@ -20,6 +21,12 @@ use std::sync::Mutex;
 use serde_json::Value;
 
 use crate::{CANONICAL, Linearization};
+
+/// The query of every entity fetch: WHO leaves the diagnostic criteria out of
+/// an entity's default output and returns them when asked.
+// NOTE: WHO ICD-API release notes 2.2, `include=diagnosticCriteria`; the tx-ecosystem IG's
+// icd-11/lookup-mms-text case (9c2bbce) expects a `diagnosticCriteria` designation.
+const ENTITY_INCLUDE: &str = "include=diagnosticCriteria";
 
 /// A failure while fetching or caching.
 #[derive(Debug, thiserror::Error)]
@@ -255,7 +262,7 @@ impl Client {
                 return;
             };
             let url = format!(
-                "{}{}/{}",
+                "{}{}/{}?{ENTITY_INCLUDE}",
                 self.base,
                 linearization.root_path(&self.release),
                 id
