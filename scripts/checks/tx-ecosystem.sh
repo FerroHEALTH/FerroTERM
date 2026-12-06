@@ -285,7 +285,8 @@ fi
 echo "tx-ecosystem: $(wc -l < "$out/held.txt" | tr -d ' ') $mode cases held upstream still fail, as $held_rows says"
 
 regressions=$(comm -23 "$PASSING" "$out/passing.txt")
-gains=$(comm -13 "$PASSING" "$out/passing.txt")
+# A name the suite defines twice passes twice and is listed once (#1735).
+gains=$(comm -13 "$PASSING" <(uniq "$out/passing.txt"))
 if [[ -n "$gains" ]]; then
   echo "newly passing (add them to $PASSING):"
   for name in $gains; do echo "  + $name"; done
