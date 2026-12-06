@@ -26,7 +26,9 @@ icd-11/cs-validate-nf-syntax-kept
 icd-11/cs-validate-pc
 icd-11/cs-validate-pc-injury-fall
 icd-11/cs-validate-uri
+icd-11/expand-adhoc-bad-code
 icd-11/expand-adhoc-enum-id
+icd-11/expand-adhoc-enum-uri
 icd-11/expand-adhoc-isa
 icd-11/expand-adhoc-isa-id
 icd-11/expand-adhoc-isa-uri
