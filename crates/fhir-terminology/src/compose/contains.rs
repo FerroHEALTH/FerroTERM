@@ -231,6 +231,7 @@ impl Expander<'_> {
             inactive: !status.active,
             abstract_concept: status.abstract_concept,
             depth: 0,
+            stored: false,
         }))
     }
 }

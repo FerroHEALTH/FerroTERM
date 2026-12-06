@@ -5,9 +5,10 @@
 //! `tx-issue-type`, its message id and its status, and the failures of the
 //! layers below it that become one.
 
-use super::{OperationError, Refused, RefusedInput, StoredRefusal};
+use super::{OperationError, Refused, RefusedInput};
 use crate::provider::error::ProviderError;
 use crate::registry::ResolveError;
+use crate::valueset::stored_expansion::{Refusal, StoredRefusal};
 use http::StatusCode;
 
 impl OperationError {
@@ -235,6 +236,15 @@ impl OperationError {
     }
 }
 
+impl From<Refusal> for OperationError {
+    fn from(refusal: Refusal) -> Self {
+        Self::StoredExpansion {
+            reason: refusal.reason,
+            message: refusal.message,
+        }
+    }
+}
+
 impl From<ResolveError> for OperationError {
     fn from(error: ResolveError) -> Self {
         match error {
@@ -332,10 +342,12 @@ impl From<crate::compose::ComposeError> for OperationError {
             ComposeError::UnknownCode { .. }
             | ComposeError::NoSystemOrValueSet
             | ComposeError::CriteriaWithoutSystem
-            | ComposeError::ConceptsAndFilters => Self::value_set_invalid(error.to_string()),
+            | ComposeError::ConceptsAndFilters
+            | ComposeError::StoredCodes { .. } => Self::value_set_invalid(error.to_string()),
             ComposeError::Cycle(_) => Self::ValueSetCyclic(error.to_string()),
             ComposeError::NoResolver(_) => Self::NotSupported(error.to_string()),
             ComposeError::Negotiation(error) => error.into(),
+            ComposeError::StoredExpansion(refusal) => refusal.into(),
         }
     }
 }

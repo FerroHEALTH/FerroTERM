@@ -17,6 +17,7 @@
 mod combine;
 mod conclusion;
 mod message;
+mod prepare;
 mod refusal;
 mod target;
 
@@ -34,6 +35,7 @@ use crate::versioned::Versioned;
 use combine::combine;
 use conclusion::conclude;
 use message::message_of;
+use prepare::prepare;
 use refusal::{
     cannot_infer, fragment_may_admit, infer_by_membership, infer_system, no_system,
     outside_value_set, unknown_code, unknown_import, unlisted_in_fragment,
@@ -178,34 +180,6 @@ fn refuse_unsupported(input: &ValueSetValidateInput) -> Result<(), OperationErro
         )));
     }
     Ok(())
-}
-
-/// The value set at its negotiated version with its systems pinned, and the
-/// negotiation itself, for the subjects and the imports.
-fn prepare(
-    sources: &Sources<'_>,
-    input: &ValueSetValidateInput,
-) -> Result<(Arc<ValueSetModel>, Negotiation), OperationError> {
-    let negotiation = Negotiation::new(
-        &input.default_system_version,
-        &input.check_system_version,
-        &input.force_system_version,
-        &input.default_valueset_version,
-        &input.check_valueset_version,
-        &input.force_valueset_version,
-    );
-    let model = sources.value_set(
-        &negotiation,
-        input.inline_value_set.clone(),
-        input.url.as_deref(),
-        input.value_set_version.as_deref(),
-    )?;
-    let negotiation = negotiation.with_include_versions(&model.compose);
-    let model = Arc::new(ValueSetModel {
-        compose: negotiation.pin_lenient(&model.compose),
-        ..(*model).clone()
-    });
-    Ok((model, negotiation))
 }
 
 /// Refuses a value set that reaches itself through `include.valueSet` or

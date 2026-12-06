@@ -26,24 +26,16 @@ use designation_index::tokenize::prefixes;
 use super::{ExpandInput, canonical, parameters};
 use crate::compose::ComposeError;
 use crate::compose::{Expansion, Options};
-use crate::language;
-use crate::operations::{OperationError, StoredRefusal};
-use crate::provider::compose::Compose;
-use crate::provider::compose::Echoes;
+use crate::operations::OperationError;
+use crate::provider::compose::{Compose, Echoes};
 use crate::text_match::{matches_all, same_language};
 use crate::valueset::expansion::{
     Contains, ExpansionOutcome, ExpansionParameter, ExpansionProperty, ParameterValue,
 };
 use crate::valueset::model::ValueSetModel;
 use crate::valueset::store::Resolver;
-use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion};
+use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion, StoredRefusal, split};
 use crate::versioned::Versioned;
-
-/// The language of a stored expansion that records none and whose value set
-/// states none.
-// NOTE: no specification fixes it; the ecosystem's `stored-expansion-expand-lang-en` and
-// `-refuse-lang` cases read such an expansion as English.
-const DEFAULT_LANGUAGE: &str = "en";
 
 /// `$expand` of `model` from its stored expansion `stored`.
 ///
@@ -125,20 +117,8 @@ fn check(
     input: &ExpandInput,
 ) -> Result<(), OperationError> {
     let name = value_set_name(model);
-    if stored.is_partial() {
-        return Err(OperationError::StoredExpansion {
-            reason: StoredRefusal::Partial,
-            message: format!(
-                "The value set '{name}' carries only part of an expansion, so it cannot be expanded from it"
-            ),
-        });
-    }
-    let parameter = |parameter: &str| OperationError::StoredExpansion {
-        reason: StoredRefusal::Parameter,
-        message: format!(
-            "The stored expansion of the value set '{name}' was made with a different value of the parameter {parameter}"
-        ),
-    };
+    stored.check_whole(&name)?;
+    let parameter = |parameter: &str| parameter_refusal(&name, parameter);
     let missing = |what: &str| OperationError::StoredExpansion {
         reason: StoredRefusal::Missing,
         message: format!(
@@ -164,19 +144,11 @@ fn check(
     if input.include_designations == Some(true) && !stored.flag("includeDesignations") {
         return Err(parameter("includeDesignations"));
     }
-    if let Some(requested) = input.display_language.as_deref() {
-        let made = stored
-            .values("displayLanguage")
-            .next()
-            .or(model.language.as_deref())
-            .unwrap_or(DEFAULT_LANGUAGE);
-        if let Some(first) = language::ranges(requested).first()
-            && first.tag != "*"
-            && !same_language(&first.tag, made)
-        {
-            return Err(parameter("displayLanguage"));
-        }
-    }
+    stored.check_language(
+        &name,
+        model.language.as_deref(),
+        input.display_language.as_deref(),
+    )?;
     for designation in &input.designation {
         if !stored.values("designation").any(|made| made == designation) {
             return Err(missing(designation));
@@ -201,7 +173,70 @@ fn check(
             return Err(missing(url));
         }
     }
-    check_versions(model, stored, input, &name)
+    check_versions(
+        model,
+        stored,
+        Rules {
+            force: &input.force_system_version,
+            check: &input.check_system_version,
+            default: &input.system_version,
+        },
+        &name,
+    )
+}
+
+/// The code system version rules of a request.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Rules<'a> {
+    /// `force-system-version`.
+    pub(crate) force: &'a [String],
+    /// `check-system-version`.
+    pub(crate) check: &'a [String],
+    /// `system-version`, or `default-to-version` on `$validate-code`.
+    pub(crate) default: &'a [String],
+}
+
+/// Refuses a membership question the stored expansion of `model` cannot
+/// answer: only what decides membership has to match, which is whether it is
+/// the whole expansion, the narrowing parameters it was made with, and the
+/// code system versions (the ecosystem's `stored-expansion-validate-*` cases).
+///
+/// # Errors
+///
+/// Returns [`OperationError::StoredExpansion`] for a partial expansion, a
+/// narrowing parameter the request does not share, or a version it does not
+/// accept.
+pub(crate) fn check_membership(
+    model: &ValueSetModel,
+    stored: &StoredExpansion,
+    active_only: Option<bool>,
+    rules: Rules<'_>,
+) -> Result<(), OperationError> {
+    let name = value_set_name(model);
+    stored.check_whole(&name)?;
+    if stored.flag("activeOnly") && active_only != Some(true) {
+        return Err(parameter_refusal(&name, "activeOnly"));
+    }
+    for flag in ["excludeNotForUI", "excludePostCoordinated"] {
+        if stored.flag(flag) {
+            return Err(parameter_refusal(&name, flag));
+        }
+    }
+    if stored.values("filter").next().is_some() {
+        return Err(parameter_refusal(&name, "filter"));
+    }
+    check_versions(model, stored, rules, &name)
+}
+
+/// The refusal for a parameter the stored expansion was made with another
+/// value of.
+fn parameter_refusal(name: &str, parameter: &str) -> OperationError {
+    OperationError::StoredExpansion {
+        reason: StoredRefusal::Parameter,
+        message: format!(
+            "The stored expansion of the value set '{name}' was made with a different value of the parameter {parameter}"
+        ),
+    }
 }
 
 /// Refuses a code system version the request names that the stored expansion
@@ -216,7 +251,7 @@ fn check(
 fn check_versions(
     model: &ValueSetModel,
     stored: &StoredExpansion,
-    input: &ExpandInput,
+    rules: Rules<'_>,
     name: &str,
 ) -> Result<(), OperationError> {
     let pinned = |url: &str| {
@@ -227,12 +262,12 @@ fn check_versions(
                 .is_some_and(|s| s.url == url && s.version.is_some())
         })
     };
-    let rules = input
-        .force_system_version
+    let rules = rules
+        .force
         .iter()
-        .chain(&input.check_system_version)
+        .chain(rules.check)
         .map(|c| (c, false))
-        .chain(input.system_version.iter().map(|c| (c, true)));
+        .chain(rules.default.iter().map(|c| (c, true)));
     for (rule, default) in rules {
         let (url, Some(version)) = split(rule) else {
             continue;
@@ -274,14 +309,6 @@ fn version_matches(made: &str, asked: &str) -> bool {
         || made
             .strip_prefix(asked)
             .is_some_and(|rest| rest.starts_with("/version/"))
-}
-
-/// A canonical's URL and version.
-fn split(canonical: &str) -> (&str, Option<&str>) {
-    match canonical.split_once('|') {
-        Some((url, version)) => (url, Some(version)),
-        None => (canonical, None),
-    }
 }
 
 /// `url|version` of the value set, for the messages.
@@ -525,4 +552,21 @@ pub(super) fn wire_offset(offset: usize) -> Result<u64, OperationError> {
         )));
     };
     Ok(offset)
+}
+
+/// An entry of a stored expansion as it lists it.
+pub(super) fn stored_contains(item: &crate::compose::Item) -> Contains {
+    Contains {
+        system: item.system.clone(),
+        version: item.version.clone(),
+        stated_version: !item.version.is_empty(),
+        code: item.code.clone(),
+        display: item.display.clone(),
+        abstract_concept: item.abstract_concept,
+        inactive: item.inactive,
+        designations: Vec::new(),
+        properties: Vec::new(),
+        echoes: Echoes::default(),
+        contains: Vec::new(),
+    }
 }
