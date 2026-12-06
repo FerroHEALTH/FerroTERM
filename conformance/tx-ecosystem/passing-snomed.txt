@@ -259,12 +259,16 @@ snomed/snomed-expand-loinc
 snomed/snomed-expand-loinc-isa
 snomed/snomed-expand-loinc-isa-none
 snomed/snomed-expand-property-inactive-rel
+snomed/snomed-expand-supplement-property-not-asked
 snomed/snomed-isa-in
 snomed/snomed-isa-out
 snomed/snomed-lookup-inactive-isa-child
 snomed/snomed-lookup-loinc
 snomed/snomed-lookup-loinc-inactive
 snomed/snomed-lookup-loinc-none
+snomed/snomed-lookup-supplement-property
+snomed/snomed-lookup-supplement-property-mixed
+snomed/snomed-lookup-supplement-property-not-asked
 snomed/snomed-translate-edition-equivalent
 snomed/snomed-translate-edition-grouped
 snomed/snomed-translate-edition-inactive-none

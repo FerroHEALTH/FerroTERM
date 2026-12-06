@@ -109,12 +109,12 @@ counts, the day of each run and the reason are in
 it:
 
 <!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->
-| mode | surface | ran | measured | why by hand |
-|---|---|---|---|---|
-| `loinc` | `/r4b` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `loinc` | `/r5` | 110 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r4b` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r5` | 189 | 2026-12-01 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| mode | surface | ran | measured | test cases | why by hand |
+|---|---|---|---|---|---|
+| `loinc` | `/r4b` | 110 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r5` | 110 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r4b` | 189 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r5` | 189 | 2026-12-01 | 1.11.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
 <!-- end of hand-run.tsv -->
 
 Every tx-ecosystem badge colours by the cases FerroTERM answers for: green
@@ -130,13 +130,13 @@ The table below is written from those files and the pass lists:
 | `general` `/r4` | 857 | 1097 | 18 | 48 | 192 |
 | `general` `/r4b` | 842 | 1087 | 28 | 48 | 197 |
 | `general` `/r5` | 857 | 1101 | 14 | 42 | 202 |
-| `snomed` `/r4b` | 341 | 393 | 1 | 36 | 16 |
-| `mimetypes` `/r4b` | 40 | 58 | 1 | 11 | 7 |
+| `snomed` `/r4b` | 345 | 393 | 1 | 36 | 12 |
+| `mimetypes` `/r4b` | 46 | 58 | 1 | 11 | 1 |
 | `omop` `/r4b` | 1 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP), and FerroTERM loads no OMOP vocabulary |
-| `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
-| `icd-11` `/r4b` | 130 | 146 | 1 | 13 | 3 |
-| `loinc` `/r4b` | 62 | 95 | 15 | 24 | 9 |
-| `loinc` `/r5` | 63 | 96 | 14 | 24 | 9 |
+| `icf` `/r4b` | 79 | 95 | 1 | 14 | 2 |
+| `icd-11` `/r4b` | 122 | 146 | 1 | 13 | 11 |
+| `loinc` `/r4b` | 62 | 98 | 12 | 24 | 12 |
+| `loinc` `/r5` | 63 | 99 | 11 | 24 | 12 |
 | `tx.fhir.org` `/r4b` | 29 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 | `tx.fhir.org` `/r5` | 31 | not claimed | 189 of 189 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 <!-- end of badge counts -->
