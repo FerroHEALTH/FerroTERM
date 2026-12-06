@@ -37,29 +37,41 @@ own lists beside the general ones, described [below](#the-other-modes).
 
 ## Where the remaining cases stand
 
-The `general` mode counts 805 cases on every surface. With suite `9c2bbce`
-and validator 7.0.8, `/r4` passes 755, `/r4b` 740 and `/r5` 754. Every case
+The `general` mode counts 1115 cases on every surface. With suite `54ae123`
+(test cases 1.12.0) and validator 7.0.8, `/r4` passes 857, `/r4b` 842 and `/r5` 857. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
 
 | Why the case does not pass | Tracked in | R4 | R4B | R5 |
 |---|---|---|---|---|
-| **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 805. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 5 | 9 | 9 |
-| **The R4B surface.** The suite targets R4 and R5: on `/r4b` its `$version$` stands for R4's `4.0.1` (the `metadata`, `exclude` and two `contained-nested` cases), and its `!4.0` gate lets two R5-only reverse `$translate` cases run against R4B, which keeps `reverse`. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 0 | 11 | 0 |
+| **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 1115. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 16 | 12 | 12 |
+| **The R4B surface.** The suite targets R4 and R5: on `/r4b` its `$version$` stands for R4's `4.0.1` (the `metadata`, `exclude` and two `contained-nested` cases), and its `!4.0` gate lets five R5-only `$translate` cases run against R4B: two reverse ones, as R4B keeps `reverse`, and three whose concept maps name value sets in elements R4B's `ConceptMap` does not have. | [#1361](https://github.com/FerroHEALTH/FerroTERM/issues/1361), [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 0 | 14 | 0 |
 | The case expects a `$lookup` `warning` output no OperationDefinition declares (`simple-lookup-zxx`; on R4 and R4B it also expects R5's `definition` output, #1330). | [#1069](https://github.com/FerroHEALTH/FerroTERM/issues/1069) | 1 | 1 | 1 |
 | **No published definition.** The `$lookup` cases expect a `source` part on a designation, and `ec-validate-outside` expects no `version`, which no publication defines. | [#1376](https://github.com/FerroHEALTH/FerroTERM/issues/1376) | 10 | 10 | 11 |
 | The cases send `reset` or `dispose` to `$closure`, which `ConceptMap-closure` does not declare and the IG leaves unwritten; nine more `closure` cases fail because the closure the first one sets up is never made. | [#1068](https://github.com/FerroHEALTH/FerroTERM/issues/1068) | 11 | 11 | 11 |
 | The cases expect concept properties (`label`, `order`) and extension placements no published definition allows, `vs-deprecation` among them: `valueset-deprecated` and `standards-status` on `expansion.contains`, where neither extension's context allows them. | [#1107](https://github.com/FerroHEALTH/FerroTERM/issues/1107) | 9 | 9 | 9 |
 | The cases turn on `versionsMatch`, an expansion parameter no publication defines. | [#507](https://github.com/FerroHEALTH/FerroTERM/issues/507) | 8 | 8 | 8 |
-| The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 4 | 4 | 0 |
+| The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 7 | 7 | 0 |
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
-| **Total not passing** | | 50 | 65 | 51 |
+| A value set's stored expansion is not used when its compose cannot be expanded (the `stored-expansion` suite). | [#1723](https://github.com/FerroHEALTH/FerroTERM/issues/1723) | 64 | 64 | 64 |
+| A modifier extension the server does not understand is not refused (the `modifiers` suite). | [#1724](https://github.com/FerroHEALTH/FerroTERM/issues/1724) | 35 | 35 | 35 |
+| Filters on the built-in properties `inactive`, `deprecated`, `notSelectable` and `status` (the `known-properties` suite). | [#1725](https://github.com/FerroHEALTH/FerroTERM/issues/1725) | 22 | 22 | 22 |
+| A designation does not take the code system's language when it states none, as test cases 1.12.0 now expect. | [#1726](https://github.com/FerroHEALTH/FerroTERM/issues/1726) | 9 | 9 | 11 |
+| `check-system-version` as a version error, `versionNeeded` warnings and repeated version parameters. | [#1727](https://github.com/FerroHEALTH/FerroTERM/issues/1727) | 23 | 23 | 23 |
+| `$lookup` parent and child descriptions in the language asked for, supplements included, and an unreadable `Accept-Language`. | [#1729](https://github.com/FerroHEALTH/FerroTERM/issues/1729) | 13 | 13 | 13 |
+| Invalid codes in a value set, and expansion issues carried as a contained `OperationOutcome`. | [#1730](https://github.com/FerroHEALTH/FerroTERM/issues/1730) | 8 | 8 | 8 |
+| The issues for a code with no display (the `no-display` suite). | [#1731](https://github.com/FerroHEALTH/FerroTERM/issues/1731) | 7 | 7 | 7 |
+| The wrong-display message leaves out designations whose use is `display` (the `designation-display` suite). | [#1732](https://github.com/FerroHEALTH/FerroTERM/issues/1732) | 4 | 4 | 4 |
+| Value sets in concept maps: `targetScope` (R4B's `target[x]`) and the R5 `valueSet` elements of a group, an element and a target. | [#1733](https://github.com/FerroHEALTH/FerroTERM/issues/1733) | 0 | 5 | 8 |
+| Single new cases: case-insensitive spelling, a used supplement, a value set's own `system-version`, an unknown system version, and a supplement sharing its code system's url. | [#1734](https://github.com/FerroHEALTH/FerroTERM/issues/1734) | 7 | 7 | 7 |
+| **Counted twice.** The suite gives `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` two cases each; the runner counts both and the pass list holds each name once. | [#1722](https://github.com/FerroHEALTH/FerroTERM/issues/1722) | 2 | 2 | 2 |
+| **Total not passing** | | 258 | 273 | 258 |
 
-The first two rows do not apply on their surface: 5 cases on R4, 20 on
-R4B and 9 on R5. Each badge counts them out of its fraction, so R4 reads
-`755/800`, R4B `740/785` and R5 `754/796`, and of the 50 cases R4 does not
-pass, 45 are FerroTERM's to answer for, 42 on R5 and 45 on R4B. The cases
+The first two rows do not apply on their surface: 16 cases on R4, 26 on
+R4B and 12 on R5. Each badge counts them out of its fraction, so R4 reads
+`857/1099`, R4B `842/1089` and R5 `857/1103`, and of the 258 cases R4 does not
+pass, 242 are FerroTERM's to answer for, 246 on R5 and 247 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped
 and the cases that fail only on R4B.

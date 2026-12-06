@@ -51,8 +51,8 @@ table of badge counts gives what each run passed.
 
 ## What is committed, per mode
 
-The `general` rows were recorded on 2026-11-30 with validator 7.0.8 and suite
-`9c2bbce57366319d6a5265cbfbf6697f094822e3` (test cases 1.11.0). Every
+The `general` rows were recorded on 2026-12-06 with validator 7.0.8 and suite
+`54ae12377c4b6d8d558a655b9ad23b88556dfd06` (test cases 1.12.0). Every
 mode run also carries the two mode-independent `metadata` cases and the 11
 `closure` cases, so a mode's count is 13 above the suite's own. The `snomed`,
 `mimetypes`, `omop`, `icf` and `icd-11` rows are held by their CI lanes
@@ -60,22 +60,22 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English. The other rows were measured by hand
-on 2026-12-01 on the same suite with validator 7.0.8, over an artifact built
+on 2026-12-01 on suite `9c2bbce` (test cases 1.11.0) with validator 7.0.8, over an artifact built
 from the full LOINC 2.83 release (`Loinc_2.83.zip`).
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
-| `general` | `/r4b` | `passing.txt` | 740 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
-| `general` | `/r4` | `passing-r4.txt` | 755 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 754 of 805 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330 (the breakdown on the book's conformance page) |
-| `snomed` | `/r4b` | `passing-snomed.txt` | 341 of 378 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 130 of 145 | the three ICD-11 artifacts | #1391, #1068, #1380, #1690, #1691 |
+| `general` | `/r4b` | `passing.txt` | 842 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1723 to #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r4` | `passing-r4.txt` | 857 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1723 to #1734 (the breakdown on the book's conformance page) |
+| `general` | `/r5` | `passing-r5.txt` | 857 of 1115 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1723 to #1734 (the breakdown on the book's conformance page) |
+| `snomed` | `/r4b` | `passing-snomed.txt` | 341 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1547, #1068, #1380 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 130 of 147 | the three ICD-11 artifacts | #1391, #1068, #1380, #1690, #1691 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
 | `loinc` | `/r4b` | `passing-loinc.txt` | 62 of 110 | a LOINC release | #1383, #1068, #1380 |
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release | #1383, #1068 |
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release | #1384, #1068 |
-| `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 40 of 52 | nothing | #1068, #1380 |
+| `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 40 of 59 | nothing | #1068, #1380 |
 | `omop` | `/r4b` | `passing-omop.txt` | 1 of 40 | an OMOP vocabulary the server does not load | #345, #1364, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of

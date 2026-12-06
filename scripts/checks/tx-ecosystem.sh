@@ -32,7 +32,7 @@ cd "$(dirname "$0")/../.."
 VALIDATOR_VERSION=7.0.8
 VALIDATOR_SHA256=c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407
 SUITE_REPO=https://github.com/HL7/fhir-tx-ecosystem-ig
-SUITE_COMMIT=9c2bbce57366319d6a5265cbfbf6697f094822e3
+SUITE_COMMIT=54ae12377c4b6d8d558a655b9ad23b88556dfd06
 # Seconds to wait for the started server to answer /health. Generous because it
 # covers reading an artifact, and safe because the wait ends the moment the
 # server exits.
