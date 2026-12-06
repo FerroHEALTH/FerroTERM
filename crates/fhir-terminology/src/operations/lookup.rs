@@ -254,16 +254,13 @@ pub fn lookup(
     check_properties(provider.as_ref(), &input.properties)?;
     let asked = Asked::from(&input.properties);
     let designations = if asked.designations() {
-        let mut designations = provider.designations(concept, None)?;
-        if !designations.iter().any(|d| d.value == display) {
-            designations.push(display_designation(
-                provider.as_ref(),
-                input.display_language.as_deref(),
-                &display,
-            ));
-        }
-        designations.retain(|d| asked.language(d));
-        designations
+        designations(
+            provider.as_ref(),
+            concept,
+            &display,
+            input.display_language.as_deref(),
+            &asked,
+        )?
     } else {
         Vec::new()
     };
@@ -277,6 +274,9 @@ pub fn lookup(
         &mut used_supplements,
     );
     let mut properties = properties(registry, provider.as_ref(), concept, &asked, input)?;
+    if input.display_language.is_some() {
+        describe_related(provider.as_ref(), language.as_deref(), &mut properties)?;
+    }
     let status = provider.status(concept)?;
     let abstract_concept = status.abstract_concept;
     // NOTE: tx-ecosystem requirements, $lookup: under `property=*` the server SHALL return the standard
@@ -474,6 +474,58 @@ fn report_global_supplements(
             used.push(canonical);
         }
     }
+}
+
+/// The designations of `concept` the `lang.X` properties asked for, with the
+/// code system's own display and the display answered among them.
+fn designations(
+    provider: &dyn CodeSystemProvider,
+    concept: Concept,
+    display: &str,
+    requested: Option<&str>,
+    asked: &Asked<'_>,
+) -> Result<Vec<Designation>, OperationError> {
+    let mut designations = provider.designations(concept, None)?;
+    // NOTE: test cases 1.12.0 (`lookup-supplements-hierarchy-child-de`) list the code
+    // system's own display, in its own language, beside a supplement's display.
+    if let Some(own) = provider.display(concept, None)?
+        && !designations.iter().any(|d| d.value == own)
+    {
+        designations.push(display_designation(provider, None, &own));
+    }
+    if !designations.iter().any(|d| d.value == display) {
+        designations.push(display_designation(provider, requested, display));
+    }
+    designations.retain(|d| asked.language(d));
+    Ok(designations)
+}
+
+/// Describes each `parent` and `child` the provider describes by the display
+/// of the code it names in `language`, the supplements in use included.
+///
+/// R4 `CodeSystem-lookup` makes `property.description` the "Human Readable
+/// representation of the property value (e.g. display for a code)"
+/// (<https://hl7.org/fhir/R4/codesystem-operation-lookup.html>), and test cases
+/// 1.12.0 read it as the display in the language asked for, however it is
+/// asked for (`language-lookup-en-multi-child-de-param`,
+/// `lookup-supplements-hierarchy-grandchild-nolang-fr`). A property the
+/// provider leaves undescribed stays so.
+fn describe_related(
+    provider: &dyn CodeSystemProvider,
+    language: Option<&str>,
+    properties: &mut [Property],
+) -> Result<(), OperationError> {
+    for property in properties {
+        if property.description.is_some()
+            && (property.code == "parent" || property.code == "child")
+            && let Some(PropertyValue::Code(code)) = &property.value
+            && let Some(located) = provider.locate(code)?
+            && let Some(display) = provider.display(located.concept, language)?
+        {
+            property.description = Some(display);
+        }
+    }
+    Ok(())
 }
 
 /// The display as a designation: in the language the system answered in,

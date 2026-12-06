@@ -113,7 +113,8 @@ macro_rules! parameters {
             /// Only when the operation declares the parameter and the request named none:
             /// the terminology ecosystem IG requires both routes
             /// (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/languages.html>), and
-            /// the parameter wins when both are given.
+            /// the parameter wins when both are given. An entry the server cannot read
+            /// is left out, and a header with no other entry adds nothing.
             pub fn apply_accept_language(
                 operation: &Operation,
                 headers: &HeaderMap,
@@ -132,8 +133,7 @@ macro_rules! parameters {
                 let Some(language) = headers
                     .get(http::header::ACCEPT_LANGUAGE)
                     .and_then(|v| v.to_str().ok())
-                    .map(str::trim)
-                    .filter(|v| !v.is_empty())
+                    .and_then(fhir_terminology::language::readable_header)
                 else {
                     return;
                 };
