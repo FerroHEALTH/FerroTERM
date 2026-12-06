@@ -202,24 +202,10 @@ pub enum OperationError {
     #[error("{message}")]
     StoredExpansion {
         /// Why the stored expansion cannot answer.
-        reason: StoredRefusal,
+        reason: crate::valueset::stored_expansion::StoredRefusal,
         /// The explanation.
         message: String,
     },
-}
-
-/// Why a stored expansion cannot answer a request (the ecosystem's
-/// `VALUESET_STORED_EXPANSION_*` message ids).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StoredRefusal {
-    /// It is only part of an expansion.
-    Partial,
-    /// It was made with a parameter value the request does not share.
-    Parameter,
-    /// It lacks content the request asks for.
-    Missing,
-    /// It was made from a code system version the request does not accept.
-    Version,
 }
 
 /// The request value a value set refusal is about, and where a parser stopped

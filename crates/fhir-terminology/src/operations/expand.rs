@@ -502,6 +502,12 @@ fn contains(
     let mut out: Vec<(usize, Contains)> = Vec::with_capacity(expansion.items.len());
     let mut unasked = unasked::Unasked::default();
     for item in &expansion.items {
+        // NOTE: a stored expansion's code of a system the server does not hold has no
+        // provider to ask, so it is answered as the value set's expansion lists it.
+        if item.stored {
+            out.push((item.depth, stored::stored_contains(item)));
+            continue;
+        }
         let designations = if include_designations {
             echo::mark_inactive(designations_of(sources, item, &wanted)?)
         } else {

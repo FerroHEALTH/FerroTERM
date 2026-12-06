@@ -7,9 +7,10 @@
 
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
-use fhir_terminology::operations::{OperationError, StoredRefusal, expand};
+use fhir_terminology::operations::{OperationError, expand};
 use fhir_terminology::valueset::expansion::{Contains, ExpansionOutcome, ParameterValue};
 use fhir_terminology::valueset::model::ValueSetModel;
+use fhir_terminology::valueset::stored_expansion::StoredRefusal;
 use fhir_types::codec::Json;
 use serde_json::{Value, json};
 

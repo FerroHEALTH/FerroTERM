@@ -7,9 +7,14 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::sync::Arc;
+
 use super::model::ValueSetModel;
+use super::stored_expansion::{StoredExpansion, split};
 use crate::compose::negotiation::Negotiation;
-use crate::compose::{ComposeError, Expander, Expansion, Item, Options, ValueSetResolver};
+use crate::compose::{
+    ComposeError, Expander, Expansion, Item, Options, UsedVersion, ValueSetResolver,
+};
 use crate::provider::compose::Compose;
 use crate::registry::Registry;
 use crate::versioned::VersionedStore;
@@ -106,7 +111,8 @@ impl<'a> Resolver<'a> {
 
     /// The compose of the value set at `url` (which may carry `|version`):
     /// stored, or implicit, at the negotiated version and with its systems
-    /// pinned.
+    /// pinned. A value set with no compose has the codes of the expansion it
+    /// carries as its compose.
     ///
     /// # Errors
     ///
@@ -114,19 +120,31 @@ impl<'a> Resolver<'a> {
     /// [`ComposeError::Negotiation`] when a check disagrees, or the provider's
     /// error for a malformed implicit form.
     pub fn compose(&self, url: &str) -> Result<Compose, ComposeError> {
+        let compose = match self.lookup(url)? {
+            Found::Model(model) => match defined_by_expansion(&model) {
+                Some(stored) => stored.compose(),
+                None => model.compose.clone(),
+            },
+            Found::Implicit(compose) => compose,
+        };
+        self.note_open_systems(&compose);
+        Ok(match self.negotiation {
+            Some(negotiation) => negotiation.pin_lenient(&compose),
+            None => compose,
+        })
+    }
+
+    /// What `url` names: a contained or stored value set, or an implicit one.
+    fn lookup(&self, url: &str) -> Result<Found, ComposeError> {
         // NOTE: a canonical reference to a contained resource is a `#id`
         // fragment of the container, which no registry or store holds
         // (<https://hl7.org/fhir/R4B/references.html#canonical>).
         if let Some(id) = url.strip_prefix('#') {
-            let model = self
+            return self
                 .contained
                 .and_then(|contained| contained.get(id))
-                .ok_or_else(|| ComposeError::UnknownValueSet(url.to_owned()))?;
-            self.note_open_systems(&model.compose);
-            return match self.negotiation {
-                Some(negotiation) => Ok(negotiation.pin_lenient(&model.compose)),
-                None => Ok(model.compose.clone()),
-            };
+                .map(|model| Found::Model(Arc::new(model.clone())))
+                .ok_or_else(|| ComposeError::UnknownValueSet(url.to_owned()));
         }
         let (url, version) = match self.negotiation {
             Some(negotiation) => negotiation.value_set(url, None)?,
@@ -141,20 +159,10 @@ impl<'a> Resolver<'a> {
                 None => url.clone(),
             };
             self.used.borrow_mut().push(canonical);
-            self.note_open_systems(&model.compose);
-            return Ok(match self.negotiation {
-                Some(negotiation) => negotiation.pin_lenient(&model.compose),
-                None => model.compose.clone(),
-            });
+            return Ok(Found::Model(model));
         }
         match self.registry.implicit_value_set(&url) {
-            Some(Ok(compose)) => {
-                self.note_open_systems(&compose);
-                Ok(match self.negotiation {
-                    Some(negotiation) => negotiation.pin_lenient(&compose),
-                    None => compose,
-                })
-            }
+            Some(Ok(compose)) => Ok(Found::Implicit(compose)),
             Some(Err(source)) => Err(ComposeError::Provider {
                 system: url,
                 source,
@@ -174,8 +182,55 @@ impl<'a> Resolver<'a> {
     /// Returns [`ComposeError`] when the value set is unknown, cyclic, or fails
     /// to expand.
     pub fn expand_with(&self, url: &str, options: &Options) -> Result<Expansion, ComposeError> {
+        if let Found::Model(model) = self.lookup(url)?
+            && let Some(stored) = defined_by_expansion(&model)
+        {
+            return self.stored_expansion(&model, stored);
+        }
         let compose = self.compose(url)?;
         self.expand_compose(url, &compose, options)
+    }
+
+    /// The whole expansion a referenced value set carries, as the request
+    /// would see it: refused when it is only part of one or in another display
+    /// language than the request's.
+    // NOTE: a value set with no compose is defined only by the expansion it carries
+    // (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>); the
+    // ecosystem's `stored-expansion-import-refuse-*` cases refuse what it cannot answer.
+    fn stored_expansion(
+        &self,
+        model: &ValueSetModel,
+        stored: &StoredExpansion,
+    ) -> Result<Expansion, ComposeError> {
+        let name = match model.version.as_deref() {
+            Some(version) => format!("{}|{version}", model.url),
+            None => model.url.clone(),
+        };
+        stored.check_whole(&name)?;
+        stored.check_language(&name, model.language.as_deref(), self.language.as_deref())?;
+        let items = stored.items();
+        let mut versions: Vec<UsedVersion> = stored
+            .values("used-codesystem")
+            .filter_map(|used| match split(used) {
+                (url, Some(version)) => Some(UsedVersion {
+                    url: url.to_owned(),
+                    version: version.to_owned(),
+                    defaulted: false,
+                }),
+                (_, None) => None,
+            })
+            .collect();
+        versions.sort_by(|a, b| (&a.url, &a.version).cmp(&(&b.url, &b.version)));
+        Ok(Expansion {
+            total: u64::try_from(items.len()).unwrap_or(u64::MAX),
+            offset: 0,
+            items,
+            versions,
+            fragments: Vec::new(),
+            nested: false,
+            unclosed: false,
+            unclosed_reasons: Vec::new(),
+        })
     }
 
     /// Expands `compose`, named `url` for cycle detection, under `options`.
@@ -201,6 +256,23 @@ impl<'a> Resolver<'a> {
         let result = Expander::with_resolver(self.registry, self).expand(compose, options);
         self.active.borrow_mut().pop();
         result
+    }
+}
+
+/// What a value set reference names.
+enum Found {
+    /// A contained or stored value set.
+    Model(Arc<ValueSetModel>),
+    /// An implicit value set's compose.
+    Implicit(Compose),
+}
+
+/// The expansion a value set carries, when nothing else defines it.
+fn defined_by_expansion(model: &ValueSetModel) -> Option<&StoredExpansion> {
+    if model.compose.include.is_empty() {
+        model.expansion.as_ref()
+    } else {
+        None
     }
 }
 

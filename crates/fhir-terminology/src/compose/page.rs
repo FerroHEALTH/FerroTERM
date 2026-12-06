@@ -281,6 +281,7 @@ pub(super) fn materialize(
         inactive: !status.active,
         abstract_concept: status.abstract_concept,
         depth,
+        stored: selection.stored,
     })
 }
 

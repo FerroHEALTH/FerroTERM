@@ -72,6 +72,10 @@ pub struct Item {
     /// The item's depth in a nested expansion; `0` for a root and for every
     /// item of a flat one.
     pub depth: usize,
+    /// Whether the item comes from a value set's stored expansion, for a code
+    /// system the server does not hold: no provider answers for it, and it
+    /// keeps the version the resource gave it.
+    pub stored: bool,
 }
 
 /// A code system version an expansion used, for `expansion.parameter`.
@@ -196,6 +200,19 @@ pub enum ComposeError {
     /// A value set references itself through `include.valueSet`.
     #[error("value set `{0}` references itself")]
     Cycle(String),
+    /// A referenced value set's stored expansion cannot answer the request.
+    #[error(transparent)]
+    StoredExpansion(#[from] crate::valueset::stored_expansion::Refusal),
+    /// The codes a referenced value set's stored expansion lists for a code
+    /// system the server does not hold cannot be served.
+    #[error("the stored codes of `{system}` cannot be served")]
+    StoredCodes {
+        /// The system.
+        system: String,
+        /// The cause.
+        #[source]
+        source: crate::fhir_codesystem::provider::BuildError,
+    },
 }
 
 /// A system URL and the version served.
@@ -218,6 +235,9 @@ struct Selection {
     /// Why the system says the selection admits codes it does not hold, when
     /// it says.
     unclosed_reason: Option<String>,
+    /// Whether the provider holds only the codes of a stored expansion, for a
+    /// code system the server does not hold.
+    stored: bool,
     /// The compose's spelling of an enumerated code the system spells otherwise
     /// and keeps ([`CodeSystemProvider::keeps_spelling`]).
     // NOTE: no FHIR specification governs which spelling `contains.code` carries when a
@@ -533,6 +553,7 @@ impl<'a> Expander<'a> {
                     unclosed_reason,
                     overrides,
                     spellings,
+                    stored: false,
                 },
             );
             parts = Some(selected);
@@ -549,7 +570,26 @@ impl<'a> Expander<'a> {
             // expansion used, so it belongs in `used-codesystem`
             // (<https://hl7.org/fhir/R4B/valueset.html#compositions>).
             versions.extend(expansion.versions.iter().cloned());
-            let referenced = self.selections_of(expansion)?;
+            let mut referenced = self.selections_of(&expansion)?;
+            // NOTE: `filter` restricts "the codes that are returned"
+            // (<https://hl7.org/fhir/R5/valueset-operation-expand.html>), the imported
+            // ones included (the ecosystem's `stored-expansion-import-filter` case).
+            if let Some(text) = options.text.as_deref().filter(|t| !t.trim().is_empty()) {
+                for ((url, _), selection) in &mut referenced {
+                    let asked = language::for_provider(
+                        selection.provider.as_ref(),
+                        options.language.as_deref(),
+                    );
+                    selection.set &=
+                        selection
+                            .provider
+                            .search(text, asked.as_deref())
+                            .map_err(|source| ComposeError::Provider {
+                                system: url.clone(),
+                                source,
+                            })?;
+                }
+            }
             parts = Some(match parts {
                 None => referenced,
                 Some(current) => current
@@ -570,20 +610,48 @@ impl<'a> Expander<'a> {
     /// in their systems, its displays kept as overrides.
     fn selections_of(
         &self,
-        expansion: Expansion,
+        expansion: &Expansion,
     ) -> Result<BTreeMap<SelectionKey, Selection>, ComposeError> {
         let mut selections: BTreeMap<SelectionKey, Selection> = BTreeMap::new();
         // A reference to an unclosed value set leaves this expansion missing
         // the members the referenced one could not list.
         let unclosed = expansion.unclosed;
-        for item in expansion.items {
+        for item in &expansion.items {
             let key = (item.system.clone(), item.version.clone());
             if !selections.contains_key(&key) {
-                let resolved = self.registry.resolve(&item.system, Some(&item.version))?;
+                let (provider, stored) = match self
+                    .registry
+                    .resolve(&item.system, Some(&item.version))
+                {
+                    Ok(resolved) => (Arc::clone(&resolved.provider), false),
+                    // NOTE: a stored expansion's codes of a system the server does not
+                    // hold are still the value set's members (the ecosystem's
+                    // `stored-expansion-import` case), so they are served as listed.
+                    Err(_) if item.stored => {
+                        let listed: Vec<&Item> = expansion
+                            .items
+                            .iter()
+                            .filter(|other| {
+                                other.system == item.system && other.version == item.version
+                            })
+                            .collect();
+                        let provider = crate::valueset::stored_expansion::provider(
+                            &item.system,
+                            &item.version,
+                            &listed,
+                        )
+                        .map_err(|source| ComposeError::StoredCodes {
+                            system: item.system.clone(),
+                            source,
+                        })?;
+                        (provider, true)
+                    }
+                    Err(error) => return Err(error.into()),
+                };
                 selections.insert(
                     key.clone(),
                     Selection {
-                        provider: Arc::clone(&resolved.provider),
+                        provider,
                         set: ConceptSet::new(),
                         segments: vec![Segment::Named(Vec::new())],
                         seen: ConceptSet::new(),
@@ -591,6 +659,7 @@ impl<'a> Expander<'a> {
                         unclosed_reason: None,
                         overrides: BTreeMap::new(),
                         spellings: BTreeMap::new(),
+                        stored,
                     },
                 );
             }
@@ -624,8 +693,10 @@ impl<'a> Expander<'a> {
                     .spellings
                     .insert(located.concept.index(), item.code.clone());
             }
-            if let Some(display) = item.display {
-                selection.overrides.insert(located.concept.index(), display);
+            if let Some(display) = &item.display {
+                selection
+                    .overrides
+                    .insert(located.concept.index(), display.clone());
             }
         }
         Ok(selections)

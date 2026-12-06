@@ -46,7 +46,7 @@ pub(super) fn prepare(
                 },
             )?;
             Arc::new(ValueSetModel {
-                compose: super::super::expand::stored::compose_of(stored),
+                compose: stored.compose(),
                 ..(*model).clone()
             })
         }

@@ -26,23 +26,16 @@ use designation_index::tokenize::prefixes;
 use super::{ExpandInput, canonical, parameters};
 use crate::compose::ComposeError;
 use crate::compose::{Expansion, Options};
-use crate::language;
-use crate::operations::{OperationError, StoredRefusal};
-use crate::provider::compose::{Compose, ConceptRef, Echoes, Include, SystemRef};
+use crate::operations::OperationError;
+use crate::provider::compose::{Compose, Echoes};
 use crate::text_match::{matches_all, same_language};
 use crate::valueset::expansion::{
     Contains, ExpansionOutcome, ExpansionParameter, ExpansionProperty, ParameterValue,
 };
 use crate::valueset::model::ValueSetModel;
 use crate::valueset::store::Resolver;
-use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion};
+use crate::valueset::stored_expansion::{StoredEntry, StoredExpansion, StoredRefusal, split};
 use crate::versioned::Versioned;
-
-/// The language of a stored expansion that records none and whose value set
-/// states none.
-// NOTE: no specification fixes it; the ecosystem's `stored-expansion-expand-lang-en` and
-// `-refuse-lang` cases read such an expansion as English.
-const DEFAULT_LANGUAGE: &str = "en";
 
 /// `$expand` of `model` from its stored expansion `stored`.
 ///
@@ -124,7 +117,7 @@ fn check(
     input: &ExpandInput,
 ) -> Result<(), OperationError> {
     let name = value_set_name(model);
-    check_partial(stored, &name)?;
+    stored.check_whole(&name)?;
     let parameter = |parameter: &str| parameter_refusal(&name, parameter);
     let missing = |what: &str| OperationError::StoredExpansion {
         reason: StoredRefusal::Missing,
@@ -151,19 +144,11 @@ fn check(
     if input.include_designations == Some(true) && !stored.flag("includeDesignations") {
         return Err(parameter("includeDesignations"));
     }
-    if let Some(requested) = input.display_language.as_deref() {
-        let made = stored
-            .values("displayLanguage")
-            .next()
-            .or(model.language.as_deref())
-            .unwrap_or(DEFAULT_LANGUAGE);
-        if let Some(first) = language::ranges(requested).first()
-            && first.tag != "*"
-            && !same_language(&first.tag, made)
-        {
-            return Err(parameter("displayLanguage"));
-        }
-    }
+    stored.check_language(
+        &name,
+        model.language.as_deref(),
+        input.display_language.as_deref(),
+    )?;
     for designation in &input.designation {
         if !stored.values("designation").any(|made| made == designation) {
             return Err(missing(designation));
@@ -228,7 +213,7 @@ pub(crate) fn check_membership(
     rules: Rules<'_>,
 ) -> Result<(), OperationError> {
     let name = value_set_name(model);
-    check_partial(stored, &name)?;
+    stored.check_whole(&name)?;
     if stored.flag("activeOnly") && active_only != Some(true) {
         return Err(parameter_refusal(&name, "activeOnly"));
     }
@@ -241,19 +226,6 @@ pub(crate) fn check_membership(
         return Err(parameter_refusal(&name, "filter"));
     }
     check_versions(model, stored, rules, &name)
-}
-
-/// Refuses a stored expansion that is only part of an expansion.
-fn check_partial(stored: &StoredExpansion, name: &str) -> Result<(), OperationError> {
-    if stored.is_partial() {
-        return Err(OperationError::StoredExpansion {
-            reason: StoredRefusal::Partial,
-            message: format!(
-                "The value set '{name}' carries only part of an expansion, so it cannot be expanded from it"
-            ),
-        });
-    }
-    Ok(())
 }
 
 /// The refusal for a parameter the stored expansion was made with another
@@ -337,14 +309,6 @@ fn version_matches(made: &str, asked: &str) -> bool {
         || made
             .strip_prefix(asked)
             .is_some_and(|rest| rest.starts_with("/version/"))
-}
-
-/// A canonical's URL and version.
-fn split(canonical: &str) -> (&str, Option<&str>) {
-    match canonical.split_once('|') {
-        Some((url, version)) => (url, Some(version)),
-        None => (canonical, None),
-    }
 }
 
 /// `url|version` of the value set, for the messages.
@@ -537,54 +501,6 @@ fn echoed(
     out
 }
 
-/// The stored expansion as an enumerating compose: one include per code system
-/// version its entries name, at the version it records, so a membership
-/// question is answered by the code systems themselves.
-pub(crate) fn compose_of(stored: &StoredExpansion) -> Compose {
-    let mut includes: Vec<Include> = Vec::new();
-    enumerate(stored, &stored.contains, &mut includes);
-    Compose {
-        include: includes,
-        ..Compose::default()
-    }
-}
-
-fn enumerate(stored: &StoredExpansion, entries: &[StoredEntry], out: &mut Vec<Include>) {
-    for entry in entries {
-        if let (Some(system), Some(code)) = (&entry.system, &entry.code) {
-            let version = entry.version.clone().or_else(|| {
-                stored
-                    .values("used-codesystem")
-                    .map(split)
-                    .find(|(url, _)| url == system)
-                    .and_then(|(_, version)| version.map(str::to_owned))
-            });
-            let concept = ConceptRef {
-                code: code.clone(),
-                ..ConceptRef::default()
-            };
-            let same = |include: &&mut Include| {
-                include
-                    .system
-                    .as_ref()
-                    .is_some_and(|s| s.url == *system && s.version == version)
-            };
-            match out.iter_mut().find(same) {
-                Some(include) => include.concepts.push(concept),
-                None => out.push(Include {
-                    system: Some(SystemRef {
-                        url: system.clone(),
-                        version,
-                    }),
-                    concepts: vec![concept],
-                    ..Include::default()
-                }),
-            }
-        }
-        enumerate(stored, &entry.contains, out);
-    }
-}
-
 /// The expansion a value set carries, when nothing else defines it.
 // NOTE: a value set with no compose is defined only by the expansion it carries
 // (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
@@ -636,4 +552,21 @@ pub(super) fn wire_offset(offset: usize) -> Result<u64, OperationError> {
         )));
     };
     Ok(offset)
+}
+
+/// An entry of a stored expansion as it lists it.
+pub(super) fn stored_contains(item: &crate::compose::Item) -> Contains {
+    Contains {
+        system: item.system.clone(),
+        version: item.version.clone(),
+        stated_version: !item.version.is_empty(),
+        code: item.code.clone(),
+        display: item.display.clone(),
+        abstract_concept: item.abstract_concept,
+        inactive: item.inactive,
+        designations: Vec::new(),
+        properties: Vec::new(),
+        echoes: Echoes::default(),
+        contains: Vec::new(),
+    }
 }

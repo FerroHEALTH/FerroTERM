@@ -7,8 +7,47 @@
 //! in time under a given set of conditions"
 //! (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.expansion>).
 
-use crate::provider::{Designation, Property};
+use std::sync::Arc;
+
+use crate::compose::Item;
+use crate::fhir_codesystem::provider::{BuildError, FhirCodeSystem};
+use crate::language;
+use crate::provider::code_system::{CodeSystemModel, ConceptEntry, Supplementing};
+use crate::provider::compose::{Compose, ConceptRef, Include, SystemRef};
+use crate::provider::declaration::ContentMode;
+use crate::provider::{CodeSystemProvider, Designation, Property, PropertyValue};
+use crate::text_match::same_language;
 use crate::valueset::expansion::ExpansionProperty;
+
+/// The language of a stored expansion that records none and whose value set
+/// states none.
+// NOTE: no specification fixes it; the ecosystem's `stored-expansion-expand-lang-en` and
+// `-refuse-lang` cases read such an expansion as English.
+const DEFAULT_LANGUAGE: &str = "en";
+
+/// Why a stored expansion cannot answer a request (the ecosystem's
+/// `VALUESET_STORED_EXPANSION_*` message ids).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoredRefusal {
+    /// It is only part of an expansion.
+    Partial,
+    /// It was made with a parameter value the request does not share.
+    Parameter,
+    /// It lacks content the request asks for.
+    Missing,
+    /// It was made from a code system version the request does not accept.
+    Version,
+}
+
+/// A request a stored expansion cannot answer, and why.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
+pub struct Refusal {
+    /// Why.
+    pub reason: StoredRefusal,
+    /// The explanation.
+    pub message: String,
+}
 
 /// A stored expansion, as the resource states it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -107,4 +146,216 @@ fn count(entries: &[StoredEntry]) -> usize {
         .iter()
         .map(|entry| usize::from(entry.code.is_some()) + count(&entry.contains))
         .sum()
+}
+
+impl StoredExpansion {
+    /// Refuses a stored expansion that is only part of an expansion; `name` is
+    /// the value set's canonical, for the message.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`StoredRefusal::Partial`] refusal when [`Self::is_partial`].
+    pub fn check_whole(&self, name: &str) -> Result<(), Refusal> {
+        if self.is_partial() {
+            return Err(Refusal {
+                reason: StoredRefusal::Partial,
+                message: format!(
+                    "The value set '{name}' carries only part of an expansion, so it cannot be expanded from it"
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// Refuses a display language the expansion was not made in: the
+    /// `displayLanguage` it records, else the value set's `language`
+    /// (`value_set_language`), else English.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`StoredRefusal::Parameter`] refusal when the most preferred
+    /// range of `requested` is another language.
+    pub fn check_language(
+        &self,
+        name: &str,
+        value_set_language: Option<&str>,
+        requested: Option<&str>,
+    ) -> Result<(), Refusal> {
+        let Some(requested) = requested else {
+            return Ok(());
+        };
+        let made = self
+            .values("displayLanguage")
+            .next()
+            .or(value_set_language)
+            .unwrap_or(DEFAULT_LANGUAGE);
+        match language::ranges(requested).first() {
+            Some(first) if first.tag != "*" && !same_language(&first.tag, made) => Err(Refusal {
+                reason: StoredRefusal::Parameter,
+                message: format!(
+                    "The stored expansion of the value set '{name}' was made with a different value of the parameter displayLanguage"
+                ),
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    /// The version the expansion records for `system`: the entry's own, else
+    /// its `used-codesystem` parameter.
+    fn version_of(&self, entry: &StoredEntry, system: &str) -> Option<String> {
+        entry.version.clone().or_else(|| {
+            self.values("used-codesystem")
+                .map(split)
+                .find(|(url, _)| *url == system)
+                .and_then(|(_, version)| version.map(str::to_owned))
+        })
+    }
+
+    /// The expansion as an enumerating compose: one include per code system
+    /// version its entries name, so a membership question is answered by the
+    /// code systems themselves.
+    #[must_use]
+    pub fn compose(&self) -> Compose {
+        let mut include: Vec<Include> = Vec::new();
+        for (system, version, entry) in self.coded() {
+            let concept = ConceptRef {
+                code: entry.code.clone().unwrap_or_default(),
+                ..ConceptRef::default()
+            };
+            let same = |i: &&mut Include| {
+                i.system
+                    .as_ref()
+                    .is_some_and(|s| s.url == system && s.version == version)
+            };
+            match include.iter_mut().find(same) {
+                Some(existing) => existing.concepts.push(concept),
+                None => include.push(Include {
+                    system: Some(SystemRef {
+                        url: system.to_owned(),
+                        version,
+                    }),
+                    concepts: vec![concept],
+                    ..Include::default()
+                }),
+            }
+        }
+        Compose {
+            include,
+            ..Compose::default()
+        }
+    }
+
+    /// The coded entries at every depth in document order, each as an
+    /// expansion item of depth `0` that comes from a stored expansion.
+    #[must_use]
+    pub fn items(&self) -> Vec<Item> {
+        self.coded()
+            .into_iter()
+            .map(|(system, version, entry)| Item {
+                system: system.to_owned(),
+                version: version.unwrap_or_default(),
+                code: entry.code.clone().unwrap_or_default(),
+                display: entry.display.clone(),
+                inactive: entry.inactive,
+                abstract_concept: entry.abstract_concept,
+                depth: 0,
+                stored: true,
+            })
+            .collect()
+    }
+
+    /// Every entry with a system and a code, at every depth in document order,
+    /// with the version the expansion records for it.
+    fn coded(&self) -> Vec<(&str, Option<String>, &StoredEntry)> {
+        let mut out = Vec::new();
+        let mut stack: Vec<&StoredEntry> = self.contains.iter().rev().collect();
+        while let Some(entry) = stack.pop() {
+            if let (Some(system), Some(_)) = (entry.system.as_deref(), &entry.code) {
+                out.push((system, self.version_of(entry, system), entry));
+            }
+            stack.extend(entry.contains.iter().rev());
+        }
+        out
+    }
+}
+
+/// A provider holding exactly `items`, the codes a stored expansion lists for
+/// one code system version the server does not hold.
+// NOTE: only the selection of the value set that carries the expansion reads it, and
+// that selection may draw on nothing but these codes, so their system is complete for it.
+///
+/// # Errors
+///
+/// Returns [`BuildError`] when the provider cannot be built.
+pub fn provider(
+    url: &str,
+    version: &str,
+    items: &[&Item],
+) -> Result<Arc<dyn CodeSystemProvider>, BuildError> {
+    let concepts = items
+        .iter()
+        .map(|item| {
+            let mut properties = Vec::new();
+            if item.inactive {
+                properties.push(Property {
+                    code: String::from("status"),
+                    value: Some(PropertyValue::Code(String::from("inactive"))),
+                    ..Property::default()
+                });
+            }
+            if item.abstract_concept {
+                properties.push(Property {
+                    code: String::from("notSelectable"),
+                    value: Some(PropertyValue::Boolean(true)),
+                    ..Property::default()
+                });
+            }
+            ConceptEntry {
+                code: item.code.clone(),
+                display: item.display.clone(),
+                definition: None,
+                designations: Vec::new(),
+                standards_status: None,
+                properties,
+                echoes: crate::provider::compose::Echoes::default(),
+                parents: Vec::new(),
+            }
+        })
+        .collect();
+    let model = CodeSystemModel {
+        id: None,
+        url: url.to_owned(),
+        version: version.to_owned(),
+        name: None,
+        title: None,
+        language: None,
+        status: String::from("active"),
+        version_algorithm: None,
+        experimental: None,
+        date: None,
+        publisher: None,
+        description: None,
+        standards_status: None,
+        content: ContentMode::Complete,
+        case_sensitive: true,
+        hierarchy_meaning: None,
+        compositional: false,
+        version_needed: false,
+        supplements: None,
+        supplementing: Supplementing::default(),
+        reserved_code_spaces: Vec::new(),
+        properties: Vec::new(),
+        filters: Vec::new(),
+        concepts,
+    };
+    Ok(Arc::new(FhirCodeSystem::new(model)?))
+}
+
+/// A canonical's URL and version.
+#[must_use]
+pub fn split(canonical: &str) -> (&str, Option<&str>) {
+    match canonical.split_once('|') {
+        Some((url, version)) => (url, Some(version)),
+        None => (canonical, None),
+    }
 }
