@@ -46,7 +46,7 @@ ICD_API_IMAGE=whoicd/icd-api@sha256:1b77eb6dc43e0c65a12e9e9340ad178493c93488e728
 ICD_API_PLATFORM=linux/amd64
 ICD11_RELEASE=2026-01
 ICD11_LANGUAGES=en-es-fr
-ICD11_SHA256=0ca7cf88a9d96d729516f274e7b628948786aa7d0624c163670e129522dab232
+ICD11_SHA256=6b538a4d397cfd287de9c28d796592dd502df71e4f0526fe4b7c20c0bf130180
 
 # The lines a run may print. None can carry a term: a case name is the suite's
 # identifier, and the scripts' messages name counts, paths and system URIs.
