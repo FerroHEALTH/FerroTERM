@@ -10,7 +10,8 @@
 # OUT is the --out directory of scripts/checks/tx-ecosystem.sh (report.json,
 # expected/, actual/, test.log and the server's log), TESTS the suite's tests/
 # directory. For each failing case it prints the HTTP status the case wanted
-# and each status the server logged while the case ran, the resourceType of
+# and the status of each request the server began and answered while the case
+# ran (by the request line's time and latency_ms), the resourceType of
 # both answers, the parameters the answer lacks or adds, the OperationOutcome
 # issues as severity/code/tx-issue-type, and the element paths that differ,
 # with counts where arrays differ in length, and for each parameter name
@@ -125,10 +126,13 @@ structure() {
     / -- / { name = $4; sub(/:$/, "", name); print group "/" name "\t" start "\t" secs($1) }
     / Server version .* from \$versions/ { print "versions\t" secs($1) "\t" secs($1) }
   ' "$out/test.log" > "$cases.windows"
-  # What the server answered, by its clock: seconds of the day, status, route.
+  # What the server answered, by its clock: when the answer was logged and
+  # when the request began (the logged time less latency_ms), in seconds of
+  # the day, with the status and the route.
   jq -r 'select(.message? == "request" and .status? != null)
     | (.timestamp | capture("T(?<h>[0-9]+):(?<m>[0-9]+):(?<s>[0-9.]+)")) as $t
-    | "\(($t.h | tonumber) * 3600 + ($t.m | tonumber) * 60 + ($t.s | tonumber))\t\(.status)\t\(.route // "")"' \
+    | (($t.h | tonumber) * 3600 + ($t.m | tonumber) * 60 + ($t.s | tonumber)) as $end
+    | "\($end)\t\(.status)\t\(.route // "")\t\($end - ((.latency_ms // 0) | tonumber) / 1000)"' \
     "$out/server.log" 2> /dev/null > "$cases.requests" || true
   while IFS= read -r name; do
     local def response want expected actual statuses
@@ -139,12 +143,15 @@ structure() {
     statuses="$(awk -F'\t' -v n="$name" '
       FILENAME ~ /windows$/ && $1 == "versions" { tv = $2 }
       FILENAME ~ /windows$/ && $1 == n { from = $2; to = $3 }
-      FILENAME ~ /requests$/ { if (sv == "" && $3 ~ /\$versions$/) sv = $1; t[NR] = $1; s[NR] = $2 }
+      FILENAME ~ /requests$/ { if (sv == "" && $3 ~ /\$versions$/) sv = $1; t[NR] = $1; s[NR] = $2; b[NR] = ($4 == "" ? $1 : $4) }
       END {
         # The two clocks differ by the runner'"'"'s time zone, a whole quarter hour.
         off = (tv != "" && sv != "") ? int((tv - sv) / 900 + (tv >= sv ? 0.5 : -0.5)) * 900 : 0
+        # A request is the case'"'"'s when it began after the case started and was
+        # answered before the case ended; the runner'"'"'s log truncates to the
+        # millisecond, so its end may read up to 1 ms early.
         out = ""
-        for (i in t) if (from != "" && t[i] + off >= from - 0.05 && t[i] + off <= to + 0.05 && s[i] ~ /^[0-9][0-9][0-9]$/ && !(s[i] in seen)) { seen[s[i]] = 1; out = out " " s[i] }
+        for (i in t) if (from != "" && b[i] + off >= from && t[i] + off <= to + 0.001 && s[i] ~ /^[0-9][0-9][0-9]$/ && !(s[i] in seen)) { seen[s[i]] = 1; out = out " " s[i] }
         print (out == "" ? " none" : out)
       }' "$cases.windows" "$cases.requests")"
     {
@@ -259,8 +266,12 @@ EOF
     "10:00:01.900 INFO    Testing expand-v: " "10:00:02.000 INFO     -- expand-v: Fail (00:00:00.10)" > "$work/out/test.log"
   cat > "$work/out/server.log" << 'EOF'
 {"timestamp":"2026-12-02T09:00:00.001Z","message":"request","route":"/r4b/$versions","status":200}
-{"timestamp":"2026-12-02T09:00:01.150Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200}
-{"timestamp":"2026-12-02T09:00:01.350Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200}
+{"timestamp":"2026-12-02T09:00:01.150Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200,"latency_ms":10.0}
+{"timestamp":"2026-12-02T09:00:01.205Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":404,"latency_ms":3.0}
+{"timestamp":"2026-12-02T09:00:01.290Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":400,"latency_ms":2.0}
+{"timestamp":"2026-12-02T09:00:01.350Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":200,"latency_ms":10.0}
+{"timestamp":"2026-12-02T09:00:01.520Z","message":"request","route":"/r4b/CodeSystem/$lookup","status":500,"latency_ms":40.0}
+{"timestamp":"2026-12-02T09:00:01.8005Z","message":"request","route":"/r4b/ConceptMap/$translate","status":200,"latency_ms":50.0}
 EOF
   report="$(structure "$work/out" "$work/tests")"
   check() {
@@ -285,6 +296,11 @@ EOF
   check "tx-ecosystem-structure: icd-11/lookup-z: status expected 2xx got none"
   check "tx-ecosystem-structure: icd-11/lookup-z: no expected answer recorded"
   check "tx-ecosystem-structure: icd-11/translate-w: missing .parameter[match].part[normalized-concept]"
+  # Each case lists only its own requests: the 404 answered just after
+  # lookup-x ended, the 400 answered just before lookup-y began and the 500
+  # that began before lookup-z did are no case's, and an answer the runner
+  # logs within the same millisecond is still translate-w's.
+  check "tx-ecosystem-structure: icd-11/translate-w: status expected 2xx got 200"
   # `$only$` gates a part to a version the report cannot see, and an array of
   # `$optional$` elements may be left out: neither is a difference.
   for quiet in "missing .parameter[match].part[relationship]" "missing .contained"; do
