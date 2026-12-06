@@ -5,7 +5,7 @@
 //! (<https://hl7.org/fhir/R4B/conceptmap-operation-translate.html>).
 
 use ferroterm_testkit::fhir::{
-    ANIMALS, CM_ANIMALS_COLOURS, CM_FALLBACK, COLOURS, SKETCH, VS_ALL, VS_COLOURS,
+    ANIMALS, CM_ANIMALS_COLOURS, CM_FALLBACK, COLOURS, SKETCH, VS_ALL, VS_COLOURS, VS_ENUMERATED,
 };
 use fhir_terminology::conceptmap::convert;
 use fhir_terminology::operations::translate::{Match, TranslateInput, Translation, translate};
@@ -621,4 +621,69 @@ fn a_source_scope_that_cannot_be_resolved_is_an_error_naming_it() {
     let error = translate(&world.sources(), &request).expect_err("an unknown scope");
     assert!(error.to_string().contains(scope), "{error}");
     assert_eq!(error.status(), http::StatusCode::NOT_FOUND);
+}
+
+/// R5 `$translate` `targetScope` "Limits the scope of the $translate operation
+/// to target codes ... that are members of this value set": the maps into its
+/// code systems apply whatever scope they name, and a target outside it is
+/// no translation.
+#[test]
+fn a_target_scope_limits_the_targets_and_not_the_maps() {
+    let world = World::load();
+    let scoped = |system: &str, code: &str| TranslateInput {
+        code: Some(code.to_owned()),
+        system: Some(system.to_owned()),
+        target: Some(VS_ENUMERATED.to_owned()),
+        ..TranslateInput::default()
+    };
+    let translation = run(&world, &scoped(ANIMALS, "cat"));
+    assert!(translation.result);
+    assert_eq!(translation.matches.len(), 1, "{:?}", translation.matches);
+    assert_eq!(target_code(&translation.matches[0]), Some("RED"));
+    let translation = run(&world, &scoped(ANIMALS, "dog"));
+    assert!(!translation.result);
+    assert_eq!(translation.matches, Vec::<Match>::new());
+    let message = translation.message.expect("a message");
+    assert!(message.contains("'Green'"), "{message}");
+    assert!(message.contains(VS_ENUMERATED), "{message}");
+    let translation = run(&world, &scoped(COLOURS, "RED"));
+    assert!(!translation.result);
+    let message = translation.message.expect("a message");
+    assert!(
+        message.contains(&format!("'{COLOURS}|1'")),
+        "the resolved version of the source is named: {message}"
+    );
+    assert!(message.contains(VS_ENUMERATED), "{message}");
+}
+
+#[test]
+fn a_target_scope_in_reverse_holds_the_code_under_translation() {
+    let world = World::load();
+    let reverse = |scope: &str| TranslateInput {
+        url: Some(CM_ANIMALS_COLOURS.to_owned()),
+        code: Some(String::from("RED")),
+        system: Some(COLOURS.to_owned()),
+        reverse: Some(true),
+        target: Some(scope.to_owned()),
+        ..TranslateInput::default()
+    };
+    let translation = run(&world, &reverse(VS_ENUMERATED));
+    assert_eq!(target_code(&translation.matches[0]), Some("cat"));
+    let translation = run(&world, &reverse(VS_ALL));
+    assert_eq!(translation.matches, Vec::<Match>::new());
+    assert!(!translation.result);
+}
+
+#[test]
+fn a_target_scope_that_cannot_be_resolved_is_an_error_naming_it() {
+    let world = World::load();
+    let scope = "http://example.org/fhir/ValueSet/nowhere";
+    let request = TranslateInput {
+        code: Some(String::from("cat")),
+        system: Some(ANIMALS.to_owned()),
+        target: Some(scope.to_owned()),
+        ..TranslateInput::default()
+    };
+    let error = translate(&world.sources(), &request).expect_err("an unknown scope");
+    assert!(error.to_string().contains(scope), "{error}");
 }

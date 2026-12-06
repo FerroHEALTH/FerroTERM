@@ -7,8 +7,9 @@
 //! and <https://hl7.org/fhir/R5/conceptmap-operation-translate.html>.
 //!
 //! The map is inline, named by `url`, or chosen: every stored map whose
-//! scopes fit `source` and `target` and whose groups map the code's system
-//! (to `targetsystem` when given). One of `code` with `system`, `coding`, or
+//! source scope fits `source` and whose groups map the code's system (to
+//! `targetsystem` when given, into the code systems of `target` when given).
+//! A `target` value set holds every match to its members. One of `code` with `system`, `coding`, or
 //! `codeableConcept` is the input; `reverse` reads the groups the other way.
 //! A map applies only to a code its source scope holds. An element
 //! without a target, or an `unmapped` rule, still yields a match, so a client
@@ -17,6 +18,7 @@
 
 mod candidates;
 mod groups;
+mod scope;
 
 use std::sync::Arc;
 
@@ -29,6 +31,7 @@ use crate::provider::declaration::ContentMode;
 use crate::valueset::store::Resolver;
 use crate::versioned::Versioned;
 use candidates::{Candidate, Candidates, candidate_maps, maps_for};
+use scope::TargetScope;
 
 /// What the ecosystem reports beside each R4B `match`: the map the match
 /// came from, the source concept, its comment, and whether the element is
@@ -176,19 +179,27 @@ pub fn translate(
     let reverse = input.reverse.unwrap_or(false);
     let target_system = input.target_system.as_deref();
     let subjects = subjects(input)?;
+    let scope = input
+        .target
+        .as_deref()
+        .map(|url| TargetScope::resolve(sources, url))
+        .transpose()?;
     let mut used = Vec::new();
     let (mut matches, consulted) = translated(
         sources,
         &candidates,
         input,
         &subjects,
-        target_system,
-        reverse,
+        scope.as_ref(),
         &mut used,
     )?;
     if matches.is_empty() && input.url.is_none() {
         matches = successors(sources, &subjects, target_system)?;
     }
+    let left_out = match &scope {
+        Some(scope) => scope.retain(sources, &subjects, reverse, &mut matches)?,
+        None => Vec::new(),
+    };
     if input.target_input {
         report_source_to_target(&mut matches);
     }
@@ -203,6 +214,14 @@ pub fn translate(
         && !consulted.out_of_scope.is_empty()
     {
         Some(out_of_scope_message(subject, &consulted.out_of_scope))
+    } else if let (Some(subject), Some(scope)) = (subjects.first(), &scope)
+        && !left_out.is_empty()
+    {
+        Some(scope::left_out_message(subject, scope, &left_out))
+    } else if let (Some(subject), Some(scope)) = (subjects.first(), &scope)
+        && !consulted.mapped
+    {
+        Some(scope::no_map_into_message(sources, subject, scope))
     } else if let Some(reason) = untranslated(&consulted.implicit, subjects.first())? {
         Some(reason)
     } else if consulted.mapped {
@@ -368,15 +387,19 @@ fn translated(
     candidates: &Candidates,
     input: &TranslateInput,
     subjects: &[Subject],
-    target_system: Option<&str>,
-    reverse: bool,
+    scope: Option<&TargetScope>,
     used: &mut Vec<String>,
 ) -> Result<(Vec<Match>, Consulted), OperationError> {
+    let target_system = input.target_system.as_deref();
+    let reverse = input.reverse.unwrap_or(false);
     let mut matches: Vec<Match> = Vec::new();
     let mut consulted = Consulted::default();
     for subject in subjects {
         let subject = &with_normal_form(sources, subject)?;
         let mut maps = maps_for(sources, candidates, input, subject, reverse)?;
+        if let Some(scope) = scope {
+            maps.retain(|candidate| scope.maps_into(&candidate.map, subject, reverse));
+        }
         // The source scope limits the source codes, so a reverse read, whose
         // subject is a target code, is not held to it.
         if !reverse {
