@@ -16,6 +16,7 @@
 
 mod combine;
 mod conclusion;
+mod invalid;
 mod message;
 mod prepare;
 mod refusal;
@@ -354,8 +355,10 @@ pub fn validate_code(
         negotiation: &negotiation,
         policy: &policy,
     };
-    let check =
-        |subject: &Subject<'_>| -> Result<Validation, OperationError> { check(context, subject) };
+    let invalid = invalid::codes(sources, &model)?;
+    let check = |subject: &Subject<'_>| -> Result<Validation, OperationError> {
+        Ok(invalid::noted(check(context, subject)?, &model, &invalid))
+    };
     let inputs = usize::from(input.code.is_some())
         + usize::from(input.coding.is_some())
         + usize::from(input.codeable_concept.is_some());
