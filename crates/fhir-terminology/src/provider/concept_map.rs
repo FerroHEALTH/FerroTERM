@@ -135,6 +135,8 @@ pub struct DependsOn {
 pub struct Target {
     /// `code`.
     pub code: Option<String>,
+    /// `valueSet` (R5): every code in it is a target of this rule.
+    pub value_set: Option<String>,
     /// `display`.
     pub display: Option<String>,
     /// `equivalence` / `relationship`.
@@ -152,6 +154,8 @@ pub struct Target {
 pub struct Element {
     /// `code`.
     pub code: Option<String>,
+    /// `valueSet` (R5): every code in it is a source of this rule.
+    pub value_set: Option<String>,
     /// `display`.
     pub display: Option<String>,
     /// `noMap` (R5), or an R4 element without targets.
@@ -193,6 +197,8 @@ pub struct Unmapped {
     pub mode: UnmappedMode,
     /// `code`, for `fixed`.
     pub code: Option<String>,
+    /// `valueSet` (R5), for `fixed`: every code in it is a target.
+    pub value_set: Option<String>,
     /// `display`, for `fixed`.
     pub display: Option<String>,
     /// `relationship` (R5), for `fixed` and `provided`.

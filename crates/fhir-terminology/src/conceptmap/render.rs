@@ -266,6 +266,7 @@ macro_rules! render_concept_map {
                 let mut out = ConceptMapGroupElement {
                     code: held.code.as_deref().map(Into::into),
                     display: held.display.as_deref().map(Into::into),
+                    value_set: held.value_set.as_deref().map(Into::into),
                     no_map: (held.no_map && held.targets.is_empty()).then(|| true.into()),
                     target: held.targets.iter().map(mapped).collect(),
                     ..Default::default()
@@ -279,6 +280,7 @@ macro_rules! render_concept_map {
                 ConceptMapGroupElementTarget {
                     code: held.code.as_deref().map(Into::into),
                     display: held.display.as_deref().map(Into::into),
+                    value_set: held.value_set.as_deref().map(Into::into),
                     relationship: held.relationship.relationship().into(),
                     comment: held.comment.as_deref().map(Into::into),
                     depends_on: held.depends_on.iter().map(depends_on).collect(),
@@ -324,6 +326,7 @@ macro_rules! render_concept_map {
                     .into(),
                     code: held.code.as_deref().map(Into::into),
                     display: held.display.as_deref().map(Into::into),
+                    value_set: held.value_set.as_deref().map(Into::into),
                     relationship: held
                         .relationship
                         .map(|relationship| relationship.relationship().into()),

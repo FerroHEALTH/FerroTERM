@@ -286,6 +286,7 @@ pub(crate) fn concept_map(
                     continue;
                 };
                 slot.insert(Element {
+                    value_set: None,
                     code: Some(code),
                     display: edition.display(Concept::new(source.index()), None)?,
                     no_map: false,
@@ -462,6 +463,7 @@ fn association_target(
         _ => (None, None),
     };
     Ok(code.map(|code| Target {
+        value_set: None,
         code: Some(code),
         display,
         relationship: relationship.unwrap_or(Relationship::RelatedTo),
@@ -489,6 +491,7 @@ fn map(edition: &SnomedProvider, table: &Table, row: usize, field: usize) -> Opt
         .filter_map(|name| part(edition, table, row, name))
         .collect();
     Some(Target {
+        value_set: None,
         code: Some(code),
         display: None,
         relationship: Relationship::RelatedTo,

@@ -88,11 +88,13 @@ fn element(provider: &OmopProvider, ordinal: u32) -> Result<Option<Element>, Pro
     };
     let display = <super::Omop as StoredSystem>::display(provider, concept, None)?;
     Ok(Some(Element {
+        value_set: None,
         code: Some(code),
         display: None,
         no_map: false,
         comment: None,
         targets: vec![Target {
+            value_set: None,
             code: Some(target),
             display,
             relationship: Relationship::Equivalent,

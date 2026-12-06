@@ -242,6 +242,7 @@ fn elements(
             )
         };
         let element = by_source.entry(from.clone()).or_insert_with(|| Element {
+            value_set: None,
             code: Some(from.clone()),
             display: from_display,
             no_map: false,
@@ -249,6 +250,7 @@ fn elements(
             targets: Vec::new(),
         });
         element.targets.push(Target {
+            value_set: None,
             code: Some(to.clone()),
             display: to_display,
             relationship,

@@ -94,6 +94,7 @@ macro_rules! convert_concept_map {
                             t.equivalence.value.as_deref().unwrap_or_default(),
                         )?,
                         code: target_code,
+                        value_set: None,
                         display: text(t.display.as_ref().and_then(|s| s.value.as_deref())),
                         comment: text(t.comment.as_ref().and_then(|s| s.value.as_deref())),
                         depends_on: t.depends_on.iter().map(depends_on).collect(),
@@ -103,6 +104,7 @@ macro_rules! convert_concept_map {
                 Ok(Element {
                     no_map: no_map || targets.is_empty(),
                     code,
+                    value_set: None,
                     display: text(e.display.as_ref().and_then(|s| s.value.as_deref())),
                     comment: e
                         .extension
@@ -122,6 +124,7 @@ macro_rules! convert_concept_map {
                     mode: UnmappedMode::parse(mode)
                         .ok_or_else(|| ModelError::UnmappedMode(mode.to_owned()))?,
                     code: text(u.code.as_ref().and_then(|c| c.value.as_deref())),
+                    value_set: None,
                     display: text(u.display.as_ref().and_then(|s| s.value.as_deref())),
                     relationship: None,
                     other_map: text(u.url.as_ref().and_then(|c| c.value.as_deref())),
@@ -257,6 +260,7 @@ macro_rules! convert_concept_map {
                             t.relationship.value.as_deref().unwrap_or_default(),
                         )?,
                         code: target_code,
+                        value_set: text(t.value_set.as_ref().and_then(|v| v.value.as_deref())),
                         display: text(t.display.as_ref().and_then(|s| s.value.as_deref())),
                         comment: text(t.comment.as_ref().and_then(|s| s.value.as_deref())),
                         depends_on: t.depends_on.iter().map(depends_on).collect(),
@@ -267,6 +271,7 @@ macro_rules! convert_concept_map {
                     no_map: e.no_map.as_ref().and_then(|b| b.value).unwrap_or(false)
                         || targets.is_empty(),
                     code,
+                    value_set: text(e.value_set.as_ref().and_then(|v| v.value.as_deref())),
                     display: text(e.display.as_ref().and_then(|s| s.value.as_deref())),
                     // A version that declares the field carries it there; one
                     // that does not carries the extension, so a document
@@ -291,6 +296,7 @@ macro_rules! convert_concept_map {
                     mode: UnmappedMode::parse(mode)
                         .ok_or_else(|| ModelError::UnmappedMode(mode.to_owned()))?,
                     code: text(u.code.as_ref().and_then(|c| c.value.as_deref())),
+                    value_set: text(u.value_set.as_ref().and_then(|v| v.value.as_deref())),
                     display: text(u.display.as_ref().and_then(|s| s.value.as_deref())),
                     relationship: u
                         .relationship

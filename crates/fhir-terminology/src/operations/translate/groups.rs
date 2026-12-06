@@ -7,10 +7,12 @@
 //! (<https://hl7.org/fhir/R5/conceptmap-operation-translate.html>).
 
 use super::{Match, MatchOrigin, Product, Subject, in_source_scope};
+use crate::compose::ValueSetResolver;
 use crate::operations::{CodingRef, OperationError, sources::Sources};
 use crate::provider::concept_map::{
     ConceptMapModel, DependsOn, Element, Group, Relationship, Target, Unmapped, UnmappedMode,
 };
+use crate::valueset::store::Resolver;
 use crate::versioned::Versioned;
 
 /// How deep `unmapped.mode = other-map` may chain (our own guard).
@@ -38,7 +40,9 @@ pub(super) fn matches_in(
         ) {
             continue;
         }
-        let mut found = group_matches(map, group, subject, reverse, to, to_version, &mut out);
+        let mut found = group_matches(
+            sources, map, group, subject, reverse, to, to_version, &mut out,
+        )?;
         // NOTE: the map's own codes are not normalised, so the normal form is looked for
         // only after the code as given (`requirements.md` at 9c2bbce, $translate).
         if !found
@@ -50,7 +54,16 @@ pub(super) fn matches_in(
                 normal: None,
                 ..subject.clone()
             };
-            found = group_matches(map, group, &normalized, reverse, to, to_version, &mut out);
+            found = group_matches(
+                sources,
+                map,
+                group,
+                &normalized,
+                reverse,
+                to,
+                to_version,
+                &mut out,
+            )?;
         }
         if !found
             && !reverse
@@ -137,7 +150,17 @@ fn names(asked: &str, held: &str) -> bool {
 
 /// Appends the matches `group` states for `subject` to `out`; whether any
 /// element of the group matched at all.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a value set the group names cannot be
+/// evaluated.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the group is read with exactly these facts"
+)]
 fn group_matches(
+    sources: &Sources<'_>,
     map: &ConceptMapModel,
     group: &Group,
     subject: &Subject,
@@ -145,7 +168,7 @@ fn group_matches(
     to: Option<&str>,
     to_version: Option<&str>,
     out: &mut Vec<Match>,
-) -> bool {
+) -> Result<bool, OperationError> {
     let origin = |element: Option<&Element>| MatchOrigin {
         origin_map: map.canonical(),
         source_concept: Some(subject.coding()),
@@ -156,9 +179,9 @@ fn group_matches(
         normalized_concept: None,
     };
     let mut found = false;
-    for (element, targets) in element_targets(group, subject, reverse) {
+    for (element, hits) in element_targets(sources, group, subject, reverse, to)? {
         found = true;
-        if targets.is_empty() {
+        if hits.is_empty() {
             out.push(Match {
                 relationship: Relationship::Unmatched,
                 concept: None,
@@ -167,93 +190,181 @@ fn group_matches(
                 origin: origin(Some(element)),
             });
         }
-        for (code, display, relationship, product, comment) in targets {
+        for hit in hits {
             out.push(Match {
-                relationship,
+                relationship: hit.relationship,
                 concept: Some(CodingRef {
                     system: to.map(str::to_owned),
                     version: to_version.map(str::to_owned),
-                    code: code.clone(),
-                    display: display.clone(),
+                    code: hit.code,
+                    display: hit.display,
                 }),
-                products: product.iter().map(product_of).collect(),
+                products: hit.product.iter().map(product_of).collect(),
                 source: Some(map.canonical()),
                 origin: MatchOrigin {
-                    target_comment: comment.clone(),
+                    target_comment: hit.comment.map(str::to_owned),
                     ..origin(Some(element))
                 },
             });
         }
     }
-    found
+    Ok(found)
 }
 
-/// The elements of `group` for `subject`, each with its targets read in the
-/// requested direction: `(code, display, relationship, product, comment)`.
-#[expect(
-    clippy::type_complexity,
-    reason = "one tuple per matched target, consumed in place"
-)]
+/// One concept a matched element maps `subject` to, read in the requested
+/// direction.
+struct Hit<'a> {
+    code: Option<String>,
+    display: Option<String>,
+    relationship: Relationship,
+    product: &'a [DependsOn],
+    comment: Option<&'a str>,
+}
+
+impl<'a> Hit<'a> {
+    /// The hit for `target` of an element, at `code` and `display`.
+    fn new(
+        target: &'a Target,
+        relationship: Relationship,
+        code: Option<String>,
+        display: Option<String>,
+    ) -> Self {
+        Self {
+            code,
+            display,
+            relationship,
+            product: &target.product,
+            comment: target.comment.as_deref(),
+        }
+    }
+}
+
+/// The elements of `group` for `subject`, each with what it maps to, read in
+/// the requested direction.
+///
+/// An element or target that names a value set stands for every code in it:
+/// R5 `ConceptMap.group.element.target.valueSet`: "The effect of using this
+/// data element is the same as having multiple ConceptMap.group.element.target
+/// elements with one for each concept in the ... value set", and
+/// `group.element.valueSet` is "The set of concepts from the
+/// ConceptMap.group.source code system which are all being mapped"
+/// (<https://hl7.org/fhir/R5/conceptmap-definitions.html>).
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a value set cannot be evaluated.
 fn element_targets<'a>(
+    sources: &Sources<'_>,
     group: &'a Group,
     subject: &Subject,
     reverse: bool,
-) -> Vec<(
-    &'a Element,
-    Vec<(
-        &'a Option<String>,
-        &'a Option<String>,
-        Relationship,
-        &'a [DependsOn],
-        &'a Option<String>,
-    )>,
-)> {
-    if reverse {
-        let mut out = Vec::new();
-        for element in &group.elements {
-            let hits: Vec<_> = element
-                .targets
-                .iter()
-                .filter(|t| t.code.as_deref() == Some(subject.code.as_str()))
-                .map(|t: &Target| {
-                    (
-                        &element.code,
-                        &element.display,
-                        t.relationship.inverse(),
-                        t.product.as_slice(),
-                        &t.comment,
-                    )
-                })
-                .collect();
+    to: Option<&str>,
+) -> Result<Vec<(&'a Element, Vec<Hit<'a>>)>, OperationError> {
+    let mut out = Vec::new();
+    for element in &group.elements {
+        let mut hits = Vec::new();
+        if reverse {
+            for target in &element.targets {
+                if !names_subject(
+                    sources,
+                    target.code.as_deref(),
+                    target.value_set.as_deref(),
+                    subject,
+                )? {
+                    continue;
+                }
+                let relationship = target.relationship.inverse();
+                match &element.value_set {
+                    Some(value_set) if element.code.is_none() => {
+                        for (code, display) in members(sources, value_set, to)? {
+                            hits.push(Hit::new(target, relationship, Some(code), display));
+                        }
+                    }
+                    _ => hits.push(Hit::new(
+                        target,
+                        relationship,
+                        element.code.clone(),
+                        element.display.clone(),
+                    )),
+                }
+            }
             if !hits.is_empty() {
                 out.push((element, hits));
             }
+            continue;
         }
-        return out;
+        if !names_subject(
+            sources,
+            element.code.as_deref(),
+            element.value_set.as_deref(),
+            subject,
+        )? {
+            continue;
+        }
+        for target in &element.targets {
+            match &target.value_set {
+                Some(value_set) if target.code.is_none() => {
+                    for (code, display) in members(sources, value_set, to)? {
+                        hits.push(Hit::new(target, target.relationship, Some(code), display));
+                    }
+                }
+                _ => hits.push(Hit::new(
+                    target,
+                    target.relationship,
+                    target.code.clone(),
+                    target.display.clone(),
+                )),
+            }
+        }
+        // NOTE: R5 `group.element.target.valueSet`: "If the the value set expansion is
+        // empty then the source concept(s) are unmapped and the behavior of
+        // ConceptMap.group.unmapped (if present) applies" (conceptmap-definitions.html).
+        if hits.is_empty() && !element.targets.is_empty() {
+            continue;
+        }
+        out.push((element, hits));
     }
-    group
-        .elements
-        .iter()
-        .filter(|e| e.code.as_deref() == Some(subject.code.as_str()))
-        .map(|element| {
-            (
-                element,
-                element
-                    .targets
-                    .iter()
-                    .map(|t| {
-                        (
-                            &t.code,
-                            &t.display,
-                            t.relationship,
-                            t.product.as_slice(),
-                            &t.comment,
-                        )
-                    })
-                    .collect(),
-            )
-        })
-        .collect()
+    Ok(out)
+}
+
+/// Whether a rule that states `code`, or else `value_set`, names `subject`.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when the value set cannot be evaluated.
+fn names_subject(
+    sources: &Sources<'_>,
+    code: Option<&str>,
+    value_set: Option<&str>,
+    subject: &Subject,
+) -> Result<bool, OperationError> {
+    match (code, value_set) {
+        (Some(code), _) => Ok(code == subject.code),
+        (None, Some(value_set)) => Ok(Resolver::new(sources.registry, sources.value_sets)
+            .contains(value_set, &subject.system, &subject.code)?
+            .is_some()),
+        (None, None) => Ok(false),
+    }
+}
+
+/// The codes and displays of `value_set` in the code system `system`, which
+/// the rule that names it maps from or to.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when the value set cannot be expanded.
+fn members(
+    sources: &Sources<'_>,
+    value_set: &str,
+    system: Option<&str>,
+) -> Result<Vec<(String, Option<String>)>, OperationError> {
+    Ok(Resolver::new(sources.registry, sources.value_sets)
+        .expand(value_set)?
+        .items
+        .into_iter()
+        .filter(|item| system.is_none_or(|system| item.system == system))
+        .map(|item| (item.code, item.display))
+        .collect())
 }
 
 /// The matches an `unmapped` rule yields for a code no element names.
@@ -301,11 +412,25 @@ fn unmapped_matches(
             None,
             unmapped.relationship.unwrap_or(Relationship::Equal),
         )],
-        UnmappedMode::Fixed => vec![fixed(
-            unmapped.code.as_deref(),
-            unmapped.display.as_deref(),
-            unmapped.relationship.unwrap_or(Relationship::RelatedTo),
-        )],
+        // NOTE: R5 `group.unmapped.valueSet`: "all unmapped codes are mapped to each
+        // of the fixed codes" (conceptmap-definitions.html#ConceptMap.group.unmapped.valueSet).
+        UnmappedMode::Fixed => match (&unmapped.value_set, unmapped.code.is_none()) {
+            (Some(value_set), true) => members(sources, value_set, group.target.as_deref())?
+                .into_iter()
+                .map(|(code, display)| {
+                    fixed(
+                        Some(&code),
+                        display.as_deref(),
+                        unmapped.relationship.unwrap_or(Relationship::RelatedTo),
+                    )
+                })
+                .collect(),
+            _ => vec![fixed(
+                unmapped.code.as_deref(),
+                unmapped.display.as_deref(),
+                unmapped.relationship.unwrap_or(Relationship::RelatedTo),
+            )],
+        },
         UnmappedMode::OtherMap => {
             let Some(other) = &unmapped.other_map else {
                 return Ok(Vec::new());
