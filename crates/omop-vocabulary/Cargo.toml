@@ -13,9 +13,9 @@ authors.workspace = true
 readme = "README.md"
 keywords = ["omop", "ohdsi", "vocabulary", "terminology", "healthcare"]
 categories = ["parser-implementations", "science"]
-# NOTE: unpublished until the owner registers its crates.io name and Trusted
-# Publisher (.claude/rules/crates-publishing.md); only the unpublished build
-# tool reads it. `include` still names the content the bump rule watches.
+# NOTE: unpublished: only the unpublished build tool reads it, and a first
+# publish waits for the owner's crates.io steps (.claude/rules/crates-publishing.md).
+# `include` still names the packaged content the lockstep bump rule watches.
 publish = false
 include = ["src/**", "README.md", "LICENSE"]
 
