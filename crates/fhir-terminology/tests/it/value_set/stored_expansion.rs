@@ -675,3 +675,98 @@ fn a_membership_question_is_refused_on_what_decides_membership() {
         StoredRefusal::Version
     );
 }
+
+/// A world holding the stored value set alone, and an outer value set
+/// importing it.
+fn importing(expansion: &Value) -> (World, Value) {
+    let world = World::of(&[("ValueSet-stored.json", value_set(expansion))]);
+    let outer = json!({
+      "resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/outer",
+      "version": "1.0.0", "name": "Outer", "status": "active",
+      "compose": {"include": [{"valueSet": [SET]}]}
+    });
+    (world, outer)
+}
+
+#[test]
+fn an_import_of_a_value_set_defined_by_its_stored_expansion_takes_its_codes() {
+    let (world, outer) = importing(&stored(&[]));
+    let all = run(&world, &outer, ExpandInput::default()).expect("expands");
+    assert_eq!(
+        tree(&all.contains),
+        ["a", "b!", "c~", "c1"],
+        "an import is flat"
+    );
+    assert!(
+        all.contains
+            .iter()
+            .all(|c| c.stated_version && c.properties.is_empty())
+    );
+    assert_eq!(
+        uri_parameters(&all, "used-codesystem"),
+        [format!("{SYSTEM}|1.0.0").as_str()]
+    );
+    let active = run(
+        &world,
+        &outer,
+        ExpandInput {
+            active_only: Some(true),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(tree(&active.contains), ["a", "c~", "c1"]);
+    let filtered = run(
+        &world,
+        &outer,
+        ExpandInput {
+            filter: Some(String::from("gamma")),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(
+        (filtered.total, tree(&filtered.contains)),
+        (2, vec![String::from("c~"), String::from("c1")])
+    );
+    let page = run(
+        &world,
+        &outer,
+        ExpandInput {
+            count: Some(2),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    assert_eq!(
+        (page.total, tree(&page.contains)),
+        (4, vec![String::from("a"), String::from("b!")])
+    );
+}
+
+#[test]
+fn an_import_the_stored_expansion_cannot_answer_is_refused() {
+    let (world, outer) = importing(&stored(&[]));
+    match run(
+        &world,
+        &outer,
+        ExpandInput {
+            display_language: Some(String::from("de")),
+            ..ExpandInput::default()
+        },
+    ) {
+        Err(OperationError::StoredExpansion { reason, .. }) => {
+            assert_eq!(reason, StoredRefusal::Parameter)
+        }
+        other => panic!("a refusal, got {other:?}"),
+    }
+    let mut short = stored(&[]);
+    short["total"] = json!(10);
+    let (world, outer) = importing(&short);
+    match run(&world, &outer, ExpandInput::default()) {
+        Err(OperationError::StoredExpansion { reason, .. }) => {
+            assert_eq!(reason, StoredRefusal::Partial)
+        }
+        other => panic!("a refusal, got {other:?}"),
+    }
+}
