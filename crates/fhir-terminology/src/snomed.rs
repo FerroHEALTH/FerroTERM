@@ -328,6 +328,7 @@ impl StoredSystem for Snomed {
     fn advisories(
         provider: &SnomedProvider,
         concept: Concept,
+        _spelling: &str,
     ) -> Result<Vec<String>, ProviderError> {
         let Some(record) = provider.registered(concept)? else {
             return Ok(Vec::new());

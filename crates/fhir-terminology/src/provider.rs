@@ -317,13 +317,13 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
     }
 
     /// What a code the system accepts breaks of its recommendations, each a
-    /// warning `$validate-code` reports beside a `true` result; a system with
-    /// no such rules has none.
+    /// warning `$validate-code` reports beside a `true` result; `spelling` is
+    /// the code as the request wrote it. A system with no such rules has none.
     ///
     /// # Errors
     ///
     /// Returns [`ProviderError`] when the substrate fails.
-    fn advisories(&self, _concept: Concept) -> Result<Vec<String>, ProviderError> {
+    fn advisories(&self, _concept: Concept, _spelling: &str) -> Result<Vec<String>, ProviderError> {
         Ok(Vec::new())
     }
 

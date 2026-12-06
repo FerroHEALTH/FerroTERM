@@ -14,8 +14,8 @@
 
 use std::sync::PoisonError;
 
-use ::icd11::SCHEMA;
 use ::icd11::expression::{Expression, Group as Written};
+use ::icd11::{Linearization, SCHEMA};
 use concept_graph::ordinal::Ordinal;
 
 use crate::provider::{
@@ -545,6 +545,84 @@ impl Icd11Provider {
         out
     }
 
+    /// One warning for each stem of `expression` with a required axis that
+    /// no value fills, naming the stem as written with its own qualifiers.
+    ///
+    /// A `/` member fills an axis of the root only, so a member's axes are
+    /// filled by its own qualifiers alone, and a member written twice is
+    /// warned about once.
+    // NOTE: `tests/icd-11/doco.txt` at 54ae123, "Still to write", decided 2026-11-17:
+    // `requiredPostcoordination` means strongly encouraged, so an empty one is a warning.
+    pub(super) fn required_advisories(
+        &self,
+        concept: Concept,
+        text: &str,
+    ) -> Result<Vec<String>, ProviderError> {
+        let linearization = self.system().linearization;
+        if linearization == Linearization::Foundation {
+            return Ok(Vec::new());
+        }
+        let Some(expression) = Expression::parse(text.trim(), linearization == Linearization::Icf)
+        else {
+            return Ok(Vec::new());
+        };
+        if self
+            .locate(text)?
+            .is_none_or(|located| located.concept != concept)
+        {
+            return Ok(Vec::new());
+        }
+        let expression = &expression;
+        let Some(root) = self.group(text, &expression.root, expression.dotted)? else {
+            return Ok(Vec::new());
+        };
+        let mut members = Vec::with_capacity(expression.members.len());
+        for written in &expression.members {
+            let Some(group) = self.group(text, written, expression.dotted)? else {
+                return Ok(Vec::new());
+            };
+            members.push((written, group));
+        }
+        let mut filled: Vec<usize> = root.qualifiers.iter().filter_map(|b| b.axis).collect();
+        let bound = self.bind_all(
+            root.code,
+            members.iter().map(|(_, group)| group.clone()).collect(),
+            filled.clone(),
+        );
+        filled.extend(bound.iter().filter_map(|b| b.axis));
+        let qualifier = if expression.dotted { '.' } else { '&' };
+        let mut out = Vec::new();
+        self.empty_required(
+            root.code,
+            &filled,
+            &stem(&expression.root, qualifier),
+            &mut out,
+        );
+        let mut seen: Vec<&Group> = Vec::with_capacity(members.len());
+        for (written, group) in &members {
+            if seen.contains(&group) {
+                continue;
+            }
+            seen.push(group);
+            let own: Vec<usize> = group.qualifiers.iter().filter_map(|b| b.axis).collect();
+            self.empty_required(group.code, &own, &stem(written, qualifier), &mut out);
+        }
+        Ok(out)
+    }
+
+    /// Pushes a warning for each required axis of `code` outside `filled`.
+    fn empty_required(&self, code: u32, filled: &[usize], stem: &str, out: &mut Vec<String>) {
+        let scales = self.system().scales.get(&code);
+        for (index, scale) in scales.into_iter().flatten().enumerate() {
+            if scale.required && !filled.contains(&index) {
+                out.push(format!(
+                    "The postcoordination axis '{}' of '{stem}' is required, and no value is given for it",
+                    axis_short(&scale.axis)
+                ));
+            }
+        }
+    }
+
     /// Pushes a warning for each axis of `code` that takes one value and
     /// carries more than one of `bounds`.
     fn crowded(&self, code: u32, bounds: &[&Bound], out: &mut Vec<String>) {
@@ -560,6 +638,16 @@ impl Icd11Provider {
             }
         }
     }
+}
+
+/// A written code with its qualifiers, as the request wrote them.
+fn stem(written: &Written, qualifier: char) -> String {
+    let mut text = written.code.clone();
+    for token in &written.qualifiers {
+        text.push(qualifier);
+        text.push_str(token);
+    }
+    text
 }
 
 /// The normal form of `cluster` written with `name`, `None` when a code has

@@ -557,11 +557,14 @@ impl StoredSystem for Icd11 {
     fn advisories(
         provider: &Icd11Provider,
         concept: Concept,
+        spelling: &str,
     ) -> Result<Vec<String>, ProviderError> {
-        Ok(provider
+        let mut out = provider
             .cluster_of(concept)
             .map(|cluster| provider.cluster_advisories(&cluster))
-            .unwrap_or_default())
+            .unwrap_or_default();
+        out.extend(provider.required_advisories(concept, spelling)?);
+        Ok(out)
     }
 
     fn coding_extension(

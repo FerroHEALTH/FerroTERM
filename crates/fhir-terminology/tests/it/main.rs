@@ -28,6 +28,7 @@ mod fixture;
 mod icd11;
 mod icd11_extension;
 mod icd11_language;
+mod icd11_required;
 mod implicit_forms;
 mod labcodeset;
 mod layering;

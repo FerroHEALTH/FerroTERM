@@ -422,8 +422,8 @@ impl CodeSystemProvider for Supplemented {
         self.inner.coding_extension_scope(url)
     }
 
-    fn advisories(&self, concept: Concept) -> Result<Vec<String>, ProviderError> {
-        self.inner.advisories(concept)
+    fn advisories(&self, concept: Concept, spelling: &str) -> Result<Vec<String>, ProviderError> {
+        self.inner.advisories(concept, spelling)
     }
 
     fn admits_post_coordination(&self, filters: &[crate::provider::filter::Filter]) -> bool {

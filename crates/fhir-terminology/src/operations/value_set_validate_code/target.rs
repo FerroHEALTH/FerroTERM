@@ -571,6 +571,7 @@ pub(super) fn assess(
         issues.extend(super::super::display::advisories(
             provider.as_ref(),
             located.concept,
+            subject.code,
             subject.expression,
         )?);
     }

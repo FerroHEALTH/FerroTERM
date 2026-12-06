@@ -522,10 +522,11 @@ fn named_system(provider: &dyn CodeSystemProvider) -> String {
 pub fn advisories(
     provider: &dyn CodeSystemProvider,
     concept: Concept,
+    spelling: &str,
     expression: &str,
 ) -> Result<Vec<Issue>, ProviderError> {
     Ok(provider
-        .advisories(concept)?
+        .advisories(concept, spelling)?
         .into_iter()
         .map(|text| Issue {
             severity: "warning",
