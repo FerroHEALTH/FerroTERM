@@ -124,21 +124,47 @@ pub fn check(requested: Option<&str>) -> Result<(), InvalidLanguage> {
     if ranges.is_empty() {
         return Err(InvalidLanguage(text.to_owned()));
     }
-    for range in ranges {
-        if range.tag == "*" {
-            continue;
-        }
-        match crate::registries::bcp47::analyze(
-            &range.tag,
-            &crate::registries::subtags::REGISTRY_DATA,
-        ) {
-            Analysis::Valid(_) => {}
-            Analysis::Malformed(_) | Analysis::WellFormed { .. } => {
-                return Err(InvalidLanguage(range.tag));
-            }
-        }
+    match ranges.into_iter().find(|range| !readable(&range.tag)) {
+        Some(range) => Err(InvalidLanguage(range.tag)),
+        None => Ok(()),
     }
-    Ok(())
+}
+
+/// Whether `tag` is `*` or a valid BCP 47 tag with registered subtags.
+fn readable(tag: &str) -> bool {
+    tag == "*"
+        || matches!(
+            crate::registries::bcp47::analyze(tag, &crate::registries::subtags::REGISTRY_DATA),
+            Analysis::Valid(_)
+        )
+}
+
+/// An `Accept-Language` header without the entries the server cannot read:
+/// `None` when no entry is left, the header as sent when every entry is read.
+///
+/// Test cases 1.12.0 ignore an entry the server can't read and use the rest
+/// (`language-echo-de-multi-de-header-unreadable`, RFC 9110 §12.5.4,
+/// <https://www.rfc-editor.org/rfc/rfc9110#field.accept-language>); a
+/// `displayLanguage` parameter stays refused by [`check`].
+#[must_use]
+pub fn readable_header(header: &str) -> Option<String> {
+    let entries: Vec<&str> = header
+        .split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .collect();
+    let kept: Vec<&str> = entries
+        .iter()
+        .copied()
+        .filter(|entry| readable(entry.split(';').next().unwrap_or(entry).trim()))
+        .collect();
+    if kept.is_empty() {
+        None
+    } else if kept.len() == entries.len() {
+        Some(header.trim().to_owned())
+    } else {
+        Some(kept.join(","))
+    }
 }
 
 fn primary(tag: &str) -> String {
@@ -197,7 +223,7 @@ pub fn answered(provider: &dyn CodeSystemProvider, requested: Option<&str>) -> O
 
 #[cfg(test)]
 mod tests {
-    use super::{choose, ranges};
+    use super::{choose, ranges, readable_header};
 
     fn langs(list: &[&str]) -> Vec<String> {
         list.iter().map(|l| (*l).to_owned()).collect()
@@ -238,5 +264,25 @@ mod tests {
         );
         assert_eq!(choose(None, &en_de), None);
         assert_eq!(choose(Some("nl"), &[]).as_deref(), Some("nl"));
+    }
+
+    #[test]
+    fn a_header_loses_the_entries_it_cannot_read_and_keeps_the_rest() {
+        assert_eq!(
+            readable_header("de,en-a-bbb-a-ccc;q=0.5").as_deref(),
+            Some("de"),
+            "a repeated singleton is not a tag"
+        );
+        assert_eq!(
+            readable_header(" en, en-AU; q=0.4 ").as_deref(),
+            Some("en, en-AU; q=0.4"),
+            "a header read whole is kept as sent"
+        );
+        assert_eq!(
+            readable_header("zz-a-b-a-c, de;q=0.8, *;q=0").as_deref(),
+            Some("de;q=0.8,*;q=0")
+        );
+        assert_eq!(readable_header("en-a-bbb-a-ccc"), None);
+        assert_eq!(readable_header(" , "), None);
     }
 }

@@ -419,7 +419,8 @@ impl FhirCodeSystem {
         Some(Ok(set))
     }
 
-    /// The `parent` and `child` properties the hierarchy states for `concept`.
+    /// The `parent` and `child` properties the hierarchy states for `concept`,
+    /// each described by the related concept's display.
     fn relation_properties(&self, concept: Concept) -> Result<Vec<Property>, ProviderError> {
         let Some(hierarchy) = &self.hierarchy else {
             return Ok(Vec::new());
@@ -433,6 +434,7 @@ impl FhirCodeSystem {
                 if let Some(related_code) = self.code(Concept::new(index))? {
                     out.push(Property {
                         code: code.to_owned(),
+                        description: self.display(Concept::new(index), None)?,
                         value: Some(PropertyValue::Code(related_code)),
                         ..Property::default()
                     });
