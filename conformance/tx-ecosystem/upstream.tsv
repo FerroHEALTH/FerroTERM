@@ -36,6 +36,10 @@ r4	general	global-lang-pack/glp-lookup-de	1376
 r4	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
 r4	general	global-lang-pack/glp-lookup-other	1376
 r4	general	global-lang-pack/glp-own-lookup-de	1376
+r4	general	known-properties/known-properties-validate-deprecated-flag-good	1773
+r4	general	known-properties/known-properties-validate-deprecated-not-in-bad	1773
+r4	general	known-properties/known-properties-validate-deprecated-status-bad	1773
+r4	general	known-properties/known-properties-validate-deprecated-status-good	1773
 r4	general	language/language-lookup-en-multi-de-header	1330
 r4	general	language/language-lookup-en-multi-de-param	1330
 r4	general	language/language-lookup-en-multi-none	1330
@@ -84,6 +88,10 @@ r4b	general	global-lang-pack/glp-lookup-de	1376
 r4b	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
 r4b	general	global-lang-pack/glp-lookup-other	1376
 r4b	general	global-lang-pack/glp-own-lookup-de	1376
+r4b	general	known-properties/known-properties-validate-deprecated-flag-good	1773
+r4b	general	known-properties/known-properties-validate-deprecated-not-in-bad	1773
+r4b	general	known-properties/known-properties-validate-deprecated-status-bad	1773
+r4b	general	known-properties/known-properties-validate-deprecated-status-good	1773
 r4b	general	language/language-lookup-en-multi-de-header	1330
 r4b	general	language/language-lookup-en-multi-de-param	1330
 r4b	general	language/language-lookup-en-multi-none	1330
@@ -132,6 +140,10 @@ r5	general	global-lang-pack/glp-lookup-de	1376
 r5	general	global-lang-pack/glp-lookup-nl-unreferenced	1376
 r5	general	global-lang-pack/glp-lookup-other	1376
 r5	general	global-lang-pack/glp-own-lookup-de	1376
+r5	general	known-properties/known-properties-validate-deprecated-flag-good	1773
+r5	general	known-properties/known-properties-validate-deprecated-not-in-bad	1773
+r5	general	known-properties/known-properties-validate-deprecated-status-bad	1773
+r5	general	known-properties/known-properties-validate-deprecated-status-good	1773
 r5	general	overload/expand-all	507
 r5	general	overload/expand-all-merged	507
 r5	general	overload/expand-all-sysver	507
