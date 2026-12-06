@@ -78,7 +78,7 @@ their rows in `not-applicable.tsv` are the ones that run checked.
 | `loinc` | `/r5` | `passing-r5-loinc.txt` | 63 of 110 | a LOINC release, measured on test cases 1.11.0 | #1383, #1068 |
 | `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 29 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068, #1380 |
 | `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 31 of 189 | a LOINC release, measured on test cases 1.11.0 | #1384, #1068 |
-| `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 46 of 59 | nothing | #1068, #1380, #1741 |
+| `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
 | `omop` | `/r4b` | `passing-omop.txt` | 1 of 40 | an OMOP vocabulary the server does not load | #345, #1364, #1068, #1380 |
 
 CI runs `general` on every push, on all three surfaces, and the modes of
