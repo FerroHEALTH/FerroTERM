@@ -21,6 +21,7 @@ use fhir_terminology::valueset::store::ValueSetStore;
 mod displays;
 mod expansion;
 mod fragments;
+mod invalid_codes;
 mod known_properties;
 mod messages;
 mod references;

@@ -108,4 +108,22 @@ pub struct ExpansionOutcome {
     /// Why the expansion is unclosed, one reason per cause, for
     /// `valueset-unclosed-reason`.
     pub unclosed_reasons: Vec<String>,
+    /// What the expansion reports about itself, in a contained
+    /// `OperationOutcome` its `expansion-issue` extension names.
+    pub issues: Vec<ExpansionIssue>,
+}
+
+/// One issue an expansion reports about itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpansionIssue {
+    /// `issue.severity`.
+    pub severity: &'static str,
+    /// `issue.code`.
+    pub code: &'static str,
+    /// The `tx-issue-type` code of `issue.details`.
+    pub kind: &'static str,
+    /// The ecosystem's `operationoutcome-message-id`.
+    pub message_id: &'static str,
+    /// `issue.details.text`.
+    pub text: String,
 }

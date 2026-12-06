@@ -115,7 +115,9 @@ impl OperationError {
             // NOTE: a code the system does not have "was not valid in the
             // context", where `not-found` is for a reference
             // (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
-            Self::InvalidCode { .. } | Self::UnknownCode { .. } => "code-invalid",
+            Self::InvalidCode { .. } | Self::UnknownCode { .. } | Self::UnknownFilterCode(_) => {
+                "code-invalid"
+            }
             Self::Invalid(_) | Self::ValueSetInvalid { .. } => "invalid",
             // NOTE: a cycle is a processing failure, "no point resubmitting the
             // same content unchanged" (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
@@ -156,7 +158,8 @@ impl OperationError {
             | Self::UnknownConceptMap(_) => "not-found",
             Self::UnknownCode { .. }
             | Self::UnknownLookupCode { .. }
-            | Self::InvalidCode { .. } => "invalid-code",
+            | Self::InvalidCode { .. }
+            | Self::UnknownFilterCode(_) => "invalid-code",
             Self::ValueSetInvalid { .. }
             | Self::ValueSetCyclic(_)
             | Self::StoredExpansion { .. } => "vs-invalid",
@@ -186,6 +189,7 @@ impl OperationError {
             | Self::InvalidCode { .. } => "Unknown_Code_in_Version",
             Self::ValueSetCyclic(_) => "VALUESET_CIRCULAR_REFERENCE",
             Self::InvalidLanguage(_) => "INVALID_DISPLAY_NAME",
+            Self::UnknownFilterCode(_) => "VALUESET_EXPANSION_FILTER_UNKNOWN_CODE_ERROR",
             Self::StoredExpansion { reason, .. } => match reason {
                 StoredRefusal::Partial => "VALUESET_STORED_EXPANSION_PARTIAL",
                 StoredRefusal::Parameter => "VALUESET_STORED_EXPANSION_PARAMETER",
@@ -230,7 +234,8 @@ impl OperationError {
             Self::ValueSetInvalid { .. }
             | Self::ValueSetCyclic(_)
             | Self::TooCostly(_)
-            | Self::CannotDetermine(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::CannotDetermine(_)
+            | Self::UnknownFilterCode(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Provider(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -279,7 +284,6 @@ impl From<ProviderError> for OperationError {
             ProviderError::UnsupportedFilter { .. }
             | ProviderError::InvalidFilterValue { .. }
             | ProviderError::Regex(_)
-            | ProviderError::UnknownCode(_)
             | ProviderError::MalformedImplicitValueSet { .. } => {
                 Self::value_set_invalid(error.to_string())
             }
@@ -287,6 +291,9 @@ impl From<ProviderError> for OperationError {
             // `vs-invalid` for "a problem processing a value set"; a concept a
             // constraint names is part of the value set's definition.
             ProviderError::UnusableConcept(_) => Self::value_set_invalid(error.to_string()),
+            // NOTE: the ecosystem refuses a filter on a code the system lacks as an invalid
+            // code (its `simple-expand-isa-invalid` case, test cases 1.12.0).
+            ProviderError::UnknownCode(code) => Self::UnknownFilterCode(code),
             // NOTE: an implicit concept map URI the system does not answer is the
             // unknown-map outcome `$translate` already has for a `url` nothing serves
             // (<https://hl7.org/fhir/R4B/conceptmap-operation-translate.html>).

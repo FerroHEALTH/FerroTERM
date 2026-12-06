@@ -14,7 +14,9 @@
 //! typically follows the compose, so this is our own design. Includes and
 //! excludes are bitmap algebra; only the page asked for is read from the store.
 
+pub mod audit;
 mod contains;
+mod enumerated;
 pub mod negotiation;
 mod page;
 
@@ -26,6 +28,7 @@ use crate::provider::compose::{Compose, Include};
 use crate::provider::declaration::ContentMode;
 use crate::provider::{CodeSystemProvider, ConceptSet, error::ProviderError};
 use crate::registry::{Registry, ResolveError};
+use enumerated::Selected;
 use page::{drop_refused, narrow_by_text, paged};
 
 /// The request-time controls of an expansion (`$expand` parameters).
@@ -130,6 +133,20 @@ pub struct Expansion {
     /// What the systems say about why they left the expansion unclosed, in
     /// system order, for `valueset-unclosed-reason`.
     pub unclosed_reasons: Vec<String>,
+    /// The enumerated codes the includes named that their systems lack, which
+    /// the expansion leaves out.
+    pub unknown_codes: Vec<UnknownCode>,
+}
+
+/// A code an include enumerates that its code system version does not hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownCode {
+    /// The system.
+    pub system: String,
+    /// The version.
+    pub version: String,
+    /// The code.
+    pub code: String,
 }
 
 /// Resolves `include.valueSet` references to their complete expansions.
@@ -382,6 +399,8 @@ const STATUS_SCAN_LIMIT: u64 = 1024;
 pub struct Expander<'a> {
     registry: &'a Registry,
     resolver: Option<&'a dyn ValueSetResolver>,
+    /// The enumerated codes the includes named that their systems lack.
+    unknown: std::cell::RefCell<Vec<UnknownCode>>,
 }
 
 impl<'a> Expander<'a> {
@@ -391,6 +410,7 @@ impl<'a> Expander<'a> {
         Self {
             registry,
             resolver: None,
+            unknown: std::cell::RefCell::default(),
         }
     }
 
@@ -400,6 +420,7 @@ impl<'a> Expander<'a> {
         Self {
             registry,
             resolver: Some(resolver),
+            unknown: std::cell::RefCell::default(),
         }
     }
 
@@ -449,6 +470,7 @@ impl<'a> Expander<'a> {
                 reasons.dedup();
                 reasons
             },
+            unknown_codes: self.unknown.take(),
         })
     }
 
@@ -516,7 +538,15 @@ impl<'a> Expander<'a> {
                 unclosed_reason,
                 overrides,
                 spellings,
+                unknown,
             } = Self::select(provider, include, options)?;
+            self.unknown
+                .borrow_mut()
+                .extend(unknown.into_iter().map(|code| UnknownCode {
+                    system: identity.url.clone(),
+                    version: identity.version.clone(),
+                    code,
+                }));
             // An include either names its concepts or states a filter, so one
             // include is one segment.
             let segment = match stated {
@@ -706,9 +736,10 @@ impl<'a> Expander<'a> {
                 unclosed_reason: unclosed.then(|| provider.unclosed_reason()).flatten(),
                 overrides: BTreeMap::new(),
                 spellings: BTreeMap::new(),
+                unknown: Vec::new(),
             }
         } else {
-            Self::enumerated(provider, include, options)?
+            enumerated::enumerated(provider, include, options)?
         };
         if let Some(text) = options
             .text
@@ -728,68 +759,4 @@ impl<'a> Expander<'a> {
         }
         Ok(selected)
     }
-
-    /// The concepts `include` names, in the order it names them, with its
-    /// display overrides and the spellings it used.
-    fn enumerated(
-        provider: &Arc<dyn CodeSystemProvider>,
-        include: &Include,
-        options: &Options,
-    ) -> Result<Selected, ComposeError> {
-        let system = provider.identity().url.clone();
-        let failed = |source: ProviderError| ComposeError::Provider {
-            system: system.clone(),
-            source,
-        };
-        let mut overrides = BTreeMap::new();
-        let mut spellings = BTreeMap::new();
-        let mut stated: Vec<u32> = Vec::new();
-        let mut set = ConceptSet::new();
-        for concept in &include.concepts {
-            let Some(located) = provider.locate(&concept.code).map_err(failed)? else {
-                continue;
-            };
-            if options.exclude_post_coordinated && provider.is_postcoordinated(located.concept) {
-                continue;
-            }
-            if set.insert(located.concept.index()) {
-                stated.push(located.concept.index());
-            }
-            if let Some(display) = &concept.display {
-                overrides.insert(located.concept.index(), display.clone());
-            }
-            // NOTE: an expression in normal form locates under the spelling it was
-            // sent in, which still differs from the code its handle reads back.
-            if (located.code != concept.code || provider.is_postcoordinated(located.concept))
-                && provider.keeps_spelling(&concept.code, &located)
-            {
-                spellings.insert(located.concept.index(), concept.code.clone());
-            }
-        }
-        // An include that names its concepts is closed: the codes it lists are
-        // the members, whatever else the system admits.
-        Ok(Selected {
-            set,
-            stated: Some(stated),
-            unclosed: false,
-            unclosed_reason: None,
-            overrides,
-            spellings,
-        })
-    }
-}
-
-/// What one include selects: the concept set with the compose's display
-/// overrides and spellings, by ordinal.
-struct Selected {
-    set: ConceptSet,
-    /// The enumerated concepts in the order the include named them, or `None`
-    /// when the include stated a filter and named no concept.
-    stated: Option<Vec<u32>>,
-    /// Whether the criteria admit codes the set does not hold.
-    unclosed: bool,
-    /// Why the system says so, when it says.
-    unclosed_reason: Option<String>,
-    overrides: BTreeMap<u32, String>,
-    spellings: BTreeMap<u32, String>,
 }

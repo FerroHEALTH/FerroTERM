@@ -31,6 +31,13 @@ const CONTAINS_PROPERTY_EXTENSION: &str =
 /// admits (`ValueSet.expansion`, a mandatory `boolean`,
 /// <https://hl7.org/fhir/R4B/extension-valueset-unclosed.html>).
 const UNCLOSED_EXTENSION: &str = "http://hl7.org/fhir/StructureDefinition/valueset-unclosed";
+/// The extension on `ValueSet.expansion` naming the contained
+/// `OperationOutcome` that holds the expansion's issues.
+// NOTE: no published `StructureDefinition` defines it; the ecosystem suite's
+// `simple-expand-enum-invalid` case is the source (test cases 1.12.0).
+const EXPANSION_ISSUE_EXTENSION: &str = "http://hl7.org/fhir/StructureDefinition/expansion-issue";
+/// The id of the contained `OperationOutcome` with the expansion's issues.
+const EXPANSION_ISSUES_ID: &str = "oo1";
 /// The extension stating why an expansion is unclosed, beside the mark.
 // NOTE: no published `StructureDefinition` defines it; the ecosystem suite's
 // `fragment/fragment-expansion` case is the source
@@ -524,8 +531,53 @@ macro_rules! render_value_set {
                             });
                     }
                 }
+                if !outcome.issues.is_empty() {
+                    value_set.contained.push(issues(&outcome.issues));
+                    expansion.extension.push(fhir_types::$module::extension::Extension {
+                        url: String::from(super::EXPANSION_ISSUE_EXTENSION),
+                        value: Some(fhir_types::$module::extension::ExtensionValue::Reference(
+                            Box::new(fhir_types::$module::reference::Reference {
+                                reference: Some(format!("#{}", super::EXPANSION_ISSUES_ID).as_str().into()),
+                                ..Default::default()
+                            }),
+                        )),
+                        ..Default::default()
+                    });
+                }
                 value_set.expansion = Some(expansion);
                 value_set
+            }
+
+            /// The expansion's issues as the contained `OperationOutcome`.
+            fn issues(
+                issues: &[crate::valueset::expansion::ExpansionIssue],
+            ) -> fhir_types::$module::resource::Resource {
+                use fhir_types::$module::operation_outcome::{OperationOutcome, OperationOutcomeIssue};
+                fhir_types::$module::resource::Resource::OperationOutcome(Box::new(OperationOutcome {
+                    id: Some(String::from(super::EXPANSION_ISSUES_ID)),
+                    issue: issues
+                        .iter()
+                        .map(|issue| OperationOutcomeIssue {
+                            extension: vec![extension(
+                                "http://hl7.org/fhir/StructureDefinition/operationoutcome-message-id",
+                                ExtensionValue::String(issue.message_id.into()),
+                            )],
+                            severity: issue.severity.into(),
+                            code: issue.code.into(),
+                            details: Some(fhir_types::$module::codeable_concept::CodeableConcept {
+                                coding: vec![Coding {
+                                    system: Some("http://hl7.org/fhir/tools/CodeSystem/tx-issue-type".into()),
+                                    code: Some(issue.kind.into()),
+                                    ..Default::default()
+                                }],
+                                text: Some(issue.text.as_str().into()),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        })
+                        .collect(),
+                    ..Default::default()
+                }))
             }
         }
     };

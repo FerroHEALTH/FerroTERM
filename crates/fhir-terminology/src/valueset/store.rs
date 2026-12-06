@@ -237,6 +237,7 @@ impl<'a> Resolver<'a> {
             nested: false,
             unclosed: false,
             unclosed_reasons: Vec::new(),
+            unknown_codes: Vec::new(),
         })
     }
 

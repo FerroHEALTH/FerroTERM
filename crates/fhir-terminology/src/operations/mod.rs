@@ -197,6 +197,9 @@ pub enum OperationError {
     /// The provider failed.
     #[error("the code system provider failed")]
     Provider(#[source] ProviderError),
+    /// A filter of the value set names a code its code system lacks.
+    #[error("The value set filters on the code '{0}', which is not in its code system")]
+    UnknownFilterCode(String),
     /// The value set's stored expansion is the only answer it has, and that
     /// expansion cannot answer the request.
     #[error("{message}")]
