@@ -509,6 +509,12 @@ and it does so **without reading an openEHR artefact**.
   `https://fhir-terminology.ohdsi.org/ValueSet/[domain]` select one domain.
   `inactive` follows FHIR's definition, so a concept with an `invalid_reason`
   is inactive.
+- **Translated.** `$translate` from OMOP to a vocabulary FHIR names a system
+  for (LOINC, SNOMED CT, RxNorm, ICD-10-CM, ...) finds the implicit map
+  `https://fhir-terminology.ohdsi.org/ConceptMap/[vocabulary_concept_id]`: a
+  concept of that vocabulary translates to its own `concept_code`,
+  `equivalent`, and any other concept to nothing. The map is built from the
+  loaded release; no value map is embedded.
 
 ## BCP 47, BCP 13, ISO 3166
 

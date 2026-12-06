@@ -254,6 +254,30 @@ pub struct ConceptMapModel {
     pub groups: Vec<Group>,
 }
 
+impl ConceptMapModel {
+    /// An active map a code system builds from its own content: `url` at
+    /// `version`, named `name`, with one `group`.
+    #[must_use]
+    pub fn implicit(url: &str, version: &str, name: String, group: Group) -> Self {
+        Self {
+            id: None,
+            url: url.to_owned(),
+            version: Some(version.to_owned()),
+            name: Some(name),
+            title: None,
+            status: String::from("active"),
+            version_algorithm: None,
+            experimental: None,
+            date: None,
+            publisher: None,
+            description: None,
+            source_scope: None,
+            target_scope: None,
+            groups: vec![group],
+        }
+    }
+}
+
 /// A `ConceptMap` the model cannot represent.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ModelError {

@@ -47,6 +47,18 @@ facts="$(jq --arg ohdsi "$OHDSI" '
       (.[] | select(.file | test("expand.*response")) | .body.expansion.contains[]?
         | select(.system == $ohdsi)
         | {code: .code, name: .display, properties: [(.property // [])[] | {key: .code, value: (del(.code) | to_entries[0].value)}]}),
+      # $translate: the source concept of a match, a concept of the target
+      # vocabulary whose own code is the target; `originMap` names the
+      # concept id of the vocabulary.
+      (.[] | select(.file | test("translate.*response")) | .body | params[] | select(.name == "match")
+        | (.part | map({key: .name, value: (.valueCoding // .valueCanonical // .valueCode)}) | from_entries) as $m
+        | select($m.sourceConcept.system == $ohdsi and $m.concept != null)
+        | {code: $m.sourceConcept.code, name: $m.concept.display,
+           properties: [
+             {key: "vocabulary-id", value: ({"http://loinc.org": "LOINC", "http://snomed.info/sct": "SNOMED"}[$m.concept.system] // "OMOP Extension")},
+             {key: "vocabulary-concept-id", value: ($m.originMap | split("/") | last)},
+             {key: "source-concept-code", value: {system: $m.concept.system, code: $m.concept.code}}
+           ]}),
       # A relationship target named in a $lookup.
       (.[] | select(.file | test("lookup-code.*response")) | .body | params[] | select(.name == "property")
         | .part[1].valueCoding? // empty | select(.system == $ohdsi and .display != null)
