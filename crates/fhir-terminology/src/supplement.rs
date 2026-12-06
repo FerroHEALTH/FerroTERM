@@ -12,7 +12,7 @@ use concept_graph::subsumption::Outcome;
 use crate::provider::code_system::{SupplementKind, Supplementing};
 use crate::provider::compose::{Compose, ImplicitMetadata};
 use crate::provider::concept_map::{MapSelection, Successor};
-use crate::provider::declaration::Declaration;
+use crate::provider::declaration::{Declaration, PropertyDefinition};
 use crate::provider::hierarchy::Hierarchy;
 use crate::provider::standing::{DisplayStanding, Standing};
 use crate::provider::{
@@ -40,6 +40,8 @@ pub struct Supplement {
     pub concepts: BTreeMap<String, Additions>,
     /// Its kind, and whether it applies without a reference.
     pub supplementing: Supplementing,
+    /// The properties it defines (`CodeSystem.property`).
+    pub properties: Vec<PropertyDefinition>,
 }
 
 impl Supplement {
@@ -79,6 +81,7 @@ impl Supplement {
             version: Some(model.version.clone()).filter(|v| !v.is_empty()),
             concepts,
             supplementing: model.supplementing,
+            properties: model.properties.clone(),
         }
     }
 
@@ -130,11 +133,24 @@ pub struct Supplemented {
 }
 
 impl Supplemented {
-    /// Layers `supplements` over `inner`; their languages join the declaration.
+    /// Layers `supplements` over `inner`; their languages, and the properties
+    /// they define that the code system does not, join the declaration.
     #[must_use]
     pub fn new(inner: Arc<dyn CodeSystemProvider>, supplements: Vec<Supplement>) -> Self {
         let mut declaration = inner.declaration().clone();
         for supplement in &supplements {
+            // NOTE: a supplement adds "additional designations and properties"
+            // (<https://hl7.org/fhir/R4B/codesystem.html>), so its own
+            // definitions, uri included, declare the properties it gives.
+            for definition in &supplement.properties {
+                if !declaration
+                    .properties
+                    .iter()
+                    .any(|p| p.code == definition.code)
+                {
+                    declaration.properties.push(definition.clone());
+                }
+            }
             for additions in supplement.concepts.values() {
                 for designation in &additions.designations {
                     if let Some(language) = &designation.language

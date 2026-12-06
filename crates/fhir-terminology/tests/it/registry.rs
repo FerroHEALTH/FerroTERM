@@ -87,6 +87,7 @@ fn supplement(url: &str, version: &str) -> fhir_terminology::supplement::Supplem
         url: url.to_owned(),
         version: Some(version.to_owned()),
         supplementing: fhir_terminology::provider::code_system::Supplementing::default(),
+        properties: Vec::new(),
         concepts: std::collections::BTreeMap::new(),
     }
 }
