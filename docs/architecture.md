@@ -353,6 +353,7 @@ code system adds a loader crate (`rf2` is the first) that feeds them.
 | `crates/classification` | ClaML and ICD-10-CM tabular readers into one classification model (ICD-10 family, ICPC-2) | hand-written |
 | `crates/icd11` | ICD-11 entities from the WHO ICD-API local deployment, cached and read; the API walker sits behind the `api` feature the build tool enables | hand-written |
 | `crates/rxnorm-rrf` | RxNorm Rich Release Format reader and typed row model | hand-written |
+| `crates/omop-vocabulary` | OMOP Standardized Vocabularies export reader and typed row model (unpublished) | hand-written |
 | `crates/dhd-thesaurus` | DHD Diagnosethesaurus and Verrichtingenthesaurus delivery reader | hand-written |
 | `crates/gstandaard` | G-Standaard (Z-Index) product ladder reader: GPK, PRK, HPK, and article files | hand-written |
 | `crates/labcodeset` | Nederlandse Labcodeset publication (labconcepts XML) reader | hand-written |

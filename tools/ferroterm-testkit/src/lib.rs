@@ -21,6 +21,7 @@ pub mod kx;
 pub mod labcodeset;
 pub mod loinc;
 pub mod mvc;
+pub mod omop;
 pub mod openehr;
 #[cfg(feature = "tls")]
 pub mod pki;

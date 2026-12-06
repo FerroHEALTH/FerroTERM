@@ -32,6 +32,7 @@ icd11 = { workspace = true, features = ["api"] }
 # The ICD-API client offers X25519MLKEM768 first (RFC 10024).
 rustls.workspace = true
 rxnorm-rrf.workspace = true
+omop-vocabulary.workspace = true
 loinc.workspace = true
 rayon.workspace = true
 rf2.workspace = true

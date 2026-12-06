@@ -90,6 +90,15 @@ Options:
       --fhir-package-sha256 <HEX>
           The sha256 the operator pinned for `--fhir-package`; a package whose digest differs is refused
 
+      --omop <DIR>
+          An OMOP vocabulary export as OHDSI Athena delivers it: the unpacked directory of tab-delimited tables (`CONCEPT.csv`, ...)
+
+      --omop-version <YYYYMMDD>
+          The release to record when the export's `None` vocabulary names none (`20240716`)
+
+      --omop-vocabularies <ID>
+          The OMOP vocabularies (`vocabulary_id`) whose concepts are kept, all when absent: leave out any the export carries under a licence you do not hold
+
       --rxnorm-sources <SAB>
           The `RxNorm` sources (`SAB`) whose names are kept beside the unrestricted `RXNORM` and `MTHSPL` (a full release under a UMLS licence)
 

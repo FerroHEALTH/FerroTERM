@@ -23,6 +23,7 @@ mod labcodeset;
 mod layered;
 mod local_edition;
 mod loinc;
+mod omop;
 mod output;
 mod pipeline;
 mod post_quantum;
