@@ -13,7 +13,8 @@
 # and each status the server logged while the case ran, the resourceType of
 # both answers, the parameters the answer lacks or adds, the OperationOutcome
 # issues as severity/code/tx-issue-type, and the element paths that differ,
-# with counts where arrays differ in length.
+# with counts where arrays differ in length, and for each parameter name
+# whose count differs, its count in both answers.
 #
 # No value of an answer is printed. WHO's ICD-11 Terms of Use and License
 # Agreement counts the codes, URIs, descriptions and terminology as the
@@ -84,10 +85,17 @@ def issues: [.. | objects | select(.resourceType? == "OperationOutcome") | .issu
   | "\(.severity | safe_code)/\(.code | safe_code)/\([.details.coding[]? | select(.system? == "http://hl7.org/fhir/tools/CodeSystem/tx-issue-type") | .code][0] // "none" | safe_code)"]
   | sort | if length == 0 then "none" else join(",") end;
 def names: [.parameter[]? | select(optional | not) | .name | select(type == "string" and listed)] | unique;
+# How many top-level parameters of a listed name an answer holds, the case's
+# optional ones left out: a count line survives the line cap that hides the
+# `missing` and `extra` lines of a long answer.
+def tally($n): [.parameter[]? | select(optional | not) | select(.name == $n)] | length;
 ($e[0]) as $e | ($a[0]) as $a
 | "resourceType expected \($e.resourceType // "none" | safe_key) got \($a.resourceType // "none" | safe_key)",
   (($e | names) - ($a | names) | .[] | "parameter missing \(.)"),
   (($a | names) - ($e | names) | .[] | "parameter extra \(.)"),
+  ((($e | names) + ($a | names) | unique)[] as $n
+    | ($e | tally($n)) as $want | ($a | tally($n)) as $got
+    | select($want != $got) | "count .parameter[\($n)] expected \($want) got \($got)"),
   "issues expected \($e | issues) got \($a | issues)",
   diff($e; $a; "")
 JQ
@@ -195,6 +203,7 @@ EOF
  {"name":"code","valueCode":"Zqwho1A01"},
  {"name":"display","valueString":"Zqwho cholera"},
  {"name":"designation","part":[{"name":"language","valueCode":"en"},{"name":"value","valueString":"Zqwho other"}]},
+ {"name":"designation","part":[{"name":"language","valueCode":"en"},{"name":"value","valueString":"Zqwho second"}]},
  {"name":"property","part":[{"name":"code","valueCode":"ZqwhoOther"}]},
  {"name":"ZqwhoExtra","valueString":"Zqwho"},
  {"name":"issues","resource":{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"invalid",
@@ -244,6 +253,8 @@ EOF
   check "tx-ecosystem-structure: icd-11/lookup-x: differs .parameter[code].valueCode"
   check "tx-ecosystem-structure: icd-11/lookup-x: differs .parameter[designation].part[value].valueString"
   check "tx-ecosystem-structure: icd-11/lookup-x: missing .parameter[property].part[value]"
+  check "tx-ecosystem-structure: icd-11/lookup-x: count .parameter[designation] expected 1 got 2"
+  check "tx-ecosystem-structure: icd-11/lookup-x: count .parameter[system] expected 1 got 0"
   check "tx-ecosystem-structure: icd-11/lookup-y: status expected 4xx got 200"
   check "tx-ecosystem-structure: icd-11/lookup-y: resourceType expected OperationOutcome got Parameters"
   check "tx-ecosystem-structure: icd-11/lookup-y: issues expected error/not-found/not-found got none"
