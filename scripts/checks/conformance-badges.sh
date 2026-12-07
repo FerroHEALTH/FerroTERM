@@ -95,7 +95,7 @@ claim_field() {
 
 # The book's table of badge counts: per tx-ecosystem badge, what it passes,
 # what applies, what it leaves out, what an upstream report holds, and what is
-# left for FerroTERM to answer for. Rows come from the badge JSON in $1.
+# left for FerroTERM to answer for, one row per badge `badge_rows` lists.
 counts_table() {
   local surface mode ran passed applies tick='`'
   printf '%s\n| badge | passes | applies | not applicable | held upstream | FerroTERM'"'"'s to fix |\n|---|---|---|---|---|---|\n' "$counts_open"
