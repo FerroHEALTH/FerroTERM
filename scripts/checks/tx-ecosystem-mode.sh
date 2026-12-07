@@ -28,7 +28,7 @@ cd "$(dirname "$0")/../.."
 # at the commit scripts/checks/tx-ecosystem.sh pins. The digest is the sha256
 # of the `shasum -a 256` listing of every file, sorted by path.
 SUITE_REPO=https://github.com/HL7/fhir-tx-ecosystem-ig
-SUITE_COMMIT=54ae12377c4b6d8d558a655b9ad23b88556dfd06
+SUITE_COMMIT=e4288d2b1b15685c1967d9278064334064479fd8
 SNOMED_SHA256=d24e33082f0ed9f5e173a5154442f466cf3fe45740ea92e7996cea89303443a1
 # The ICF releases 2001a and 2017a, as the CodeSystem resources of the
 # fhir.tx.support package (CC0-1.0, publisher WHO) on the FHIR package registry.

@@ -801,6 +801,9 @@ validation/validation-simple-coding-good-language-none
 validation/validation-simple-coding-no-system
 validation/validation-simple-concept-not-in-child-of-listed
 validation/validation-simple-concept-not-in-listed
+validation/validation-unknown-systems-vs-cc-known-unknown
+validation/validation-unknown-systems-vs-cc-unknown-known-bad
+validation/validation-unknown-systems-vs-cc-unknown-unknown
 validation/validation-vn-cs-cc
 validation/validation-vn-cs-code
 validation/validation-vn-cs-coding
