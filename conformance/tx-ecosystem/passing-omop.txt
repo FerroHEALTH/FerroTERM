@@ -21,4 +21,5 @@ omop/omop-basic-validation-coding-good
 omop/omop-basic-validation-coding-good-vs
 omop/omop-lookup-code
 omop/omop-lookup-code2
+omop/omop-lookup-code3
 omop/translate-loinc-implicit-bad

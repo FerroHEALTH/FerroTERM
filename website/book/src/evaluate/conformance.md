@@ -37,15 +37,15 @@ own lists beside the general ones, described [below](#the-other-modes).
 
 ## Where the remaining cases stand
 
-The `general` mode counts 1115 cases on every surface. With suite `54ae123`
-(test cases 1.12.0) and validator 7.0.8, `/r4` passes 1039, `/r4b` 1029 and `/r5` 1049. Every case
+The `general` mode counts 1125 cases on every surface. With suite `e4288d2`
+(test cases 1.12.0 and the cases its CHANGELOG lists as unreleased) and validator 7.0.8, `/r4` passes 1042, `/r4b` 1032 and `/r5` 1052. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
 
 | Why the case does not pass | Tracked in | R4 | R4B | R5 |
 |---|---|---|---|---|
-| **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 1115. | [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 16 | 12 | 12 |
+| **Not run on this surface.** The case is gated to another FHIR version or to the `tx.fhir.org` mode, and the runner still counts it in the 1125. | [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 16 | 12 | 12 |
 | **The R4B surface.** The suite targets R4 and R5: on `/r4b` its `$version$` stands for R4's `4.0.1` (the `metadata`, `exclude` and two `contained-nested` cases), and its `!4.0` gate lets five R5-only `$translate` cases run against R4B: two reverse ones, as R4B keeps `reverse`, and three whose concept maps name value sets in elements R4B's `ConceptMap` does not have. | [#1380](https://github.com/FerroHEALTH/FerroTERM/issues/1380) | 0 | 14 | 0 |
 | The case expects a `$lookup` `warning` output no OperationDefinition declares (`simple-lookup-zxx`; on R4 and R4B it also expects R5's `definition` output, #1330). | [#1069](https://github.com/FerroHEALTH/FerroTERM/issues/1069) | 1 | 1 | 1 |
 | **No published definition.** The `$lookup` cases expect a `source` part on a designation, and `ec-validate-outside` expects no `version`, which no publication defines. | [#1376](https://github.com/FerroHEALTH/FerroTERM/issues/1376) | 16 | 16 | 17 |
@@ -55,13 +55,14 @@ the suite's other modes, which are not in these counts.
 | The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 7 | 7 | 0 |
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
 | The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
+| An unknown code system in a CodeableConcept: `CodeSystem/$validate-code` with no `url` does not pick the first coding whose system is known, and not every unknown coding gets its own issue (`validation-unknown-systems-*`). | [#1827](https://github.com/FerroHEALTH/FerroTERM/issues/1827) | 7 | 7 | 7 |
 | **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
-| **Total not passing** | | 76 | 86 | 66 |
+| **Total not passing** | | 83 | 93 | 73 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
 R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
-reads `1039/1097`, R4B `1029/1087` and R5 `1049/1101`, and of the 76 cases R4
-does not pass, 58 are FerroTERM's to answer for, 52 on R5 and 58 on R4B. The cases
+reads `1042/1107`, R4B `1032/1097` and R5 `1052/1111`, and of the 83 cases R4
+does not pass, 65 are FerroTERM's to answer for, 59 on R5 and 65 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped,
 the cases that fail only on R4B and the names it reports twice.
@@ -101,10 +102,10 @@ it:
 <!-- hand-run.tsv: written by scripts/checks/conformance-badges.sh --write-tables -->
 | mode | surface | ran | measured | test cases | why by hand |
 |---|---|---|---|---|---|
-| `loinc` | `/r4b` | 147 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `loinc` | `/r5` | 147 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r4b` | 297 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
-| `tx.fhir.org` | `/r5` | 297 | 2026-12-06 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r4b` | 147 | 2026-12-07 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `loinc` | `/r5` | 147 | 2026-12-07 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r4b` | 298 | 2026-12-07 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
+| `tx.fhir.org` | `/r5` | 298 | 2026-12-07 | 1.12.0 | run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437) |
 <!-- end of hand-run.tsv -->
 
 Every tx-ecosystem badge colours by the cases FerroTERM answers for: green
@@ -117,18 +118,18 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 1039 | 1097 | 18 | 58 | 0 |
-| `general` `/r4b` | 1029 | 1087 | 28 | 58 | 0 |
-| `general` `/r5` | 1049 | 1101 | 14 | 52 | 0 |
+| `general` `/r4` | 1042 | 1107 | 18 | 58 | 7 |
+| `general` `/r4b` | 1032 | 1097 | 28 | 58 | 7 |
+| `general` `/r5` | 1052 | 1111 | 14 | 52 | 7 |
 | `snomed` `/r4b` | 357 | 393 | 1 | 36 | 0 |
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
-| `omop` `/r4b` | 24 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
+| `omop` `/r4b` | 25 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
 | `icd-11` `/r4b` | 132 | 146 | 1 | 14 | 0 |
 | `loinc` `/r4b` | 94 | 132 | 15 | 38 | 0 |
 | `loinc` `/r5` | 95 | 133 | 14 | 38 | 0 |
-| `tx.fhir.org` `/r4b` | 34 | not claimed | 297 of 297 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
-| `tx.fhir.org` `/r5` | 36 | not claimed | 297 of 297 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
+| `tx.fhir.org` `/r4b` | 34 | not claimed | 298 of 298 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
+| `tx.fhir.org` `/r5` | 36 | not claimed | 298 of 298 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
 <!-- end of badge counts -->
 
 ![tx-ecosystem snomed R4B](https://img.shields.io/endpoint?url=https%3A%2F%2Fferroterm.eu%2Fconformance%2Fsnomed-r4b.json)

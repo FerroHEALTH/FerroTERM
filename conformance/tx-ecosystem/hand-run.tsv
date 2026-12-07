@@ -8,7 +8,7 @@
 # scripts/checks/conformance-badges.sh draws one badge per row and writes the
 # table of the book's conformance page from this file.
 surface	mode	ran	measured	reason	suite
-r4b	loinc	147	2026-12-06	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
-r5	loinc	147	2026-12-06	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
-r4b	tx.fhir.org	297	2026-12-06	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
-r5	tx.fhir.org	297	2026-12-06	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
+r4b	loinc	147	2026-12-07	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
+r5	loinc	147	2026-12-07	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
+r4b	tx.fhir.org	298	2026-12-07	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
+r5	tx.fhir.org	298	2026-12-07	run over the full LOINC 2.83 release, which loinc.org gives out only behind an account login, so no CI lane can fetch it; the suite's own LOINC subset carries no licence text and 213 of the 1777 codes the cases name (#1437)	1.12.0
