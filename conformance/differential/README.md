@@ -53,3 +53,4 @@ of every divergence against the specification.
 | Run | Reference server | Edition | Result |
 |---|---|---|---|
 | [2026-09-05](runs/2026-09-05-snowstorm-lite-int-20260901.md) | Snowstorm Lite 2.5.2 | International 20260901 | 23 of 26 agree; 2 FerroTERM defects (#359, #368), 1 Snowstorm Lite gap |
+| [2026-12-07](runs/2026-12-07-snowstorm-lite-int-20261101.md) | Snowstorm Lite 3.0.0 | International 20261101 | 26 of 30 agree; no FerroTERM defect, 4 Snowstorm Lite gaps (postcoordinated expressions, `?fhir_vs=refset`) |
