@@ -62,6 +62,7 @@ and nobody can re-evaluate it later.
 |---|---|---|
 | `rust-advisories.openvex.json` | The Rust dependency advisories the advisory gate accepts. Each statement additionally carries a `ferroterm:reachability` block (our own extension, since OpenVEX defines none) naming the crates the affected package is reached through. | **generated** |
 | `console-cookie.openvex.json` | GHSA-8wcq-xq25-7fhm (RUSTSEC-2026-0594) in `cookie` before 0.18.3, for the operator console images released before 0.4.8: not affected, since the console never forks (#1317). | by hand |
+| `serde-json.openvex.json` | RUSTSEC-2026-0649 and RUSTSEC-2026-0650 in `serde_json` before 1.0.157, for every release up to 0.6.0: affected, since the `raw_value` feature is compiled in and `ferrohealth-smart` reads an unverified bearer token into a `serde_json::Value` (#1824). The action is the upgrade to 0.6.1. | by hand |
 
 There is no document for the operating-system layer. Every image is static
 distroless (`gcr.io/distroless/static-debian13`, musl binaries), and a scan

@@ -1,0 +1,94 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/FerroHEALTH/FerroTERM/blob/main/security/vex/serde-json.openvex.json",
+  "author": "Cadasto B.V.",
+  "role": "vendor",
+  "timestamp": "2026-12-07T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0650"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/ferroterm-server",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm-sync",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm-console",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "impact_statement": "Every published FerroTERM release up to 0.6.0 locks serde_json 1.0.151 or 1.0.154 with the raw_value feature compiled in (the workspace manifest turns it on), in the server tarballs and in the ferroterm, ferroterm-sync and ferroterm-console images. FerroTERM 0.6.1 and later lock serde_json 1.0.157, which carries the upstream fix. Through 1.0.156, an input that nests the $serde_json::private::RawValue key bypasses the parser's nesting limit of 128, so reading it into a serde_json::Value can overflow the stack and abort the process; a 16-layer input of about 6 KB overflows a 2 MiB thread stack. FerroTERM's own request bodies go through fhir_types::codec::Value, which reads RawValue text and not serde_json::Value, but ferrohealth-smart, which the server uses to check bearer tokens, reads a token's JWS header and payload into a serde_json Map of Values before it checks the signature, so a caller with no credentials can reach the path on a server with authentication on. That path is confirmed for ferrohealth-smart 0.41 (FerroTERM 0.6.0) and not traced for the earlier releases, which are judged affected because the vulnerable code ships in them.",
+      "action_statement": "Upgrade to FerroTERM 0.6.1 or later, whose artefacts carry serde_json 1.0.157; no earlier release receives the fix. Until the upgrade, cap the size of the Authorization header and of request bodies at the reverse proxy, and restart the server automatically when it exits."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0649"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/ferroterm-server",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm-sync",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        },
+        {
+          "@id": "pkg:oci/ferroterm-console",
+          "subcomponents": [
+            {
+              "@id": "pkg:cargo/serde_json"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "impact_statement": "Every published FerroTERM release up to 0.6.0 locks serde_json 1.0.151 or 1.0.154 with the raw_value feature compiled in (the workspace manifest turns it on), in the server tarballs and in the ferroterm, ferroterm-sync and ferroterm-console images. FerroTERM 0.6.1 and later lock serde_json 1.0.157, which carries the upstream fix. Through 1.0.156, a RawValue deserialized from a serde_json Map, or through a deserializer of another crate, is not checked to hold one JSON value, so untrusted input can smuggle commas into a document that embeds it. FerroTERM's own code reads RawValue only from JSON text with serde_json::from_str or from_slice, which the advisory does not reach, but this statement does not trace every dependency's use of RawValue, so it does not argue the finding away.",
+      "action_statement": "Upgrade to FerroTERM 0.6.1 or later, whose artefacts carry serde_json 1.0.157; no earlier release receives the fix."
+    }
+  ]
+}
