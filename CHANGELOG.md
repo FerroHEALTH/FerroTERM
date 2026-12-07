@@ -18,6 +18,222 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
+### Added
+
+- `CodeSystem/$lookup` on ICD-11 in a display language WHO does not publish now answers the `warning` output beside the English display, on every FHIR release the server mounts (#1682).
+- `$expand` imports a value set that has no compose with the codes its stored
+  expansion lists, even when the server does not hold their code system. The
+  import is refused when that expansion is only part of one or in another
+  display language. A request's `filter` now restricts imported codes as well (#1723).
+- `ValueSet/$validate-code` answers membership from the expansion a value set
+  with no compose carries, checking the code against its code system. The
+  request is refused with a `VALUESET_STORED_EXPANSION_*` message id when the
+  stored expansion is only part of an expansion, was made with `activeOnly`
+  the request does not ask for (or with another narrowing parameter), or was
+  made from a code system version the request does not accept (#1723).
+- `$expand` answers from the expansion a value set carries when the value set
+  has no compose, or its compose names a code system the server does not hold.
+  The answer applies `count`, `offset`, `filter`, `activeOnly`,
+  `excludeNotForUI` and `excludeNested` to the stored codes. A request the
+  stored expansion cannot answer is refused with a 400 and the
+  `VALUESET_STORED_EXPANSION_PARTIAL`, `_PARAMETER`, `_MISSING` or `_VERSION`
+  message id. Those requests are one for only part of an expansion, one that
+  leaves out or contradicts what the expansion was made with, one that asks for
+  content it lacks, and one that names another code system version (#1723).
+- `$translate` reads the R5 `ConceptMap` elements that name a value set in
+  place of a code: `group.element.valueSet` maps every code in it,
+  `group.element.target.valueSet` maps to every code in it, and
+  `group.unmapped.valueSet` maps every unmapped code to every code in it, in
+  both directions. A target value set with no code in the target system
+  leaves the source unmapped. A stored map keeps the three elements when the
+  server returns it (#1733).
+- ICD-11 `$validate-code` warns once for each stem of a code or expression
+  whose required postcoordination axis has no value, naming the stem as
+  written with its own `&` qualifiers and the axis
+  (`ICD11_PC_REQUIRED_AXIS_EMPTY` in the terminology ecosystem's cases). The
+  code stays valid: a `/` member fills an axis of the root only, and a member
+  written twice is warned about once (#1739).
+- `$expand` declares the properties a supplement in use defines in
+  `expansion.property` with the `uri` the supplement gives them, on every
+  code system, SNOMED CT and LOINC included, and a supplement property can be
+  asked for by that `uri` (#1740).
+- The server serves an OMOP artifact as `https://fhir-terminology.ohdsi.org`.
+  The concept name is the display. `$lookup` returns the OMOP columns, the
+  domain, class and vocabulary concept ids, `source-concept-code` as a
+  `Coding`, and each relationship as a `Coding`. The `domain` filter and the
+  implicit value sets `https://fhir-terminology.ohdsi.org/ValueSet/[domain]`
+  select one domain. A concept with an `invalid_reason` is inactive, as FHIR
+  defines `inactive` (#1748).
+- `ferroterm-build --omop` reads an OMOP Standardized Vocabularies export as
+  OHDSI Athena delivers it (`CONCEPT`, `CONCEPT_SYNONYM`,
+  `CONCEPT_RELATIONSHIP`, `RELATIONSHIP`, `VOCABULARY`, `DOMAIN`,
+  `CONCEPT_CLASS`) into an artifact for the system
+  `https://fhir-terminology.ohdsi.org`, versioned by the release the export
+  names. `--omop-vocabularies` keeps only the vocabularies an operator is
+  licensed for. The reader is the new crate `omop-vocabulary` (#1748).
+- `$translate` from the OMOP system to a vocabulary FHIR names a system for,
+  LOINC among them, finds the implicit concept map
+  `https://fhir-terminology.ohdsi.org/ConceptMap/[vocabulary_concept_id]`
+  without a named map. A concept of that vocabulary translates to its own
+  code, `equivalent`, and any other concept answers "No translations found".
+  The map is built from the loaded OMOP release (#1759).
+
+### Changed
+
+- An ICD-11 MMS or ICF value set that enumerates classification codes (`1A00`), or a short-code expression, now expands to the entity ids (`257068234`), the code and normal form of the terminology ecosystem IG's `icd-11.md`, with the classification code as the entry's `classificationCode` property. Before, the entry kept the value set's short-code spelling. An expression written in entity ids keeps the value set's spelling, and a display the value set fixes stays the entry's display (#1684).
+- `CodeSystem/$validate-code` itemises a code-rule advisory, such as several values on an ICD-11 axis that takes one, in `issues` alone and no longer repeats it in `message` on a valid code, as `ValueSet/$validate-code` already did (#1686).
+- Breaking for a user of the `fhir-terminology` crate: `Standing` and `DisplayStanding` move from `fhir_terminology::provider` to `fhir_terminology::provider::standing`, beside `provider::subproperty`. Nothing they mean changes (#1696).
+- The post-quantum inventory counts TLS certificate authentication and the outbound verification of a chain to a platform root as safe with ML-DSA certificates in TLS 1.3 (RFC 9881, the `mldsa44`, `mldsa65` and `mldsa87` signature schemes IANA lists), and tests hold both in FerroTERM's listeners and clients. `docs/post-quantum.md` records what WHO's ICD-API and the NTS negotiate. The badge reads 16/17 (#1698).
+- The FerroPULSE usage report speaks TLS 1.3 alone by default, with
+  X25519MLKEM768 first, where it accepted TLS 1.2 as well
+  (`ferrohealth-usage-report` 0.8.0); the post-quantum inventory listed it
+  as TLS 1.3 before this was true. `usage_report.min_version = "1.2"`
+  lowers the minimum (#1712).
+- The revocation check asks its CRL and OCSP sources over TLS 1.3 alone
+  unless `min_version` is lowered, with X25519MLKEM768 first, where it took
+  the HTTP client's defaults, which spoke TLS 1.2; `healthcheck` speaks the
+  versions its listener speaks (`ferrohealth-server` 0.16.3). The
+  post-quantum inventory lists the revocation sources (#1714).
+- The conformance runs use the HL7 terminology ecosystem test cases 1.12.0
+  (`54ae123`), which add 310 `general` cases: the `general` mode now counts
+  1115 cases on every surface, and the cases that do not pass yet are
+  grouped by cause on the book's conformance page (#1722).
+- The `omop` mode of the terminology ecosystem suite now runs against the OMOP
+  provider, over a fixture its CI lane builds from the suite's own omop files
+  (`scripts/checks/omop-suite-fixture.sh`). No public OMOP source allows CI to
+  load one, and the fixture is never committed. The mode stays unclaimed, and
+  its badge reads `n/a: suite fixture` (#1748).
+
+### Fixed
+
+- LOINC's `answer-list` filter selects the answer lists an answer is in, as the
+  terminology ecosystem IG defines it, where it compared the answer with the
+  lists a term links to and selected nothing (#1383).
+- A LOINC property filter (`=`, `in`, `not-in`) compares values without case,
+  as HL7 Terminology's LOINC page says, and a `CLASSTYPE` filter takes the
+  class type names (`Laboratory class`, `Clinical class`, `Claims
+  attachments`, `Surveys`) as well as the numbers (#1383).
+- `http://loinc.org/cm/sct` also maps an answer to the SNOMED CT code its
+  answer list gives it, either way. An artifact built before this change has
+  no answer rows; rebuild it with `ferroterm-build --loinc` (#1383).
+- An ICD-11 `$lookup` lists an entity's index terms before its inclusions, so
+  a text WHO publishes as both comes out in the order the ecosystem's
+  `lookup-mms-text` case expects. The change takes effect when the ICD-11
+  artifacts are next built (#1391).
+- `$lookup` with `post-coordination-metadata=true` lists an ICD-11 `/` member's own `postcoordination` as it lists the root's: every axis of the member, valued or not, with `allowMultipleValues`, `axis`, `required`, its values and `valueSet`. It listed only the member's valued axes, with `axis` and values (#1681).
+- ICD-11 `$lookup` with a `displayLanguage` WHO publishes the release in
+  names the code system by WHO's title of the release in that language, as
+  it already displayed the entity's title. A language WHO does not publish
+  keeps the English display (#1682).
+- ICD-11 `$lookup` returns each entity's long definition, coding note and
+  diagnostic criteria as designations, their use coded in
+  `http://id.who.int/icd/schema` and each with the language of its text, as
+  the ecosystem IG's ICD-11 page lists them; the text filter still matches
+  titles, index terms, inclusions and fully specified names alone (#1683).
+- `ValueSet/$validate-code` accepts an ICD-11 MMS or ICF postcoordinated expression as a member of a value set that includes the whole system, as `CodeSystem/$validate-code` does, with the display built from its parts and the `classificationCode` output. The terminology ecosystem IG's `icd-11.md` makes such an expression a code of the system, and an include with no codes or filters takes the entire code system. A filtered include still admits no expression (#1685).
+- `TerminologyCapabilities.expansion.parameter` lists every `$expand` input the server honours: `valueSetVersion`, `useSupplement` and the three `*-valueset-version` parameters join the list (#1687).
+- The NTS add-on reaches the NTS with its shipped `[nts]` table: the table's `tls.min_version` now defaults to `"1.2"`, since `terminologieserver.nl` speaks TLS 1.2 alone and refuses 1.3. Every other outbound table keeps the `"1.3"` minimum. The default moves back to `"1.3"` once the NTS offers it (#1699).
+- A `NamingSystem` or `Provenance` in a `terminology.code_systems` package that does not decode in the package's FHIR version no longer stops the server. The load refuses that one resource and serves the rest of the package, as it now does for HL7's `hl7.terminology.r4` 7.5.0, whose MeSH and v3-loinc `NamingSystem` resources carry a `uniqueId` without the `type` R4 requires. Each refusal is logged with its package, file, id and the rule it broke, the start log counts them, the readiness indicator `packages` reports `degraded` while one is refused, and the `POST /reload` answer lists them under `refused` (#1704).
+- An invalid `CodeSystem`, `ValueSet` or `ConceptMap` in a `terminology.code_systems` package no longer stops the server. The load refuses that one resource and serves the rest, reported like a refused `NamingSystem`: logged with its package, file, id and the rule it broke, counted in the start log, on the readiness indicator `packages` and in the `POST /reload` answer. A resource that depends on a refused one finds it absent: a `ValueSet` over a refused `CodeSystem` answers `not-found` for that system, and `$translate` over a `ConceptMap` whose system is refused answers as for an unknown system. A supplement of a refused `CodeSystem` is refused too, naming its target. A `CodeSystem` that decodes but does not build, and a supplement that names no `supplements`, are refused the same way instead of stopping the start (#1706).
+- The ICD-11 walk asks WHO's ICD-API for each entity's diagnostic criteria
+  (`include=diagnosticCriteria`), which the API leaves out of an entity's
+  default output, so `$lookup` returns them as `diagnosticCriteria`
+  designations (#1718).
+- A request that carries a modifier extension the server does not understand
+  is refused with `422` and a `business-rule` issue at the element that carries
+  it. This covers a modifier on a parameter, anywhere in a resource a
+  parameter carries as input (`valueSet`, ...), or in a `tx-resource` the
+  request uses, a supplement included. A `tx-resource` the request never
+  resolves still costs it nothing (#1724).
+- A value set filter on the built-in concept properties `notSelectable`,
+  `status`, `inactive` and `deprecated` reads each property by its meaning.
+  `notSelectable` is found under whatever local code its `concept-properties`
+  uri gives it. `status` falls back to what `inactive` or `deprecated` say.
+  `inactive` and `deprecated` always have a value, and a concept with no value
+  is selected only by `not-in` and `exists false` (#1725).
+- A `deprecated` property of `true` makes a concept deprecated, and an
+  expansion states `status` `deprecated` on a deprecated concept as it states
+  the status of an inactive one (#1725).
+- A designation of a FHIR code system that states no language is answered in
+  the code system's own language (`CodeSystem.language`) by `$lookup` and
+  `$expand`, where it was answered with no language (#1726).
+- `check-system-version` no longer chooses the version. The version a value
+  set or the server's default selects is used, and one the check does not
+  allow is a `VALUESET_VERSION_CHECK` error (in `$validate-code`) or a
+  refused `$expand` (#1727).
+- A `system-version` or `force-system-version` given twice for the same
+  version counts once and is echoed once. Two different versions of one
+  system are refused as the client's error (#1727).
+- `$validate-code` of a code from a code system marked `versionNeeded` warns
+  (`CODESYSTEM_VERSION_NEEDED`) when the code states no version (#1727).
+- `$lookup` describes a code's `parent` and `child` by the display of the code
+  each names, in the language asked for by `displayLanguage` or
+  `Accept-Language`, from the supplements in use as from the code system. The
+  code system's own display stays among the designations, in its own language,
+  when a supplement gives the display (#1729).
+- An `Accept-Language` entry that is not a valid language tag is ignored and
+  the rest of the header used, where the request was refused with a 400 before.
+  A `displayLanguage` parameter that is not valid is still refused (#1729).
+- `$expand` leaves out an enumerated code the code system lacks and says so in
+  an `expansion-issue`: a contained `OperationOutcome` with the
+  `VALUESET_EXPANSION_INCLUDE_UNKNOWN_CODE` warning. A filter on such a code is
+  refused as an invalid code (`VALUESET_EXPANSION_FILTER_UNKNOWN_CODE_ERROR`).
+  `ValueSet/$validate-code` against a value set that names codes its code
+  system lacks adds `VALUESET_INVALID_FOR_VALIDATION`: an error beside a code
+  the value set does not hold, a warning beside a member, which stays valid (#1730).
+- An expansion warns, in the same contained `OperationOutcome`, about a
+  supplement that shares the url of the code system it supplements
+  (`CODESYSTEM_CS_SUPP_SAME_URL`) (#1730).
+- `$validate-code` of a wrong display for a code with no display of its own,
+  only designations that are not displays, says there is no known display and
+  names those designations under the `NO_KNOWN_DISPLAY` message id.
+  `CodeSystem/$validate-code` of a `codeableConcept` with no `url` takes the
+  system from its first coding, and a coding that fails keeps its own issues
+  at its own path (#1731).
+- A designation whose use is `designation-usage#display` is named among the
+  valid displays when `$validate-code` reports a wrong display (#1732).
+- `$translate` with an R5 `targetScope`, or an R4B `target`, reads every map
+  into the code systems that value set draws on and keeps only the targets
+  that are members of it, as the operation defines. Before, it read only the
+  maps whose own target scope was that value set. When no map goes from the
+  source into the value set, the message names the source's code system, the
+  version the server took it to be, and the value set (#1733).
+- `$expand` lists a code of a case-insensitive FHIR code system as the code
+  system spells it, whatever case the value set wrote it in (#1734).
+- `$expand` applies a value set's own `system-version`, `check-system-version`
+  and `force-system-version` (`valueset-expansion-parameter` on the compose,
+  `valueCanonical` included) before it pins an include, and a version the
+  request gives for the same system wins (#1734).
+- `$expand` reports a global language pack as a `used-supplement` when its
+  designation is what the text filter matched (#1734).
+- `ValueSet/$validate-code` of a coding whose system is unknown and named by
+  the value set with no version reports the system as unknown
+  (`UNKNOWN_CODESYSTEM`) and echoes the coding's version (#1734).
+- A supplement that has the url of the code system it supplements is warned
+  about (`CODESYSTEM_CS_SUPP_SAME_URL`) when its version is asked for: the
+  refused `$expand` carries the warning after its error, and
+  `ValueSet/$validate-code` reports the supplement named as the system. An
+  include version equal to the coding's version is no longer reported as a
+  difference (#1734).
+- A BCP 13 media type reads a `;` or `=` inside a quoted parameter value as
+  part of the value, accepts a quoted value a token cannot hold, and writes
+  its normal form with the parameters sorted by name and such a value quoted
+  (RFC 9110 §5.6.4) (#1741).
+- `CodeSystem/$validate-code` of a `codeableConcept` whose coding names a
+  code system version the server does not hold echoes the `codeableConcept`,
+  leaves out `system` and `version`, and places the issue at the coding
+  (`CodeableConcept.coding[0].system`) (#1757).
+- When no coding of a `codeableConcept` is in the value set,
+  `ValueSet/$validate-code` names each code the value set lacks in the
+  message, before "No valid coding was found for the value set" (#1758).
+- `$translate` with an R5 `sourceScope`, or an R4B `source`, reads every map
+  whose groups fit and keeps only the matches whose source code is a member
+  of that value set, as the operation defines. Before, it read only the maps
+  whose own source scope was that value set. A code outside the value set has
+  no translation, and the message names it and the value set (#1790).
+
 ## [0.5.0] - 2026-12-05
 
 ### Added
@@ -3464,7 +3680,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.9...v0.5.0
 [0.4.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.7...v0.4.8
