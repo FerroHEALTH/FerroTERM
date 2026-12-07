@@ -1115,7 +1115,7 @@
       ]
     }
   ],
-  "date": "2026-12-06T21:05:12.936634Z",
+  "date": "2026-12-07T00:10:08.394303Z",
   "expansion": {
     "hierarchical": false,
     "incomplete": false,
@@ -1198,9 +1198,9 @@
   "resourceType": "TerminologyCapabilities",
   "software": {
     "name": "FerroTERM",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "status": "active",
   "title": "FerroTERM terminology capabilities (R5)",
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

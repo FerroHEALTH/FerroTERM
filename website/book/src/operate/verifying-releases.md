@@ -35,10 +35,10 @@ verified below, with its name in the reference.
 ## Verify the provenance
 
 ```console
-$ gh attestation verify ferroterm-v0.5.0-x86_64-unknown-linux-musl.tar.gz \
+$ gh attestation verify ferroterm-v0.6.0-x86_64-unknown-linux-musl.tar.gz \
     -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-build.yml
-$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.5.0 \
+$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.6.0 \
     -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-image.yml
 ```
@@ -53,7 +53,7 @@ identity is not reachable by user build steps.
 ## Check the checksum
 
 ```console
-$ sha256sum -c ferroterm-v0.5.0-x86_64-unknown-linux-musl.tar.gz.sha256sum
+$ sha256sum -c ferroterm-v0.6.0-x86_64-unknown-linux-musl.tar.gz.sha256sum
 ```
 
 Run both checks. The checksum tells you the bytes are intact, and the

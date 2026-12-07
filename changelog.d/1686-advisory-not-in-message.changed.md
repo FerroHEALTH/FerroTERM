@@ -1,1 +1,0 @@
-- `CodeSystem/$validate-code` itemises a code-rule advisory, such as several values on an ICD-11 axis that takes one, in `issues` alone and no longer repeats it in `message` on a valid code, as `ValueSet/$validate-code` already did.
