@@ -16,12 +16,36 @@ cd "$(dirname "$0")/../.."
 source scripts/checks/badge-logos/logo.sh
 
 tsv=conformance/post-quantum.tsv
+upstream=conformance/post-quantum-upstream.tsv
 page=docs/post-quantum.md
 badge_url='https://img.shields.io/endpoint?url=https%3A%2F%2Fferroterm.eu%2Fconformance%2Fpost-quantum.json'
 
 rows() {
   local inventory="$1"
   grep -vE '^(#|$)' "$inventory" | tail -n +2
+}
+
+# The uses of $upstream, the failing rows an open upstream report holds.
+held_uses() {
+  awk -F'\t' '!/^#/ && NF && $1 != "use" { print $1 }' "$upstream"
+}
+
+# Fails for each held use that names no row of the inventory that is unsafe
+# under a post-quantum standard.
+held_rows() {
+  local use failures=0
+  while IFS= read -r use; do
+    if ! rows "$tsv" | awk -F'\t' -v use="$use" '$1 == use && $3 == "no" && $4 != "no standard yet" { found = 1 } END { exit !found }'; then
+      echo "post-quantum: $upstream holds '$use', which names no unsafe row of $tsv under a post-quantum standard" >&2
+      failures=$((failures + 1))
+    fi
+  done < <(held_uses)
+  [[ "$failures" -eq 0 ]]
+}
+
+# The number of failing rows an open upstream report holds.
+held_count() {
+  held_uses | wc -l | tr -d ' '
 }
 
 # The markdown table of the inventory.
@@ -62,7 +86,8 @@ case "${1:-}" in
     badge_post_quantum_self_test
     ;;
   --check)
-    badge_post_quantum "$tsv" > /dev/null
+    held_rows
+    badge_post_quantum "$tsv" "$(held_count)" > /dev/null
     locations
     if ! diff -u "$page" <(rendered) > /dev/null; then
       echo "post-quantum: the table of $page disagrees with $tsv; run scripts/checks/post-quantum.sh" >&2
@@ -76,10 +101,11 @@ case "${1:-}" in
       echo "post-quantum: the README's post-quantum badge claims a certification" >&2
       exit 1
     fi
-    echo "post-quantum: $(badge_post_quantum "$tsv" | jq -r .message) safe uses, table and locations agree"
+    echo "post-quantum: $(badge_post_quantum "$tsv" "$(held_count)" | jq -r '"\(.message) \(.color)"') safe uses, $(held_count) held upstream, table and locations agree"
     ;;
   '')
-    badge_post_quantum "$tsv" > /dev/null
+    held_rows
+    badge_post_quantum "$tsv" "$(held_count)" > /dev/null
     locations
     rendered > "$page.new"
     mv "$page.new" "$page"

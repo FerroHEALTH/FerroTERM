@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
 # SPDX-License-Identifier: BUSL-1.1
 # The upstream-row guard (#1545). A row of conformance/tx-ecosystem/upstream.tsv
-# says an open upstream-report issue holds a failing case, and the badge then
-# colours by the other cases (scripts/checks/conformance-badges.sh). This guard
+# says an open upstream-report issue holds a failing case, and a row of
+# conformance/post-quantum-upstream.tsv a failing post-quantum use; each badge
+# then colours by the rest (scripts/checks/conformance-badges.sh). This guard
 # asks the tracker for every issue a row names and fails when one is closed,
 # unknown, or carries no upstream-report label, so a row whose issue closes
 # leaves the file and counts against the badge colour again. No specification
@@ -26,10 +27,10 @@ cd "$(dirname "$0")/../.."
 
 readonly LABEL=upstream-report
 
-# Checks every issue the rows of file $1 name; prints one error per issue the
-# tracker does not answer as an open upstream-report issue.
+# Checks every issue column $2 of the rows of file $1 names; prints one error
+# per issue the tracker does not answer as an open upstream-report issue.
 check_rows() {
-  local file="$1" number answer state labels fail=0 checked=0
+  local file="$1" column="$2" number answer state labels fail=0 checked=0
   while IFS= read -r number; do
     checked=$((checked + 1))
     if ! answer="$(gh issue view "$number" --json state,labels \
@@ -47,7 +48,7 @@ check_rows() {
       OPEN) echo "::error file=$file::$file names #$number, which carries no $LABEL label." >&2 ;;
       *) echo "::error file=$file::$file names #$number, which the tracker does not answer as an issue." >&2 ;;
     esac
-  done < <(awk -F'\t' '!/^#/ && $1 != "surface" && NF { print $4 }' "$file" | sort -un)
+  done < <(awk -F'\t' -v column="$column" '!/^#/ && NF && $column != "issue" { print $column }' "$file" | sort -un)
   if [[ "$fail" -eq 0 ]]; then
     echo "upstream-rows: $checked issue(s) named by $file, all open and labelled $LABEL."
   fi
@@ -71,19 +72,31 @@ esac
 STUB
   chmod +x "$work/bin/gh"
   printf 'surface\tmode\tcase\tissue\nr4\tgeneral\tx\t1\nr4\tgeneral\ty\t1\n' >"$work/rows.tsv"
-  if ! PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" >/dev/null 2>&1; then
+  if ! PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" 4 >/dev/null 2>&1; then
     echo "upstream-rows: self-test FAILED: rows naming an open labelled issue are refused" >&2
     rm -r "$work"
     return 1
   fi
   for issue in 2 3 4; do
     printf 'surface\tmode\tcase\tissue\nr4\tgeneral\tx\t1\nr5\tgeneral\tz\t%s\n' "$issue" >"$work/rows.tsv"
-    if PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" >/dev/null 2>&1; then
+    if PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" 4 >/dev/null 2>&1; then
       echo "upstream-rows: self-test FAILED: a row naming #$issue passes" >&2
       rm -r "$work"
       return 1
     fi
   done
+  printf 'use\tissue\na use\t1\n' >"$work/rows.tsv"
+  if ! PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" 2 >/dev/null 2>&1; then
+    echo "upstream-rows: self-test FAILED: a two-column row naming an open labelled issue is refused" >&2
+    rm -r "$work"
+    return 1
+  fi
+  printf 'use\tissue\na use\t2\n' >"$work/rows.tsv"
+  if PATH="$work/bin:$PATH" check_rows "$work/rows.tsv" 2 >/dev/null 2>&1; then
+    echo "upstream-rows: self-test FAILED: a two-column row naming a closed issue passes" >&2
+    rm -r "$work"
+    return 1
+  fi
   rm -r "$work"
   echo "upstream-rows: self-test OK"
 }
@@ -108,4 +121,7 @@ if ! command -v gh >/dev/null 2>&1 || ! gh repo view --json name >/dev/null 2>&1
   echo "upstream-rows: skipped: gh cannot read the repository (absent, unauthenticated or offline)."
   exit 0
 fi
-check_rows conformance/tx-ecosystem/upstream.tsv
+status=0
+check_rows conformance/tx-ecosystem/upstream.tsv 4 || status=1
+check_rows conformance/post-quantum-upstream.tsv 2 || status=1
+exit "$status"
