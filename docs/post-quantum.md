@@ -40,7 +40,11 @@ a post-quantum or hybrid mechanism, or when it is a symmetric primitive at
 128 bits or more. A row whose post-quantum form has no standard yet counts
 as not safe and stays out of the badge, which counts the safe rows of the
 rows a post-quantum standard covers; the `no standard yet` rows of the table
-below are the rest. The badge is a self-assessment and never a
+below are the rest. A failing row that an open upstream report holds is
+listed in `conformance/post-quantum-upstream.tsv` with its issue, and the
+badge then reads yellowgreen when every failing row is held: the MD5 digest
+of the MLDS syndication feed is held by #1362, since SNOMED International
+publishes no other digest there. The badge is a self-assessment and never a
 certification.
 
 ## What FerroTERM does

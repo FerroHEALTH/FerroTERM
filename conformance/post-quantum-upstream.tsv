@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+# The failing rows of conformance/post-quantum.tsv an open upstream-report
+# issue holds: the row's use is named exactly, and it moves only when the
+# upstream changes. The post-quantum badge colours by the safe rows plus these
+# (scripts/checks/conformance-badges.sh), scripts/checks/post-quantum.sh fails
+# a row that names no unsafe use with a standard, and
+# scripts/checks/upstream-rows.sh fails a row whose issue is closed, unknown or
+# not labelled upstream-report.
+use	issue
+Syndication download checksums where the feed publishes only sct:md5Hash	1362

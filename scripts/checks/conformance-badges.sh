@@ -291,8 +291,10 @@ if [[ -f "$matrix" ]]; then
 fi
 
 # The post-quantum safe uses of conformance/post-quantum.tsv, drawn by the
-# shared helper; scripts/checks/post-quantum.sh holds the file to the tree.
-badge_post_quantum conformance/post-quantum.tsv > "$out/post-quantum.json"
+# shared helper and coloured with the failing rows an open upstream report
+# holds; scripts/checks/post-quantum.sh holds both files to the tree.
+pq_held="$(awk -F'\t' '!/^#/ && NF && $1 != "use"' conformance/post-quantum-upstream.tsv | wc -l | tr -d ' ')"
+badge_post_quantum conformance/post-quantum.tsv "$pq_held" > "$out/post-quantum.json"
 echo "conformance-badges: post-quantum.json $(jq -r .message "$out/post-quantum.json")"
 
 # Every badge is its count alone, within the shared length limits; the
@@ -438,6 +440,7 @@ if [[ -n "$self_test" ]]; then
       [[ "$mode" != general ]] || name="$surface.json"
       [[ "$(basename "$file")" != "$name" ]] || entry="$file=$(held "$surface" "$mode")"
     done < <(badge_rows)
+    [[ "$(basename "$file")" != post-quantum.json ]] || entry="$file=$pq_held"
     checked+=("$entry")
   done
   badge_color_check "${checked[@]}" || exit 1
