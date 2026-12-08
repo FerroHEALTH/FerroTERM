@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 1125 cases on every surface. With suite `e4288d2`
-(test cases 1.12.0 and the cases its CHANGELOG lists as unreleased) and validator 7.0.8, `/r4` passes 1042, `/r4b` 1032 and `/r5` 1052. Every case
+(test cases 1.12.0 and the cases its CHANGELOG lists as unreleased) and validator 7.0.9, `/r4` passes 1042, `/r4b` 1032 and `/r5` 1052. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
