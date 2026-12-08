@@ -52,7 +52,7 @@ table of badge counts gives what each run passed.
 
 ## What is committed, per mode
 
-The `general` rows were recorded on 2026-12-07 with validator 7.0.8 and suite
+The `general` rows were recorded on 2026-12-08 with validator 7.0.9 and suite
 `e4288d2b1b15685c1967d9278064334064479fd8` (test cases 1.12.0 and the cases its CHANGELOG lists as unreleased). Every
 mode run also carries the two mode-independent `metadata` cases and the 11
 `closure` cases, so a mode's count is 13 above the suite's own. The `snomed`,

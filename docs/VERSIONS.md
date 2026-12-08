@@ -137,7 +137,7 @@ the browser its journeys drive.
 
 | Item | Pin |
 |---|---|
-| Chrome for Testing | 158.0.8127.88 with its chromedriver, installed by `browser-actions/setup-chrome` in the `ui-e2e` job of `ci.yml`, and on a developer machine by `scripts/release/journey-tools.sh`, which checks each zip against its SHA-256 |
+| Chrome for Testing | 158.0.8127.107 with its chromedriver, installed by `browser-actions/setup-chrome` in the `ui-e2e` job of `ci.yml`, and on a developer machine by `scripts/release/journey-tools.sh`, which checks each zip against its SHA-256 |
 
 ## CI tools
 
@@ -183,7 +183,7 @@ trailing `# vX.Y.Z` comment (`.claude/rules/ci-cd.md`); Dependabot bumps them.
 | Item | Pin |
 |---|---|
 | HL7 terminology ecosystem test cases | `HL7/fhir-tx-ecosystem-ig` at `e4288d2b1b15685c1967d9278064334064479fd8` (test cases 1.12.0 and the corrections and cases its CHANGELOG lists as unreleased), `tests/` only. The requirements are cited by their unversioned page (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): the versioned path does not resolve, and this table is where the version is pinned. |
-| FHIR Validator (`txTests` runner) | 7.0.8, `validator_cli.jar` sha256 `c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407` |
+| FHIR Validator (`txTests` runner) | 7.0.9, `validator_cli.jar` sha256 `231fad8b6787b29c78d58057aec29210261c1c2c7436669fb8283e76a5b0c350` |
 
 Both pins live in `scripts/checks/tx-ecosystem.sh`; the pass list is
 `conformance/tx-ecosystem/passing.txt`.
