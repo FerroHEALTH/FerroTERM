@@ -21,6 +21,8 @@ use crate::provider::error::ProviderError;
 use crate::provider::{CodeSystemProvider, Concept, PropertyValue};
 use crate::registry::Registry;
 
+mod unknown;
+
 /// The input of `CodeSystem/$validate-code`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ValidateCodeInput {
@@ -266,13 +268,25 @@ pub fn validate_code(
     if let Some(outcome) = unidentified(invocation, url, concept) {
         return Ok(outcome);
     }
-    // NOTE: R4 and R5 `CodeSystem/$validate-code` leave `url` to the caller beside a `codeableConcept`;
-    // as with a `coding`, its first coding naming a system and a code names the system (#1731).
+    let inferred = url.is_none() && matches!(invocation, Invocation::Type);
+    let unserved = if inferred {
+        unknown::codings(registry, &concept.coding)
+    } else {
+        Vec::new()
+    };
+    // NOTE: R5 `CodeSystem/$validate-code` `codeableConcept`: "true if one of the coding values is in
+    // the code system", so with no `url` the first coding whose system is served names it (#1827).
     let named = concept
         .coding
         .iter()
-        .position(|coding| coding.system.is_some() && coding.code.is_some())
-        .filter(|_| url.is_none() && matches!(invocation, Invocation::Type));
+        .enumerate()
+        .position(|(index, coding)| {
+            coding.system.is_some() && coding.code.is_some() && !unserved.contains(&index)
+        })
+        .filter(|_| inferred);
+    if named.is_none() && !unserved.is_empty() {
+        return Ok(unknown::none_served(concept, &unserved));
+    }
     let coding = named.and_then(|index| concept.coding.get(index));
     let url = url.or_else(|| coding.and_then(|coding| coding.system.as_deref()));
     let version = version.or_else(|| coding.and_then(|coding| coding.version.as_deref()));
@@ -282,22 +296,24 @@ pub fn validate_code(
     );
     let resolved = match resolve_for(registry, invocation, url, version, None, &base)? {
         Ok(resolved) => resolved,
-        Err(mut unserved) => {
+        Err(failed) => {
+            let mut answer = unknown::beside(failed, &concept.coding, &unserved);
             // NOTE: R5 `CodeSystem/$validate-code` echoes the `codeableConcept` and places `issues` on
             // its codings; `system` and `version` belong to a `code` or `coding` input (#1757).
-            unserved.codeable_concept = Some(concept.clone());
-            unserved.system = None;
-            unserved.version = None;
-            return Ok(unserved);
+            answer.codeable_concept = Some(concept.clone());
+            answer.system = None;
+            answer.version = None;
+            return Ok(answer);
         }
     };
-    let mut outcome = check_codeable_concept(
+    let outcome = check_codeable_concept(
         registry,
         &resolved.provider,
         &concept.coding,
         &input.concept_extensions,
         language,
     )?;
+    let mut outcome = unknown::beside(outcome, &concept.coding, &unserved);
     outcome.codeable_concept = Some(concept.clone());
     Ok(outcome)
 }
