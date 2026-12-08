@@ -202,15 +202,31 @@ pub(super) fn first_in_value_set(
     Some(answer)
 }
 
+/// Whether a judged coding failed because the value set selects from its
+/// system and the server does not serve it, so that system is the cause
+/// (`x-caused-by-unknown-system`) and membership went unjudged.
+fn caused_by_unknown_system(validation: &Validation) -> bool {
+    !validation.unknown_systems.is_empty()
+        && validation.issues.iter().any(|issue| {
+            issue.severity == "error" && issue.kind == "not-found" && issue.expression.is_some()
+        })
+}
+
 /// The answer when no coding is in the value set: one `not-in-vs` error, each
 /// coding's own errors, an `information` per coding, and the warning of each
-/// coding that names no system, with no code outputs.
+/// coding that names no system, with no code outputs. When a system the value
+/// set selects from is unserved, that is the cause: no `not-in-vs` error, and
+/// no `information` for the codings of such a system.
 pub(super) fn none_in_value_set(
     model: &ValueSetModel,
     judged: &[(&CodingRef, Validation)],
 ) -> Validation {
     let base = |index: usize| format!("CodeableConcept.coding[{index}]");
+    let caused = judged.iter().any(|(_, v)| caused_by_unknown_system(v));
     let mut answer = no_valid_coding(model);
+    if caused {
+        answer.issues.clear();
+    }
     for (_, other) in judged {
         for issue in &other.issues {
             if issue.kind != "not-in-vs" && issue.severity == "error" {
@@ -219,10 +235,16 @@ pub(super) fn none_in_value_set(
         }
         take_unknown(other, &mut answer);
     }
-    for (index, (coding, _)) in judged.iter().enumerate() {
-        answer
-            .issues
-            .push(this_code_not_in_vs(model, coding, &base(index)));
+    answer.unknown_systems = once_each(answer.unknown_systems);
+    answer.x_unknown_systems = once_each(answer.x_unknown_systems);
+    // NOTE: tx-ecosystem requirements, `$validate-code` return parameters: an unserved system the value
+    // set selects from leaves its codings unjudged (`validation-unknown-systems-vs-unknown-*`, #1827).
+    for (index, (coding, other)) in judged.iter().enumerate() {
+        if !caused_by_unknown_system(other) {
+            answer
+                .issues
+                .push(this_code_not_in_vs(model, coding, &base(index)));
+        }
     }
     // NOTE: the tx-ecosystem `validation-missing-vs-cc-no-system` cases keep the warning
     // that a coding names no system, after the per-coding information.
@@ -239,6 +261,7 @@ pub(super) fn none_in_value_set(
     // the value set lacks speaks first, as the ecosystem's `omop-basic-validation-codeableconcept-bad-vs` expects (#1758).
     let lacking = judged
         .iter()
+        .filter(|_| !caused)
         .filter(|(_, other)| {
             other.display.is_some()
                 && !other
@@ -255,4 +278,17 @@ pub(super) fn none_in_value_set(
             .join("; ")
     });
     answer
+}
+
+/// `canonicals` with each named once, in the order first named: the server
+/// returns one parameter "for each code system it did not support"
+/// (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
+fn once_each(canonicals: Vec<String>) -> Vec<String> {
+    let mut once = Vec::with_capacity(canonicals.len());
+    for canonical in canonicals {
+        if !once.contains(&canonical) {
+            once.push(canonical);
+        }
+    }
+    once
 }

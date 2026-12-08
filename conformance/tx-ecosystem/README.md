@@ -68,9 +68,9 @@ rows in `not-applicable.tsv` are the ones that run checked.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
-| `general` | `/r4b` | `passing.txt` | 1032 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1827 (the breakdown on the book's conformance page) |
-| `general` | `/r4` | `passing-r4.txt` | 1042 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1827 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 1052 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1773, #1827 (the breakdown on the book's conformance page) |
+| `general` | `/r4b` | `passing.txt` | 1039 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
+| `general` | `/r4` | `passing-r4.txt` | 1049 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
+| `general` | `/r5` | `passing-r5.txt` | 1059 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1773 (the breakdown on the book's conformance page) |
 | `snomed` | `/r4b` | `passing-snomed.txt` | 357 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1068, #1380 |
 | `icd-11` | `/r4b` | `passing-icd-11.txt` | 132 of 147 | the three ICD-11 artifacts | #1068, #1330, #1380, #1690, #1691 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
