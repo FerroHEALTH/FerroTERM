@@ -126,7 +126,7 @@ jobs:
       - id: semver-pin
         name: Read the cargo-semver-checks pin
         run: echo "version=$(bash scripts/checks/semver.sh --pin)" >> "$GITHUB_OUTPUT"
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-semver-checks@${{ steps.semver-pin.outputs.version }}
 
@@ -185,7 +185,7 @@ jobs:
       - name: Checksum the quickstart compose file
         run: sha256sum compose.yaml > compose.yaml.sha256sum
       - name: Create the GitHub release as a draft
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
           tag_name: ${{ needs.plan.outputs.tag }}
@@ -383,7 +383,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Attach the record to the draft release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
           tag_name: ${{ needs.plan.outputs.tag }}
