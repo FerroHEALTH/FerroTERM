@@ -1132,9 +1132,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.33.0"
+version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "226306cc137996c085bdc202ef67e53f9066a637746ad05898e8f0d3bad42c7a"
+checksum = "d77e8b92c376d0854d4b14d8711065fdf3695ce7eaa3a0fff7e7588c08774b43"
 dependencies = [
  "async-trait",
  "backon",
@@ -1152,9 +1152,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-config"
-version = "0.5.0"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "380c54a473a4612b306ae957db843d742680bca0376ed0de7cff434885f87e9e"
+checksum = "e72d404f19e4a93e4ed9cda755dea62bb1466f5c76fcfedd985af7f8ca951ac4"
 dependencies = [
  "ferrohealth-secret",
  "percent-encoding",
@@ -1253,9 +1253,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-smart"
-version = "0.41.0"
+version = "0.41.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3862ec30d7728b0beed1cfdab01ff92a4f7bd5cfdc155455acd1b25fa856e796"
+checksum = "a765639e4f87c9fc18cae2ba2a87f592b9d3c0ed4f307855d29fb2ccfb07300e"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -1283,9 +1283,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-telemetry"
-version = "0.6.1"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96918389969d57ec3629dbc9ab7b795bb523f1ef5673b0a4eefd46543f8dda0b"
+checksum = "cd5aec6778512d7775e05df0b83bb5a5c2f6f00556814b9c5fd77c38338daf98"
 dependencies = [
  "axum",
  "ferrohealth-config",
