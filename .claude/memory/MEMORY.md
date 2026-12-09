@@ -141,3 +141,4 @@
 - [Releases before v0.1.0](releases-before-v0-1-0.md): Products heading to
   v0.1.0 keep cutting v0.0.x releases for work that must ship before it;
   v0.1.0 holds the stable release with full docs
+- [Badge icons](badge-icons.md): every README badge shows an icon and a label from the family vocabulary (githubactions, github, the scale and shield-check pictograms, rust, docsdotrs, docker, mdbook, sonarqubecloud, europeanunion, openid, the badge-logos pictograms for specifications), held by `badge_logo_readme` in CI; owner 2026-12-09
