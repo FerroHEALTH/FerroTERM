@@ -13,9 +13,9 @@
 #      cannot gate a job at `if:` time because the workspace is empty before
 #      checkout, so a real detection job is the correct primitive.)
 #
-# A merge group runs the light set: tier 1, rustfmt, cargo-deny, the boundary
-# and token guards, the crate-version guard, and every test target compiled
-# with the unit tests run.
+# A merge group runs the light set: tier 1, rustfmt, cargo-deny, clippy, the
+# boundary and token guards, the crate-version guard, and every test target
+# compiled with the unit tests run.
 # The pull request ran the full suite on the same change, so every other lane
 # is skipped there, and `conclusion` reads a skipped lane as a pass.
 name: CI
@@ -547,10 +547,12 @@ jobs:
           components: rustfmt
       - run: cargo fmt --all --check
 
+  # NOTE: owner decision 2026-12-09 (#1835), superseding the 2026-11-25 skip:
+  # clippy runs in a merge group, as two PRs green alone can lint red together.
   clippy:
     name: clippy
     needs: detect
-    if: github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true'
+    if: needs.detect.outputs.cargo == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
