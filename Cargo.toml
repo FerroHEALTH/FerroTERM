@@ -82,7 +82,7 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # revocation check cleared it, and keeps those endpoints cleared for the
 # client's life; 0.41 builds `server-tls` on ferrohealth-server 0.16.
 # Verified against crates.io on 2026-12-04.
-ferrohealth-smart = { version = "=0.41.0", features = ["axum", "server-tls"] }
+ferrohealth-smart = { version = "=0.41.2", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
@@ -115,7 +115,7 @@ ferrohealth-server = { version = "=0.16.3" }
 # every span of time and amount of data is written as, and the outbound TLS
 # table. Pinned exactly, at the release ferrobridge-term 0.26 pins.
 # Verified against crates.io on 2026-11-28.
-ferrohealth-config = { version = "=0.5.0" }
+ferrohealth-config = { version = "=0.5.2" }
 ferrohealth-secret = { version = "=0.2.2" }
 # The FerroHEALTH telemetry: the `[telemetry]` section, the console, the
 # panic line, the request log with its product fields, and the one
@@ -123,7 +123,7 @@ ferrohealth-secret = { version = "=0.2.2" }
 # names the features it uses. Pinned exactly; 0.4 builds on
 # ferrohealth-config 0.5, and an `https` collector's endpoint is kept cleared
 # for revocation. Verified against crates.io on 2026-12-01.
-ferrohealth-telemetry = { version = "=0.6.1" }
+ferrohealth-telemetry = { version = "=0.6.3" }
 # The FerroHEALTH usage report to FerroPULSE: envelope v2, the reporter, the
 # instance id and start claim, CI detection and the latency window, which
 # with `telemetry` records what the request log sees. Pinned exactly; 0.6
@@ -226,7 +226,7 @@ fhir-search = { version = "0.2.1", default-features = false }
 # It builds its client from a ferrohealth-smart endpoint table
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
 # 0.33 builds on fhir-types 0.9.0 and ferrohealth-smart 0.41.
-ferrobridge-term = { version = "0.33.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+ferrobridge-term = { version = "0.34.1", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.
