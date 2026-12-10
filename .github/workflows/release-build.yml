@@ -78,7 +78,7 @@ jobs:
       # matching runner (no cross toolchain, no QEMU).
       - name: Install musl tooling
         if: ${{ contains(inputs.target, 'musl') }}
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
+        run: bash scripts/lib/apt-install.sh musl-tools
 
       # `cargo auditable` embeds the compressed dependency list in the binary's
       # own `.dep-v0` section (<4 KiB), so the SHIPPED artifact self-describes to

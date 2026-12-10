@@ -101,9 +101,7 @@ jobs:
       # musl needs its C toolchain for the link step; each target builds on a
       # runner of its own architecture, so there is no cross toolchain.
       - name: Install the musl toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends musl-tools
+        run: bash scripts/lib/apt-install.sh musl-tools
 
       # cargo-auditable embeds the dependency list in the binary, which is
       # what the binary SBOM and the image SBOMs below read their crates from.
