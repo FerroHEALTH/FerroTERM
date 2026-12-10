@@ -182,6 +182,9 @@ jobs:
       - name: shellcheck / The performance gate reads its schedule, holds the sync plans' idle tables equal and resolves its base
         if: ${{ !cancelled() }}
         run: bash scripts/perf/gate.sh --self-test
+      - name: shellcheck / The apt install reads the Ubuntu sources under any name, writes one where a runner has none, and refuses without a keyring or a release
+        if: ${{ !cancelled() }}
+        run: bash scripts/lib/apt-install.sh --self-test
 
       # ---- hadolint ----------------------------------------------------
       - name: hadolint
