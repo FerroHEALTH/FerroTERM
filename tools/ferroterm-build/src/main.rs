@@ -7,6 +7,7 @@
 use clap::Parser;
 
 fn main() -> anyhow::Result<()> {
+    ferroterm_build::tls::install_provider();
     let cli = ferroterm_build::Cli::parse();
     let out = ferroterm_build::output::output(&cli)?;
     match ferroterm_build::run_into(&cli, &out)? {
