@@ -82,7 +82,7 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # revocation check cleared it, and keeps those endpoints cleared for the
 # client's life; 0.41 builds `server-tls` on ferrohealth-server 0.16.
 # Verified against crates.io on 2026-12-04.
-ferrohealth-smart = { version = "=0.41.2", features = ["axum", "server-tls"] }
+ferrohealth-smart = { version = "=0.41.4", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
