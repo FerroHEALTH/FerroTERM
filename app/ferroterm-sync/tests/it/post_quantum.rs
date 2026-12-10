@@ -66,6 +66,28 @@ async fn agreed(groups: Vec<&'static dyn SupportedKxGroup>) -> [Option<NamedGrou
     ]
 }
 
+/// A binary with no argument of its own, for the run path case.
+#[derive(Debug, clap::Parser)]
+struct Cli {}
+
+// NOTE: rustls `server/hs.rs`; the peer takes the first group of the client's list it supports,
+// so a client over rustls 0.23.48's default order would agree on P-384 here.
+#[test]
+fn the_sync_clients_over_the_run_path_fall_back_to_x25519_ahead_of_p384() {
+    let code = ferrohealth_server::run::Run::new("ferroterm-sync").run(
+        ["ferroterm-sync"],
+        |_: Cli| async {
+            let groups = vec![kx_group::SECP384R1, kx_group::X25519, kx_group::SECP256R1];
+            assert_eq!(
+                [Some(NamedGroup::X25519), Some(NamedGroup::X25519)],
+                agreed(groups).await
+            );
+            Ok(std::process::ExitCode::SUCCESS)
+        },
+    );
+    assert_eq!(std::process::ExitCode::SUCCESS, code);
+}
+
 #[tokio::test]
 async fn the_sync_clients_prefer_x25519mlkem768() {
     assert_eq!(

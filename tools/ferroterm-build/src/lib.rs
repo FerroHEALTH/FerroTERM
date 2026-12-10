@@ -26,6 +26,7 @@ pub mod package;
 pub mod pipeline;
 pub mod releases;
 pub mod rxnorm;
+pub mod tls;
 
 use std::path::{Path, PathBuf};
 
