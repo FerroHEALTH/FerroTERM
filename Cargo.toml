@@ -82,7 +82,7 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # revocation check cleared it, and keeps those endpoints cleared for the
 # client's life; 0.41 builds `server-tls` on ferrohealth-server 0.16.
 # Verified against crates.io on 2026-12-04.
-ferrohealth-smart = { version = "=0.41.2", features = ["axum", "server-tls"] }
+ferrohealth-smart = { version = "=0.41.4", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
@@ -115,7 +115,7 @@ ferrohealth-server = { version = "=0.16.3" }
 # every span of time and amount of data is written as, and the outbound TLS
 # table. Pinned exactly, at the release ferrobridge-term 0.26 pins.
 # Verified against crates.io on 2026-11-28.
-ferrohealth-config = { version = "=0.5.2" }
+ferrohealth-config = { version = "=0.5.3" }
 ferrohealth-secret = { version = "=0.2.2" }
 # The FerroHEALTH telemetry: the `[telemetry]` section, the console, the
 # panic line, the request log with its product fields, and the one
@@ -130,7 +130,7 @@ ferrohealth-telemetry = { version = "=0.6.3" }
 # builds that window on ferrohealth-telemetry 0.6, and 0.8 speaks TLS 1.3
 # alone to the collector unless `[usage_report] min_version` lowers it.
 # Verified against crates.io on 2026-12-06.
-ferrohealth-usage-report = { version = "=0.8.0" }
+ferrohealth-usage-report = { version = "=0.9.0" }
 # The Argon2id hashes of the Basic users the SMART tests configure, the
 # version and features ferrohealth-smart verifies them with. Verified against
 # crates.io on 2026-10-20.
