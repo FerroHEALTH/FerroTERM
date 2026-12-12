@@ -20,9 +20,15 @@ crate) so other projects can depend on them. The server (`app/*`), the tools
 are the `crates/*` members that are not published either: each says
 `publish = false` with its `# NOTE: unpublished:` reason and sits outside the
 `CRATES` list, while its version still moves with the lockstep line because
-it lives under `crates/*`. Every member is BUSL-1.1 except `rf2`, which
-is Apache 2.0 (the owner's decision on #223, 2026-09-04) so the RF2 reader
-stays usable by any Rust project. `fhir-types` left this line with the FHIR
+it lives under `crates/*`. The open-format reader crates (`rf2`, `sct-ecl`,
+`sct-scg`, `loinc`, `rxnorm-rrf`, `icd11`, `classification`, `gstandaard`,
+`labcodeset`, `dhd-thesaurus`) are MIT OR Apache-2.0 (the owner's decision of
+2026-12-12, for versions published from then on; `rf2` was Apache 2.0 alone
+since #223), so any Rust project can use them; each ships `LICENSE-MIT` and
+`LICENSE-APACHE`. The engine (`concept-graph`, `concept-store`,
+`designation-index`, `fhir-terminology`) and every unpublished member stay
+BUSL-1.1 with the root `LICENSE`. `scripts/checks/licences.sh` holds the
+open list. `fhir-types` left this line with the FHIR
 model (#300) and is published by the FerroBRIDGE repository. Published versions are immutable, so version
 hygiene is a hard rule, machine-enforced by the `crate-version-guard` CI job
 and the push hook `.claude/hooks/crate_version_bump_guard.sh`.

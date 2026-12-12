@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The ATC reader over the testkit's index and `BST801T` fixtures
 //! (<https://atcddd.fhi.no/atc/structure_and_principles/>).

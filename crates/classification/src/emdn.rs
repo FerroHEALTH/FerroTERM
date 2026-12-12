@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The European Medical Device Nomenclature, from the workbook the European
 //! Commission publishes (`EMDN v<year>_EN.xlsx`,

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The rows of a publisher's table: the first worksheet of an Office Open XML
 //! workbook (`.xlsx`, ECMA-376 Part 1 §18.3), or a delimited text export.

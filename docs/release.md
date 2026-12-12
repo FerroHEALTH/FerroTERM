@@ -61,6 +61,7 @@ cut follows, in order.
    bash scripts/checks/duplication.sh
    bash scripts/checks/file-size.sh
    bash scripts/checks/spdx-headers.sh
+   bash scripts/checks/licences.sh
    bash scripts/checks/copyright-holder.sh
    bash scripts/checks/vendor-dests.sh
    bash scripts/checks/repo-map.sh

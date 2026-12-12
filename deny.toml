@@ -44,20 +44,12 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
-# The project's own crates are BUSL-1.1 (LICENSE); no dependency may be.
+# The project's own crates are BUSL-1.1 (LICENSE), except the open crates
+# (MIT OR Apache-2.0, scripts/checks/licences.sh); no dependency may be.
 exceptions = [
   { allow = ["BUSL-1.1"], crate = "concept-graph" },
   { allow = ["BUSL-1.1"], crate = "concept-store" },
   { allow = ["BUSL-1.1"], crate = "designation-index" },
-  { allow = ["BUSL-1.1"], crate = "sct-ecl" },
-  { allow = ["BUSL-1.1"], crate = "sct-scg" },
-  { allow = ["BUSL-1.1"], crate = "loinc" },
-  { allow = ["BUSL-1.1"], crate = "classification" },
-  { allow = ["BUSL-1.1"], crate = "dhd-thesaurus" },
-  { allow = ["BUSL-1.1"], crate = "gstandaard" },
-  { allow = ["BUSL-1.1"], crate = "labcodeset" },
-  { allow = ["BUSL-1.1"], crate = "icd11" },
-  { allow = ["BUSL-1.1"], crate = "rxnorm-rrf" },
   { allow = ["BUSL-1.1"], crate = "omop-vocabulary" },
   { allow = ["BUSL-1.1"], crate = "fhir-terminology" },
   { allow = ["BUSL-1.1"], crate = "terminology-syndication" },

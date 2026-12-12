@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The canonical text of a syntax tree: `Display` for every node, in the
 //! grammar's own spelling, so `parse(print(tree)) == tree`.

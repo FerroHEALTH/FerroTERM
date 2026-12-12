@@ -47,6 +47,8 @@ including the delivery of health care or any other service for payment.
 
 There is no open-core tier. The engine, the server, and the tools are in one
 repository under one licence, and nothing is held back to be sold back to you.
+The open-format reader crates below are the one part under a licence of their
+own.
 
 ## When it becomes Apache 2.0
 
@@ -54,14 +56,23 @@ Each version becomes Apache License 2.0 four years after that version is
 published. The clock runs per version, so the four years start at the release
 you are looking at rather than at the project.
 
-## The crate that is Apache 2.0
+## The crates under MIT OR Apache-2.0
 
-`rf2` (the SNOMED CT release file reader) is published to crates.io under
-Apache License 2.0 rather than the Business Source License, so any Rust project
-can depend on it without a licence conversation. Every other crate published
-from this repository carries the Business Source License and states so in its
-own README. The FHIR model FerroTERM builds on, `fhir-types`, is published
-under Apache 2.0 by the FerroBRIDGE repository.
+The readers of the published release formats and the expression grammars are
+published to crates.io under the dual licence MIT OR Apache-2.0, so any Rust
+project can depend on them without a licence conversation: `rf2`, `sct-ecl`,
+`sct-scg`, `loinc`, `rxnorm-rrf`, `icd11`, `classification`, `gstandaard`,
+`labcodeset` and `dhd-thesaurus`. The owner decided this on 2026-12-12, for
+the versions published from then on; a version published earlier keeps the
+licence it was published under (Apache 2.0 for `rf2`, the Business Source
+License for the others). The terminology engine (`concept-graph`,
+`concept-store`, `designation-index` and `fhir-terminology`) carries the
+Business Source License and states so in its own README. The FHIR model
+FerroTERM builds on, `fhir-types`, is published by the FerroBRIDGE
+repository.
+
+These crates read a code system's release files; none of them contains code
+system content.
 
 ## Starting a commercial licence
 

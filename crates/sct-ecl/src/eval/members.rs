@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Reference set membership in an expression constraint: `^` over a reference
 //! set, the member rows a field filter selects, and the concepts their columns

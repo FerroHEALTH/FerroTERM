@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Postcoordination expressions: `257068234&194483911`,
 //! `2110065613&271422288/1847586521&1021954298`, and ICF's

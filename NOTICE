@@ -7,6 +7,12 @@ Non-Commercial Purposes under the Additional Use Grant in the License; any other
 production use requires a commercial license from the Licensor. Each version
 becomes available under the Apache License, Version 2.0 on its Change Date.
 
+The crates rf2, sct-ecl, sct-scg, loinc, rxnorm-rrf, icd11, classification,
+gstandaard, labcodeset and dhd-thesaurus are licensed under the MIT License
+or the Apache License, Version 2.0, at your option, for every version
+published from 2026-12-12 on; see LICENSE-MIT and LICENSE-APACHE in each
+crate's directory.
+
 SNOMED CT is a registered trademark of SNOMED International. The code system
 content this software serves is licensed separately by each owner and is not
 distributed here.

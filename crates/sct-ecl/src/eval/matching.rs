@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a compiled refinement and a filter test row by row: the attribute
 //! value tests, the cardinalities, the role groups and the comparisons.

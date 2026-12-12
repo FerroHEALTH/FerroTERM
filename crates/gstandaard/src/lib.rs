@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The G-Standaard (Z-Index) product ladder from the fixed-length files
 //! (<https://www.z-index.nl/documentatie/bestandsbeschrijvingen>).

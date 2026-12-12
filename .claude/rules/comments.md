@@ -50,10 +50,11 @@ doctype, a Dockerfile parser directive or a Markdown front matter:
 // SPDX-License-Identifier: BUSL-1.1
 ```
 
-`crates/rf2` says `Apache-2.0`. Vendored trees (a directory with a
+The open crates of `scripts/checks/licences.sh` say `MIT OR Apache-2.0`. Vendored trees (a directory with a
 `PROVENANCE.md`), JSON and the changelog fragments carry none.
 `scripts/checks/spdx-headers.sh` fails a file without the pair and
-`scripts/checks/copyright-holder.sh` fails a header naming another holder.
+`scripts/checks/copyright-holder.sh` fails a header naming another holder,
+and `scripts/checks/licences.sh` fails a licence outside its crate's side.
 The header does not count toward the budgets below.
 
 ## Budgets

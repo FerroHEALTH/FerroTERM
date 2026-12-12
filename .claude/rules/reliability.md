@@ -173,7 +173,9 @@ chapters, and the Clippy book.
   project's own code** (the owner's decision, 2026-09-04): free
   for non-production and non-commercial production use, a commercial licence
   for other production use, Apache 2.0 four years after each version. SNOMED
-  CT content is licensed separately by SNOMED International and is NEVER distributed here
+  CT content is licensed separately by SNOMED International and is NEVER distributed here.
+  The open-format reader crates are MIT OR Apache-2.0 (the owner's decision,
+  2026-12-12; `scripts/checks/licences.sh` holds the list)
   (`vendored-inputs.md`). The vendored FHIR packages keep their upstream HL7
   terms, vendored verbatim with provenance as codegen input.
 - **C-STABLE: pre-1.0 dependencies are acceptable while the crates are

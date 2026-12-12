@@ -209,7 +209,7 @@ terminology engine are published as Rust crates.
 
 | Crate | What it does | Version | Docs | Downloads |
 |---|---|---|---|---|
-| [`rf2`](https://crates.io/crates/rf2) | The SNOMED CT RF2 release loader and typed component model (Apache-2.0) | [![crates.io](https://img.shields.io/crates/v/rf2?logo=rust&label=crates.io)](https://crates.io/crates/rf2) | [![docs.rs](https://img.shields.io/docsrs/rf2?logo=docsdotrs&label=docs.rs)](https://docs.rs/rf2) | [![downloads](https://img.shields.io/crates/d/rf2?logo=rust&label=downloads)](https://crates.io/crates/rf2) |
+| [`rf2`](https://crates.io/crates/rf2) | The SNOMED CT RF2 release loader and typed component model | [![crates.io](https://img.shields.io/crates/v/rf2?logo=rust&label=crates.io)](https://crates.io/crates/rf2) | [![docs.rs](https://img.shields.io/docsrs/rf2?logo=docsdotrs&label=docs.rs)](https://docs.rs/rf2) | [![downloads](https://img.shields.io/crates/d/rf2?logo=rust&label=downloads)](https://crates.io/crates/rf2) |
 | [`concept-graph`](https://crates.io/crates/concept-graph) | The SNOMED CT ontology as CSR adjacency and roaring transitive-closure bitmaps | [![crates.io](https://img.shields.io/crates/v/concept-graph?logo=rust&label=crates.io)](https://crates.io/crates/concept-graph) | [![docs.rs](https://img.shields.io/docsrs/concept-graph?logo=docsdotrs&label=docs.rs)](https://docs.rs/concept-graph) | [![downloads](https://img.shields.io/crates/d/concept-graph?logo=rust&label=downloads)](https://crates.io/crates/concept-graph) |
 | [`concept-store`](https://crates.io/crates/concept-store) | The disk-backed columnar concept and description store | [![crates.io](https://img.shields.io/crates/v/concept-store?logo=rust&label=crates.io)](https://crates.io/crates/concept-store) | [![docs.rs](https://img.shields.io/docsrs/concept-store?logo=docsdotrs&label=docs.rs)](https://docs.rs/concept-store) | [![downloads](https://img.shields.io/crates/d/concept-store?logo=rust&label=downloads)](https://crates.io/crates/concept-store) |
 | [`designation-index`](https://crates.io/crates/designation-index) | The fst and roaring description search index | [![crates.io](https://img.shields.io/crates/v/designation-index?logo=rust&label=crates.io)](https://crates.io/crates/designation-index) | [![docs.rs](https://img.shields.io/docsrs/designation-index?logo=docsdotrs&label=docs.rs)](https://docs.rs/designation-index) | [![downloads](https://img.shields.io/crates/d/designation-index?logo=rust&label=downloads)](https://crates.io/crates/designation-index) |
@@ -258,7 +258,9 @@ Any FHIR client can use FerroTERM.
 Business Source License 1.1 ([LICENSE](LICENSE)): free outside production
 and for non-commercial production use, a commercial licence from Cadasto
 B.V. for other production use, and Apache License 2.0 four years after each
-version; the `rf2` crate is Apache-2.0 today. The code systems keep their
-own licences, and the
+version. The open-format reader crates (`rf2`, `sct-ecl`, `sct-scg`,
+`loinc`, `rxnorm-rrf`, `icd11`, `classification`, `gstandaard`,
+`labcodeset` and `dhd-thesaurus`) are MIT OR Apache-2.0 from their next
+release on. The code systems keep their own licences, and the
 [licensing page](https://ferroterm.eu/docs/evaluate/licensing.html) says
 which applies to you.

@@ -109,10 +109,10 @@ claim, not a test that merely touches the area.
 
 | Claim | Evidence |
 |---|---|
-| The software is source-available under the Business Source License 1.1 | `LICENSE` (BSL 1.1 text, Licensor Cadasto B.V., Change License Apache 2.0), `NOTICE`, `Cargo.toml` `[workspace.package]` `license = "BUSL-1.1"`; `scripts/checks/versions.sh` fails on a stale MIT or Apache claim |
+| The software is source-available under the Business Source License 1.1 | `LICENSE` (BSL 1.1 text, Licensor Cadasto B.V., Change License Apache 2.0), `NOTICE`, `Cargo.toml` `[workspace.package]` `license = "BUSL-1.1"`; `scripts/checks/licences.sh` fails on an MIT or Apache claim outside the open crates |
 | No open-core tier: engine, server, and tools are in this repository under the one licence | Every workspace member under `crates/*`, `addons/*`, `app/*`, and `tools/*` is in this repository, which `scripts/checks/repo-map.sh` keeps listed; no private module |
 | Each version becomes Apache 2.0 four years after publication | `LICENSE:38` and the terms body ("This License applies separately for each version") |
-| `rf2` is Apache 2.0 on crates.io | `crates/rf2/Cargo.toml` `license = "Apache-2.0"`, with its own Apache 2.0 `LICENSE` file |
+| The open-format reader crates are MIT OR Apache-2.0 on crates.io from 2026-12-12 | `license = "MIT OR Apache-2.0"` in the manifests of `rf2`, `sct-ecl`, `sct-scg`, `loinc`, `rxnorm-rrf`, `icd11`, `classification`, `gstandaard`, `labcodeset` and `dhd-thesaurus`, each with `LICENSE-MIT` and `LICENSE-APACHE`; the `OPEN` list of `scripts/checks/licences.sh` |
 | The repository ships no SNOMED CT, LOINC, ICD, or RxNorm content | `git ls-files data` returns 10 `.gitkeep` files only; `.gitignore:29-31` |
 | UCUM and the IANA and Unicode registries are vendored under their own licences | `crates/fhir-terminology/data/ucum/`, `data/iana/`, `data/cldr/`, each recorded beside the data |
 

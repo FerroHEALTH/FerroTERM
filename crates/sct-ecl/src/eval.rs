@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The evaluator: an expression constraint to the set of concept ordinals it
 //! selects, as set algebra over the materialized closure, the attribute

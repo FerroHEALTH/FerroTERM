@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT OR Apache-2.0
 [package]
 name = "rf2"
 description = "SNOMED CT RF2 loader and typed component model"
-version = "0.19.1"
+version = "0.19.2"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MIT OR Apache-2.0"
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
@@ -17,7 +17,7 @@ categories = ["parser-implementations", "science"]
 # The crate line is published on crates.io (.claude/rules/crates-publishing.md);
 # `include` is the packaged content the bump rule watches.
 publish = true
-include = ["src/**", "README.md", "LICENSE"]
+include = ["src/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 [dependencies]
 csv.workspace = true
