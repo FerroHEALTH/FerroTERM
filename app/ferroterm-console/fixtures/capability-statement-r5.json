@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07T00:10:08.38879Z",
+  "date": "2026-12-12T03:17:05.46567Z",
   "extension": [
     {
       "extension": [
@@ -9,7 +9,7 @@
         },
         {
           "url": "value",
-          "valueCode": "0.6.0"
+          "valueCode": "0.6.1"
         }
       ],
       "url": "http://hl7.org/fhir/uv/application-feature/StructureDefinition/feature"
@@ -349,11 +349,11 @@
   ],
   "software": {
     "name": "FerroTERM",
-    "releaseDate": "2026-12-07",
-    "version": "0.6.0"
+    "releaseDate": "2026-12-12",
+    "version": "0.6.1"
   },
   "status": "active",
   "title": "FerroTERM terminology server (R5)",
   "url": "https://ferroterm.eu/fhir/CapabilityStatement/ferroterm-r5",
-  "version": "0.6.0"
+  "version": "0.6.1"
 }

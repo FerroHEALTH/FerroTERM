@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07T00:10:08.37809Z",
+  "date": "2026-12-12T03:17:05.455905Z",
   "extension": [
     {
       "extension": [
@@ -9,7 +9,7 @@
         },
         {
           "url": "value",
-          "valueCode": "0.6.0"
+          "valueCode": "0.6.1"
         }
       ],
       "url": "http://hl7.org/fhir/uv/application-feature/StructureDefinition/feature"
@@ -345,11 +345,11 @@
   ],
   "software": {
     "name": "FerroTERM",
-    "releaseDate": "2026-12-07",
-    "version": "0.6.0"
+    "releaseDate": "2026-12-12",
+    "version": "0.6.1"
   },
   "status": "active",
   "title": "FerroTERM terminology server (R4B)",
   "url": "https://ferroterm.eu/fhir/CapabilityStatement/ferroterm-r4b",
-  "version": "0.6.0"
+  "version": "0.6.1"
 }
