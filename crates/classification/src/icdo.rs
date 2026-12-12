@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! ICD-O-3, the International Classification of Diseases for Oncology.
 //!

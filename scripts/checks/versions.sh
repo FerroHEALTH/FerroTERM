@@ -237,26 +237,18 @@ else
   note "no vendored FerroPULSE schema yet — skipped"
 fi
 
-# --- One licence everywhere the project names its own ------------------------
-# The project's own code is BUSL-1.1 (LICENSE); a header, manifest, badge, or
-# image label still saying MIT or Apache-2.0 is a stale claim. Third-party files keep theirs.
+# --- The licence split: BUSL-1.1, with the open crates MIT OR Apache-2.0 -------
+# scripts/checks/licences.sh holds the open list and judges every header,
+# manifest, badge and label against it. Third-party files keep theirs.
 echo "== licence (LICENSE <-> SPDX headers, manifests, badges, labels)"
 if [[ -f LICENSE ]]; then
-  stale=0
-  if ! grep -q 'Business Source License 1.1' LICENSE; then
-    bad "LICENSE is not the Business Source License 1.1"; stale=1
+  if bash scripts/checks/licences.sh >/dev/null 2>&1; then
+    note "OK: the open crates name MIT OR Apache-2.0, every other first-party file BUSL-1.1"
+  else
+    while IFS= read -r finding; do
+      bad "$finding"
+    done < <(bash scripts/checks/licences.sh 2>&1 >/dev/null || true)
   fi
-  while IFS= read -r hit; do
-    [[ -n "$hit" ]] || continue
-    bad "stale licence claim at $hit"; stale=1
-  done < <(git grep -n -E 'SPDX-License-Identifier: (MIT|Apache-2\.0)|License-MIT|License-Apache|^license = "(MIT|Apache-2\.0)"|^license: (MIT|Apache-2\.0)|image\.licenses="?(MIT|Apache)' \
-    -- ':!scripts/checks/versions.sh' ':!crates/sct-ecl/vendor' ':!crates/rf2' ':!website/book/mermaid.min.js' ':!CHANGELOG.md' || true)
-  # rf2 is published under Apache 2.0 (the owner's decision, #223); it carries
-  # the Apache text and says so, its files' SPDX headers included.
-  if ! grep -q '^license = "Apache-2.0"' crates/rf2/Cargo.toml || ! grep -q 'Apache License' crates/rf2/LICENSE; then
-    bad "crates/rf2 is not Apache-2.0 in its manifest and LICENSE"; stale=1
-  fi
-  [[ "$stale" -eq 0 ]] && note "OK: the project's own files name BUSL-1.1"
 else
   note "no LICENSE yet — skipped"
 fi
@@ -313,12 +305,12 @@ if ls crates/*/Cargo.toml >/dev/null 2>&1; then
       continue
     fi
     [[ -f "$dir/README.md" ]] || bad "$dir has no README.md (published crate)"
-    [[ -f "$dir/LICENSE" ]] || bad "$dir has no LICENSE (published crate)"
-    case "$dir" in
-      # the Apache-2.0 crate carries the Apache text, checked above
-      crates/rf2) ;;
-      *) cmp -s LICENSE "$dir/LICENSE" || bad "$dir/LICENSE differs from the root LICENSE" ;;
-    esac
+    # An open crate ships LICENSE-MIT and LICENSE-APACHE, which licences.sh
+    # checks and refuses on any crate outside its open list.
+    if [[ ! -f "$dir/LICENSE-MIT" ]]; then
+      [[ -f "$dir/LICENSE" ]] || bad "$dir has no LICENSE (published crate)"
+      cmp -s LICENSE "$dir/LICENSE" || bad "$dir/LICENSE differs from the root LICENSE"
+    fi
     grep -q '^publish = true' "$manifest" || bad "$manifest is not publish = true"
     grep -q '^readme = "README.md"' "$manifest" || bad "$manifest names no readme"
     grep -q '^description = ' "$manifest" || bad "$manifest has no description"

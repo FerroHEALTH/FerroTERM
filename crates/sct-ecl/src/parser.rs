@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The parser: one function per rule of `ECL.g4`, over the token stream of
 //! [`crate::lexer`], with `winnow`.

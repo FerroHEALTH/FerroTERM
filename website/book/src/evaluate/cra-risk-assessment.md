@@ -542,9 +542,11 @@ library with no network listener and no stored state of its own: of Part I(2),
 (a), (f), (j) and (k) apply to it as they apply above (`cargo deny`, the same
 lints, `unsafe` forbidden, the fuzzed parsers), and the points about
 configuration, access control, logging and removal are the integrating
-product's. `rf2` is published under Apache-2.0, which makes it free and
-open-source software under CRA Art. 3(48); the others are under the Business
-Source License 1.1, as the FerroHEALTH book explains
+product's. `rf2`, `sct-ecl`, `sct-scg`, `loinc`, `rxnorm-rrf`, `icd11`,
+`classification`, `gstandaard`, `labcodeset` and `dhd-thesaurus` are
+published under MIT OR Apache-2.0 from 2026-12-12 on, which makes those
+versions free and open-source software under CRA Art. 3(48); the others are
+under the Business Source License 1.1, as the FerroHEALTH book explains
 ([not free and open-source software](https://ferrohealth.eu/docs/cra.html#not-free-and-open-source-software)).
 
 ## Annex I Part II: vulnerability handling

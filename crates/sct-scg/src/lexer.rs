@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The token layer of the Compositional Grammar: the ABNF's character rules
 //! folded into the tokens the parser consumes (`ws`, `term`, `stringValue`,

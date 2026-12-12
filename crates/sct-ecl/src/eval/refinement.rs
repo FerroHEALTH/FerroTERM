@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Refinements: the sources whose attribute rows satisfy the attributes, with
 //! their cardinalities per role group, and the reverse attributes.

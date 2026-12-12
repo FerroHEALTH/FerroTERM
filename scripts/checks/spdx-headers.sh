@@ -101,7 +101,7 @@ done < <(git ls-files -- '*.rs' '*.sh' '*.toml' '*.yml' '*.yaml' '*.md' \
 if [[ $missing -ne 0 ]]; then
   echo "spdx-headers: $missing file(s) without the header; add" >&2
   echo "  SPDX-FileCopyrightText: Cadasto B.V." >&2
-  echo "  SPDX-License-Identifier: BUSL-1.1 (Apache-2.0 under crates/rf2)" >&2
+  echo "  SPDX-License-Identifier: BUSL-1.1 (MIT OR Apache-2.0 in the open crates of scripts/checks/licences.sh)" >&2
   echo "as comments in the file's own syntax" >&2
   exit 1
 fi

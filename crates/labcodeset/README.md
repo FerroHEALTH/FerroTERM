@@ -1,5 +1,5 @@
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
-<!-- SPDX-License-Identifier: BUSL-1.1 -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
 # labcodeset
 
@@ -21,9 +21,10 @@ API is pre-1.0 and moves with the FerroTERM release train. Documentation:
 
 ## Licence
 
-Business Source License 1.1 (`LICENSE`): free to read, build, modify, and
-redistribute, free for non-production use and for non-commercial production
-use; commercial production use needs a licence from the Licensor; each version
-becomes Apache License 2.0 four years after it is published. Clinical terminology content (SNOMED
+Licensed under either of the MIT License (`LICENSE-MIT`) or the Apache
+License, Version 2.0 (`LICENSE-APACHE`), at your option, for every version
+published from 2026-12-12 on; an earlier version keeps the licence it was
+published under. Any Rust project can depend on it without a licence
+conversation. Clinical terminology content (SNOMED
 CT, LOINC, UCUM, the Labcodeset) is licensed by its publisher and is never
 part of this crate.

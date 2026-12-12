@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! EMA SPOR master data: the referential lists (RMS), the organisations
 //! (OMS), the substances (SMS), and the medicinal products (PMS).

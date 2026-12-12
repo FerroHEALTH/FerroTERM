@@ -81,15 +81,17 @@ FerroTERM's own code is licensed under the Business Source License 1.1
 ([`LICENSE`](LICENSE)). These are the terms the family book states for every
 FerroHEALTH product
 ([Contributions](https://ferrohealth.eu/docs/licensing.html#contributions)),
-with the part FerroTERM publishes under another licence named in point 2. By
+with the crates FerroTERM publishes under another licence named in point 2. By
 opening a pull request you:
 
 1. certify that you wrote it, or otherwise have the right to submit it under
    these terms;
 2. license it under the Business Source License 1.1 as applied to the version it
    lands in, including that version's Change License, so it becomes Apache 2.0
-   with the rest of that version. A contribution to `crates/rf2`, the RF2
-   reader, is licensed under that crate's Apache License 2.0 instead; and
+   with the rest of that version. A contribution to one of the open crates
+   (`rf2`, `sct-ecl`, `sct-scg`, `loinc`, `rxnorm-rrf`, `icd11`,
+   `classification`, `gstandaard`, `labcodeset` and `dhd-thesaurus`, since
+   2026-12-12) is licensed under that crate's `MIT OR Apache-2.0` instead; and
 3. grant the Licensor named in `LICENSE`, Cadasto B.V., a perpetual,
    irrevocable, worldwide, royalty-free, transferable right to use, reproduce,
    modify, distribute, sublicense and relicense the contribution as part of the
@@ -109,6 +111,7 @@ SPDX-FileCopyrightText: Cadasto B.V.
 SPDX-License-Identifier: BUSL-1.1
 ```
 
-Files under `crates/rf2` name `Apache-2.0` instead. JSON, vendored trees and
-changelog fragments carry no header. `scripts/checks/spdx-headers.sh` and
-`scripts/checks/copyright-holder.sh` check both lines in CI.
+Files under the open crates name `MIT OR Apache-2.0` instead. JSON, vendored
+trees and changelog fragments carry no header. `scripts/checks/spdx-headers.sh`
+and `scripts/checks/copyright-holder.sh` check both lines in CI, and
+`scripts/checks/licences.sh` holds the open list.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Every example of the official corpus parses, and its printed form parses
 //! to the same tree (`vendor/examples`, the tag in `vendor/PROVENANCE.md`).

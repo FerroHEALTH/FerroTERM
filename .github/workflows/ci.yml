@@ -344,13 +344,19 @@ jobs:
         run: |
           bash scripts/checks/family-scripts.sh --self-test
           bash scripts/checks/family-scripts.sh --check
-      # Every first-party file carries both SPDX lines, and every header
-      # names the Licensor. Each self-test runs first on a synthetic tree.
+      # Every first-party file carries both SPDX lines, every header names
+      # the Licensor, and only the open crates name MIT OR Apache-2.0. Each
+      # self-test runs first on a synthetic tree.
       - name: tree-guards / spdx-headers
         if: ${{ !cancelled() }}
         run: |
           bash scripts/checks/spdx-headers.sh --self-test
           bash scripts/checks/spdx-headers.sh
+      - name: tree-guards / licences
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/licences.sh --self-test
+          bash scripts/checks/licences.sh
       - name: tree-guards / copyright-holder
         if: ${{ !cancelled() }}
         run: |

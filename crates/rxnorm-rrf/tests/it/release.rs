@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Locating the files and reading the rows
 //! (<https://www.nlm.nih.gov/research/umls/rxnorm/docs/techdoc.html>).
