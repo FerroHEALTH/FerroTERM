@@ -1,1 +1,0 @@
-- The HL7 terminology ecosystem suite runs on the FHIR Validator 7.0.9. The `general` mode keeps its counts on every surface: `/r4` passes 1042 of 1125, `/r4b` 1032 and `/r5` 1052, and `mimetypes` 47 of 59.

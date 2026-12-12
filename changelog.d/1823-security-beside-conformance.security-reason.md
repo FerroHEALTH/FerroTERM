@@ -1,1 +1,0 @@
-Shipped with functional changes because: the release that carries the `serde_json` fix also carries the re-pin of the terminology ecosystem test cases, which changes only the published conformance counts and none of the server's behaviour.

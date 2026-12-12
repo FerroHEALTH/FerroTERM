@@ -18,6 +18,49 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+
+This release takes `serde_json` 1.0.157 for RUSTSEC-2026-0649 and
+RUSTSEC-2026-0650, puts X25519 first again in the key exchange of every
+client FerroTERM builds over the rustls defaults, and reports every unknown
+code system of a `$validate-code` request. No configuration changes.
+
+### Changed
+
+- The conformance runs use the HL7 terminology ecosystem test cases at
+  `e4288d2`, which add ten `validation-unknown-systems` cases and correct
+  `omop-lookup-code3`: the `general` mode now counts 1125 cases on every
+  surface, and the `omop` lane passes `omop-lookup-code3` (#1823).
+- `CodeSystem/$validate-code` with a `codeableConcept` and no `url` validates against the first coding whose code system the server serves, so the order of the codings no longer changes the answer, and every coding of an unserved system gets its own `not-found` issue, with each system named once in `x-caused-by-unknown-system` or `x-unknown-system`. `ValueSet/$validate-code` over a value set that selects from an unserved system reports that system as the cause and no longer adds a `not-in-vs` error or a `this-code-not-in-vs` issue for its codings. The `general` mode passes 7 more cases on every surface: `/r4` 1049, `/r4b` 1039 and `/r5` 1059 of 1125 (#1827).
+- The HL7 terminology ecosystem suite runs on the FHIR Validator 7.0.9. The `general` mode keeps its counts on every surface across the move, and `mimetypes` passes 47 of 59 (#1830).
+- The build takes `serde` 1.0.230, off the yanked 1.0.229. No configuration or behaviour changes (#1833).
+
+### Fixed
+
+- A client FerroTERM builds over the rustls defaults, the console's and the
+  sync service's clients and the ICD-API client of `ferroterm-build`
+  included, falls back to X25519 again with a peer that lacks
+  X25519MLKEM768, where rustls 0.23.48 made it agree on P-384. FerroTERM
+  takes `ferrohealth-server` 0.16.5, whose `run::Run` installs the family
+  provider as the rustls process default, with `ferrohealth-config` 0.5.3,
+  `ferrohealth-telemetry` 0.6.4 and `ferrohealth-usage-report` 0.9.1;
+  `ferroterm-build` installs the same order itself, and no manifest enables
+  rustls's retired `prefer-post-quantum` feature (#1843).
+
+### Security
+
+Shipped with functional changes because: the `$validate-code` change and the rustls key exchange fix landed in the three days after the `serde_json` fix, and one patch release of 0.6.0 carries all three where two releases would follow each other within days; the re-pin of the terminology ecosystem test cases changes only the published conformance counts.
+
+- FerroTERM takes `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650 (`security/vex/serde-json.openvex.json`). Through
+  1.0.156, with the `raw_value` feature FerroTERM compiles in, a `RawValue`
+  read from a `Map` was not validated as one JSON value, and an input that
+  nests the `$serde_json::private::RawValue` key bypassed the nesting limit
+  of 128, so reading it into a `Value` could overflow the stack and abort
+  the process. `ferrohealth-smart` reads a bearer token into a `Value`
+  before it checks the signature, so 0.6.0 and the earlier releases are
+  judged affected (#1824).
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
@@ -3680,7 +3723,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.9...v0.5.0
 [0.4.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.8...v0.4.9
