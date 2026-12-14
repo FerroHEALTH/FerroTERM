@@ -741,3 +741,61 @@ fn a_coding_outside_the_value_set_still_has_its_display_checked() {
         "valueset-membership-only leaves the display unchecked"
     );
 }
+
+#[test]
+fn a_value_set_display_keeps_the_code_system_display_as_a_designation() {
+    const SYSTEM: &str = "http://example.org/fhir/CodeSystem/own-display";
+    let world = World::of(&[(
+        "CodeSystem-own-display.json",
+        serde_json::json!({"resourceType": "CodeSystem", "url": SYSTEM, "version": "1.0.0",
+            "status": "active", "content": "complete", "language": "en",
+            "concept": [{"code": "a", "display": "Display A"}, {"code": "b", "display": "Display B"}]}),
+    )]);
+    let inline = ValueSet {
+        url: Some("http://example.org/inline/own-display".into()),
+        status: "active".into(),
+        compose: Some(ValueSetCompose {
+            include: vec![ValueSetComposeInclude {
+                system: Some(SYSTEM.into()),
+                concept: vec![
+                    fhir_types::r4b::value_set::ValueSetComposeIncludeConcept {
+                        code: "a".into(),
+                        display: Some("Custom A".into()),
+                        ..Default::default()
+                    },
+                    fhir_types::r4b::value_set::ValueSetComposeIncludeConcept {
+                        code: "b".into(),
+                        display: Some("Display B".into()),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let outcome = expand::expand(
+        &world.sources(),
+        &ExpandInput {
+            inline_value_set: Some(valueset::convert::r4b::convert(&inline)),
+            ..ExpandInput::default()
+        },
+    )
+    .expect("expands");
+    let a = &outcome.contains[0];
+    assert_eq!(a.display.as_deref(), Some("Custom A"));
+    let designation = a.designations.first().expect("the code system's display");
+    assert_eq!(designation.value, "Display A");
+    assert_eq!(
+        designation
+            .use_
+            .as_ref()
+            .map(|u| (u.system.as_str(), u.code.as_str())),
+        Some(("http://snomed.info/sct", "900000000000003001"))
+    );
+    assert!(
+        outcome.contains[1].designations.is_empty(),
+        "the same display needs no designation"
+    );
+}

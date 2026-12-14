@@ -14,6 +14,7 @@ mod defaults;
 mod echo;
 mod global;
 mod issues;
+mod own_display;
 pub(crate) mod stored;
 mod unasked;
 
@@ -474,11 +475,18 @@ fn contains(
             out.push((item.depth, stored::stored_contains(item)));
             continue;
         }
-        let designations = if include_designations {
+        let mut designations = if include_designations {
             echo::mark_inactive(designations_of(sources, item, &wanted)?)
         } else {
             Vec::new()
         };
+        if let Some(own) = own_display::designation(sources, compose, item)?
+            && !designations
+                .iter()
+                .any(|d| d.value == own.value && d.use_ == own.use_)
+        {
+            designations.push(own);
+        }
         // NOTE: an inactive concept carries its status property unasked, the
         // ecosystem's shape ("in expansions, the status property SHALL be populated",
         // <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
