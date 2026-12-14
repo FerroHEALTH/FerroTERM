@@ -287,6 +287,7 @@ pub(super) fn materialize(
         deprecated: status.active && status.standards_status.as_deref() == Some("deprecated"),
         depth,
         stored: selection.stored,
+        supplements: Vec::new(),
     })
 }
 

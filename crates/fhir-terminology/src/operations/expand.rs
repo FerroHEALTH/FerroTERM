@@ -14,6 +14,7 @@ mod defaults;
 mod echo;
 mod global;
 mod issues;
+mod own_display;
 pub(crate) mod stored;
 mod unasked;
 
@@ -140,8 +141,7 @@ pub fn expand(
     if let Some(stored) = stored::defined_by_expansion(&model) {
         return stored::answer(&model, stored, input, &options);
     }
-    let mut wanted = input.use_supplement.clone();
-    wanted.extend(model.supplements.iter().cloned());
+    let wanted = model.supplements_with(&input.use_supplement);
     let mut used_supplements = sources.registry.applied_supplements(&wanted)?;
     let registry = sources.with_supplements(&wanted)?;
     let sources = &Sources {
@@ -151,7 +151,8 @@ pub fn expand(
     let resolver = Resolver::new(sources.registry, sources.value_sets)
         .with_negotiation(&negotiation)
         .with_contained(&model.contained)
-        .with_language(options.language.as_deref());
+        .with_language(options.language.as_deref())
+        .with_applied(&wanted);
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
     let answer = stored::compose_or_stored(&resolver, &model, &compose, &options, inline)
@@ -168,6 +169,11 @@ pub fn expand(
         negotiation.check_system(&used.url, &used.version)?;
     }
     let used_value_sets = resolver.used_value_sets();
+    for supplied in resolver.supplied() {
+        if !used_supplements.contains(&supplied) {
+            used_supplements.push(supplied);
+        }
+    }
     let open_systems = resolver.open_systems();
     if expansion.unclosed && input.handle_unclosed_expansion == Some(false) {
         return Err(OperationError::NotSupported(format!(
@@ -473,11 +479,18 @@ fn contains(
             out.push((item.depth, stored::stored_contains(item)));
             continue;
         }
-        let designations = if include_designations {
+        let mut designations = if include_designations {
             echo::mark_inactive(designations_of(sources, item, &wanted)?)
         } else {
             Vec::new()
         };
+        if let Some(own) = own_display::designation(sources, compose, item)?
+            && !designations
+                .iter()
+                .any(|d| d.value == own.value && d.use_ == own.use_)
+        {
+            designations.push(own);
+        }
         // NOTE: an inactive concept carries its status property unasked, the
         // ecosystem's shape ("in expansions, the status property SHALL be populated",
         // <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
