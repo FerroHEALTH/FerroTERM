@@ -26,7 +26,6 @@ sct-scg.workspace = true
 concept-graph.workspace = true
 icd11.workspace = true
 rf2.workspace = true
-rxnorm-rrf.workspace = true
 concept-store.workspace = true
 designation-index.workspace = true
 http.workspace = true

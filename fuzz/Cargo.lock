@@ -573,7 +573,6 @@ dependencies = [
  "regex",
  "rf2",
  "roaring",
- "rxnorm-rrf",
  "sct-ecl",
  "sct-scg",
  "serde",
