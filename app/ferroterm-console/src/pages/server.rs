@@ -242,21 +242,18 @@ fn reload_outcome(request: &Request, answered: Option<Result<Reloaded, FhirError
             )),
         ),
         Some(Err(error)) => failure(locale, &error),
-        None => request
-            .param(RELOADED_PARAM)
-            .map(|status| {
-                notice(
-                    Tone::Ok,
-                    Announce::Status,
-                    None,
-                    Html::text(tr_with(
-                        locale,
-                        Msg::ServerReloaded,
-                        &[("status", status.into())],
-                    )),
-                )
-            })
-            .unwrap_or_default(),
+        None => request.param(RELOADED_PARAM).map_or_default(|status| {
+            notice(
+                Tone::Ok,
+                Announce::Status,
+                None,
+                Html::text(tr_with(
+                    locale,
+                    Msg::ServerReloaded,
+                    &[("status", status.into())],
+                )),
+            )
+        }),
     }
 }
 

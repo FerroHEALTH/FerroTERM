@@ -145,7 +145,7 @@ pub fn unpack_claml(zip_path: &Path, into: &Path) -> Result<PathBuf, ArchiveErro
     })?;
     written
         .into_iter()
-        .max_by_key(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or_default())
+        .max_by_key(|p| std::fs::metadata(p).map_or_default(|m| m.len()))
         .ok_or(ArchiveError::NoEntry {
             path: zip_path.to_path_buf(),
             wanted: "ClaML `.xml` document",

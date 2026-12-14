@@ -141,8 +141,8 @@ async fn translate_on_r4b_accepts_the_pre_adopted_r6_names() {
         part(m, "sourceConcept").expect("sourceConcept")["valueCoding"]["code"],
         "cat"
     );
-    // An R4 `reverse` reports the match as the map states it, as `targetCode`
-    // does, and a reverse read that finds nothing names both systems.
+    // NOTE: R4 and R4B $translate: `reverse` returns "all the codes that might be mapped to this
+    // code", and `match.concept` is "The translation outcome"; `sourceConcept` is the sent Coding.
     for version in ["r4", "r4b"] {
         let (status, body) = server
             .get(&format!(
@@ -153,14 +153,20 @@ async fn translate_on_r4b_accepts_the_pre_adopted_r6_names() {
         let m = param(&body, "match").expect("match");
         assert_eq!(
             part(m, "concept").expect("concept")["valueCoding"]["code"],
-            "RED",
+            "cat",
+            "{version}: {body}"
+        );
+        assert_eq!(
+            part(m, "concept").expect("concept")["valueCoding"]["system"],
+            ANIMALS,
             "{version}: {body}"
         );
         assert_eq!(
             part(m, "sourceConcept").expect("sourceConcept")["valueCoding"]["code"],
-            "cat",
+            "RED",
             "{version}: {body}"
         );
+        // A reverse read that finds nothing names both systems.
         let (status, body) = server
             .get(&format!(
                 "/{version}/ConceptMap/$translate?url={CM_ANIMALS_COLOURS}&system={ANIMALS}&code=cat&reverse=true&targetsystem={COLOURS}"

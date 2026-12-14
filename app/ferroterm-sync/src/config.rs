@@ -392,10 +392,7 @@ fn secure_endpoint(key: &str, url: &str) -> Result<(), ConfigError> {
     };
     let parsed = url::Url::parse(url).map_err(refused)?;
     let host = parsed.host_str().unwrap_or_default();
-    let port = parsed
-        .port()
-        .map(|port| format!(":{port}"))
-        .unwrap_or_default();
+    let port = parsed.port().map_or_default(|port| format!(":{port}"));
     let origin =
         url::Url::parse(&format!("{}://{host}{port}", parsed.scheme())).map_err(refused)?;
     ferrohealth_smart::metadata::secure(&origin, "the endpoint").map_err(|source| {
@@ -474,9 +471,7 @@ mod tests {
             );
             let chain = format!(
                 "{text}: {}",
-                core::error::Error::source(&refused)
-                    .map(ToString::to_string)
-                    .unwrap_or_default()
+                core::error::Error::source(&refused).map_or_default(ToString::to_string)
             );
             for piece in ["s3cret", "token=", "pw@", "/synd.xml", "/realm"] {
                 assert!(

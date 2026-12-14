@@ -186,7 +186,7 @@ async fn edited(request: &Request, posted: Option<&Posted>) -> Html {
     let body = stack_at(
         Gap::Loose,
         Html::join([
-            answer.map(|(view, _)| view).unwrap_or_default(),
+            answer.map_or_default(|(view, _)| view),
             issues.unwrap_or_default(),
             panel_sections_card(
                 title.clone(),

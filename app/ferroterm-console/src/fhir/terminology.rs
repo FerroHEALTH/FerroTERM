@@ -553,10 +553,7 @@ mod tests {
             "one canonical is one card, so keys are unique"
         );
         assert_eq!(
-            cards
-                .first()
-                .map(|card| card.versions.len())
-                .unwrap_or_default(),
+            cards.first().map_or_default(|card| card.versions.len()),
             2,
             "no declared version is dropped by the merge"
         );

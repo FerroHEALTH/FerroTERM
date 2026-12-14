@@ -586,8 +586,7 @@ impl Registry {
                     None | Some(Err(ProviderError::UnservedImplicitVersion { .. }))
                 )
             })
-            .map(|provider| provider.implicit_metadata(url))
-            .unwrap_or_default()
+            .map_or_default(|provider| provider.implicit_metadata(url))
     }
 
     /// The `ConceptMap` an implicit concept map URI denotes, carrying the

@@ -31,7 +31,7 @@ fn issues(body: &Value) -> Vec<(String, String)> {
     parameter(body, "issues")
         .and_then(|issues| issues.pointer("/resource/issue"))
         .and_then(Value::as_array)
-        .map(|issues| {
+        .map_or_default(|issues| {
             issues
                 .iter()
                 .map(|issue| {
@@ -42,7 +42,6 @@ fn issues(body: &Value) -> Vec<(String, String)> {
                 })
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// A string member, or the empty string when there is none.

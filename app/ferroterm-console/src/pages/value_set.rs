@@ -123,8 +123,7 @@ pub(crate) async fn page(request: Request) -> Html {
     Html::join([
         refused
             .as_ref()
-            .map(|error| failure(locale, error))
-            .unwrap_or_default(),
+            .map_or_default(|error| failure(locale, error)),
         screen(
             &request,
             &id,

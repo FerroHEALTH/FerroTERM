@@ -419,8 +419,7 @@ impl Hierarchy for StandaloneIcf {
             _ => self
                 .inner
                 .hierarchy()
-                .map(|tree| tree.parents(concept))
-                .unwrap_or_default(),
+                .map_or_default(|tree| tree.parents(concept)),
         }
     }
 
@@ -430,8 +429,7 @@ impl Hierarchy for StandaloneIcf {
         }
         self.inner
             .hierarchy()
-            .map(|tree| tree.children(concept))
-            .unwrap_or_default()
+            .map_or_default(|tree| tree.children(concept))
     }
 
     fn ancestors(&self, concept: Concept) -> ConceptSet {
@@ -440,16 +438,14 @@ impl Hierarchy for StandaloneIcf {
                 let mut above = self
                     .inner
                     .hierarchy()
-                    .map(|tree| tree.ancestors(category))
-                    .unwrap_or_default();
+                    .map_or_default(|tree| tree.ancestors(category));
                 above.insert(category.index());
                 above
             }
             _ => self
                 .inner
                 .hierarchy()
-                .map(|tree| tree.ancestors(concept))
-                .unwrap_or_default(),
+                .map_or_default(|tree| tree.ancestors(concept)),
         }
     }
 
@@ -459,8 +455,7 @@ impl Hierarchy for StandaloneIcf {
         }
         self.inner
             .hierarchy()
-            .map(|tree| tree.descendants(concept))
-            .unwrap_or_default()
+            .map_or_default(|tree| tree.descendants(concept))
     }
     /// "a qualified code is subsumed by its category" (`icf.md`, Summary), which
     /// no enumeration of descendants holds, so the answer reads the ancestors.

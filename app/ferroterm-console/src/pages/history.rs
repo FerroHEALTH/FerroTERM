@@ -229,8 +229,7 @@ fn screen(request: &Request, kind: Kind, opened: &Opened, restored: Option<&Rest
         &subject.id,
         request.version,
     )
-    .map(|(href, _)| href)
-    .unwrap_or_default();
+    .map_or_default(|(href, _)| href);
     let links = Links {
         page: page_link,
         history: Some(subject.id.clone()),
@@ -360,14 +359,11 @@ fn revisions(request: &Request, opened: &Opened, writable: bool) -> Html {
             title_cell(None, None, name, None),
             changed
                 .as_ref()
-                .map(|column| cell(column, when.unwrap_or_default()))
-                .unwrap_or_default(),
+                .map_or_default(|column| cell(column, when.unwrap_or_default())),
             made.as_ref()
-                .map(|column| cell(column, Html::text(interaction(locale, version))))
-                .unwrap_or_default(),
+                .map_or_default(|column| cell(column, Html::text(interaction(locale, version)))),
             act.as_ref()
-                .map(|column| cell(column, restore.unwrap_or_default()))
-                .unwrap_or_default(),
+                .map_or_default(|column| cell(column, restore.unwrap_or_default())),
         ))
     }));
     let caption = tr(locale, Msg::HistoryRevisions);
@@ -498,8 +494,7 @@ fn comparison(request: &Request, opened: &Opened) -> Html {
     let earlier = opened
         .versions
         .get(1)
-        .map(|version| version.id.clone())
-        .unwrap_or_default();
+        .map_or_default(|version| version.id.clone());
     let picked_from = if from.is_empty() {
         earlier
     } else {

@@ -48,8 +48,7 @@ fn lifecycle_of(values: &[(String, String)]) -> Lifecycle {
         values
             .iter()
             .find(|(code, _)| code == wanted)
-            .map(|(_, text)| text.clone())
-            .unwrap_or_default()
+            .map_or_default(|(_, text)| text.clone())
     };
     let status = text_of(STATUS);
     let retirement = text_of(RETIREMENT_DATE);

@@ -143,9 +143,7 @@ fn did(locale: &Locale, summary: &RunSummary) -> String {
 
 /// What a posted Run now or Activate came to, when one was refused.
 fn posted_failure(locale: &Locale, error: Option<&FhirError>) -> Html {
-    error
-        .map(|error| failure(locale, error))
-        .unwrap_or_default()
+    error.map_or_default(|error| failure(locale, error))
 }
 
 /// Synchronisation: the runs, newest first, with Run now and Activate.

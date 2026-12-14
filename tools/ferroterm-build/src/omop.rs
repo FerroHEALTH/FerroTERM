@@ -390,7 +390,7 @@ fn write_concepts(
             },
         });
         let mut index = 1u32;
-        for (term, language) in synonyms.get(id).map(Vec::as_slice).unwrap_or_default() {
+        for (term, language) in synonyms.get(id).map_or_default(Vec::as_slice) {
             placed.push(Placed {
                 ordinal,
                 index,

@@ -361,8 +361,7 @@ impl Stub {
             challenge: asked.get("code_challenge").cloned().unwrap_or_default(),
             asked: asked
                 .get("scope")
-                .map(|scope| scope.split_whitespace().map(str::to_owned).collect())
-                .unwrap_or_default(),
+                .map_or_default(|scope| scope.split_whitespace().map(str::to_owned).collect()),
             audience: asked.get("aud").cloned().unwrap_or_default(),
             client: asked.get("client_id").cloned().unwrap_or_default(),
             nonce: asked.get("nonce").cloned().unwrap_or_default(),
@@ -519,8 +518,7 @@ fn chosen(cookie: &str) -> (Profile, String) {
         .split(';')
         .filter_map(|pair| pair.trim().split_once('='))
         .find(|(name, _)| *name == PROFILE_COOKIE)
-        .map(|(_, value)| value)
-        .unwrap_or_default();
+        .map_or_default(|(_, value)| value);
     let (name, tag) = value.split_once(':').unwrap_or((value, ""));
     (Profile::of(name), tag.to_owned())
 }

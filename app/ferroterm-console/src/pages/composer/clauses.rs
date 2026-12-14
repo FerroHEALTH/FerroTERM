@@ -209,8 +209,7 @@ fn filter_rows(
         .iter()
         .find(|card| card.url == each.system)
         .and_then(|card| chosen_version(card, Some(each.system_version.as_str())))
-        .map(|row| row.filters)
-        .unwrap_or_default();
+        .map_or_default(|row| row.filters);
     Html::join(
         each.filters
             .iter()

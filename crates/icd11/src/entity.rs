@@ -96,28 +96,22 @@ fn text(value: Option<&Value>) -> Option<Text> {
 }
 
 fn labels(value: Option<&Value>) -> Vec<Text> {
-    value
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| text(item.get("label")))
-                .collect()
-        })
-        .unwrap_or_default()
+    value.and_then(Value::as_array).map_or_default(|items| {
+        items
+            .iter()
+            .filter_map(|item| text(item.get("label")))
+            .collect()
+    })
 }
 
 fn ids(value: Option<&Value>, linearization: Linearization) -> Vec<String> {
-    value
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(Value::as_str)
-                .filter_map(|uri| linearization.id_of(uri))
-                .collect()
-        })
-        .unwrap_or_default()
+    value.and_then(Value::as_array).map_or_default(|items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(|uri| linearization.id_of(uri))
+            .collect()
+    })
 }
 
 impl Entity {
@@ -141,7 +135,7 @@ impl Entity {
         let scales = json
             .get("postcoordinationScale")
             .and_then(Value::as_array)
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|scale| {
@@ -160,8 +154,7 @@ impl Entity {
                         })
                     })
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms and Filter Properties: designations
         // and the text filter cover index terms, inclusions and fully specified names, never `synonym`.
         let index_terms = labels(json.get("indexTerm"));

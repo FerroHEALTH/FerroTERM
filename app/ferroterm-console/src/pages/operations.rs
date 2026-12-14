@@ -232,15 +232,13 @@ pub(crate) async fn published(
 /// The choices a picker of published resources offers: each canonical with
 /// the name it was published under.
 pub(crate) fn choices(named: Option<&NamedSearch>) -> Vec<(String, String)> {
-    named
-        .map(|named| {
-            named
-                .choices()
-                .into_iter()
-                .map(|choice| (choice.canonical, choice.label))
-                .collect()
-        })
-        .unwrap_or_default()
+    named.map_or_default(|named| {
+        named
+            .choices()
+            .into_iter()
+            .map(|choice| (choice.canonical, choice.label))
+            .collect()
+    })
 }
 
 /// The one quiet line that stands where the answer will be.

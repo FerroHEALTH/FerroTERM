@@ -724,14 +724,13 @@ async fn expand_returns_the_properties_compose_property_names() {
     let legs = |body: &Value| -> Vec<Value> {
         body.pointer("/expansion/contains/0/property")
             .and_then(Value::as_array)
-            .map(|properties| {
+            .map_or_default(|properties| {
                 properties
                     .iter()
                     .filter(|p| p.get("code") == Some(&json!("legs")))
                     .cloned()
                     .collect()
             })
-            .unwrap_or_default()
     };
     for property in [json!(["legs"]), json!(["*"])] {
         let (status, body) = server

@@ -46,8 +46,7 @@ pub(super) fn resolve_target(
         .iter()
         .filter_map(|i| i.system.as_ref())
         .find(|s| s.url == system)
-        .map(|s| negotiation_original(negotiation, system, s.version.as_deref()))
-        .unwrap_or_default();
+        .map_or_default(|s| negotiation_original(negotiation, system, s.version.as_deref()));
     let literal = include_literal.map(str::to_owned);
     let resolved = match &literal {
         Some(l) => match subject.version {

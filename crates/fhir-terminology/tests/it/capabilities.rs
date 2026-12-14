@@ -272,14 +272,13 @@ fn artifact_extensions(system: &Value) -> Value {
         system
             .pointer("/version/0/extension")
             .and_then(Value::as_array)
-            .map(|extensions| {
+            .map_or_default(|extensions| {
                 extensions
                     .iter()
                     .filter(|extension| extension["url"] == SOURCE_EXTENSION)
                     .cloned()
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
     )
 }
 
@@ -396,15 +395,12 @@ fn a_filter_code_is_declared_once_with_the_operators_of_both_declarations() {
     for (version, statement) in rendered(&summary) {
         for system in statement["codeSystem"].as_array().expect("codeSystem") {
             for entry in system["version"].as_array().expect("version") {
-                let codes: Vec<&str> = entry["filter"]
-                    .as_array()
-                    .map(|filters| {
-                        filters
-                            .iter()
-                            .filter_map(|filter| filter["code"].as_str())
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                let codes: Vec<&str> = entry["filter"].as_array().map_or_default(|filters| {
+                    filters
+                        .iter()
+                        .filter_map(|filter| filter["code"].as_str())
+                        .collect()
+                });
                 let mut distinct = codes.clone();
                 distinct.sort_unstable();
                 distinct.dedup();

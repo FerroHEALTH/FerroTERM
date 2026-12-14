@@ -26,7 +26,6 @@ pub const HEALTHCHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_s
 /// the console refuses exits `EX_CONFIG`
 /// ([`ferrohealth_server::run::EXIT_CONFIG`]), except for `healthcheck`,
 /// which reports the console not up.
-#[must_use]
 pub fn run<I>(args: I) -> ExitCode
 where
     I: IntoIterator<Item = String>,

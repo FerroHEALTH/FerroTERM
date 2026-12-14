@@ -542,7 +542,7 @@ async fn validate_code(
     version: Option<&str>,
     code: &str,
 ) -> (bool, String) {
-    let version = version.map(|v| format!("&version={v}")).unwrap_or_default();
+    let version = version.map_or_default(|v| format!("&version={v}"));
     let (status, body) = server
         .get(&format!(
             "/{base}/CodeSystem/$validate-code?url={CORE_SYSTEM}{version}&code={code}"
@@ -642,9 +642,7 @@ async fn in_value_set(
     version: Option<&str>,
     code: &str,
 ) -> bool {
-    let version = version
-        .map(|v| format!("&valueSetVersion={v}"))
-        .unwrap_or_default();
+    let version = version.map_or_default(|v| format!("&valueSetVersion={v}"));
     let system = ferroterm_testkit::fhir::ANIMALS;
     let (status, body) = server
         .get(&format!(

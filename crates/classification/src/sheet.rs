@@ -347,7 +347,7 @@ fn read_workbook(path: &Path) -> Result<Sheet, SheetError> {
                     .and_then(|i| strings.get(i))
                     .cloned()
                     .unwrap_or_default(),
-                Some("inlineStr") => cell.child("is").map(string_item).unwrap_or_default(),
+                Some("inlineStr") => cell.child("is").map_or_default(string_item),
                 _ => cell.text_at("v").unwrap_or_default().to_owned(),
             };
             let at = cell.attr("r").and_then(column_of).unwrap_or(cells.len());

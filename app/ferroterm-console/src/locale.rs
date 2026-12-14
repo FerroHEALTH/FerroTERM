@@ -224,7 +224,7 @@ mod tests {
         let mut lines = catalog_text
             .lines()
             .skip_while(|line| !line.starts_with(&format!("{id} =")));
-        let mut text = lines.next().map(str::to_owned).unwrap_or_default();
+        let mut text = lines.next().map_or_default(str::to_owned);
         for line in lines {
             if line.starts_with(' ') || line.starts_with('\t') {
                 text.push_str(line);

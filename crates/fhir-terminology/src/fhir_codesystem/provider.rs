@@ -570,24 +570,21 @@ impl CodeSystemProvider for FhirCodeSystem {
         concept: Concept,
         language: Option<&str>,
     ) -> Result<Vec<Designation>, ProviderError> {
-        Ok(self
-            .entry(concept)
-            .map(|c| {
-                // NOTE: a designation that states no language is in `CodeSystem.language` (R5
-                // Resource.language, "the base language"; test cases 1.12.0, `simple-lookup-1`).
-                c.designations
-                    .iter()
-                    .map(|d| d.or_language(self.model.language.as_deref()))
-                    .filter(|d| {
-                        language.is_none_or(|wanted| {
-                            d.language
-                                .as_deref()
-                                .is_some_and(|l| text_match::same_language(l, wanted))
-                        })
+        Ok(self.entry(concept).map_or_default(|c| {
+            // NOTE: a designation that states no language is in `CodeSystem.language` (R5
+            // Resource.language, "the base language"; test cases 1.12.0, `simple-lookup-1`).
+            c.designations
+                .iter()
+                .map(|d| d.or_language(self.model.language.as_deref()))
+                .filter(|d| {
+                    language.is_none_or(|wanted| {
+                        d.language
+                            .as_deref()
+                            .is_some_and(|l| text_match::same_language(l, wanted))
                     })
-                    .collect()
-            })
-            .unwrap_or_default())
+                })
+                .collect()
+        }))
     }
 
     fn properties(&self, concept: Concept) -> Result<Vec<Property>, ProviderError> {

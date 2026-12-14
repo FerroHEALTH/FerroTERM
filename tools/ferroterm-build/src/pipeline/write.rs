@@ -180,8 +180,7 @@ pub(super) fn build_text(
     for placed in designations {
         let refsets: Vec<u32> = acceptabilities
             .get(&(placed.ordinal, placed.index))
-            .map(|m| m.iter().map(|(refset, _)| *refset).collect())
-            .unwrap_or_default();
+            .map_or_default(|m| m.iter().map(|(refset, _)| *refset).collect());
         index.add(&Input {
             concept: placed.ordinal,
             index: placed.index,

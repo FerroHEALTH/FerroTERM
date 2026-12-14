@@ -211,7 +211,7 @@ impl Table {
 
 /// The value at `index` of `record`, trimmed; empty when absent.
 pub(crate) fn field(record: &csv::StringRecord, index: usize) -> &str {
-    record.get(index).map(str::trim).unwrap_or_default()
+    record.get(index).map_or_default(str::trim)
 }
 
 /// A CSV failure at `path`.

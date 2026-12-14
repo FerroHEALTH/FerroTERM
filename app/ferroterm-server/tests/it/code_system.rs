@@ -313,16 +313,13 @@ fn concept<'a>(body: &'a Value, code: &str) -> &'a Value {
     reason = "the test's fixtures and wire assertions are JSON"
 )]
 fn parents(concept: &Value) -> Vec<&str> {
-    concept["property"]
-        .as_array()
-        .map(|properties| {
-            properties
-                .iter()
-                .filter(|property| property["code"] == "parent")
-                .filter_map(|property| property["valueCode"].as_str())
-                .collect()
-        })
-        .unwrap_or_default()
+    concept["property"].as_array().map_or_default(|properties| {
+        properties
+            .iter()
+            .filter(|property| property["code"] == "parent")
+            .filter_map(|property| property["valueCode"].as_str())
+            .collect()
+    })
 }
 
 #[tokio::test]

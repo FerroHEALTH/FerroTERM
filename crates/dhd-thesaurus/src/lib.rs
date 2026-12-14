@@ -526,8 +526,7 @@ fn read_roles(
         {
             let group = row
                 .get("SpecialismeGroepCode")
-                .map(|g| format!(" [{g}]"))
-                .unwrap_or_default();
+                .map_or_default(|g| format!(" [{g}]"));
             class.rubrics.push(Rubric {
                 kind: ROLE.to_owned(),
                 language: DUTCH.to_owned(),
@@ -599,8 +598,7 @@ fn read_derivations(
             {
                 let specialism = row
                     .get("SpecialismeCode")
-                    .map(|s| format!(" ({s})"))
-                    .unwrap_or_default();
+                    .map_or_default(|s| format!(" ({s})"));
                 class.rubrics.push(Rubric {
                     kind: kind.to_owned(),
                     language: DUTCH.to_owned(),
