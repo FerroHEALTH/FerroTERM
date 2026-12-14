@@ -229,7 +229,7 @@ and it does so **without reading an openEHR artefact**.
 
 ## UCUM
 
-- **Identity.** System `http://unitsofmeasure.org`, version `2.2`; "there is
+- **Identity.** System `http://unitsofmeasure.org`, version `2.3`; "there is
   no need to use version in the Coding data type". A code is any valid
   case-sensitive UCUM expression; the code is its own display; curly-brace
   annotations are discouraged (<https://terminology.hl7.org/UCUM.html>).
@@ -244,7 +244,7 @@ and it does so **without reading an openEHR artefact**.
   UCUM suite) is the shortlisted dependency for the parser; the choice is made
   when the provider is built.
 - **Served.** The provider parses expressions against the RFC-style grammar
-  of the specification over the vendored `ucum-essence.xml` (2.2), reduces
+  of the specification over the vendored `ucum-essence.xml` (2.3), reduces
   them to a magnitude over the seven base units, and interns each valid
   expression as its own code (case sensitive, the expression is its display,
   an English name composed from the essence as a designation). `$subsumes`

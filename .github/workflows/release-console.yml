@@ -106,7 +106,7 @@ jobs:
       # cargo-auditable embeds the dependency list in the binary, which is
       # what the binary SBOM and the image SBOMs below read their crates from.
       - name: Install cargo-auditable
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-auditable@0.7.5
 
@@ -139,7 +139,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Install syft
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: syft@1.51.1
       - name: Generate the build SBOM from the shipped binary
@@ -353,7 +353,7 @@ jobs:
       # syft reads the dependency list cargo-auditable embedded in the binary,
       # so the SBOM names the crates rather than the files in the image.
       - name: Install syft
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: syft@1.51.1
       - name: Generate one SBOM per platform

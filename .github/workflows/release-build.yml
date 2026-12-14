@@ -85,7 +85,7 @@ jobs:
       # syft/trivy/grype/osv-scanner even when the release page's SBOM never
       # travelled with it (https://github.com/rust-secure-code/cargo-auditable).
       - name: Install cargo-auditable
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-auditable@0.7.5
 
@@ -134,7 +134,7 @@ jobs:
       # actionable. Generated from the release commit's own Cargo.lock with
       # `--locked`, so it describes the graph that was actually built.
       - name: Install cargo-cyclonedx
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-cyclonedx
       - name: Generate the dependency SBOM
