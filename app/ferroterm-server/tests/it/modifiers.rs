@@ -182,6 +182,10 @@ async fn a_modified_supplement_refuses_the_request_that_names_it() {
 const RULES: &str = "http://example.org/fhir/implicit-rules/unknown";
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn implicit_rules_the_server_does_not_understand_refuse_the_request() {
     let server = Server::start();
     let (status, body) = server
