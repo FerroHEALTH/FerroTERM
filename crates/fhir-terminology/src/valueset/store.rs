@@ -37,6 +37,11 @@ pub struct Resolver<'a> {
     /// The includes of versions the server does not hold that could not say
     /// whether they hold a code, as `url|version`.
     undecided: RefCell<Vec<String>>,
+    /// The supplements `registry` already layers, as the request named them.
+    applied: Vec<String>,
+    /// The supplements a referenced value set asked for and the reference
+    /// applied, as `url|version`.
+    supplied: RefCell<Vec<String>>,
 }
 
 impl<'a> Resolver<'a> {
@@ -53,6 +58,8 @@ impl<'a> Resolver<'a> {
             used: RefCell::new(Vec::new()),
             open: RefCell::new(BTreeSet::new()),
             undecided: RefCell::new(Vec::new()),
+            applied: Vec::new(),
+            supplied: RefCell::new(Vec::new()),
         }
     }
 
@@ -62,6 +69,79 @@ impl<'a> Resolver<'a> {
     #[must_use]
     pub fn undecided_includes(&self) -> Vec<String> {
         self.undecided.borrow().clone()
+    }
+
+    /// This resolver over a registry that already layers `applied`, the
+    /// supplements the request and its value set ask for.
+    #[must_use]
+    pub fn with_applied(mut self, applied: &[String]) -> Self {
+        self.applied = applied.to_vec();
+        self
+    }
+
+    /// The supplements the referenced value sets asked for and their
+    /// references applied, as `url|version` (`used-supplement`).
+    #[must_use]
+    pub fn supplied(&self) -> Vec<String> {
+        self.supplied.borrow().clone()
+    }
+
+    /// The supplements of `asked` this resolver's registry does not layer.
+    fn missing(&self, asked: &[String]) -> Vec<String> {
+        asked
+            .iter()
+            .filter(|wanted| !self.applied.contains(wanted))
+            .cloned()
+            .collect()
+    }
+
+    /// Runs `run` on the resolver a value set that asks for `asked` is
+    /// evaluated with: this one when its registry already layers them,
+    /// else one over a registry that also layers them, whose references,
+    /// open systems and supplements this one then records.
+    ///
+    /// A supplement a value set asks for applies to that value set and the
+    /// value sets it imports, and not to one that imports it.
+    // NOTE: tx-ecosystem IG CHANGELOG at c624672, supplement-scope suite: the supplement applies "to
+    // that value set and the value sets it imports, but not to a value set that imports it".
+    fn scoped<T>(
+        &self,
+        asked: &[String],
+        run: impl FnOnce(&Resolver<'_>) -> Result<T, ComposeError>,
+    ) -> Result<T, ComposeError> {
+        let missing = self.missing(asked);
+        if missing.is_empty() {
+            return run(self);
+        }
+        let registry = self.registry.with_supplements(&missing)?;
+        let mut applied = self.applied.clone();
+        applied.extend(missing.iter().cloned());
+        let child = Resolver {
+            registry: &registry,
+            store: self.store,
+            negotiation: self.negotiation,
+            contained: self.contained,
+            language: self.language.clone(),
+            active: RefCell::new(self.active.borrow().clone()),
+            used: RefCell::new(Vec::new()),
+            open: RefCell::new(BTreeSet::new()),
+            undecided: RefCell::new(Vec::new()),
+            applied,
+            supplied: RefCell::new(self.registry.applied_supplements(&missing)?),
+        };
+        let result = run(&child);
+        self.used.borrow_mut().extend(child.used.into_inner());
+        self.open.borrow_mut().extend(child.open.into_inner());
+        for canonical in child.undecided.into_inner() {
+            ValueSetResolver::undecided(self, canonical);
+        }
+        let mut supplied = self.supplied.borrow_mut();
+        for canonical in child.supplied.into_inner() {
+            if !supplied.contains(&canonical) {
+                supplied.push(canonical);
+            }
+        }
+        result
     }
 
     /// This resolver applying `negotiation` to every value set it references
@@ -206,8 +286,11 @@ impl<'a> Resolver<'a> {
         {
             return self.stored_expansion(model, stored);
         }
+        let asked = asked_supplements(&found);
         let compose = self.pinned(found);
-        self.expand_compose(url, &compose, options)
+        self.scoped(&asked, |resolver| {
+            resolver.expand_compose(url, &compose, options)
+        })
     }
 
     /// The whole expansion a referenced value set carries, as the request
@@ -285,6 +368,15 @@ enum Found {
     Model(Arc<ValueSetModel>),
     /// An implicit value set's compose.
     Implicit(Compose),
+}
+
+/// The supplements what a reference found asks for; an implicit value set
+/// asks for none.
+fn asked_supplements(found: &Found) -> Vec<String> {
+    match found {
+        Found::Model(model) => model.asked_supplements(),
+        Found::Implicit(_) => Vec::new(),
+    }
 }
 
 /// The expansion a value set carries, when nothing else defines it.
@@ -421,8 +513,30 @@ impl ValueSetResolver for Resolver<'_> {
     }
 
     fn contains(&self, url: &str, system: &str, code: &str) -> Result<Option<Item>, ComposeError> {
-        let compose = self.compose(url)?;
-        self.contains_compose(url, &compose, system, None, code, self.language.as_deref())
+        let found = self.lookup(url)?;
+        let asked = asked_supplements(&found);
+        let missing = self.missing(&asked);
+        let compose = self.pinned(found);
+        let item = self.scoped(&asked, |resolver| {
+            resolver.contains_compose(
+                url,
+                &compose,
+                system,
+                None,
+                code,
+                resolver.language.as_deref(),
+            )
+        })?;
+        // NOTE: the validation judges the display of an item a reference admitted
+        // with the supplements that value set asked for (`supplement-scope-validate-parent-child-supp`).
+        Ok(item.map(|mut item| {
+            for supplement in missing {
+                if !item.supplements.contains(&supplement) {
+                    item.supplements.push(supplement);
+                }
+            }
+            item
+        }))
     }
 
     fn undecided(&self, canonical: String) {

@@ -261,6 +261,7 @@ impl StoredExpansion {
                 deprecated: false,
                 depth: 0,
                 stored: true,
+                supplements: Vec::new(),
             })
             .collect()
     }

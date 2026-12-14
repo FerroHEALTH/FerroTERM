@@ -281,6 +281,7 @@ impl Expander<'_> {
             deprecated: status.active && status.standards_status.as_deref() == Some("deprecated"),
             depth: 0,
             stored: false,
+            supplements: Vec::new(),
         }))
     }
 }

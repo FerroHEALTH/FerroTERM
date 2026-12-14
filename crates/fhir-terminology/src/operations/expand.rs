@@ -136,8 +136,7 @@ pub fn expand(
     if let Some(stored) = stored::defined_by_expansion(&model) {
         return stored::answer(&model, stored, input, &options);
     }
-    let mut wanted = input.use_supplement.clone();
-    wanted.extend(model.supplements.iter().cloned());
+    let wanted = model.supplements_with(&input.use_supplement);
     let mut used_supplements = sources.registry.applied_supplements(&wanted)?;
     let registry = sources.with_supplements(&wanted)?;
     let sources = &Sources {
@@ -147,7 +146,8 @@ pub fn expand(
     let resolver = Resolver::new(sources.registry, sources.value_sets)
         .with_negotiation(&negotiation)
         .with_contained(&model.contained)
-        .with_language(options.language.as_deref());
+        .with_language(options.language.as_deref())
+        .with_applied(&wanted);
     resolver.note_open_systems(&model.compose);
     let inline = input.inline_value_set.is_some().then_some(&model.compose);
     let answer = stored::compose_or_stored(&resolver, &model, &compose, &options, inline)
@@ -164,6 +164,11 @@ pub fn expand(
         negotiation.check_system(&used.url, &used.version)?;
     }
     let used_value_sets = resolver.used_value_sets();
+    for supplied in resolver.supplied() {
+        if !used_supplements.contains(&supplied) {
+            used_supplements.push(supplied);
+        }
+    }
     let open_systems = resolver.open_systems();
     if expansion.unclosed && input.handle_unclosed_expansion == Some(false) {
         return Err(OperationError::NotSupported(format!(

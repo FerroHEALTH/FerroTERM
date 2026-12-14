@@ -200,7 +200,7 @@ fn refuse_cyclic(
     model: &ValueSetModel,
     negotiation: &Negotiation,
 ) -> Result<(), OperationError> {
-    resolver_for(sources, model, negotiation, None)
+    resolver_for(sources, model, negotiation, None, &[])
         .check_acyclic(&model.canonical(), &model.compose)?;
     Ok(())
 }
@@ -213,11 +213,13 @@ fn resolver_for<'a>(
     model: &'a ValueSetModel,
     negotiation: &'a Negotiation,
     language: Option<&str>,
+    applied: &[String],
 ) -> Resolver<'a> {
     Resolver::new(sources.registry, sources.value_sets)
         .with_negotiation(negotiation)
         .with_contained(&model.contained)
         .with_language(language)
+        .with_applied(applied)
 }
 
 /// What one `validate_code` call resolves once, for every phase below to read.
@@ -338,8 +340,7 @@ pub fn validate_code(
 ) -> Result<Validation, OperationError> {
     refuse_unsupported(input)?;
     let (model, negotiation) = prepare(sources, input)?;
-    let mut wanted = input.use_supplement.clone();
-    wanted.extend(model.supplements.iter().cloned());
+    let wanted = model.supplements_with(&input.use_supplement);
     let registry = sources.with_supplements(&wanted)?;
     let sources = &Sources {
         registry: &registry,
@@ -347,7 +348,7 @@ pub fn validate_code(
     };
     refuse_cyclic(sources, &model, &negotiation)?;
     let policy = policy_of(input, &model);
-    let resolver = resolver_for(sources, &model, &negotiation, policy.language);
+    let resolver = resolver_for(sources, &model, &negotiation, policy.language, &wanted);
     let context = &Context {
         sources,
         model: &model,
@@ -606,6 +607,7 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
             &undecided,
         );
     };
+    let display = in_scope(context, &item, &located, subject, &mut target, display)?;
     conclude(
         context,
         subject,
@@ -661,6 +663,38 @@ fn not_contained(
     validation.message = message_of(&validation.issues);
     validation.unknown_systems.extend(target.unknown_systems);
     Ok(validation)
+}
+
+/// The display a code is judged by, `display` unless a referenced value set
+/// admitted it: then `target` judges it by its system with the supplements
+/// that value set asked for.
+// NOTE: tx-ecosystem IG CHANGELOG at c624672: the supplement an imported value set asks for applies to
+// the code reached only through that import (`supplement-scope-validate-parent-child-supp`).
+fn in_scope(
+    context: &Context<'_>,
+    item: &crate::compose::Item,
+    located: &crate::provider::Located,
+    subject: &Subject<'_>,
+    target: &mut Target,
+    display: Option<String>,
+) -> Result<Option<String>, OperationError> {
+    if item.supplements.is_empty() {
+        return Ok(display);
+    }
+    let registry = context
+        .sources
+        .registry
+        .with_supplements(&item.supplements)?;
+    let provider = registry
+        .resolve(&item.system, Some(&item.version))?
+        .provider;
+    let display = provider.spelled_display(
+        located.concept,
+        subject.code,
+        language::for_provider(provider.as_ref(), context.policy.language).as_deref(),
+    )?;
+    target.provider = provider;
+    Ok(display)
 }
 
 /// The display issue of a coding the value set does not hold, when its display
