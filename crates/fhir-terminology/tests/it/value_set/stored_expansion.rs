@@ -5,11 +5,6 @@
 //! be expanded: synthetic value sets in the shapes of the ecosystem's
 //! `stored-expansion` cases (test cases 1.12.0).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
 use fhir_terminology::operations::{OperationError, expand};

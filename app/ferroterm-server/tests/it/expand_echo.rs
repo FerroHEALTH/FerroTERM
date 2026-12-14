@@ -5,11 +5,6 @@
 //! (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, Extensions), each
 //! placed where its context admits it (FHIR Extensions Pack 5.4.0).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

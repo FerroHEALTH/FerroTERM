@@ -9,11 +9,6 @@
 //! `search-lang-supplement-only`, `unknown-system-version`,
 //! `supplement-url-expand-v2`, `supplement-url-validate-v2`).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
 use fhir_terminology::operations::{CodingRef, Issue, OperationError, expand};

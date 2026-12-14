@@ -5,11 +5,6 @@
 //! `X-Cache-Id`, `$versions`, and the `ValueSet` read and search
 //! (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/requirements.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use http::{Request, StatusCode};
 use serde_json::{Value, json};

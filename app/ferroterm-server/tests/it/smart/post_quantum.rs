@@ -5,11 +5,6 @@
 //! default algorithms and under `[auth] post_quantum_only`, which narrows
 //! them to the ML-DSA parameter sets and refuses a classical list.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferrohealth_smart::config::ConfigError;
 use ferrohealth_smart::jws::algorithm::Algorithm;
 use ferrohealth_smart::jws::compact::{Header, encode};

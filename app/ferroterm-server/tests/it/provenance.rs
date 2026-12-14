@@ -6,11 +6,6 @@
 //! canonical. The draft `EEHRxF` implementing act Art 6 admits a national code
 //! only with a validated mapping whose versions and provenance are recorded.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

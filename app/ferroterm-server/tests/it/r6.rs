@@ -5,11 +5,6 @@
 //! the ballot shares with R5, and the inputs it renames or adds
 //! (<https://hl7.org/fhir/6.0.0-snapshot1/terminology-service.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_testkit::fhir::{ANIMALS, CM_ANIMALS_COLOURS, COLOURS, VS_ALL, VS_PETS};
 use fhir_types::codec::{Json, Path, expect_object};
 use http::StatusCode;

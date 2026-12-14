@@ -7,11 +7,6 @@
 //! the ones whose semantics are not implemented yet with `not-supported`, and
 //! documents the overlay in its `CapabilityStatement`.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_testkit::fhir::{
     ANIMALS, ANIMALS_NL, CM_ANIMALS_COLOURS, COLOURS, VS_ALL, VS_ENUMERATED, VS_PETS, VS_PETS_REF,
 };

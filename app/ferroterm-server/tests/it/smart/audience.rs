@@ -3,11 +3,6 @@
 
 //! The audience a token names, against every served version base.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use http::StatusCode;
 use serde_json::{Value, json};

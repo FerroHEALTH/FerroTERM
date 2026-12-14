@@ -6,11 +6,6 @@
 //! §3.1.3.7), and the refresh grant (RFC 6749 §6), as the relying party the
 //! console signs in through runs them for the console's `[oidc]`.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use ferrohealth_secret::secret::Secret;

@@ -9,11 +9,6 @@
 //! (`batch/batch-validate`) plus the ecosystem's `$validate-code` semantics
 //! (#265).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

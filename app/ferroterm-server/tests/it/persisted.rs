@@ -4,11 +4,6 @@
 //! The persisted `CodeSystem`, `ValueSet`, and `ConceptMap` resources on the
 //! wire (<https://hl7.org/fhir/R4B/http.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use http::header::{ETAG, IF_MATCH, LAST_MODIFIED, LOCATION};
 use http::{Request, StatusCode};

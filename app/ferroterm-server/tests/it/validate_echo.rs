@@ -6,11 +6,6 @@
 //! (<https://hl7.org/fhir/R5/codesystem-operation-validate-code.html>,
 //! <https://hl7.org/fhir/R5/valueset-operation-validate-code.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_testkit::fhir::{ANIMALS, VS_ALL};
 use http::StatusCode;
 use serde_json::{Value, json};

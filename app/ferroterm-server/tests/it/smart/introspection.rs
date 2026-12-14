@@ -3,11 +3,6 @@
 
 //! Token introspection for an issuer that publishes an endpoint.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferrohealth_smart::config::credentials::OauthSection;
 use ferrohealth_smart::config::{AuthMode, IntrospectionSection};
 use ferroterm_server::config::{AdminSection, Config, TerminologySection};

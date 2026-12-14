@@ -6,11 +6,6 @@
 //! <https://hl7.org/fhir/R4B/terminology-service.html> "Maintaining a Closure
 //! Table").
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

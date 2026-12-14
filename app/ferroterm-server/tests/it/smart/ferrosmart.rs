@@ -6,11 +6,6 @@
 //! claims. FerroSMART's registry decides which apps reach this server, through
 //! the `aud` it writes (RFC 8707 §2), so the table lists no client.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

@@ -4,11 +4,6 @@
 //! `NamingSystem` read and search: a client resolves the namespace an OID, a
 //! URI or a local name stands for (<https://hl7.org/fhir/R4/namingsystem.html#search>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

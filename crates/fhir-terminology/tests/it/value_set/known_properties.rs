@@ -5,11 +5,6 @@
 //! `inactive` and `deprecated`, over a synthetic code system in the shape of
 //! the ecosystem's `known-properties` cases (test cases 1.12.0).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use fhir_terminology::operations::expand;
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::valueset::expansion::ExpansionOutcome;

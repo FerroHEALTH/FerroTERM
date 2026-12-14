@@ -9,11 +9,6 @@
 //! refused, that the answer says it is a subset, and that a search still
 //! matches the same resources when it narrows what they carry.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use fhir_types::schema::Schemas;
 use http::StatusCode;
 use serde_json::{Value, json};

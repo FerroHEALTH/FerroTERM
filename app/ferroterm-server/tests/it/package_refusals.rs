@@ -4,11 +4,6 @@
 //! A package with one invalid `CodeSystem`, `ValueSet` or `ConceptMap` serves
 //! the rest, and whatever depends on the refused resource finds it absent.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use std::path::Path;
 
 use http::StatusCode;

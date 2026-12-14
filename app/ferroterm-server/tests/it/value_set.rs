@@ -5,11 +5,6 @@
 //! (<https://hl7.org/fhir/R4B/valueset-operation-expand.html>,
 //! <https://hl7.org/fhir/R4B/valueset-operation-validate-code.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

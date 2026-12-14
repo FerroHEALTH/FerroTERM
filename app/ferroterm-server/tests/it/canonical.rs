@@ -9,11 +9,6 @@
 //! pair another resource of the type already carries is refused with 409 and
 //! a `duplicate` issue (<https://hl7.org/fhir/R4B/valueset-issue-type.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_server::config::{Config, TerminologySection};
 use ferroterm_server::persistence::{Method, Record, ResourceStore};
 use http::StatusCode;

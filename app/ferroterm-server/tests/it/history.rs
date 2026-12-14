@@ -9,11 +9,6 @@
 //! and `entry.response` its status, `ETag`, and `lastModified`; the delete is an
 //! entry with no resource.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use http::{Request, StatusCode};
 use serde_json::{Value, json};

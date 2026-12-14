@@ -8,11 +8,6 @@
 //! held to `FerroPULSE`'s report envelope v2. The tests pin the exact JSON
 //! shape the contract names.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use std::sync::Arc;
 use std::time::Instant;
 

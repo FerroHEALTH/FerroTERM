@@ -4,11 +4,6 @@
 //! FHIR XML on the wire: `_format`, `Accept`, and `Content-Type` choose the
 //! format on every route (<https://hl7.org/fhir/R4B/http.html#mime-type>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_testkit::fhir::{ANIMALS, VS_ALL, VS_PETS};
 use fhir_types::schema::Schemas;
 use fhir_types::xml::{from_xml, to_xml};

@@ -9,11 +9,6 @@
 //! (OpenID Connect Core 1.0 §2), and answers its token and revocation
 //! endpoints with whatever a test mounts.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferrohealth_secret::secret_url::SecretUrl;
 use std::collections::BTreeMap;
 

@@ -7,11 +7,6 @@
 //! WHO content: the categories are invented, and the scale meanings are the
 //! IG page's own tables.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use std::sync::Arc;
 
 use concept_graph::subsumption::Outcome;

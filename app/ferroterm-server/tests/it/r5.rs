@@ -5,11 +5,6 @@
 //! (<https://hl7.org/fhir/R5/terminology-service.html>), and the R4-family
 //! endpoints staying within their declared outputs.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_testkit::fhir::{ANIMALS, ANIMALS_NL, CM_ANIMALS_COLOURS, COLOURS, VS_ALL, VS_PETS};
 use ferroterm_testkit::snomed::{CAT, VERSION, item, sctid};
 use fhir_types::codec::{Json, Path, expect_object};

@@ -11,11 +11,6 @@
 //! instead of refusing the request: `result` false, with an `invalid-data`
 //! warning at the coding itself.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

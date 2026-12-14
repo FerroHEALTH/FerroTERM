@@ -4,11 +4,6 @@
 //! `POST [base]` with a `batch` Bundle
 //! (<https://hl7.org/fhir/R4B/http.html#transaction>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

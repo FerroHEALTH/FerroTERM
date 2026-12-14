@@ -4,11 +4,6 @@
 //! The session route FerroUI's session watch asks (FerroUI
 //! `docs/consoles.md`, "The session's end").
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use ferroterm_console::server::ConsoleState;
 use http::header::{CACHE_CONTROL, COOKIE};

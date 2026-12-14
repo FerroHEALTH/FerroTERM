@@ -13,11 +13,6 @@
 //! (<https://hl7.org/fhir/smart-app-launch/scopes-and-launch-context.html>),
 //! and the bearer challenge of RFC 6750 §3.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use axum::body::Body;
 use base64::Engine;
 use http::header::{AUTHORIZATION, WWW_AUTHENTICATE};

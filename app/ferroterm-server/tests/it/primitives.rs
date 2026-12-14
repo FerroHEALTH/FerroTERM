@@ -6,11 +6,6 @@
 //! answered as a `400` with the element path
 //! (<https://hl7.org/fhir/R4B/http.html#2.21.0.10.1>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use http::StatusCode;
 use serde_json::{Value, json};
 

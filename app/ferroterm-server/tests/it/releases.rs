@@ -7,11 +7,6 @@
 //! <https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>,
 //! <https://hl7.org/fhir/R4B/valueset-operation-expand.html>).
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferroterm_server::config::{Config, TerminologySection};
 use ferroterm_testkit::tables::{self, VERSION};
 use http::StatusCode;

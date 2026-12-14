@@ -8,11 +8,6 @@
 //! SMART App Launch 2.2.0, Conformance, §Metadata; which of several issuers
 //! is described is our own design.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the tests' fixtures and wire assertions are JSON"
-)]
-
 use ferrohealth_secret::secret_url::SecretUrl;
 use ferrohealth_smart::config::IssuerEntry;
 use ferrohealth_smart::federation::FederationSection;
