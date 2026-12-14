@@ -374,6 +374,77 @@ pub(super) fn unknown_code(
     validation
 }
 
+/// The includes of `system` in `model` whose version the server does not
+/// hold, as `url|version`.
+pub(super) fn undecided_includes(
+    registry: &crate::registry::Registry,
+    model: &ValueSetModel,
+    system: &str,
+) -> Vec<String> {
+    let mut undecided: Vec<String> = Vec::new();
+    for named in model
+        .compose
+        .include
+        .iter()
+        .filter_map(|i| i.system.as_ref())
+    {
+        if let Some(version) = named.version.as_deref()
+            && named.url == system
+            && registry.resolve(system, Some(version)).is_err()
+        {
+            let canonical = format!("{system}|{version}");
+            if !undecided.contains(&canonical) {
+                undecided.push(canonical);
+            }
+        }
+    }
+    undecided
+}
+
+/// `validation`, a failed one, caused by `undecided` includes of versions the
+/// server does not hold: whether they hold the code cannot be said, so the
+/// answer names each as not found and as the cause, and drops the claim that
+/// the code is not in the value set.
+// NOTE: requirements.md at c624672, `$validate-code (ValueSet)`: `x-caused-by-unknown-system` for each
+// code system the server did not support (the ecosystem's `validation-*-unknown-*` cases).
+pub(super) fn caused_by_undecided(
+    mut validation: Validation,
+    registry: &crate::registry::Registry,
+    system: &str,
+    expression: &str,
+    undecided: &[String],
+) -> Validation {
+    if undecided.is_empty() {
+        return validation;
+    }
+    let valid: Vec<String> = registry
+        .versions(system)
+        .map(|provider| provider.identity().version.clone())
+        .collect();
+    validation.issues.retain(|issue| issue.kind != "not-in-vs");
+    for canonical in undecided {
+        let (url, version) = canonical
+            .split_once('|')
+            .map_or((canonical.as_str(), None), |(url, version)| {
+                (url, Some(version))
+            });
+        let (cause, issue) = super::super::unserved::system(
+            url,
+            version,
+            super::super::at(expression, "system"),
+            &valid,
+        );
+        validation.issues.push(issue);
+        if !validation.unknown_systems.contains(&cause) {
+            validation.unknown_systems.push(cause);
+        }
+    }
+    validation.result = false;
+    validation.version = None;
+    validation.message = message_of(&validation.issues);
+    validation
+}
+
 /// The failed validation of a code the system has but the value set does
 /// not: the code and its display are still echoed.
 pub(super) fn outside_value_set(

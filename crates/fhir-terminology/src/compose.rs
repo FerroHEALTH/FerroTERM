@@ -178,6 +178,11 @@ pub trait ValueSetResolver: std::fmt::Debug {
             .into_iter()
             .find(|item| item.system == system && item.code == code))
     }
+
+    /// Records that an include of a version the server does not hold could not
+    /// say whether it holds the code, as the `url|version` it names; the
+    /// default keeps no record.
+    fn undecided(&self, _canonical: String) {}
 }
 
 /// A failure to expand.

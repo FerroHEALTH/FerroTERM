@@ -34,6 +34,9 @@ pub struct Resolver<'a> {
     active: RefCell<Vec<String>>,
     used: RefCell<Vec<String>>,
     open: RefCell<BTreeSet<String>>,
+    /// The includes of versions the server does not hold that could not say
+    /// whether they hold a code, as `url|version`.
+    undecided: RefCell<Vec<String>>,
 }
 
 impl<'a> Resolver<'a> {
@@ -49,7 +52,16 @@ impl<'a> Resolver<'a> {
             active: RefCell::new(Vec::new()),
             used: RefCell::new(Vec::new()),
             open: RefCell::new(BTreeSet::new()),
+            undecided: RefCell::new(Vec::new()),
         }
+    }
+
+    /// The includes, in the value sets resolved so far, of versions the
+    /// server does not hold that could not say whether they hold the code
+    /// asked about, as `url|version`.
+    #[must_use]
+    pub fn undecided_includes(&self) -> Vec<String> {
+        self.undecided.borrow().clone()
     }
 
     /// This resolver applying `negotiation` to every value set it references
@@ -411,5 +423,12 @@ impl ValueSetResolver for Resolver<'_> {
     fn contains(&self, url: &str, system: &str, code: &str) -> Result<Option<Item>, ComposeError> {
         let compose = self.compose(url)?;
         self.contains_compose(url, &compose, system, None, code, self.language.as_deref())
+    }
+
+    fn undecided(&self, canonical: String) {
+        let mut undecided = self.undecided.borrow_mut();
+        if !undecided.contains(&canonical) {
+            undecided.push(canonical);
+        }
     }
 }

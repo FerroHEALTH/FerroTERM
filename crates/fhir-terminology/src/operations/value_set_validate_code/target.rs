@@ -39,7 +39,13 @@ pub(super) fn resolve_target(
     let subject_served = subject
         .version
         .is_none_or(|v| registry.resolve(system, Some(v)).is_ok());
-    let include_literal = include_literal_for(model, system, subject.version);
+    let include_literal = resolvable_literal(
+        registry,
+        model,
+        system,
+        subject.version,
+        include_literal_for(model, system, subject.version),
+    );
     let original = model
         .compose
         .include
@@ -114,6 +120,32 @@ pub(super) fn resolve_target(
         issues,
         unknown_systems,
     })
+}
+
+/// `literal`, unless a versionless subject would be judged in a version the
+/// server does not hold while another include of `system` names one it holds:
+/// then that include's version.
+// NOTE: the includes are a union (<https://hl7.org/fhir/R5/valueset.html>), so an include of an unknown
+// version decides nothing while another can (the ecosystem's `validation-include-unknown-*` cases).
+fn resolvable_literal<'m>(
+    registry: &crate::registry::Registry,
+    model: &'m ValueSetModel,
+    system: &str,
+    subject_version: Option<&str>,
+    literal: Option<&'m str>,
+) -> Option<&'m str> {
+    if subject_version.is_some() || registry.resolve(system, literal).is_ok() {
+        return literal;
+    }
+    model
+        .compose
+        .include
+        .iter()
+        .filter_map(|i| i.system.as_ref())
+        .filter(|s| s.url == system)
+        .map(|s| s.version.as_deref())
+        .find(|version| registry.resolve(system, *version).is_ok())
+        .unwrap_or(literal)
 }
 
 /// The version literal of the include for `system` this subject falls under:

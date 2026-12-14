@@ -38,8 +38,9 @@ use conclusion::conclude;
 use message::message_of;
 use prepare::prepare;
 use refusal::{
-    cannot_infer, fragment_may_admit, infer_by_membership, infer_system, no_system,
-    outside_value_set, unknown_code, unknown_import, unlisted_in_fragment,
+    cannot_infer, caused_by_undecided, fragment_may_admit, infer_by_membership, infer_system,
+    no_system, outside_value_set, undecided_includes, unknown_code, unknown_import,
+    unlisted_in_fragment,
 };
 use target::{failed_target, resolve_target, with_target};
 
@@ -541,7 +542,13 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         let mut validation = if fragment_may_admit(provider, model, &system) {
             unlisted_in_fragment(provider, &system, version, subject, policy)
         } else {
-            unknown_code(model, provider, &system, version, subject, policy)
+            caused_by_undecided(
+                unknown_code(model, provider, &system, version, subject, policy),
+                context.sources.registry,
+                &system,
+                subject.expression,
+                &undecided_includes(context.sources.registry, model, &system),
+            )
         };
         validation.issues.splice(0..0, target.issues);
         validation.result &= !validation
@@ -565,6 +572,7 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
             display,
         ));
     }
+    let before = resolver.undecided_includes().len();
     let contained = match resolver.contains_compose(
         &model.canonical(),
         &model.compose,
@@ -588,22 +596,15 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         }
     };
     let Some(item) = contained else {
-        let mut validation = outside_value_set(
+        let undecided = resolver.undecided_includes().split_off(before);
+        return not_contained(
             context,
-            &system,
-            version,
+            subject,
+            target,
             &located,
             display.as_deref(),
-            subject,
-            &provider.status(located.concept)?,
+            &undecided,
         );
-        validation.issues.extend(outside_display(
-            provider, policy, &system, &located, subject,
-        )?);
-        validation.issues.splice(0..0, target.issues);
-        validation.message = message_of(&validation.issues);
-        validation.unknown_systems.extend(target.unknown_systems);
-        return Ok(validation);
     };
     conclude(
         context,
@@ -614,6 +615,52 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         display,
         Resolved { system, version },
     )
+}
+
+/// The failed validation of a code its system has and the value set does
+/// not hold, or of whose membership `undecided` includes could not say.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when the provider fails.
+fn not_contained(
+    context: &Context<'_>,
+    subject: &Subject<'_>,
+    target: Target,
+    located: &crate::provider::Located,
+    display: Option<&str>,
+    undecided: &[String],
+) -> Result<Validation, OperationError> {
+    let provider = &target.provider;
+    let system = provider.identity().url.clone();
+    let version = provider.identity().version.clone();
+    let mut validation = outside_value_set(
+        context,
+        &system,
+        version,
+        located,
+        display,
+        subject,
+        &provider.status(located.concept)?,
+    );
+    validation.issues.extend(outside_display(
+        provider,
+        context.policy,
+        &system,
+        located,
+        subject,
+    )?);
+    let mut validation = caused_by_undecided(
+        validation,
+        context.sources.registry,
+        &system,
+        subject.expression,
+        undecided,
+    );
+    validation.issues.splice(0..0, target.issues);
+    validation.message = message_of(&validation.issues);
+    validation.unknown_systems.extend(target.unknown_systems);
+    Ok(validation)
 }
 
 /// The display issue of a coding the value set does not hold, when its display

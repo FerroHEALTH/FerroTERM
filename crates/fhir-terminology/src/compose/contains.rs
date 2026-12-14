@@ -12,6 +12,7 @@ use crate::provider::compose::{Compose, ConceptRef, Include};
 use crate::provider::{CodeSystemProvider, Concept, error::ProviderError};
 
 use super::{ComposeError, Expander, Item, Role, well_formed};
+use crate::registry::ResolveError;
 
 /// What an include's own system says about a code.
 enum Contained {
@@ -103,11 +104,22 @@ impl Expander<'_> {
     ) -> Result<Option<Item>, ComposeError> {
         let mut found = None;
         for include in &compose.include {
-            if let Some(item) =
-                self.include_contains(include, Role::Include, system, version, code, language)?
-            {
-                found = Some(item);
-                break;
+            match self.include_contains(include, Role::Include, system, version, code, language) {
+                Ok(Some(item)) => {
+                    found = Some(item);
+                    break;
+                }
+                Ok(None) => {}
+                // NOTE: the includes are a union (<https://hl7.org/fhir/R5/valueset.html>), so an include
+                // of a version the server lacks leaves the code to the others and is recorded as undecided.
+                Err(ComposeError::Resolve(ResolveError::UnknownVersion {
+                    url, version, ..
+                })) if self.resolver.is_some() => {
+                    if let Some(resolver) = self.resolver {
+                        resolver.undecided(format!("{url}|{version}"));
+                    }
+                }
+                Err(error) => return Err(error),
             }
         }
         // NOTE: the ecosystem answers an unresolvable reference by naming it
