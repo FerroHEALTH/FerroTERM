@@ -77,13 +77,13 @@ toml = { version = "1.1.6", default-features = false, features = ["std", "parse"
 # revocation check cleared it, and keeps those endpoints cleared for the
 # client's life; 0.41 builds `server-tls` on ferrohealth-server 0.16.
 # Verified against crates.io on 2026-12-04.
-ferrohealth-smart = { version = "=0.41.4", features = ["axum", "server-tls"] }
+ferrohealth-smart = { version = "=0.44.0", features = ["axum", "server-tls"] }
 # The FerroHEALTH console sign-in and session: the authorization code flow
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the four sign-in routes. Pinned
 # exactly, at the release beside ferrohealth-smart 0.41, whose `oidc` types
 # it carries. Verified against crates.io on 2026-12-04.
-ferrohealth-session = { version = "=0.39.0", features = ["axum"] }
+ferrohealth-session = { version = "=0.41.0", features = ["axum"] }
 # The FerroHEALTH health family: the readiness document, the indicator
 # registry and the process lifecycle, and the HTTP plumbing whose `health`
 # module serves `/health`, `/health/liveness` and `/health/readiness` over
@@ -103,7 +103,7 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # is the line ferrohealth-smart 0.41 builds on, so the lock holds one copy.
 # 0.16.5 installs that provider as the rustls process default in `run::Run`.
 # Verified against crates.io on 2026-12-10.
-ferrohealth-server = { version = "=0.16.5" }
+ferrohealth-server = { version = "=0.17.0" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
@@ -120,14 +120,14 @@ ferrohealth-secret = { version = "=0.2.2" }
 # ferrohealth-config 0.5, and an `https` collector's endpoint is kept cleared
 # for revocation; 0.6.4 requires rustls 0.23.48. Verified against crates.io
 # on 2026-12-10.
-ferrohealth-telemetry = { version = "=0.6.4" }
+ferrohealth-telemetry = { version = "=0.6.5" }
 # The FerroHEALTH usage report to FerroPULSE: envelope v2, the reporter, the
 # instance id and start claim, CI detection and the latency window, which
 # with `telemetry` records what the request log sees. Pinned exactly; 0.6
 # builds that window on ferrohealth-telemetry 0.6, and 0.8 speaks TLS 1.3
 # alone to the collector unless `[usage_report] min_version` lowers it.
 # 0.9.1 requires rustls 0.23.48. Verified against crates.io on 2026-12-10.
-ferrohealth-usage-report = { version = "=0.9.1" }
+ferrohealth-usage-report = { version = "=0.10.0" }
 # The Argon2id hashes of the Basic users the SMART tests configure, the
 # version and features ferrohealth-smart verifies them with. Verified against
 # crates.io on 2026-10-20.
@@ -220,7 +220,7 @@ fhir-search = { version = "0.2.1", default-features = false }
 # It builds its client from a ferrohealth-smart endpoint table
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
 # 0.33 builds on fhir-types 0.9.0 and ferrohealth-smart 0.41.
-ferrobridge-term = { version = "0.34.1", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+ferrobridge-term = { version = "0.35.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.
