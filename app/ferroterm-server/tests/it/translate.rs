@@ -220,7 +220,26 @@ async fn translate_refuses_what_it_cannot_answer() {
     let (status, body) = server
         .get(&format!("/r4b/ConceptMap/$translate?url=http://example.org/fhir/ConceptMap/nowhere&system={ANIMALS}&code=cat"))
         .await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    // NOTE: tx-ecosystem IG requirements.md at c624672, `$translate`: "A map the server does not
+    // know is therefore *not* a 4xx"; the answer says why in `issues`.
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let parameter = |name: &str| {
+        body["parameter"]
+            .as_array()
+            .expect("parameters")
+            .iter()
+            .find(|p| p["name"] == name)
+            .cloned()
+            .unwrap_or_else(|| panic!("no {name}: {body}"))
+    };
+    assert_eq!(parameter("result")["valueBoolean"], false, "{body}");
+    let issue = &parameter("issues")["resource"]["issue"][0];
+    assert_eq!(issue["code"], "not-found", "{body}");
+    assert_eq!(issue["details"]["coding"][0]["code"], "not-found", "{body}");
+    assert_eq!(
+        issue["extension"][0]["valueString"], "TRANSLATE_CONCEPTMAP_UNKNOWN",
+        "{body}"
+    );
     let (status, body) = server.get("/r4b/metadata").await;
     assert_eq!(status, StatusCode::OK);
     let concept_map = body["rest"][0]["resource"]

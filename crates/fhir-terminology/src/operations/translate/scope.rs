@@ -86,6 +86,11 @@ impl Scope {
             .collect()
     }
 
+    /// The value set, as the request named it.
+    pub(super) fn url(&self) -> &str {
+        &self.url
+    }
+
     /// The code system of the end of `group` this scope limits.
     fn scoped_end<'a>(&self, group: &'a Group) -> Option<&'a str> {
         match self.side {
