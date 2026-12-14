@@ -59,6 +59,10 @@ fn read_map(path: &std::path::Path) -> ConceptMap {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_delivery_builds_from_a_directory_or_a_zip_with_its_concept_maps() {
     let source = tempfile::tempdir().expect("tempdir");
     let root = write_delivery(source.path()).expect("writes");

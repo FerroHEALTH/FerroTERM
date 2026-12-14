@@ -5,6 +5,11 @@
 //! `ferroterm-build --fhir-package` and served side by side: each value set
 //! keeps its canonical and version (the draft `EEHRxF` act, Art 6(5)).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::Value;
 
@@ -29,6 +34,10 @@ fn two_releases() -> Server {
     Server::start_with_config(dir, config)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn codes(body: &Value) -> Vec<&str> {
     body.pointer("/expansion/contains")
         .and_then(Value::as_array)

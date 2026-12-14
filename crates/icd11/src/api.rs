@@ -14,6 +14,11 @@
 //! `<cache>/<linearization>/<language>/<id>.json`, the residual `/` spelled
 //! `~`; the root document goes to `<cache>/<linearization>/<language>/_root.json`.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the WHO ICD-11 API answers JSON-LD whose members take any JSON type"
+)]
+
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

@@ -4,6 +4,11 @@
 //! The JSON log format of `ferrohealth-telemetry` carries the startup and
 //! request fields a pipeline reads, the system and code among them.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
@@ -46,6 +51,10 @@ impl<'a> MakeWriter<'a> for Capture {
 }
 
 impl Capture {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) fn lines(&self) -> Vec<Value> {
         let bytes = self.0.lock().expect("lock").clone();
         String::from_utf8(bytes)

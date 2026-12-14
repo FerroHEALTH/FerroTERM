@@ -5,6 +5,11 @@
 //! default algorithms and under `[auth] post_quantum_only`, which narrows
 //! them to the ML-DSA parameter sets and refuses a classical list.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferrohealth_smart::config::ConfigError;
 use ferrohealth_smart::jws::algorithm::Algorithm;
 use ferrohealth_smart::jws::compact::{Header, encode};
@@ -30,6 +35,10 @@ fn ml_dsa_key() -> JwsKey {
 }
 
 /// `claims` signed with the ML-DSA-65 key as an access token.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn ml_dsa_token(claims: &Value) -> String {
     let mut header = Header::new(Algorithm::MlDsa65);
     header.kid = Some(ML_DSA_KID.to_owned());
@@ -38,6 +47,10 @@ fn ml_dsa_token(claims: &Value) -> String {
 }
 
 /// An issuer publishing the ES256 key `es256` and the ML-DSA-65 key.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn issuer(es256: &SigningKey) -> MockServer {
     let server = MockServer::start().await;
     let ml_dsa = ml_dsa_key()

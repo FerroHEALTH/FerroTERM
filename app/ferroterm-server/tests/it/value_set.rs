@@ -5,12 +5,21 @@
 //! (<https://hl7.org/fhir/R4B/valueset-operation-expand.html>,
 //! <https://hl7.org/fhir/R4B/valueset-operation-validate-code.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::fixture::{Server, base_of, parameters};
 use ferroterm_testkit::fhir::{ANIMALS, VS_ALL, VS_PETS};
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
     body["parameter"]
         .as_array()?
@@ -19,6 +28,10 @@ fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_by_get_and_post_returns_the_value_set_with_its_expansion() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -63,6 +76,10 @@ async fn expand_by_get_and_post_returns_the_value_set_with_its_expansion() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_of_an_unknown_value_set_is_not_found() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -86,6 +103,10 @@ async fn expand_of_an_unknown_value_set_is_not_found() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn validate_code_carries_the_declared_outputs_and_the_r5_issues() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -221,6 +242,10 @@ async fn an_implicit_snomed_value_set_carries_the_page_s_template() {
 /// `url` parameter (<https://hl7.org/fhir/R4B/snomedct.html>, "Implicit Value
 /// Sets"), on the system, edition, and version URIs.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_and_validate_code_answer_an_ecl_implicit_value_set() {
     use ferroterm_testkit::snomed::{ANIMAL, CAT, DOG, EDITION, VERSION, item, sctid};
     let server = Server::start();
@@ -367,6 +392,10 @@ async fn an_expansion_carries_the_publisher_only_with_the_definition() {
 /// stack overflow takes the server with it
 /// (`.claude/rules/reliability.md`). Found by the `ecl_parse` fuzz target.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_deeply_nested_expression_is_an_operation_outcome() {
     let server = Server::start();
     let deep = format!("{}138875005{}", "(".repeat(5_000), ")".repeat(5_000));
@@ -460,6 +489,10 @@ const VERSIONS: [&str; 4] = ["r4", "r4b", "r5", "r6"];
 /// `operationoutcome-issue-line` and `-issue-col` extensions
 /// (<https://hl7.org/fhir/extensions/StructureDefinition-operationoutcome-issue-line.html>,
 /// <https://hl7.org/fhir/extensions/StructureDefinition-operationoutcome-issue-col.html>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn line_and_column(issue: &Value) -> (Option<i64>, Option<String>) {
     let extension = |url: &str| {
         issue
@@ -488,6 +521,10 @@ fn line_and_column(issue: &Value) -> (Option<i64>, Option<String>) {
 /// counts characters, so the multi-byte term before the fault moves it by
 /// characters, not bytes. `issue.location` is never written.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_malformed_filter_expression_states_the_filter_and_the_column() {
     use ferroterm_testkit::snomed::{ANIMAL, CAT, item, sctid};
     let server = Server::start();
@@ -581,6 +618,10 @@ async fn a_malformed_implicit_expression_in_the_query_states_the_column_as_sent(
 /// The same `url` in a `Parameters` body names the parameter by its index in
 /// the body, and the column counts into its `valueUri`.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_malformed_implicit_expression_in_a_body_names_the_parameter() {
     let server = Server::start();
     let url = "http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20OR";
@@ -619,6 +660,10 @@ async fn a_malformed_implicit_expression_in_a_body_names_the_parameter() {
 /// (<https://hl7.org/fhir/R4B/valueset-operation-validate-code.html>,
 /// <https://hl7.org/fhir/R4B/operationoutcome.html#expression>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn validate_code_against_an_inline_value_set_states_the_filter_and_the_column() {
     use ferroterm_testkit::snomed::{ANIMAL, CAT, item, sctid};
     let server = Server::start();
@@ -666,6 +711,10 @@ async fn validate_code_against_an_inline_value_set_states_the_filter_and_the_col
 // (<https://hl7.org/fhir/R5/valueset-definitions.html#ValueSet.compose.property>);
 // a `property` the request names overrides it.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_returns_the_properties_compose_property_names() {
     let server = Server::start_with_resources();
     let value_set = |property: Value| {
@@ -719,6 +768,10 @@ async fn expand_returns_the_properties_compose_property_names() {
 // the codes stay distinguishable
 // (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.expansion.contains.version>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_compose_naming_two_versions_keeps_contains_version_when_forced_to_one() {
     let server = Server::start();
     let system = "http://example.org/fhir/CodeSystem/versioned";
@@ -761,6 +814,10 @@ async fn a_compose_naming_two_versions_keeps_contains_version_when_forced_to_one
 // (<https://hl7.org/fhir/extensions/StructureDefinition-structuredefinition-standards-status.html>),
 // marks the concept deprecated in the value set.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_concept_the_value_set_marks_deprecated_by_standards_status_is_warned_of() {
     let server = Server::start_with_resources();
     let value_set = json!({"resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/deprecating", "status": "active",
@@ -803,6 +860,10 @@ async fn a_concept_the_value_set_marks_deprecated_by_standards_status_is_warned_
 /// set" (tx-issue-type), and the issue names the filter in that value set
 /// (the ecosystem IG, requirements, Issues and Messages).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_unknown_concept_in_an_inline_constraint_is_a_value_set_refusal_at_its_filter() {
     let server = Server::start();
     for version in VERSIONS {

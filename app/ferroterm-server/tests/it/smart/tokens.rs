@@ -155,6 +155,10 @@ async fn a_token_typed_as_another_kind_is_refused() {
 // RFC 7515 §4.1.4: without a `kid` the server cannot tell which of two usable
 // keys signed the token, and it refuses rather than guessing.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_naming_no_key_against_two_usable_keys_is_refused() {
     let first = SigningKey::generate("k1");
     let second = SigningKey::generate("k2");

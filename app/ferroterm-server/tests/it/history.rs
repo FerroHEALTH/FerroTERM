@@ -9,6 +9,11 @@
 //! and `entry.response` its status, `ETag`, and `lastModified`; the delete is an
 //! entry with no resource.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use axum::body::Body;
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
@@ -19,6 +24,10 @@ use crate::fixture::{self, Server};
 const BASES: [&str; 4] = ["r4", "r4b", "r5", "r6"];
 
 /// A complete `CodeSystem` holding one concept `code`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system(url: &str, code: &str) -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -31,6 +40,10 @@ fn code_system(url: &str, code: &str) -> Value {
 }
 
 /// A `ValueSet` over one system.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(url: &str) -> Value {
     json!({
         "resourceType": "ValueSet",
@@ -48,6 +61,10 @@ async fn delete(server: &Server, uri: &str) -> StatusCode {
 }
 
 /// The entries of a Bundle.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn entries(body: &Value) -> Vec<Value> {
     body.get("entry")
         .and_then(Value::as_array)
@@ -56,6 +73,10 @@ fn entries(body: &Value) -> Vec<Value> {
 }
 
 /// The text at `pointer` in `value`, or the empty string.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn text<'a>(value: &'a Value, pointer: &str) -> &'a str {
     value
         .pointer(pointer)
@@ -64,6 +85,10 @@ fn text<'a>(value: &'a Value, pointer: &str) -> &'a str {
 }
 
 /// The interaction codes the capability statement declares for `resource_type`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn interactions(body: &Value, resource_type: &str) -> Vec<String> {
     body.pointer("/rest/0/resource")
         .and_then(Value::as_array)
@@ -237,6 +262,10 @@ async fn a_create_by_post_is_listed_as_a_post_to_the_type() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_type_history_lists_every_resource_of_the_type() {
     let server = Server::start_persisting();
     for base in BASES {
@@ -363,6 +392,10 @@ async fn a_loaded_resource_and_an_unpersisting_type_answer_an_empty_history() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_version_another_release_cannot_read_keeps_its_response_and_says_why() {
     let server = Server::start_persisting();
     let map = json!({

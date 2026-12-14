@@ -17,6 +17,11 @@
 //! optional here, so a record a newer service writes still draws, and the
 //! whole record is kept as the service sent it for the download.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 use http::StatusCode;
 use serde::Deserialize;
 

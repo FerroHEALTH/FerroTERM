@@ -10,6 +10,11 @@
 //! defines `url` and `version`
 //! (<https://hl7.org/fhir/R4B/codesystem.html#search>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::Value;
 
@@ -220,6 +225,10 @@ async fn a_loaded_supplement_reads_at_its_id_and_is_listed_by_search() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_search_returns_the_persisted_and_the_loaded_code_systems() {
     let server = Server::start_persisting();
     let colours = serde_json::json!({
@@ -285,6 +294,10 @@ async fn instance_lookup_answers_exactly_where_the_version_declares_it() {
 }
 
 /// The concept `code` of a rendered `CodeSystem`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn concept<'a>(body: &'a Value, code: &str) -> &'a Value {
     body["concept"]
         .as_array()
@@ -295,6 +308,10 @@ fn concept<'a>(body: &'a Value, code: &str) -> &'a Value {
 }
 
 /// The `parent` property values of a rendered concept.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parents(concept: &Value) -> Vec<&str> {
     concept["property"]
         .as_array()

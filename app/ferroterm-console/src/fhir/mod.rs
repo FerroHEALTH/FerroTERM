@@ -8,6 +8,11 @@
 //! server ([`crate::upstream::Upstream`]), so no token reaches the browser.
 //! No component builds a request, and no second client exists.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 pub(crate) mod activity;
 pub(crate) mod capability;
 pub(crate) mod code_system;

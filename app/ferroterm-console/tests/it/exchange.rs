@@ -6,6 +6,11 @@
 //! §3.1.3.7), and the refresh grant (RFC 6749 §6), as the relying party the
 //! console signs in through runs them for the console's `[oidc]`.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use ferrohealth_secret::secret::Secret;
@@ -49,6 +54,10 @@ async fn exchange(oidc: OidcSection, pending: &PendingSignIn) -> Result<SignedIn
 }
 
 /// Exchanges a code at `provider` after it answers `status` with `body`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn exchanged(
     provider: &Provider,
     pending: &PendingSignIn,
@@ -61,6 +70,10 @@ async fn exchanged(
 
 /// Exchanges a code at `provider` for a token answer carrying the ID Token
 /// `claims` sign under `header` with `key`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn with_id_token(
     provider: &Provider,
     pending: &PendingSignIn,
@@ -74,6 +87,10 @@ async fn with_id_token(
 
 /// Exchanges a code for an ID Token of `claims` signed with the published
 /// key.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn with_claims(
     provider: &Provider,
     pending: &PendingSignIn,
@@ -90,6 +107,10 @@ async fn with_claims(
 }
 
 /// The claims of a valid ID Token for `pending`, with `change` applied.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn claims_with(
     provider: &Provider,
     pending: &PendingSignIn,
@@ -216,6 +237,10 @@ async fn a_public_client_sends_no_authorization_header() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refusal_keeps_its_status_and_rfc_6749_error_code() {
     let provider = Provider::start().await;
     let error = exchanged(
@@ -259,6 +284,10 @@ async fn a_refusal_whose_body_names_no_error_code_is_still_a_refusal() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_server_error_is_a_refusal_the_operator_can_retry() {
     let provider = Provider::start().await;
     let error = exchanged(&provider, &pending(), 503, &json!({}))
@@ -269,6 +298,10 @@ async fn a_server_error_is_a_refusal_the_operator_can_retry() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_answer_that_is_no_token_response_is_refused() {
     let provider = Provider::start().await;
     let error = exchanged(&provider, &pending(), 200, &json!({"token": "x"}))
@@ -279,6 +312,10 @@ async fn an_answer_that_is_no_token_response_is_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_access_token_that_is_not_a_bearer_token_is_refused() {
     let provider = Provider::start().await;
     let error = exchanged(
@@ -293,6 +330,10 @@ async fn an_access_token_that_is_not_a_bearer_token_is_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_answer_without_an_id_token_is_refused() {
     let provider = Provider::start().await;
     let error = exchanged(
@@ -473,6 +514,10 @@ async fn an_id_token_that_is_no_jwt_is_refused() {
 
 /// The error of an exchange whose ID Token carries `claims` changed by
 /// `change`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn refused_for(change: impl FnOnce(&mut Value)) -> OidcError {
     let provider = Provider::start().await;
     let pending = pending();
@@ -575,6 +620,10 @@ async fn an_id_token_with_another_sign_ins_nonce_is_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refresh_sends_the_refresh_grant_and_reads_the_rotated_tokens() {
     let provider = Provider::start().await;
     provider
@@ -622,6 +671,10 @@ async fn a_refresh_sends_the_refresh_grant_and_reads_the_rotated_tokens() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refresh_answer_that_names_no_scope_leaves_the_scopes_unchanged() {
     let provider = Provider::start().await;
     provider
@@ -638,6 +691,10 @@ async fn a_refresh_answer_that_names_no_scope_leaves_the_scopes_unchanged() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refused_refresh_is_an_answered_refusal() {
     let provider = Provider::start().await;
     provider

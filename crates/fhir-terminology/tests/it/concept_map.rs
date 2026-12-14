@@ -479,6 +479,10 @@ fn every_target_code_is_checked_against_its_code_system() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_r6_element_comment_reads_from_the_field_and_from_the_extension() {
     // R6 declares `ConceptMap.group.element.comment`; R5 and earlier carry the
     // same fact in an extension, so a document written either way has to read

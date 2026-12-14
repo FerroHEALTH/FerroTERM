@@ -11,6 +11,11 @@
 //! instead of refusing the request: `result` false, with an `invalid-data`
 //! warning at the coding itself.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -18,6 +23,10 @@ use crate::fixture::{Server, parameter, parameters};
 use ferroterm_testkit::fhir::{ANIMALS, VS_PETS};
 
 /// The issues of a validation answer as (severity, expression) pairs.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issues(body: &Value) -> Vec<(String, String)> {
     parameter(body, "issues")
         .and_then(|issues| issues.pointer("/resource/issue"))
@@ -37,15 +46,27 @@ fn issues(body: &Value) -> Vec<(String, String)> {
 }
 
 /// A string member, or the empty string when there is none.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn text(value: Option<&Value>) -> String {
     value.and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn result(body: &Value) -> bool {
     parameter(body, "result").expect("a result")["valueBoolean"] == true
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_coding_without_a_code_is_not_a_valid_code_of_a_value_set() {
     let server = Server::start_with_resources();
     for coding in [json!({"system": ANIMALS}), json!({"display": "Dog"})] {
@@ -69,6 +90,10 @@ async fn a_coding_without_a_code_is_not_a_valid_code_of_a_value_set() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_codeable_concept_without_a_code_to_judge_fails_against_the_value_set() {
     let server = Server::start_with_resources();
     let no_code = json!({"coding": [{"system": ANIMALS}]});
@@ -102,6 +127,10 @@ async fn a_codeable_concept_without_a_code_to_judge_fails_against_the_value_set(
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_coding_the_code_system_cannot_check_is_not_a_valid_code() {
     let server = Server::start();
     for (input, expression) in [
@@ -135,6 +164,10 @@ async fn a_coding_the_code_system_cannot_check_is_not_a_valid_code() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn naming_nothing_to_validate_is_still_a_request_error() {
     let server = Server::start();
     let (status, _) = server

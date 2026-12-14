@@ -305,6 +305,10 @@ mod tests {
 
     /// The members `json` names, in an otherwise minimal document of
     /// `version`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn inline(version: FhirVersion, json: &str) -> TerminologyCapabilities {
         let mut document: serde_json::Map<String, serde_json::Value> =
             serde_json::from_str(json).expect("the fixture is a JSON object");

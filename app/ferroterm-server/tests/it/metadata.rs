@@ -268,6 +268,10 @@ async fn every_version_declares_the_implicit_value_set_forms_each_system_resolve
 const OPERATION_LEVEL: &str = "https://ferroterm.eu/fhir/StructureDefinition/operation-level";
 
 /// The levels one declared operation carries, in the order the server wrote them.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn levels_of(operation: &serde_json::Value) -> Vec<String> {
     operation["extension"]
         .as_array()

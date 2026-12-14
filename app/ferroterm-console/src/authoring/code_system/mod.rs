@@ -15,6 +15,11 @@
 //! deletes a concept, because a code that has been published has to keep
 //! meaning what it meant; retiring it is the change that says so.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "an authored resource is edited as FHIR JSON before the console writes it"
+)]
+
 use serde_json::Value;
 
 use crate::fhir::release::{Release, Rewritable, rewritten};

@@ -5,6 +5,11 @@
 //! (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>, Extensions), each
 //! placed where its context admits it (FHIR Extensions Pack 5.4.0).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -13,6 +18,10 @@ use crate::fixture::{Server, parameters};
 const SYSTEM: &str = "http://example.org/fhir/CodeSystem/echoes";
 const SD: &str = "http://hl7.org/fhir/StructureDefinition/";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system() -> Value {
     json!({"resourceType": "CodeSystem", "url": SYSTEM, "status": "active", "content": "complete", "concept": [
         {"code": "a", "display": "A", "definition": "The first",
@@ -33,6 +42,10 @@ fn code_system() -> Value {
     ]})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set() -> Value {
     json!({"resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/echoes", "status": "active",
     "compose": {"include": [{"system": SYSTEM, "concept": [
@@ -44,6 +57,10 @@ fn value_set() -> Value {
     ]}]}})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand(root: &str, extra: &[(&str, Value)]) -> Value {
     let server = Server::start();
     let mut pairs = vec![
@@ -59,6 +76,10 @@ async fn expand(root: &str, extra: &[(&str, Value)]) -> Value {
     body
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn entry<'a>(body: &'a Value, code: &str) -> &'a Value {
     body.get("expansion")
         .and_then(|e| e.get("contains"))
@@ -71,6 +92,10 @@ fn entry<'a>(body: &'a Value, code: &str) -> &'a Value {
 
 /// The echoed extensions of an entry as (url suffix, value) pairs, leaving out
 /// the cross-version property extensions R4 and R4B carry.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn echoed(entry: &Value) -> Vec<(String, Value)> {
     entry
         .get("extension")
@@ -92,6 +117,10 @@ fn echoed(entry: &Value) -> Vec<(String, Value)> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_code_system_and_the_value_set_extensions_are_echoed_on_each_entry() {
     for root in ["/r4b", "/r5"] {
         let body = expand(root, &[]).await;
@@ -122,6 +151,10 @@ async fn the_code_system_and_the_value_set_extensions_are_echoed_on_each_entry()
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_value_set_definition_is_echoed_when_definitions_are_asked() {
     let body = expand("/r5", &[("property", json!({"valueString": "definition"}))]).await;
     assert_eq!(
@@ -138,6 +171,10 @@ async fn the_value_set_definition_is_echoed_when_definitions_are_asked() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_inactive_designation_carries_the_inactive_use_code() {
     let body = expand("/r4b", &[]).await;
     let designations = entry(&body, "a")["designation"]
@@ -159,6 +196,10 @@ async fn an_inactive_designation_carries_the_inactive_use_code() {
 
 // NOTE: tx-ecosystem requirements, Inactive, Deprecated and Not-Selectable Codes: a concept the value set deprecates is reported as one its code system deprecates.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_concept_the_value_set_deprecates_answers_its_status_when_asked() {
     let deprecating = json!({"resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/deprecating", "status": "active",
     "compose": {"include": [{"system": SYSTEM, "concept": [

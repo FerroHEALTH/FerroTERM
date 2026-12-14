@@ -14,6 +14,11 @@
 //! specification governs the artifact layout: our own design, shared with the
 //! other builds.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

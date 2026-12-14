@@ -7,6 +7,11 @@
 //! IETF Language Codes). The value set is HL7 Terminology's, vendored
 //! verbatim by `scripts/vendor/tho.sh`.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the registry reads its vendored source data as JSON"
+)]
+
 use std::sync::LazyLock;
 
 use crate::provider::error::ProviderError;

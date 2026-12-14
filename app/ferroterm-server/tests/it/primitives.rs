@@ -6,6 +6,11 @@
 //! answered as a `400` with the element path
 //! (<https://hl7.org/fhir/R4B/http.html#2.21.0.10.1>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -13,6 +18,10 @@ use crate::fixture::{self, Server};
 
 const SYSTEM: &str = "http://ferroterm.test/CodeSystem/forms";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn forms() -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -29,6 +38,10 @@ fn forms() -> Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn refused(server: &Server, version: &str, body: &Value) -> Value {
     let response = server
         .put(&format!("/{version}/CodeSystem/forms"), body)
@@ -52,6 +65,10 @@ async fn refused(server: &Server, version: &str, body: &Value) -> Value {
     outcome
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expression(outcome: &Value) -> String {
     outcome
         .pointer("/issue/0/expression/0")
@@ -60,6 +77,10 @@ fn expression(outcome: &Value) -> String {
         .to_owned()
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn stored(server: &Server, version: &str, body: &Value) {
     let response = server
         .put(&format!("/{version}/CodeSystem/forms"), body)

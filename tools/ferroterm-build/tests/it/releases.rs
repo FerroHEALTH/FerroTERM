@@ -185,6 +185,10 @@ fn a_release_without_its_required_version_or_beside_another_source_is_refused() 
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_gps_freeset_writes_a_value_set_of_its_active_concepts() {
     let releases = tempfile::tempdir().expect("tempdir");
     tables::write_releases(releases.path()).expect("writes");

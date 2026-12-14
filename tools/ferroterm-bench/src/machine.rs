@@ -29,6 +29,10 @@ pub(super) struct Machine {
 }
 
 /// The machine, from `sysctl` on macOS and `/proc` on Linux.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the container runtime names itself in the environment, which is no configuration"
+)]
 pub(super) fn machine() -> Machine {
     let sysctl = |name: &str| {
         Command::new("sysctl")

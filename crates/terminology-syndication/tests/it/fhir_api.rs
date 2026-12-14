@@ -55,6 +55,10 @@ impl Source for ApiSource {
     }
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn bundle(entries: &[serde_json::Value], next: Option<&str>) -> serde_json::Value {
     let mut links = vec![serde_json::json!({"relation": "self", "url": "self"})];
     if let Some(next) = next {
@@ -70,6 +74,10 @@ fn bundle(entries: &[serde_json::Value], next: Option<&str>) -> serde_json::Valu
 
 /// Mounts a two-page `ValueSet` search, empty `CodeSystem` and `ConceptMap`
 /// searches, and the resource behind each listed value set.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn service() -> MockServer {
     let server = MockServer::start().await;
     let base = format!("{}/fhir", server.uri());
@@ -273,6 +281,10 @@ async fn a_subscribed_canonical_no_listing_carries_is_named() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_code_system_without_content_is_left_behind_with_its_term() {
     let server = MockServer::start().await;
     let stub = serde_json::json!({

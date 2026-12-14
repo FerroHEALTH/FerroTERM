@@ -4,6 +4,11 @@
 //! `POST [base]` with a `batch` Bundle
 //! (<https://hl7.org/fhir/R4B/http.html#transaction>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -11,16 +16,28 @@ use crate::fixture::Server;
 use ferroterm_testkit::fhir::{ANIMALS, VS_PETS};
 
 /// A `batch` Bundle of `entries`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn batch(entries: &[Value]) -> Value {
     json!({"resourceType": "Bundle", "type": "batch", "entry": entries})
 }
 
 /// A `GET` entry for `url`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn get(url: &str) -> Value {
     json!({"request": {"method": "GET", "url": url}})
 }
 
 /// A `POST` entry invoking `url` with a `Parameters` body.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn post(url: &str, parameters: &[Value]) -> Value {
     json!({
         "request": {"method": "POST", "url": url},
@@ -29,6 +46,10 @@ fn post(url: &str, parameters: &[Value]) -> Value {
 }
 
 /// The `response.status` of each entry, in order.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn statuses(body: &Value) -> Vec<&str> {
     body["entry"]
         .as_array()
@@ -39,6 +60,10 @@ fn statuses(body: &Value) -> Vec<&str> {
 }
 
 /// The named parameter of an entry's `Parameters` resource.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parameter<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
     entry
         .get("resource")?
@@ -49,6 +74,10 @@ fn parameter<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_batch_runs_every_operation_and_answers_one_entry_each_in_order() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -101,6 +130,10 @@ async fn a_batch_runs_every_operation_and_answers_one_entry_each_in_order() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_failing_entry_carries_its_own_outcome_and_leaves_the_others_standing() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -152,6 +185,10 @@ async fn a_failing_entry_carries_its_own_outcome_and_leaves_the_others_standing(
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_transaction_bundle_is_refused_with_not_supported() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -174,6 +211,10 @@ async fn a_transaction_bundle_is_refused_with_not_supported() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_bundle_of_another_type_and_a_body_that_is_no_bundle_are_refused() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -193,6 +234,10 @@ async fn a_bundle_of_another_type_and_a_body_that_is_no_bundle_are_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_entry_method_the_server_does_not_answer_is_refused_alone() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -227,6 +272,10 @@ async fn a_batch_answers_on_every_served_version() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_entry_keeps_its_full_url_so_a_client_can_pair_it_with_its_request() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -263,6 +312,10 @@ async fn the_capability_statement_declares_the_batch_interaction() {
 // that only holds because a batch entry can never reach a write. This pins the
 // invariant so an arm added to `version/batch.rs` cannot open a bypass silently.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_batch_entry_never_reaches_a_write() {
     let server = Server::start_persisting();
     let system = json!({

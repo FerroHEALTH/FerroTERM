@@ -5,6 +5,11 @@
 //! `X-Cache-Id`, `$versions`, and the `ValueSet` read and search
 //! (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/requirements.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use axum::body::Body;
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
@@ -19,6 +24,10 @@ const BROKEN_VS: &str = "http://example.org/fhir/ValueSet/broken";
 
 /// A `ValueSet` stating no `status`, which is 1..1
 /// (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.status>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set_without_status() -> Value {
     json!({"resourceType": "ValueSet", "url": INLINE_VS,
         "compose": {"include": [{"system": INLINE_CS, "concept": [{"code": "x"}]}]}})
@@ -26,22 +35,38 @@ fn value_set_without_status() -> Value {
 
 /// A `ValueSet` whose filter states no `value`, which is 1..1 through R5
 /// (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.compose.include.filter.value>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set_with_a_valueless_filter() -> Value {
     json!({"resourceType": "ValueSet", "url": BROKEN_VS, "status": "active",
         "compose": {"include": [{"system": INLINE_CS,
             "filter": [{"property": "concept", "op": "is-a"}]}]}})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn inline_code_system() -> Value {
     json!({"resourceType": "CodeSystem", "url": INLINE_CS, "version": "1", "status": "active",
         "content": "complete", "concept": [{"code": "x", "display": "Ex"}, {"code": "y", "display": "Why"}]})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn inline_value_set() -> Value {
     json!({"resourceType": "ValueSet", "url": INLINE_VS, "status": "active",
         "compose": {"include": [{"system": INLINE_CS, "concept": [{"code": "x"}]}]}})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
     body["parameter"]
         .as_array()?
@@ -49,6 +74,10 @@ fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
         .find(|p| p["name"] == name)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn post_with(
     server: &Server,
     uri: &str,
@@ -65,6 +94,10 @@ async fn post_with(
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn tx_resources_serve_a_request_and_only_that_request() {
     let server = Server::start();
     let (status, body) = server
@@ -107,6 +140,10 @@ async fn tx_resources_serve_a_request_and_only_that_request() {
 /// at its discretion (<https://hl7.org/fhir/R4B/validation.html>), so a
 /// supplied value set stating no `status` still serves the request.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_supplied_resource_missing_a_required_element_still_serves_the_request() {
     let server = Server::start();
     let (status, body) = server
@@ -128,6 +165,10 @@ async fn a_supplied_resource_missing_a_required_element_still_serves_the_request
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_tx_resource_the_request_never_resolves_does_not_refuse_it() {
     let server = Server::start();
     let (status, body) = server
@@ -146,6 +187,10 @@ async fn a_tx_resource_the_request_never_resolves_does_not_refuse_it() {
 }
 
 /// A value set whose one filter carries a modifier extension.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set_with_a_filter_modifier() -> Value {
     json!({"resourceType": "ValueSet", "url": INLINE_VS, "status": "active",
         "compose": {"include": [{"system": INLINE_CS, "filter": [{
@@ -156,6 +201,10 @@ fn value_set_with_a_filter_modifier() -> Value {
 // An implementation SHALL NOT process an element carrying a modifier extension
 // it does not understand (<https://hl7.org/fhir/R4B/extensibility.html#modifierExtension>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_value_set_with_an_unknown_modifier_extension_is_refused() {
     let server = Server::start();
     for (operation, coded) in [("$expand", false), ("$validate-code", true)] {
@@ -201,6 +250,10 @@ async fn a_value_set_with_an_unknown_modifier_extension_is_refused() {
 // a whole code system the server does not hold may hold it (terminology
 // ecosystem IG test cases 1.11.0, `infer-unknown-system`).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn infer_system_past_an_unheld_code_system_is_refused_naming_it() {
     let server = Server::start();
     let unheld = "http://example.org/fhir/CodeSystem/unheld";
@@ -231,6 +284,10 @@ async fn infer_system_past_an_unheld_code_system_is_refused_naming_it() {
 }
 
 /// A supplement for a version of `INLINE_CS` the request does not hold.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn supplement_of_another_version() -> Value {
     json!({"resourceType": "CodeSystem", "url": "http://example.org/fhir/CodeSystem/inline-fr",
         "version": "1", "status": "active", "content": "supplement", "language": "fr",
@@ -242,6 +299,10 @@ fn supplement_of_another_version() -> Value {
 // so one for a version the request does not hold leaves the request served,
 // and a request that requires it is refused as naming a missing supplement.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_supplied_supplement_of_an_unheld_version_applies_to_nothing() {
     let server = Server::start();
     let request = |extra: Vec<Value>| {
@@ -276,6 +337,10 @@ async fn a_supplied_supplement_of_an_unheld_version_applies_to_nothing() {
 /// the `IssueType` code system, where `structure` is for content the server
 /// cannot parse (<https://hl7.org/fhir/R4B/codesystem-issue-type.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_tx_resource_the_request_resolves_refuses_it_by_the_element_at_fault() {
     let server = Server::start();
     let (status, body) = server
@@ -305,6 +370,10 @@ async fn a_tx_resource_the_request_resolves_refuses_it_by_the_element_at_fault()
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_tx_resource_of_another_type_is_refused() {
     let server = Server::start();
     let (status, body) = server
@@ -328,6 +397,10 @@ async fn a_tx_resource_of_another_type_is_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_cache_front_loads_resources_and_ends() {
     let server = Server::start();
     let (status, body) = server

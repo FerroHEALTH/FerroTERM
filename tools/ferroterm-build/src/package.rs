@@ -15,6 +15,11 @@
 //! byte, so each resource keeps its canonical and version, and two releases
 //! land side by side.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::fs;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};

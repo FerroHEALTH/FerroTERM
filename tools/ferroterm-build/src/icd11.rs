@@ -13,6 +13,11 @@
 //! and `browserUrl` are properties; the postcoordination scales sit in
 //! `scales.json`. No FHIR specification governs the layout: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

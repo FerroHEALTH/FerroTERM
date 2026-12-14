@@ -9,6 +9,11 @@
 //! (`batch/batch-validate`) plus the ecosystem's `$validate-code` semantics
 //! (#265).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -16,6 +21,10 @@ use crate::fixture::Server;
 use ferroterm_testkit::fhir::{ANIMALS, VS_PETS};
 
 /// The `validation` entries of an answer, in order.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn validations(body: &Value) -> Vec<&Value> {
     body["parameter"]
         .as_array()
@@ -27,6 +36,10 @@ fn validations(body: &Value) -> Vec<&Value> {
 }
 
 /// One validation's output by name.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn output<'a>(validation: &'a Value, name: &str) -> Option<&'a Value> {
     validation["parameter"]
         .as_array()?
@@ -34,6 +47,10 @@ fn output<'a>(validation: &'a Value, name: &str) -> Option<&'a Value> {
         .find(|p| p["name"] == name)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn coding(code: &str) -> Value {
     json!({"name": "validation", "resource": {"resourceType": "Parameters", "parameter": [
         {"name": "coding", "valueCoding": {"system": ANIMALS, "code": code}}
@@ -41,6 +58,10 @@ fn coding(code: &str) -> Value {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn every_validation_answers_in_its_own_slot_in_order() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -79,6 +100,10 @@ async fn every_validation_answers_in_its_own_slot_in_order() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_validation_states_its_own_inputs_over_the_shared_ones() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -112,6 +137,10 @@ async fn a_validation_states_its_own_inputs_over_the_shared_ones() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_validation_the_server_cannot_run_answers_an_outcome_beside_the_others() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -154,6 +183,10 @@ async fn the_operation_is_offered_on_post_alone() {
 // `CodeSystem/$validate-code`, so the shared `url` names a code system
 // (<https://hl7.org/fhir/R4B/codesystem-operation-validate-code.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_code_system_route_validates_against_the_code_system_the_url_names() {
     let server = Server::start_with_resources();
     let code = |code: &str| {

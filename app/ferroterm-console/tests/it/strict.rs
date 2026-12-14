@@ -11,6 +11,10 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 use crate::provider::{console, get, send, text};
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn capabilities_that_do_not_decode_at_their_release_draw_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -50,6 +54,10 @@ async fn about_at(base: &str) -> String {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_about_page_draws_a_statement_that_does_not_decode_as_its_refusal() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -81,6 +89,10 @@ async fn the_about_page_draws_an_unreachable_server_as_its_refusal() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_value_set_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -105,6 +117,10 @@ async fn a_value_set_that_does_not_decode_at_its_release_draws_the_error_state()
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_concept_map_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -130,6 +146,10 @@ async fn a_concept_map_that_does_not_decode_at_its_release_draws_the_error_state
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_lookup_answer_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -169,6 +189,10 @@ async fn a_lookup_answer_that_does_not_decode_at_its_release_draws_the_error_sta
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_validation_answer_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -215,6 +239,10 @@ async fn a_validation_answer_that_does_not_decode_at_its_release_draws_the_error
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_history_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -251,6 +279,10 @@ async fn a_history_that_does_not_decode_at_its_release_draws_the_error_state() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_listing_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -292,6 +324,10 @@ async fn a_listing_that_does_not_decode_at_its_release_draws_the_error_state() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_code_system_that_does_not_decode_at_its_release_draws_the_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -343,6 +379,10 @@ async fn a_code_system_that_does_not_decode_at_its_release_draws_the_error_state
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn names_that_do_not_decode_at_their_release_draw_the_operation_page_s_error_state() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

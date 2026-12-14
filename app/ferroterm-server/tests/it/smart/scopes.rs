@@ -104,6 +104,10 @@ async fn a_token_with_the_scope_writes_and_one_without_it_is_refused() {
 // (<https://hl7.org/fhir/R4B/conceptmap-operation-closure.html>), so it is
 // gated with the writes; SMART names no scope for it.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn closure_is_gated_as_a_concept_map_update() {
     let key = SigningKey::generate("k1");
     let mock = issuer(&key).await;
@@ -160,6 +164,10 @@ async fn the_version_one_write_scope_is_accepted() {
 // person signed in to an editor carries
 // (<https://hl7.org/fhir/smart-app-launch/scopes-and-launch-context.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_user_update_scope_writes_a_put_and_a_user_create_scope_does_not() {
     let key = SigningKey::generate("k1");
     let mock = issuer(&key).await;
@@ -209,6 +217,10 @@ async fn a_user_update_scope_writes_a_put_and_a_user_create_scope_does_not() {
 // the system one
 // (<https://hl7.org/fhir/smart-app-launch/scopes-and-launch-context.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_version_one_user_write_scope_creates_a_concept_map() {
     let key = SigningKey::generate("k1");
     let mock = issuer(&key).await;

@@ -7,6 +7,11 @@
 //! No FHIR specification governs these routes, so these are our own design
 //! (#579).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -16,6 +21,10 @@ use tower::ServiceExt as _;
 use crate::support::{Entry, Harness, TestClock};
 
 /// One request, answered as JSON.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn json(router: &Router, request: Request<Body>) -> (StatusCode, Value) {
     let response = router
         .clone()
@@ -263,6 +272,10 @@ async fn health_answers_and_an_unknown_route_does_not() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn health_withdraws_readiness_once_the_service_drains() {
     let harness = Harness::new().await;
     let service = harness.service(

@@ -8,6 +8,10 @@ use crate::fhir::compose::stored::StoredValueSet;
 use crate::fhir::version::FhirVersion;
 
 /// The `ValueSet` a save of `draft` sends at R4B, as a JSON value.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn resource(draft: &Draft) -> Value {
     serde_json::from_str(
         &draft
@@ -19,6 +23,10 @@ fn resource(draft: &Draft) -> Value {
 
 /// The `Parameters` a preview of `page` of `draft` sends at R4B, written
 /// with its members in order.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn preview(draft: &Draft, page: &Preview) -> String {
     serde_json::from_str::<Value>(
         &draft
@@ -223,6 +231,10 @@ fn an_exclude_carries_no_display_because_the_server_ignores_one() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_update_carries_back_every_element_the_form_does_not_draw() {
     // An update replaces the whole resource
     // (<https://hl7.org/fhir/R4B/http.html#update>), so what the composer
@@ -366,6 +378,10 @@ fn the_first_page_sends_no_offset() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_resource_read_back_round_trips_through_the_draft() {
     let document: Value = serde_json::from_str(
         r#"{"resourceType":"ValueSet","id":"local","meta":{"versionId":"3"},
@@ -421,6 +437,10 @@ fn a_resource_read_back_round_trips_through_the_draft() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_resource_the_server_stamped_no_version_on_is_read_only() {
     let document: Value = serde_json::from_str(
         r#"{"resourceType":"ValueSet","id":"national","url":"https://terminology.example/vs/n",
@@ -441,6 +461,10 @@ fn a_resource_the_server_stamped_no_version_on_is_read_only() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_resource_carrying_no_compose_opens_on_an_empty_clause() {
     let document: Value =
         serde_json::from_str(r#"{"resourceType":"ValueSet","id":"x","status":"draft"}"#)

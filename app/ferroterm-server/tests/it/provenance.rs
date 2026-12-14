@@ -6,6 +6,11 @@
 //! canonical. The draft `EEHRxF` implementing act Art 6 admits a national code
 //! only with a validated mapping whose versions and provenance are recorded.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -35,6 +40,10 @@ fn two_releases() -> Server {
 }
 
 /// The entries of a searchset, by resource.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn resources(bundle: &Value) -> Vec<&Value> {
     bundle
         .get("entry")
@@ -46,6 +55,10 @@ fn resources(bundle: &Value) -> Vec<&Value> {
 }
 
 /// The `match` parts of a `$translate` answer.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn matches(body: &Value) -> Vec<&Value> {
     body.get("parameter")
         .and_then(Value::as_array)
@@ -56,6 +69,10 @@ fn matches(body: &Value) -> Vec<&Value> {
 }
 
 /// The value of the part `name` of `parameter`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn part<'a>(parameter: &'a Value, name: &str) -> Option<&'a Value> {
     parameter
         .get("part")
@@ -125,6 +142,10 @@ async fn a_maps_provenance_reads_by_its_canonical_on_every_r4_family_base() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_written_provenance_is_kept_and_found_by_its_target() {
     let server = two_releases();
     let written = json!({"resourceType": "Provenance",
@@ -146,6 +167,10 @@ async fn a_written_provenance_is_kept_and_found_by_its_target() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_capability_statement_declares_provenance_search_by_target() {
     let server = two_releases();
     let (_, statement) = server.get("/r4/metadata").await;

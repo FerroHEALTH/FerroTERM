@@ -3,6 +3,11 @@
 
 //! One entity as the ICD-API serves it, in as many languages as were cached.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the WHO ICD-11 API answers JSON-LD whose members take any JSON type"
+)]
+
 use std::collections::BTreeSet;
 
 use serde_json::Value;

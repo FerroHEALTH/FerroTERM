@@ -22,6 +22,10 @@ use wiremock::matchers::{body_string_contains, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// The token endpoint of `server` issuing `token`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn issues(server: &MockServer, token: &str) {
     Mock::given(method("POST"))
         .and(path("/token"))
@@ -110,6 +114,10 @@ async fn a_reload_refused_twice_is_a_refused_reload() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_endpoint_that_refuses_is_a_failed_reload() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
@@ -204,6 +212,10 @@ fn ml_dsa_65_pem() -> String {
 // RFC 9449 §4.2 asks only for an asymmetric algorithm, and RFC 9964 names
 // ML-DSA for JOSE: an ML-DSA DPoP key signs every proof with its parameter set.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_ml_dsa_dpop_key_signs_its_proofs_with_ml_dsa() {
     use base64::Engine as _;
     let dir = tempfile::tempdir().expect("tempdir");

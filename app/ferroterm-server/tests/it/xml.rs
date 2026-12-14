@@ -4,6 +4,11 @@
 //! FHIR XML on the wire: `_format`, `Accept`, and `Content-Type` choose the
 //! format on every route (<https://hl7.org/fhir/R4B/http.html#mime-type>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferroterm_testkit::fhir::{ANIMALS, VS_ALL, VS_PETS};
 use fhir_types::schema::Schemas;
 use fhir_types::xml::{from_xml, to_xml};
@@ -15,12 +20,20 @@ use crate::fixture::Server;
 const XML: &str = "application/fhir+xml; charset=utf-8";
 const JSON: &str = "application/fhir+json; charset=utf-8";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parsed(schemas: &Schemas, body: &str) -> Value {
     let object = from_xml(schemas, body).expect("well-formed FHIR XML");
     let text = serde_json::to_string(&object).expect("the document writes");
     serde_json::from_str(&text).expect("the document parses")
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parameter<'a>(object: &'a Value, name: &str) -> Option<&'a Value> {
     object
         .get("parameter")?
@@ -144,6 +157,10 @@ async fn failures_and_unknown_formats_answer_in_the_negotiated_format() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_xml_parameters_body_is_accepted_and_a_malformed_one_refused() {
     let server = Server::start_with_resources();
     let r4b = &fhir_types::r4b::schema::SCHEMAS;
@@ -218,6 +235,10 @@ fn routes(server: &Server, version: &str) -> [String; 4] {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_accept_naming_no_served_format_is_not_acceptable_on_every_route_and_version() {
     // A server that cannot serve any format the client accepts answers `406`
     // (<https://hl7.org/fhir/R4B/http.html#mime-type>), in the default format.

@@ -9,6 +9,11 @@
 //! `search-lang-supplement-only`, `unknown-system-version`,
 //! `supplement-url-expand-v2`, `supplement-url-validate-v2`).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
 use fhir_terminology::operations::{CodingRef, Issue, OperationError, expand};
@@ -22,6 +27,10 @@ const TIERS: &str = "http://example.org/fhir/CodeSystem/tiered";
 const WORDS: &str = "http://example.org/fhir/CodeSystem/words";
 const SHARED: &str = "http://example.org/fhir/CodeSystem/shared";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system(url: &str, version: &str, extra: &Value, concepts: &Value) -> Value {
     let mut resource = json!({
         "resourceType": "CodeSystem", "url": url, "version": version, "status": "active",
@@ -33,6 +42,10 @@ fn code_system(url: &str, version: &str, extra: &Value, concepts: &Value) -> Val
     resource
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(id: &str, compose: &Value) -> (String, Value) {
     (
         format!("ValueSet-{id}.json"),
@@ -43,6 +56,10 @@ fn value_set(id: &str, compose: &Value) -> (String, Value) {
     )
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     let concept = |code: &str, display: &str| json!({"code": code, "display": display});
     let mut files = vec![

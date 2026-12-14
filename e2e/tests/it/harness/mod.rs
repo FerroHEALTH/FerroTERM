@@ -222,6 +222,10 @@ pub async fn sign_in(journey: &Journey, deployment: &SignedIn) -> String {
 }
 
 /// The server under test, or `None` when nothing names one.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub fn server() -> Option<String> {
     match std::env::var(BASE_URL_ENV) {
         Ok(base) => Some(base.trim_end_matches('/').to_owned()),
@@ -271,6 +275,10 @@ pub struct SignedIn {
 /// It is a second server beside the one [`server`] names: that one configures
 /// no issuer, which is the deployment the read-only journeys drive, and a
 /// server cannot be both at once.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub fn signed_in() -> Option<SignedIn> {
     // An empty value is what the harness script passes when it started no
     // issuer, and `var` answers that as a value rather than as absent.
@@ -292,6 +300,10 @@ pub fn signed_in() -> Option<SignedIn> {
 }
 
 /// A browser session on the configured WebDriver endpoint.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub async fn session() -> WebDriver {
     let endpoint =
         std::env::var(WEBDRIVER_ENV).unwrap_or_else(|_absent| DEFAULT_WEBDRIVER.to_owned());

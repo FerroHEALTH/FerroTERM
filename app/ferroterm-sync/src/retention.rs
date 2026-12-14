@@ -12,6 +12,11 @@
 //!
 //! No FHIR or SNOMED CT specification governs this: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the sync reads and keeps FHIR resources as JSON from its sources"
+)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

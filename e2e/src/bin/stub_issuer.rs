@@ -49,6 +49,10 @@ use ring::signature::ECDSA_P256_SHA256_FIXED_SIGNING;
 use ring::signature::EcdsaKeyPair;
 use ring::signature::KeyPair;
 use rustls::pki_types::pem::PemObject;
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 use serde_json::Value;
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -206,6 +210,10 @@ impl Keys {
     }
 
     /// The key set this issuer publishes (RFC 7517 §4, RFC 7518 §6.2.1).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn jwks(&self) -> Result<Value, Failure> {
         let x = self.public.get(1..33).ok_or("the point carries no X")?;
         let y = self.public.get(33..65).ok_or("the point carries no Y")?;
@@ -225,6 +233,10 @@ impl Keys {
     /// ES256 rather than RS256: this issuer generates its key at start, `ring`
     /// generates no RSA key, and the crate that does carries RUSTSEC-2023-0071.
     /// FerroTERM accepts every asymmetric algorithm RFC 7518 defines.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn sign(&self, claims: &Value, typ: &str) -> Result<String, Failure> {
         let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::ES256);
         header.kid = Some(KEY_ID.to_owned());
@@ -263,6 +275,10 @@ impl Stub {
     /// what makes FerroTERM declare `client-public` and `launch-standalone`
     /// and the console offer a sign-in
     /// (<https://hl7.org/fhir/smart-app-launch/conformance.html>).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn discovery(&self) -> Value {
         let issuer = &self.issuer;
         let public = &self.public;
@@ -399,6 +415,10 @@ impl Stub {
     }
 
     /// The token response for a checked authorization (RFC 6749 §5.1).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn minted_for(&self, pending: &Pending) -> Result<Value, Failure> {
         let now = jiff::Timestamp::now().as_second();
         let expires = now + LIFETIME_SECONDS;
@@ -551,6 +571,10 @@ impl Reply {
     }
 
     /// A JSON document.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn json(status: StatusCode, document: &Value) -> Self {
         Self::of(status, "application/json", &document.to_string())
     }
@@ -577,6 +601,10 @@ impl Reply {
     }
 
     /// The OAuth error answer of a refused token request (RFC 6749 §5.2).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn refusal(error: &str, description: &str) -> Self {
         Self::json(
             StatusCode::BAD_REQUEST,

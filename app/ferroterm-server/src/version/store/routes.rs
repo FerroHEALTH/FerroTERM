@@ -260,6 +260,10 @@ macro_rules! store {
             /// ballot also define `Bundle.issues` for this content, and both
             /// keep the entry form on that same page, so one shape serves
             /// every served version.
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "a Bundle entry's fullUrl is non-key randomness, a random version 4 UUID"
+            )]
             fn outcome(issue: Vec<OperationOutcomeIssue>) -> BundleEntry {
                 // NOTE: R5 `bdl-15` requires a `fullUrl` on every searchset entry, and a
                 // resource with no persistent identity takes a UUID

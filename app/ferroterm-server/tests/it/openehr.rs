@@ -16,6 +16,11 @@
 //! archetype id that the Archetype Object Model 2 specification §3.2 makes
 //! globally unique. This server reads it as an opaque canonical.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::Value;
 
@@ -81,6 +86,10 @@ async fn an_ac_code_expands_to_the_at_codes_it_constrains() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_code_outside_the_ac_code_is_not_in_its_value_set() {
     let server = Server::start_with_archetype_terminology();
     let ask = async |code: &str| {

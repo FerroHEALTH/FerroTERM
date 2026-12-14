@@ -5,6 +5,11 @@
 //! the ballot shares with R5, and the inputs it renames or adds
 //! (<https://hl7.org/fhir/6.0.0-snapshot1/terminology-service.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferroterm_testkit::fhir::{ANIMALS, CM_ANIMALS_COLOURS, COLOURS, VS_ALL, VS_PETS};
 use fhir_types::codec::{Json, Path, expect_object};
 use http::StatusCode;
@@ -12,6 +17,10 @@ use serde_json::{Value, json};
 
 use crate::fixture::{Server, parameter};
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn part<'a>(m: &'a Value, name: &str) -> Option<&'a Value> {
     m["part"].as_array()?.iter().find(|p| p["name"] == name)
 }
@@ -64,6 +73,10 @@ async fn the_metadata_resources_are_the_r6_ballot_and_say_so() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_operations_answer_in_the_r5_family_shapes_under_r6() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -153,6 +166,10 @@ async fn translate_under_r6_takes_only_the_source_names_and_the_target_inputs() 
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn r6_takes_a_repeated_display_language_and_refuses_what_it_does_not_implement() {
     let server = Server::start_with_resources();
     // R6 declares `displayLanguage` 0..* on ValueSet/$validate-code: the list is

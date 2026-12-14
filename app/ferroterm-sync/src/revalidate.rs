@@ -22,6 +22,11 @@
 //! The service reads two fields out of a searched resource it never writes
 //! back, so it models no FHIR resource of its own.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the sync reads and keeps FHIR resources as JSON from its sources"
+)]
+
 use std::collections::BTreeSet;
 
 use ferrobridge_term::client::Client;

@@ -22,6 +22,10 @@ const FUTURE: &str = "2999-01-01";
 
 /// A system whose concepts carry one status marker each, plus the two cases
 /// where markers meet.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lifecycle() -> serde_json::Value {
     let property = |code: &str, kind: &str| {
         serde_json::json!({
@@ -71,6 +75,10 @@ fn lifecycle() -> serde_json::Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lifecycle_set() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "ValueSet", "url": LIFECYCLE_SET, "version": "1.0",
@@ -431,6 +439,10 @@ fn a_deprecation_stated_through_the_standard_properties_earns_the_deprecation_no
 
 /// A primitive whose `value` is absent is legal FHIR when the element carries
 /// extensions (<https://hl7.org/fhir/R5/json.html#primitive>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn absent(kind: &str) -> serde_json::Value {
     serde_json::json!({
         "code": kind,
@@ -456,6 +468,10 @@ fn kind_element(kind: &str) -> &'static str {
 // present without a `value` states nothing: the property is absent, never an
 // empty string, a zero, or `false` (`.claude/rules/reliability.md`).
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_property_value_without_a_value_is_no_property_and_never_a_default() {
     let mut system = lifecycle();
     system["concept"] = serde_json::json!([
@@ -492,6 +508,10 @@ fn a_property_value_without_a_value_is_no_property_and_never_a_default() {
 // a concept whose code has no value is a defective resource, refused with a
 // typed error rather than stored under an empty code.
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_concept_whose_code_has_no_value_is_refused() {
     let mut system = lifecycle();
     system["concept"] = serde_json::json!([
@@ -526,6 +546,10 @@ const STANDARDS_STATUS: &str =
 /// A system whose concepts state their standing through a `status` of
 /// `inactive` and through the standards-status extension, alone and beside a
 /// `status` property.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn standing_world() -> World {
     let extension = |code: &str| serde_json::json!([{"url": STANDARDS_STATUS, "valueCode": code}]);
     let status = |code: &str| serde_json::json!([{"code": "status", "valueCode": code}]);
@@ -664,6 +688,10 @@ const RENAMED: &str = "http://example.org/fhir/CodeSystem/renamed";
 /// A system whose standard properties go by local codes: `lifecycle` and
 /// `gone` under the `concept-properties` URIs of `status` and `inactive`, and
 /// a `status` code declared under a URI of its own.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn renamed_world() -> World {
     let system = serde_json::json!({
       "resourceType": "CodeSystem",
@@ -728,6 +756,10 @@ const OWN_INACTIVE: &str = "http://example.org/fhir/CodeSystem/own-inactive";
 // <https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): `$lookup` answers it
 // as stated beside the derived standard `inactive`.
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lookup_answers_an_inactive_property_under_another_uri_as_stated() {
     let system = serde_json::json!({
       "resourceType": "CodeSystem",

@@ -6,6 +6,11 @@
 //!
 //! No FHIR specification governs a reload, so these are our own design (#578).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::sync::Arc;
 
 use axum::Router;
@@ -26,12 +31,20 @@ fn serving(config: Config) -> Serving {
     Serving::new(config, state, crate::fixture::telemetry())
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn get(router: &Router, uri: &str) -> (StatusCode, Value) {
     let request = Request::get(uri).body(Body::empty()).expect("request");
     json(router.clone().oneshot(request).await.expect("response")).await
 }
 
 /// One admin request, answered as plain JSON: the admin surface is not FHIR.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn admin(router: &Router, request: Request<Body>) -> (StatusCode, Value) {
     let response = router.clone().oneshot(request).await.expect("response");
     let status = response.status();
@@ -59,6 +72,10 @@ async fn scrape(router: &Router) -> String {
 }
 
 /// The systems `GET /r4b/metadata?mode=terminology` names.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn terminology_systems(router: &Router) -> Vec<String> {
     let (status, body) = get(router, "/r4b/metadata?mode=terminology").await;
     assert_eq!(status, StatusCode::OK, "the statement answers");
@@ -412,6 +429,10 @@ fn an_unset_address_configures_no_admin_listener() {
 const SNOMED: &str = "http://snomed.info/sct";
 
 /// The versions `GET /r4b/metadata?mode=terminology` names for `system`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn terminology_versions(router: &Router, system: &str) -> Vec<String> {
     let (status, body) = get(router, "/r4b/metadata?mode=terminology").await;
     assert_eq!(status, StatusCode::OK, "the statement answers");

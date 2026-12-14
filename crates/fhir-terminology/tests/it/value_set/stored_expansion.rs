@@ -5,6 +5,11 @@
 //! be expanded: synthetic value sets in the shapes of the ecosystem's
 //! `stored-expansion` cases (test cases 1.12.0).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::operations::value_set_validate_code::{self, ValueSetValidateInput};
 use fhir_terminology::operations::{OperationError, expand};
@@ -20,12 +25,20 @@ const SYSTEM: &str = "http://example.org/fhir/CodeSystem/stored";
 const SET: &str = "http://example.org/fhir/ValueSet/stored";
 
 /// A stored entry of `SYSTEM` at version 1.0.0.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn entry(code: &str, display: &str) -> Value {
     json!({"system": SYSTEM, "version": "1.0.0", "code": code, "display": display})
 }
 
 /// The stored expansion of the suite's shape: `a`, an inactive `b`, and an
 /// abstract `c` holding `c1`, made from `SYSTEM` 1.0.0 with `made` recorded.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn stored(made: &[Value]) -> Value {
     let b = json!({"system": SYSTEM, "version": "1.0.0", "code": "b", "display": "Beta",
         "inactive": true});
@@ -44,6 +57,10 @@ fn stored(made: &[Value]) -> Value {
 }
 
 /// An R5 value set with no compose and `expansion`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(expansion: &Value) -> Value {
     json!({
       "resourceType": "ValueSet", "url": SET, "version": "1.0.0",
@@ -52,6 +69,10 @@ fn value_set(expansion: &Value) -> Value {
 }
 
 /// `resource` read as an R5 `ValueSet` and reduced to the model.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn model(resource: &Value) -> ValueSetModel {
     let parsed: fhir_types::codec::Value =
         serde_json::from_str(&resource.to_string()).expect("the document parses");
@@ -64,6 +85,10 @@ fn model(resource: &Value) -> ValueSetModel {
 }
 
 /// `$expand` of `resource` inline, with `request` filling the rest.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn run(
     world: &World,
     resource: &Value,
@@ -78,10 +103,18 @@ fn run(
     )
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expanded(resource: &Value, request: ExpandInput) -> ExpansionOutcome {
     run(&World::of(&[]), resource, request).expect("expands")
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn refusal(resource: &Value, request: ExpandInput) -> (StoredRefusal, String) {
     match run(&World::of(&[]), resource, request) {
         Err(OperationError::StoredExpansion { reason, message }) => (reason, message),
@@ -210,6 +243,10 @@ fn the_request_narrows_the_stored_expansion() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn what_the_expansion_was_made_with_must_be_asked_for_again() {
     let made_active = value_set(&stored(&[
         json!({"name": "activeOnly", "valueBoolean": true}),
@@ -256,6 +293,10 @@ fn what_the_expansion_was_made_with_must_be_asked_for_again() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_display_language_is_the_one_the_expansion_was_made_in() {
     let plain = value_set(&stored(&[]));
     for language in ["en", "en-US"] {
@@ -309,6 +350,10 @@ fn the_display_language_is_the_one_the_expansion_was_made_in() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn content_the_expansion_does_not_carry_is_missing() {
     let plain = value_set(&stored(&[]));
     for property in ["inactive", "*"] {
@@ -354,6 +399,10 @@ fn content_the_expansion_does_not_carry_is_missing() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_part_of_an_expansion_answers_nothing() {
     let mut short = stored(&[]);
     short["total"] = json!(10);
@@ -370,6 +419,10 @@ fn a_part_of_an_expansion_answers_nothing() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_version_rule_must_name_the_version_the_expansion_was_made_from() {
     let plain = value_set(&stored(&[]));
     for (force, check, default) in [
@@ -432,6 +485,10 @@ fn a_version_rule_must_name_the_version_the_expansion_was_made_from() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_snomed_edition_names_every_version_of_it() {
     let sct = value_set(&json!({
       "timestamp": "2026-12-01T00:00:00Z", "total": 1,
@@ -466,6 +523,10 @@ fn a_snomed_edition_names_every_version_of_it() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_compose_over_a_code_system_the_server_lacks_falls_back_to_the_stored_expansion() {
     let mut pinned = value_set(&stored(&[]));
     pinned["compose"] = json!({"include": [{"system": SYSTEM, "version": "1.0.0"}]});
@@ -491,6 +552,10 @@ fn a_compose_over_a_code_system_the_server_lacks_falls_back_to_the_stored_expans
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_compose_that_can_be_expanded_is_expanded() {
     let world = World::of(&[(
         "CodeSystem-stored.json",
@@ -509,6 +574,10 @@ fn a_compose_that_can_be_expanded_is_expanded() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_r4_value_set_carries_its_expansion_properties_in_the_cross_version_extensions() {
     let resource = json!({
       "resourceType": "ValueSet", "url": SET, "status": "active",
@@ -560,6 +629,10 @@ fn an_r4_value_set_carries_its_expansion_properties_in_the_cross_version_extensi
 
 /// A world serving `SYSTEM` 1.0.0 with `a`, an inactive `b`, `c`, `c1` and a
 /// `d` the stored expansion leaves out.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn served() -> World {
     World::of(&[(
         "CodeSystem-stored.json",
@@ -577,6 +650,10 @@ fn served() -> World {
     )])
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn validated(
     resource: &Value,
     request: ValueSetValidateInput,
@@ -632,6 +709,10 @@ fn membership_is_answered_from_the_stored_codes_by_the_code_system() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_membership_question_is_refused_on_what_decides_membership() {
     let refused =
         |resource: &Value, request: ValueSetValidateInput| match validated(resource, request) {
@@ -678,6 +759,10 @@ fn a_membership_question_is_refused_on_what_decides_membership() {
 
 /// A world holding the stored value set alone, and an outer value set
 /// importing it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn importing(expansion: &Value) -> (World, Value) {
     let world = World::of(&[("ValueSet-stored.json", value_set(expansion))]);
     let outer = json!({

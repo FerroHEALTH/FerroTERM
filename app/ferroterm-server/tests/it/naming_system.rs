@@ -4,6 +4,11 @@
 //! `NamingSystem` read and search: a client resolves the namespace an OID, a
 //! URI or a local name stands for (<https://hl7.org/fhir/R4/namingsystem.html#search>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::{Value, json};
 
@@ -40,6 +45,10 @@ fn one_release() -> Server {
 }
 
 /// The ids of the resources of a searchset, sorted.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn ids(bundle: &Value) -> Vec<String> {
     let mut out: Vec<String> = bundle
         .get("entry")
@@ -163,6 +172,10 @@ async fn a_loaded_naming_system_reads_at_its_id() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_written_naming_system_is_found_beside_the_loaded_ones() {
     let server = one_release();
     let written = json!({"resourceType": "NamingSystem", "name": "Written",
@@ -182,6 +195,10 @@ async fn a_written_naming_system_is_found_beside_the_loaded_ones() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_capability_statement_declares_naming_system_read_and_search() {
     let server = one_release();
     for (base, status_definition) in [
@@ -246,6 +263,10 @@ const UNTYPED: &str = "synthetic-untyped";
 /// The 10.1.0 release with two invalid `NamingSystem` resources written into
 /// the package beside its valid ones: one with a `uniqueId` without `type`,
 /// one with no `id`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn release_with_invalid_naming_systems() -> Server {
     let dir = tempfile::tempdir().expect("tempdir");
     let release = imported(dir.path(), "10.1.0").expect("imports");
@@ -340,6 +361,10 @@ async fn an_invalid_naming_system_is_refused_alone_and_the_package_still_loads()
 }
 
 /// The status and the JSON body of a response that is no FHIR resource.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn answer(response: http::Response<axum::body::Body>) -> (StatusCode, Value) {
     let status = response.status();
     let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
@@ -349,6 +374,10 @@ async fn answer(response: http::Response<axum::body::Body>) -> (StatusCode, Valu
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn refused_package_resources_degrade_readiness_and_show_in_the_reload_answer() {
     let server = release_with_invalid_naming_systems();
 

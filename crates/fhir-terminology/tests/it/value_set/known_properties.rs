@@ -5,6 +5,11 @@
 //! `inactive` and `deprecated`, over a synthetic code system in the shape of
 //! the ecosystem's `known-properties` cases (test cases 1.12.0).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use fhir_terminology::operations::expand;
 use fhir_terminology::operations::expand::ExpandInput;
 use fhir_terminology::valueset::expansion::ExpansionOutcome;
@@ -17,6 +22,10 @@ const SYSTEM: &str = "http://example.org/fhir/CodeSystem/known";
 /// The code system: `notSelectable` declared under the local code
 /// `abstract`, concepts with a `status`, with only an `inactive` or a
 /// `deprecated` boolean, and one with no properties.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     let concept = |code: &str, properties: Value| json!({"code": code, "display": code, "property": properties});
     World::of(&[(
@@ -51,6 +60,10 @@ fn selected(world: &World, property: &str, op: &str, value: &str) -> Vec<String>
     codes
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expanded(world: &World, property: &str, op: &str, value: &str) -> ExpansionOutcome {
     let resource = json!({
       "resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/known", "status": "active",
@@ -220,6 +233,10 @@ fn an_expansion_states_the_status_of_a_deprecated_concept() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_deprecated_boolean_makes_the_concept_deprecated_in_a_validation() {
     let world = world();
     let resource = json!({

@@ -4,6 +4,11 @@
 //! The persisted `CodeSystem`, `ValueSet`, and `ConceptMap` resources on the
 //! wire (<https://hl7.org/fhir/R4B/http.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use axum::body::Body;
 use http::header::{ETAG, IF_MATCH, LAST_MODIFIED, LOCATION};
 use http::{Request, StatusCode};
@@ -14,6 +19,10 @@ use crate::fixture::{self, Server, header};
 const COLOURS: &str = "http://ferroterm.test/CodeSystem/colours";
 const COLOUR_SET: &str = "http://ferroterm.test/ValueSet/colours";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn colours(version: &str) -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -28,6 +37,10 @@ fn colours(version: &str) -> Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn colour_set() -> Value {
     json!({
         "resourceType": "ValueSet",
@@ -137,6 +150,10 @@ async fn a_persisted_value_set_expands_over_its_persisted_code_system() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_persisted_concept_map_answers_translate() {
     let server = Server::start_persisting();
     server.put("/r4b/CodeSystem/colours", &colours("1.0")).await;
@@ -339,6 +356,10 @@ const LIFECYCLE_SET: &str = "http://ferroterm.test/ValueSet/lifecycle";
 /// A system carrying one status marker per concept, with the R5 property set
 /// (<https://hl7.org/fhir/R5/codesystem-concept-properties.html>). A date the
 /// request is behind retires a concept and one still to come does not.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lifecycle() -> Value {
     let property = |code: &str, kind: &str| {
         json!({
@@ -382,6 +403,10 @@ fn lifecycle() -> Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lifecycle_set() -> Value {
     json!({
         "resourceType": "ValueSet",
@@ -393,6 +418,10 @@ fn lifecycle_set() -> Value {
 }
 
 /// The concepts of an expansion body, in the order the page carries them.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expansion_entries(body: &Value) -> &[Value] {
     body.get("expansion")
         .and_then(|expansion| expansion.get("contains"))
@@ -401,6 +430,10 @@ fn expansion_entries(body: &Value) -> &[Value] {
 }
 
 /// The codes of `entries`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expansion_codes(entries: &[Value]) -> Vec<&str> {
     entries
         .iter()
@@ -414,6 +447,10 @@ fn expansion_codes(entries: &[Value]) -> Vec<&str> {
 // make a concept inactive are the standard concept properties, which a
 // persisted resource carries as written on every version.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_concept_status_properties_answer_the_same_on_every_served_version() {
     let server = Server::start_persisting();
     assert_eq!(
@@ -504,6 +541,10 @@ async fn validate_code_calls_a_retired_concept_valid_and_inactive_on_every_versi
 // lifecycle properties come back as written, and `property=*` adds the
 // standard `notSelectable` the ecosystem requirements ask for.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_answers_the_declared_status_properties_as_written() {
     let server = Server::start_persisting();
     server.put("/r4/CodeSystem/lifecycle", &lifecycle()).await;
@@ -543,6 +584,10 @@ async fn lookup_answers_the_declared_status_properties_as_written() {
 }
 
 /// The interaction codes the capability statement declares on `resource_type`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn interactions(body: &Value, resource_type: &str) -> Vec<String> {
     body.get("rest")
         .and_then(|rest| rest.get(0))
@@ -565,6 +610,10 @@ fn interactions(body: &Value, resource_type: &str) -> Vec<String> {
 const R5_ONLY: (&str, &str) = ("copyrightLabel", "CC0-1.0");
 
 /// The searchset entries whose `search.mode` is `mode`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn entries_of<'a>(body: &'a Value, mode: &str) -> Vec<&'a Value> {
     body.get("entry")
         .and_then(Value::as_array)
@@ -581,6 +630,10 @@ fn entries_of<'a>(body: &'a Value, mode: &str) -> Vec<&'a Value> {
 }
 
 /// The `url`s a searchset matched.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn matched_urls(body: &Value) -> Vec<&str> {
     entries_of(body, "match")
         .into_iter()
@@ -589,6 +642,10 @@ fn matched_urls(body: &Value) -> Vec<&str> {
 }
 
 /// The three resource types, each written with an element only R5 defines.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn r5_only_resources() -> [(&'static str, &'static str, Value); 3] {
     let (label, value) = R5_ONLY;
     [
@@ -722,6 +779,10 @@ async fn a_resource_written_on_one_version_leaves_another_version_s_search_answe
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_concept_map_written_as_r4b_leaves_the_r5_search_answering() {
     let server = Server::start_persisting();
     let map = json!({
@@ -759,6 +820,10 @@ async fn a_concept_map_written_as_r4b_leaves_the_r5_search_answering() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_instance_lists_are_sorted_by_id_across_loaded_and_persisted() {
     let server = Server::start_persisting();
     for (resource_type, body) in [
