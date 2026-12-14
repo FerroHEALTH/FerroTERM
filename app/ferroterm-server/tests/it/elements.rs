@@ -151,6 +151,10 @@ const SUMMARY_SETS: [(&str, &str, &[&str], &[&str]); 12] = [
 const TAG_SYSTEM: &str = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
 
 /// The elements every entry of `body` carries, as one sorted list.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn elements_of(body: &Value) -> Vec<String> {
     let Some(entries) = body["entry"].as_array() else {
         return Vec::new();
@@ -166,6 +170,10 @@ fn elements_of(body: &Value) -> Vec<String> {
 }
 
 /// Whether every entry of `body` is marked as a subset.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn every_entry_is_subsetted(body: &Value) -> bool {
     let Some(entries) = body.get("entry").and_then(Value::as_array) else {
         return false;
@@ -413,6 +421,10 @@ async fn a_parameter_no_version_defines_is_still_refused() {
 }
 
 /// Whether `resource` carries the `SUBSETTED` tag.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn is_subsetted(resource: &Value) -> bool {
     resource
         .pointer("/meta/tag")
@@ -450,6 +462,10 @@ fn summary(schemas: &Schemas, resource_type: &str) -> Vec<&'static str> {
 
 /// The sorted member names of `resource` that `_summary=true` keeps: those
 /// the definition marks `isSummary`, plus `resourceType`, `id` and `meta`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn summary_members(resource: &Value, schemas: &Schemas, resource_type: &str) -> Vec<String> {
     let flagged = summary(schemas, resource_type);
     let mut names: Vec<String> = resource
@@ -466,6 +482,10 @@ fn summary_members(resource: &Value, schemas: &Schemas, resource_type: &str) -> 
 }
 
 /// The sorted member names of `resource`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn members(resource: &Value) -> Vec<String> {
     let mut names: Vec<String> = resource
         .as_object()
@@ -489,6 +509,10 @@ fn content_element(resource_type: &str) -> &'static str {
 
 /// A persisted resource of `resource_type` carrying a narrative and content
 /// that `_summary=text` leaves out.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn with_narrative(resource_type: &str, version: &str) -> Value {
     let url = format!("http://ferroterm.test/{resource_type}/summary-{version}");
     let text = json!({
@@ -930,6 +954,10 @@ async fn the_capability_statement_declares_summary() {
 
 /// A `CodeSystem` whose `title` and `version` carry an extension in their
 /// `_name` member (<https://hl7.org/fhir/R4B/json.html#primitive>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn with_primitive_extensions(version: &str) -> Value {
     let extension = json!({"extension": [{
         "url": "http://hl7.org/fhir/StructureDefinition/translation",

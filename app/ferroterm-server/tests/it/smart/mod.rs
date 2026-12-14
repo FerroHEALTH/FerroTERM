@@ -41,6 +41,10 @@ mod tokens;
 
 pub(super) const COLOURS: &str = "http://ferroterm.test/CodeSystem/colours";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn colours() -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -78,6 +82,10 @@ impl SigningKey {
     }
 
     /// The public key as a JWK (RFC 7517 §4, RFC 7518 §6.2.1).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(super) fn jwk(&self) -> Value {
         let url = base64::engine::general_purpose::URL_SAFE_NO_PAD;
         let x = self.public.get(1..33).expect("the point carries X");
@@ -94,6 +102,10 @@ impl SigningKey {
     }
 
     /// `claims` signed as an ES256 token naming this key.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(super) fn sign(&self, claims: &Value) -> String {
         let mut header = Header::new(Algorithm::ES256);
         header.kid = Some(self.kid.clone());
@@ -103,6 +115,10 @@ impl SigningKey {
     }
 
     /// `claims` signed with this key under a header the caller chose.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(super) fn sign_with(&self, header: &Header, claims: &Value) -> String {
         encode(header, claims, &EncodingKey::from_ec_der(&self.pkcs8)).expect("signs")
     }
@@ -112,6 +128,10 @@ impl SigningKey {
 ///
 /// RFC 9068 §2.2 requires `iss`, `exp`, `aud`, `sub`, `client_id`, `iat` and
 /// `jti`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn claims(issuer: &str, scope: &str, expires_in: i64) -> Value {
     let now = jiff::Timestamp::now().as_second();
     json!({
@@ -128,6 +148,10 @@ pub(super) fn claims(issuer: &str, scope: &str, expires_in: i64) -> Value {
 }
 
 /// The discovery document of the test issuer.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn discovery(base: &str) -> Value {
     json!({
         "issuer": base,
@@ -147,6 +171,10 @@ pub(super) fn discovery(base: &str) -> Value {
 
 /// The discovery document of an issuer a public client signs in to: no client
 /// authentication and the OpenID Connect scope.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn public_discovery(base: &str) -> Value {
     json!({
         "issuer": base,
@@ -163,6 +191,10 @@ pub(super) fn public_discovery(base: &str) -> Value {
 
 /// The discovery document of an issuer that omits every optional member and
 /// advertises a patient scope this server refuses.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn sparse_discovery(base: &str) -> Value {
     json!({
         "issuer": base,
@@ -175,6 +207,10 @@ pub(super) fn sparse_discovery(base: &str) -> Value {
 
 /// A `wiremock` issuer publishing the key set and the document `build` writes
 /// for its own base URL.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) async fn issuer_publishing(key: &SigningKey, build: fn(&str) -> Value) -> MockServer {
     let server = MockServer::start().await;
     let base = server.uri();
@@ -197,6 +233,10 @@ pub(super) async fn issuer(key: &SigningKey) -> MockServer {
 }
 
 /// A `PUT` of `body` at `uri` carrying `token`, when one is given.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) async fn put_with(
     server: &Server,
     uri: &str,
@@ -217,6 +257,10 @@ pub(super) async fn put_colours(server: &Server, token: Option<&str>) -> http::R
 }
 
 /// The capability strings of a served SMART configuration document.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn capabilities(document: &Value) -> Vec<String> {
     document["capabilities"]
         .as_array()
@@ -228,6 +272,10 @@ pub(super) fn capabilities(document: &Value) -> Vec<String> {
 }
 
 /// The served SMART configuration document of `version`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) async fn configuration(server: &Server, version: &str) -> Value {
     let (code, content_type, body) = server
         .get_text(

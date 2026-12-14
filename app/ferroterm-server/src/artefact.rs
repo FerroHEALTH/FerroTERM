@@ -96,6 +96,10 @@ impl std::fmt::Debug for Caches {
 
 impl Caches {
     /// Starts a cache holding `resources` and returns its id.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a cache id is non-key randomness, a random version 4 UUID"
+    )]
     pub fn start(&self, resources: Vec<Loaded>) -> String {
         let id = uuid::Uuid::new_v4().to_string();
         let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);

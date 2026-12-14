@@ -55,6 +55,10 @@ pub const AT_CODES_ELSEWHERE: &str =
 /// The rubric of each node is the display and the description is the
 /// definition, and the second language of the archetype is a designation, which
 /// is how an archetype carries both.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn at_codes() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem", "language": "en",
@@ -78,6 +82,10 @@ fn at_codes() -> serde_json::Value {
 }
 
 /// The `ac`-code as a `ValueSet` over two of those codes.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn ac_value_set() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "ValueSet",
@@ -91,6 +99,10 @@ fn ac_value_set() -> serde_json::Value {
 }
 
 /// The external system one `at`-code binds to, so the map has a target.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn bound_system() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem", "language": "en",
@@ -101,6 +113,10 @@ fn bound_system() -> serde_json::Value {
 }
 
 /// The archetype's `term_bindings` as a `ConceptMap`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn term_bindings() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "ConceptMap",
@@ -120,6 +136,10 @@ fn term_bindings() -> serde_json::Value {
 /// The archetype is the same one; the domain is not. Two producers of the same
 /// archetype mint two canonicals, and a server can hold both because a
 /// canonical is what identifies a code system.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn at_codes_elsewhere() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem", "language": "en",
@@ -138,6 +158,10 @@ fn at_codes_elsewhere() -> serde_json::Value {
 /// # Errors
 ///
 /// Returns the I\/O error when a file cannot be written.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub fn write_second_deployer(dir: &Path) -> std::io::Result<()> {
     std::fs::write(
         dir.join("CodeSystem-ft-example-elsewhere.json"),
@@ -158,6 +182,10 @@ pub fn write_second_deployer(dir: &Path) -> std::io::Result<()> {
 /// # Errors
 ///
 /// Returns the I/O error when a file cannot be written.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub fn write_archetype_terminology(dir: &Path) -> std::io::Result<()> {
     for (name, value) in [
         ("CodeSystem-ft-example-at-codes.json", at_codes()),

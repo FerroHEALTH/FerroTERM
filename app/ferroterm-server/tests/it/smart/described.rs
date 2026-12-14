@@ -30,6 +30,10 @@ fn entry(mock: &MockServer) -> IssuerEntry {
 
 /// The `[auth.issuer.<name>]` table of `mock` as another party's
 /// `federation` issuer, mapping the persons of `https://as.example.org`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn federation(mock: &MockServer) -> IssuerEntry {
     let section: FederationSection = serde_json::from_value(json!({
         "contact_point": false,
@@ -79,6 +83,10 @@ fn trusting(entries: Vec<IssuerEntry>, named: Option<&MockServer>) -> SmartSetup
 }
 
 /// The `oauth-uris` members of the r4b capability statement, by name.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn oauth_uris(server: &Server) -> Vec<(String, String)> {
     let (_, body) = server.get("/r4b/metadata").await;
     body.pointer("/rest/0/security/extension")
@@ -112,6 +120,10 @@ async fn refused(setup: SmartSetup) -> String {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_federation_issuer_written_first_is_never_described() {
     let key = SigningKey::generate("k1");
     let other = issuer(&key).await;

@@ -7,6 +7,11 @@
 //! supplements; `HL7/fhir-tx-ecosystem-ig` at `9c2bbce`,
 //! `input/pagecontent/requirements.md`).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::sync::Arc;
 
 use fhir_terminology::fhir_codesystem::load::{FhirVersion, load_file};
@@ -37,6 +42,10 @@ const SUPPLEMENT_GLOBAL: &str =
 
 /// A synthetic system with two tools of its own and two reserved spaces:
 /// `U…` with no default display, `L…` with the default display `Local tool`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn base() -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -62,6 +71,10 @@ fn base() -> Value {
 }
 
 /// A supplement of `BASE` of `kind`, global or not, defining `concepts`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn supplement(url: &str, kind: &str, global: bool, language: &str, concepts: &Value) -> Value {
     let mut extension = vec![json!({"url": SUPPLEMENT_TYPE, "valueCode": kind})];
     if global {
@@ -80,6 +93,10 @@ fn supplement(url: &str, kind: &str, global: bool, language: &str, concepts: &Va
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn model(
     dir: &tempfile::TempDir,
     name: &str,
@@ -93,6 +110,10 @@ fn model(
 /// The workshop, a second system with a `hammer` of its own, and the four
 /// supplements: a global and a referenced extension-codes supplement, a global
 /// French language pack and an Italian one that is not global.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn registry() -> Registry {
     let dir = tempfile::tempdir().expect("tempdir");
     let mut registry = Registry::default();
@@ -534,6 +555,10 @@ fn a_referenced_global_supplement_applies_once() {
 
 /// A system registered after its global supplement still receives it.
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_system_registered_after_its_global_supplement_receives_it() {
     let dir = tempfile::tempdir().expect("tempdir");
     let mut registry = Registry::default();

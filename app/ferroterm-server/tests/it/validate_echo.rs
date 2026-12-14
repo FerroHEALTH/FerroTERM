@@ -15,6 +15,10 @@ use crate::fixture::{Server, parameter};
 const VERSIONS: [&str; 4] = ["r4", "r4b", "r5", "r6"];
 
 /// A `codeableConcept` whose coding carries an extension and `userSelected`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn concept() -> Value {
     json!({"coding": [{
         "extension": [{"url": "http://example.org/StructureDefinition/note", "valueCode": "sent"}],
@@ -25,6 +29,10 @@ fn concept() -> Value {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_codeable_concept_comes_back_as_sent_on_every_version() {
     let server = Server::start_with_resources();
     for version in VERSIONS {

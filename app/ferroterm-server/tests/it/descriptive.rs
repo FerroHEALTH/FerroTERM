@@ -6,6 +6,11 @@
 //! defines the three on both resources
 //! (<https://hl7.org/fhir/R4/codesystem.html>, <https://hl7.org/fhir/R5/conceptmap.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::Value;
 
@@ -57,6 +62,10 @@ async fn a_loaded_code_system_and_concept_map_keep_their_descriptive_elements() 
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_fixtures_state_what_the_test_reads() {
     for name in ["taxonomy", "conceptmap"] {
         let path = format!(

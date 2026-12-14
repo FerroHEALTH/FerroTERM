@@ -17,6 +17,10 @@ const MAP: &str = "http://example.org/fhir/ConceptMap/versions";
 
 /// An R5 `CodeSystem` at `version`, with `status` and, when given, a coded
 /// `versionAlgorithm`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system(version: &str, status: &str, algorithm: Option<&str>) -> serde_json::Value {
     let mut resource = serde_json::json!({
       "resourceType": "CodeSystem", "url": SYSTEM, "version": version,
@@ -32,6 +36,10 @@ fn code_system(version: &str, status: &str, algorithm: Option<&str>) -> serde_js
     resource
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(version: &str, status: &str, algorithm: Option<&str>) -> serde_json::Value {
     let mut resource = serde_json::json!({
       "resourceType": "ValueSet", "url": SET, "version": version,
@@ -47,6 +55,10 @@ fn value_set(version: &str, status: &str, algorithm: Option<&str>) -> serde_json
     resource
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn concept_map(version: &str, status: &str) -> serde_json::Value {
     serde_json::json!({
       "resourceType": "ConceptMap", "url": MAP, "version": version,
@@ -147,6 +159,10 @@ fn an_active_version_is_chosen_over_a_later_draft() {
 // R4 and R4B carry `versionAlgorithm[x]` as the cross-version extension
 // (<https://hl7.org/fhir/R5/versions.html#extensions>).
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn r4_reads_the_algorithm_from_the_cross_version_extension() {
     let dir = tempfile::tempdir().expect("tempdir");
     let extension = |resource: &str| {

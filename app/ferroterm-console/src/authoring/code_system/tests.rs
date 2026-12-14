@@ -28,6 +28,10 @@ fn written(lifecycle: &Lifecycle) -> Vec<String> {
 
 /// The property value a concept writes for one row of a property declared
 /// with `kind`, holding `text`, as the R4B `CodeSystem` a save writes it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_body(code: &str, kind: &str, text: &str) -> Value {
     let mut draft = Draft::new();
     draft.url = "https://terminology.example/x".to_owned();
@@ -198,6 +202,10 @@ fn drafted() -> Draft {
 }
 
 /// The body of a draft, as a `Value` to read fields out of.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn body_of(draft: &Draft) -> Value {
     serde_json::from_str(
         &draft
@@ -224,6 +232,10 @@ fn a_save_writes_the_metadata_the_resource_requires() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_save_declares_the_lifecycle_properties_whatever_the_concepts_carry() {
     let mut draft = drafted();
     draft.concepts.clear();
@@ -242,6 +254,10 @@ fn a_save_declares_the_lifecycle_properties_whatever_the_concepts_carry() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_retired_concept_reaches_the_wire_as_the_standard_properties() {
     let body = body_of(&drafted());
     let concepts = body["concept"]
@@ -262,6 +278,10 @@ fn a_retired_concept_reaches_the_wire_as_the_standard_properties() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_designation_carries_its_language_its_use_and_its_value() {
     let body = body_of(&drafted());
     let concepts = body["concept"]
@@ -304,6 +324,10 @@ fn a_half_typed_row_is_left_out_rather_than_sent_empty() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_property_value_is_written_under_the_element_its_declared_type_names() {
     for (kind, text, expected) in [
         ("code", "abc", json!({"code": "p", "valueCode": "abc"})),
@@ -335,6 +359,10 @@ fn a_property_value_is_written_under_the_element_its_declared_type_names() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_value_that_is_not_of_its_declared_type_reaches_the_server_as_typed() {
     assert_eq!(
         value_body("p", "integer", "seven"),
@@ -344,6 +372,10 @@ fn a_value_that_is_not_of_its_declared_type_reaches_the_server_as_typed() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_stored_code_system_round_trips_into_the_form_and_back_out() {
     let stored: Value = serde_json::from_str(
         r#"{"resourceType":"CodeSystem","id":"colours","meta":{"versionId":"4"},
@@ -400,6 +432,10 @@ fn a_stored_code_system_round_trips_into_the_form_and_back_out() {
 /// resource from what it drew would delete the rest of it silently, which
 /// is the failure class this case exists to catch.
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_save_carries_back_every_element_the_form_does_not_draw() {
     let stored: Value = serde_json::from_str(
         r#"{"resourceType":"CodeSystem","id":"colours","meta":{"versionId":"4"},
@@ -451,6 +487,10 @@ fn a_save_carries_back_every_element_the_form_does_not_draw() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_form_that_empties_an_element_removes_it_rather_than_sending_it_empty() {
     let stored: Value = serde_json::from_str(
         r#"{"resourceType":"CodeSystem","url":"https://terminology.example/colours",
@@ -478,6 +518,10 @@ fn a_form_that_empties_an_element_removes_it_rather_than_sending_it_empty() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_concept_with_no_status_reads_the_state_its_dates_imply() {
     let stored: Value = serde_json::from_str(
         r#"{"resourceType":"CodeSystem","status":"active","content":"complete","concept":[

@@ -23,6 +23,10 @@ const UNSTATED: &str = "http://example.org/fhir/CodeSystem/tiers-unstated";
 /// A synthetic English hierarchy `top` > `middle` > `bottom`, with German
 /// designations on `top` and `middle`, a Dutch supplement and a supplement
 /// that states no language.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     let german = |value: &str| serde_json::json!([{"language": "de", "value": value}]);
     let supplement = |url: &str, language: Option<&str>, concept: serde_json::Value| {

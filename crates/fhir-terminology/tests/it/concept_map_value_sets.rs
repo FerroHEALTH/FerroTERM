@@ -15,6 +15,10 @@ use crate::value_set::World;
 
 /// `cat` maps to every colour; every pet (`pet` and `kitten`) maps to `Green`; `plant` maps to a value set with no colour in it;
 /// anything else maps to the colours of `VS_ENUMERATED` (`RED`).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn model() -> ConceptMapModel {
     let document = serde_json::json!({
         "resourceType": "ConceptMap",

@@ -38,6 +38,10 @@ fn left_of(state: &ConsoleState, pair: &str) -> Option<(u32, u32)> {
 
 /// What a session route answer says is left: the idle seconds and the
 /// absolute seconds.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn left(response: http::Response<Body>) -> (u64, u64) {
     let body: Value = serde_json::from_str(&text(response).await).expect("JSON");
     let seconds = |key: &str| body.get(key).and_then(Value::as_u64).expect(key);
@@ -85,6 +89,10 @@ async fn a_read_leaves_the_session_s_idle_count_where_it_was() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_session_that_is_gone_or_never_was_answers_401() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
@@ -149,6 +157,10 @@ async fn a_signed_in_page_draws_the_session_watch_and_a_visitor_s_does_not() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_watch_of_a_session_whose_token_cannot_be_refreshed_ends_at_the_token_expiry() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;

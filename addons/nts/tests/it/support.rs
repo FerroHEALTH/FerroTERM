@@ -114,6 +114,10 @@ pub(crate) fn source(server: &MockServer, account: Account, clock: Arc<TestClock
 /// Where the mock issuer serves its metadata.
 pub(crate) const DISCOVERY: &str = "/realms/synthetic/.well-known/openid-configuration";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn mount_discovery(server: &MockServer) {
     let document = serde_json::json!({
         "issuer": format!("{}/realms/synthetic", server.uri()),
@@ -131,6 +135,10 @@ pub(crate) async fn mount_discovery(server: &MockServer) {
 }
 
 /// A token response body.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn token_body(
     access_token: &str,
     expires_in: i64,
@@ -159,6 +167,10 @@ pub(crate) fn issued(access_token: &str, expires_in: i64, refresh_token: &str) -
 
 /// The response a Keycloak realm gives to a spent or wrong credential
 /// (RFC 6749 §5.2 names `invalid_grant` for both).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn refused() -> ResponseTemplate {
     ResponseTemplate::new(400).set_body_json(serde_json::json!({
         "error": "invalid_grant",

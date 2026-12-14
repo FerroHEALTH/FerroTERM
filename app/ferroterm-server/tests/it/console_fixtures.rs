@@ -17,6 +17,11 @@
 //!   cargo nextest run -p ferroterm-server -E 'test(the_viewer_capability_fixtures)'
 //! ```
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -62,6 +67,10 @@ fn fixtures_dir() -> PathBuf {
 }
 
 /// `document` with its wall-clock element replaced by a fixed sentence.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn normalized(document: &Value) -> Value {
     let mut document = document.clone();
     if let Some(object) = document.as_object_mut()
@@ -73,6 +82,10 @@ fn normalized(document: &Value) -> Value {
 }
 
 /// `document` as the file holds it: pretty-printed, one trailing newline.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn recorded(document: &Value) -> String {
     let mut text = serde_json::to_string_pretty(document).expect("the document writes");
     text.push('\n');
@@ -80,6 +93,10 @@ fn recorded(document: &Value) -> String {
 }
 
 /// Every document the console reads, as (file name, body) in reading order.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn rendered(server: &Server) -> Vec<(String, Value)> {
     let mut documents = Vec::new();
     for root in ROOTS {
@@ -103,6 +120,14 @@ async fn rendered(server: &Server) -> Vec<(String, Value)> {
 /// change to the capability render is re-recorded by one command rather than
 /// by a test written and deleted for the occasion.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn the_viewer_capability_fixtures_match_what_the_server_renders() {
     let server = Server::start_with_every_loader();
     let dir = fixtures_dir();

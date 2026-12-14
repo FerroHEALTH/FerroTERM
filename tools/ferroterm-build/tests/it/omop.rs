@@ -20,6 +20,10 @@ fn built(vocabularies: &[String]) -> (tempfile::TempDir, omop::Report) {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_export_builds_codes_names_synonyms_properties_and_relations() {
     let (out, report) = built(&[]);
     assert_eq!(

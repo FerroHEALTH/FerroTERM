@@ -19,6 +19,10 @@ const VS_OVER_BAD: &str = "http://example.org/fhir/ValueSet/synthetic-over-bad";
 const CM_OVER_BAD: &str = "http://example.org/fhir/ConceptMap/synthetic-bad-to-good";
 
 /// The resources every package here carries, all valid in R4.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn valid() -> Vec<(&'static str, Value)> {
     vec![
         (
@@ -49,6 +53,10 @@ fn valid() -> Vec<(&'static str, Value)> {
 
 /// A `CodeSystem` whose concept states no `code`, which R4 requires (1..1,
 /// <https://hl7.org/fhir/R4/codesystem-definitions.html#CodeSystem.concept.code>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn invalid_code_system() -> (&'static str, Value) {
     (
         "CodeSystem-bad.json",
@@ -59,6 +67,10 @@ fn invalid_code_system() -> (&'static str, Value) {
 }
 
 /// A supplement of the invalid `CodeSystem`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn supplement_of_bad() -> (&'static str, Value) {
     (
         "CodeSystem-supplement.json",
@@ -71,6 +83,10 @@ fn supplement_of_bad() -> (&'static str, Value) {
 
 /// A `ValueSet` whose compose has no `include`, which R4 requires (1..*,
 /// <https://hl7.org/fhir/R4/valueset-definitions.html#ValueSet.compose.include>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn invalid_value_set() -> (&'static str, Value) {
     (
         "ValueSet-invalid.json",
@@ -82,6 +98,10 @@ fn invalid_value_set() -> (&'static str, Value) {
 
 /// A `ConceptMap` whose group has no `element`, which R4 requires (1..*,
 /// <https://hl7.org/fhir/R4/conceptmap-definitions.html#ConceptMap.group.element>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn invalid_concept_map() -> (&'static str, Value) {
     (
         "ConceptMap-invalid.json",
@@ -92,6 +112,10 @@ fn invalid_concept_map() -> (&'static str, Value) {
 }
 
 /// Writes `resources` as an R4 package directory under `root`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write_package(root: &Path, resources: &[(&str, Value)]) -> std::path::PathBuf {
     let package = root.join("package");
     std::fs::create_dir_all(&package).expect("creates");
@@ -105,6 +129,10 @@ fn write_package(root: &Path, resources: &[(&str, Value)]) -> std::path::PathBuf
 }
 
 /// A server over the valid resources and `extra`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn server_with(extra: Vec<(&'static str, Value)>) -> Server {
     let dir = tempfile::tempdir().expect("tempdir");
     let mut resources = valid();
@@ -200,6 +228,10 @@ async fn an_invalid_concept_map_is_refused_alone() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_value_set_over_a_refused_system_answers_as_over_an_absent_one() {
     let refused = server_with(vec![invalid_code_system()]);
     let absent = server_with(Vec::new());

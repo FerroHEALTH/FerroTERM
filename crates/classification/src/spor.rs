@@ -15,6 +15,11 @@
 //! Saved responses are the release; one build reads one kind, and RMS terms
 //! of one list, since each list is its own code system.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "this module reads the SPOR API's JSON responses by path, the seam where they become classifications"
+)]
+
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;

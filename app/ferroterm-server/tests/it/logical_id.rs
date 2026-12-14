@@ -11,6 +11,11 @@
 //! keeps the id it was authored with, so a client that knows the id reads it
 //! there; a resource that carries none keeps the id the server mints.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferroterm_server::config::{Config, TerminologySection};
 use ferroterm_server::state::{AppState, LoadError, instance_id};
 use http::StatusCode;
@@ -241,6 +246,10 @@ async fn the_longest_id_the_alphabet_admits_is_served() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn one_id_names_one_resource_of_each_type() {
     let dir = tempfile::tempdir().expect("tempdir");
     let resources = dir.path().to_path_buf();
@@ -276,6 +285,10 @@ async fn one_id_names_one_resource_of_each_type() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_authored_id_keeps_the_address_a_minted_id_would_have_taken() {
     let dir = tempfile::tempdir().expect("tempdir");
     let edition = dir.path().join("snomed");
@@ -330,6 +343,10 @@ async fn an_authored_id_keeps_the_address_a_minted_id_would_have_taken() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_write_onto_a_loaded_id_is_refused() {
     let dir = tempfile::tempdir().expect("tempdir");
     let resources = dir.path().to_path_buf();
@@ -372,6 +389,10 @@ async fn a_write_onto_a_loaded_id_is_refused() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_loaded_id_a_persisted_record_holds_refuses_the_load() {
     let dir = tempfile::tempdir().expect("tempdir");
     write_value_set(
@@ -439,6 +460,10 @@ fn loading(dir: &std::path::Path) -> Config {
 }
 
 /// The `fullUrl` of the first entry of a `searchset`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn full_url(body: &Value) -> String {
     body.get("entry")
         .and_then(|entries| entries.get(0))
@@ -449,6 +474,10 @@ fn full_url(body: &Value) -> String {
 }
 
 /// The `Parameters.parameter` of `name`, or `Value::Null`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parameter(body: &Value, name: &str) -> Value {
     body.get("parameter")
         .and_then(Value::as_array)
@@ -460,6 +489,10 @@ fn parameter(body: &Value, name: &str) -> Value {
 }
 
 /// Writes a minimal `ValueSet` resource, with `id` when one is given.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write_value_set(dir: &std::path::Path, name: &str, id: Option<&str>, url: &str) {
     let mut resource = serde_json::json!({
         "resourceType": "ValueSet",

@@ -18,6 +18,10 @@ use fhir_types::r4b::value_set::{
 use super::{TWO_VERSION, VS_BOTH_VERSIONS, World, two_version_world};
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_unknown_filter_operator_is_refused_at_load() {
     let dir = tempfile::tempdir().expect("tempdir");
     std::fs::write(

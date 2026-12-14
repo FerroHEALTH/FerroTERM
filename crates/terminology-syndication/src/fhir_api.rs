@@ -17,6 +17,11 @@
 //! No FHIR specification governs a feed built from a search; the mapping to an
 //! entry is our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "this module reads a FHIR server's search results by path, the seam where they become feed entries"
+)]
+
 use crate::model::{Category, CategoryTerm, ContentLink, Entry, Feed, LinkRel};
 use crate::source::{Authorization, SourceError};
 
@@ -217,6 +222,10 @@ mod tests {
     use crate::model::CategoryTerm;
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_resource_becomes_an_entry_the_selection_can_read() {
         let resource = serde_json::json!({
             "resourceType": "CodeSystem",
@@ -269,6 +278,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_code_system_without_content_is_named_as_such() {
         let resource = serde_json::json!({
             "resourceType": "CodeSystem", "id": "s", "url": "http://snomed.info/sct",
@@ -288,6 +301,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_resource_without_a_canonical_still_becomes_an_entry() {
         let resource = serde_json::json!({"resourceType": "ValueSet", "id": "x"});
         let entry = entry_of(
@@ -303,6 +320,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn the_next_link_is_followed_and_its_absence_ends_the_paging() {
         let page = serde_json::json!({"link": [
             {"relation": "self", "url": "https://example.invalid/fhir/ValueSet?_count=2"},

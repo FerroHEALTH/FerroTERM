@@ -5,6 +5,11 @@
 //! server's root, the request sent, and the status and body read back into
 //! the resource or the refusal.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 use http::StatusCode;
 use serde::de::DeserializeOwned;
 

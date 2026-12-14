@@ -14,6 +14,10 @@ use ferroterm_testkit::fhir::{ANIMALS, CM_ANIMALS_COLOURS, CM_FALLBACK, VS_ALL, 
 const SCT: &str = "http://snomed.info/sct";
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_by_get_and_post() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -83,6 +87,10 @@ async fn lookup_by_get_and_post() {
 /// to agree, or a server silently accepts an input it then ignores
 /// (<https://hl7.org/fhir/R4B/operations.html#3.2.0.6>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_undeclared_parameter_is_refused_on_get_and_on_post() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -116,6 +124,10 @@ async fn an_undeclared_parameter_is_refused_on_get_and_on_post() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_refusals_on_the_wire() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -206,6 +218,10 @@ async fn lookup_refusals_on_the_wire() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn validate_code_at_type_and_instance_level() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -282,6 +298,10 @@ async fn validate_code_at_type_and_instance_level() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn subsumes_at_type_and_instance_level() {
     let server = Server::start();
     let (animal, cat, dog) = (sctid(item(ANIMAL)), sctid(item(CAT)), sctid(item(DOG)));
@@ -360,6 +380,10 @@ async fn subsumes_at_type_and_instance_level() {
 /// order and wildcard are honoured
 /// (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/languages.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn accept_language_selects_the_display_when_no_parameter_does() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -477,6 +501,10 @@ fn source_code(base: &str) -> &'static str {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_answers_at_the_instance_level_on_every_version() {
     let server = Server::start_with_resources();
     let id = server.value_set_id_of(VS_PETS);
@@ -522,6 +550,10 @@ async fn expand_answers_at_the_instance_level_on_every_version() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn translate_answers_at_the_instance_level_on_every_version() {
     let server = Server::start_with_resources();
     let id = server.concept_map_id_of(CM_ANIMALS_COLOURS);
@@ -576,6 +608,10 @@ async fn translate_answers_at_the_instance_level_on_every_version() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_persisted_value_set_expands_at_its_instance_id() {
     let server = Server::start_persisting();
     let set = json!({
@@ -593,6 +629,10 @@ async fn a_persisted_value_set_expands_at_its_instance_id() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_persisted_value_set_without_a_canonical_expands_at_its_instance_id() {
     // "If the operation is not called at the instance level, one of the in
     // parameters url, context or valueSet must be provided"
@@ -616,6 +656,10 @@ async fn a_persisted_value_set_without_a_canonical_expands_at_its_instance_id() 
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn value_set_validate_code_answers_at_the_instance_level_on_every_version() {
     let server = Server::start_with_resources();
     let id = server.value_set_id_of(VS_PETS);
@@ -662,6 +706,10 @@ async fn value_set_validate_code_answers_at_the_instance_level_on_every_version(
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_instance_invocation_takes_the_instance_s_own_canonical_and_refuses_another() {
     let server = Server::start_with_resources();
     let id = server.value_set_id_of(VS_PETS);
@@ -731,6 +779,10 @@ async fn an_instance_invocation_takes_the_instance_s_own_canonical_and_refuses_a
 // names that version in its `not-found` issue, and the answer still reports
 // the system itself as unknown.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_unknown_system_version_is_named_in_its_issue() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -772,6 +824,10 @@ async fn an_unknown_system_version_is_named_in_its_issue() {
 // nothing to return, so `$lookup` answers the ones it can and no issue
 // (<https://hl7.org/fhir/R5/codesystem-operation-lookup.html>, `property`).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_leaves_out_a_property_nothing_defines() {
     let server = Server::start();
     let cat = sctid(item(CAT));

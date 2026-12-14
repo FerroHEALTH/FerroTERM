@@ -13,6 +13,10 @@ fn saved(draft: &MapDraft, version: FhirVersion) -> String {
 }
 
 /// `held`, a `ConceptMap` the server holds, opened at `version`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn opened(version: FhirVersion, held: &Value) -> MapDraft {
     version
         .decode(&held.to_string())
@@ -219,6 +223,10 @@ fn no_map_is_written_only_on_a_version_that_defines_it() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_element_the_form_never_drew_survives_a_save() {
     let held: Value = serde_json::from_str(
         r#"{"resourceType":"ConceptMap","id":"m","meta":{"versionId":"3"},
@@ -244,6 +252,10 @@ fn an_element_the_form_never_drew_survives_a_save() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_map_read_on_one_root_reaches_no_other_root_with_its_elements() {
     let held: Value = serde_json::from_str(
         r#"{"resourceType":"ConceptMap","url":"https://terminology.example/m",
@@ -265,6 +277,10 @@ fn a_map_read_on_one_root_reaches_no_other_root_with_its_elements() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_unmanaged_resource_states_no_version_to_update_from() {
     let held: Value = serde_json::from_str(
         r#"{"resourceType":"ConceptMap","url":"https://terminology.example/built","status":"active"}"#,

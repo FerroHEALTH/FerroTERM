@@ -27,6 +27,10 @@ use serde_json::{Value, json};
 
 const VERSION: &str = "0.0.1-synthetic";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn category(code: &str, display: &str, children: &[Value]) -> Value {
     nested(
         json!({"code": code, "display": display,
@@ -36,6 +40,10 @@ fn category(code: &str, display: &str, children: &[Value]) -> Value {
 }
 
 /// `concept` with `children` nested under it; FHIR JSON admits no empty array.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn nested(mut concept: Value, children: &[Value]) -> Value {
     if !children.is_empty()
         && let Some(object) = concept.as_object_mut()
@@ -45,6 +53,10 @@ fn nested(mut concept: Value, children: &[Value]) -> Value {
     concept
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn heading(code: &str, display: &str, kind: &str, children: &[Value]) -> Value {
     nested(
         json!({"code": code, "display": display,
@@ -55,6 +67,10 @@ fn heading(code: &str, display: &str, kind: &str, children: &[Value]) -> Value {
 }
 
 /// A scale heading and its values, `(digit, meaning)`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn scale(code: &str, kind: &str, values: &[(char, &str)]) -> Value {
     let children: Vec<Value> = values
         .iter()
@@ -66,6 +82,10 @@ fn scale(code: &str, kind: &str, values: &[(char, &str)]) -> Value {
     heading(code, &format!("Scale {code}"), kind, &children)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn release() -> Value {
     let extent = [
         ('0', "NO impairment"),
@@ -468,6 +488,10 @@ fn an_expansion_that_admits_qualified_codes_is_unclosed() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn every_other_code_system_is_served_as_a_fhir_code_system() {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().join("CodeSystem-other.json");

@@ -4,6 +4,11 @@
 //! Reading `CodeSystem` resources from JSON files: a directory of resources or
 //! a FHIR package's `package/` directory, in the FHIR version the files use.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "a terminology artifact is FHIR JSON, read member by member before it is indexed"
+)]
+
 use std::path::{Path, PathBuf};
 
 use fhir_types::codec::{DecodeError, Json, Path as ElementPath, expect_object};

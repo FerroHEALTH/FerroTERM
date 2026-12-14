@@ -15,6 +15,10 @@ use crate::fixture::{Server, parameter};
 
 const SCT: &str = "http://snomed.info/sct";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn part<'a>(m: &'a Value, name: &str) -> Option<&'a Value> {
     m["part"].as_array()?.iter().find(|p| p["name"] == name)
 }
@@ -54,6 +58,10 @@ async fn the_metadata_resources_are_r5() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_answers_definition_under_r5_only() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -117,6 +125,10 @@ async fn lookup_answers_definition_under_r5_only() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn validate_code_itemises_issues_under_r5_and_under_the_overlay_on_r4b() {
     let server = Server::start_with_resources();
     let request = json!({"resourceType": "Parameters", "parameter": [
@@ -295,6 +307,10 @@ async fn translate_speaks_the_r5_parameter_names() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_reads_a_property_sent_as_a_code() {
     let server = Server::start_with_resources();
     // `property` is declared as a string; a `code` specializes `string`
@@ -370,6 +386,10 @@ async fn code_system_validate_code_takes_lenient_display_validation() {
 /// subproperties, in R4B and in R5 (tx-ecosystem IG, `icd-11.md`, The
 /// Foundation link; the ecosystem's `lookup-mms-source-details`).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn source_details_writes_designation_parts_under_the_source_property() {
     use ferroterm_server::config::{Config, TerminologySection};
 

@@ -20,6 +20,10 @@ use crate::fixture::{self, Server};
 const BASES: [&str; 4] = ["r4", "r4b", "r5", "r6"];
 
 /// A complete `CodeSystem` with `url`, `version`, and one concept `code`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system(url: &str, version: &str, code: &str) -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -38,6 +42,10 @@ fn url_on(base: &str) -> String {
 }
 
 /// Asserts that `body` is the `duplicate` refusal naming `holder`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn assert_duplicate(status: StatusCode, body: &Value, holder: &str) {
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(body["resourceType"], "OperationOutcome", "{body}");
@@ -166,6 +174,10 @@ async fn the_holder_updates_and_another_version_is_written() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_write_onto_a_loaded_canonical_is_refused() {
     let dir = tempfile::tempdir().expect("tempdir");
     let resources = dir.path().to_path_buf();
@@ -302,6 +314,10 @@ async fn a_stored_duplicate_answers_from_the_most_recent_write() {
 }
 
 /// The `Parameters.parameter` of `name`, or `Value::Null`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parameter(body: &Value, name: &str) -> Value {
     body.get("parameter")
         .and_then(Value::as_array)
@@ -331,6 +347,10 @@ const CORE_VALUE_SET: &str = "http://hl7.org/fhir/ValueSet/administrative-gender
 
 /// Asserts that `body` is the `duplicate` refusal naming the core terminology
 /// of `fhir_version`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn assert_core_duplicate(status: StatusCode, body: &Value, fhir_version: &str) {
     assert_duplicate(
         status,
@@ -361,6 +381,10 @@ async fn a_code_system_onto_a_core_canonical_is_refused_on_every_version() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_value_set_onto_a_core_canonical_is_refused_on_every_version() {
     let server = Server::start_persisting();
     for base in BASES {
@@ -503,6 +527,10 @@ async fn a_stored_core_canonical_is_not_served_and_is_logged_at_startup() {
 
 /// The `result` and `version` a `CodeSystem/$validate-code` on `base`
 /// answers for `code`, at `version` when one is given.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn validate_code(
     server: &Server,
     base: &str,
@@ -598,6 +626,10 @@ async fn a_persisted_version_of_a_core_url_leaves_the_core_version_answering() {
 
 /// The `result` a `ValueSet/$validate-code` on `base` answers for the
 /// animals `code` in the value set `url`, at `version` when one is given.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn in_value_set(
     server: &Server,
     base: &str,
@@ -620,6 +652,10 @@ async fn in_value_set(
 }
 
 /// A `ValueSet` enumerating one animals `code`, at `url` and `version`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn enumerated(url: &str, version: &str, code: &str) -> Value {
     json!({
         "resourceType": "ValueSet",

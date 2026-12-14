@@ -155,6 +155,10 @@ fn server() -> Server {
     Server::start_with_config(dir, config)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn parameter<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
     body["parameter"]
         .as_array()?
@@ -175,6 +179,10 @@ fn encode(text: &str) -> String {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_answers_the_display_and_properties_of_each_release() {
     let server = server();
     for case in CASES {
@@ -289,6 +297,10 @@ async fn an_unloaded_version_is_an_operation_outcome_naming_it() {
 /// Every code of a `contains` list, nested entries included: a tree system's
 /// expansion nests children under their parent
 /// (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.expansion.contains.contains>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn flatten<'a>(contains: &'a Value, out: &mut Vec<&'a str>) {
     for entry in contains.as_array().into_iter().flatten() {
         out.extend(entry["code"].as_str());
@@ -297,6 +309,10 @@ fn flatten<'a>(contains: &'a Value, out: &mut Vec<&'a str>) {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn expand_enumerates_a_release_and_filters_its_tree() {
     let server = server();
     for case in CASES {
@@ -364,6 +380,10 @@ async fn a_dicom_context_group_expands_and_validates_over_the_loaded_dcm() {
 /// with NI, HI, HIN, SS, REGPID, and REGION, expanding as one value set over
 /// the HL7 Terminology the deployment loads (two of its codes here, CC0).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_ehds_identifier_types_expand_as_one_value_set() {
     let dir = tempfile::tempdir().expect("tempdir");
     let tho = dir.path().join("tho");

@@ -15,6 +15,11 @@
 //! carries all three forms as properties
 //! (<https://terminology.hl7.org/ISO3166.html>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the registry reads its vendored source data as JSON"
+)]
+
 use crate::fhir_codesystem::provider::{BuildError, FhirCodeSystem};
 use crate::provider::code_system::{CodeSystemModel, ConceptEntry, Supplementing};
 use crate::provider::compose::Echoes;

@@ -5,6 +5,11 @@
 //! and reference set join the edition, and an unmet module dependency is
 //! refused.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::fs;
 use std::path::PathBuf;
 
@@ -56,6 +61,10 @@ impl Layered {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_packages_concepts_and_reference_set_join_the_edition() {
     let layered = layered(&fixture::module(), DATE);
     let report = layered.build().expect("builds");
@@ -150,6 +159,10 @@ fn a_package_naming_a_module_outside_the_edition_is_refused() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_build_without_a_package_writes_no_layered_key() {
     let release = tempfile::tempdir().expect("tempdir");
     fixture::write_release(release.path());

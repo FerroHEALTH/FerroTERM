@@ -56,6 +56,10 @@ fn fixtures() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ferropulse/schemas")
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn read_json(path: &std::path::Path) -> Value {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
@@ -68,6 +72,10 @@ fn validator() -> jsonschema::Validator {
 }
 
 /// The examples of one validity, by file name.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn examples(validity: &str) -> Vec<(String, Value)> {
     let dir = fixtures()
         .join("examples/report-envelope.v2")
@@ -89,6 +97,10 @@ fn examples(validity: &str) -> Vec<(String, Value)> {
 }
 
 /// Fails unless `report` is valid against the vendored schema.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn assert_valid(report: &Value) {
     let errors: Vec<String> = validator()
         .iter_errors(report)
@@ -98,6 +110,10 @@ fn assert_valid(report: &Value) {
 }
 
 /// The member names of an object, sorted.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn keys(value: &Value) -> Vec<String> {
     let mut keys: Vec<String> = value
         .as_object()
@@ -112,6 +128,10 @@ fn keys(value: &Value) -> Vec<String> {
 /// `report` with the members that depend on the host or the build replaced
 /// by a placeholder, after checking it against the schema and each member
 /// against the contract's form.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn stable(mut report: Value) -> Value {
     assert_valid(&report);
     let object = report.as_object_mut().expect("an object");
@@ -153,6 +173,10 @@ fn stable(mut report: Value) -> Value {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_start_report_is_exactly_the_v2_envelope() {
     let server = Server::start_with_every_loader();
     let dir = tempfile::tempdir().expect("tempdir");
@@ -185,6 +209,10 @@ async fn the_start_report_is_exactly_the_v2_envelope() {
 
 /// The groups the daily test's requests fill: two lookups, one each of
 /// metadata, search, and other, and no group without a request.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn assert_recorded_groups(groups: &Value) {
     let histogram: Vec<u64> = groups
         .pointer("/lookup/histogram")
@@ -221,6 +249,10 @@ fn assert_recorded_groups(groups: &Value) {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_daily_report_carries_the_window_the_router_recorded() {
     let server = Server::start_persisting();
     let code = sctid(item(CAT));
@@ -302,6 +334,10 @@ async fn the_daily_report_carries_the_window_the_router_recorded() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_daily_report_that_does_not_reach_the_collector_keeps_its_window() {
     let server = Server::start();
     let (status, _) = server.get("/r4b/metadata").await;
@@ -334,6 +370,10 @@ async fn a_daily_report_that_does_not_reach_the_collector_keeps_its_window() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_start_report_is_sent_first_true_then_false_and_skipped_within_ten_minutes() {
     let server = Server::start();
     let collector = MockServer::start().await;
@@ -416,6 +456,10 @@ fn the_validator_admits_every_valid_example_and_refuses_every_invalid_one() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn every_rendered_report_has_the_shape_of_the_contract_examples() {
     let example = |name: &str| {
         examples("valid")

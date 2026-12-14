@@ -52,6 +52,10 @@ fn release_date_env() {
 /// The release lane builds on a GitHub runner, which names the commit in
 /// `GITHUB_SHA`; `FERROTERM_GIT_SHA` overrides it. A build that names none
 /// records the empty string, and the report then states seven zeros.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a build script reads what Cargo sets in its environment"
+)]
 fn git_sha_env() {
     println!("cargo::rerun-if-env-changed=FERROTERM_GIT_SHA");
     println!("cargo::rerun-if-env-changed=GITHUB_SHA");

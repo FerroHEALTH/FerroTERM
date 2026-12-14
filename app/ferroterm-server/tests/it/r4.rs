@@ -99,6 +99,10 @@ async fn versions_names_r4() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_code_system_operations_answer_under_r4() {
     let server = Server::start();
     let cat = sctid(item(CAT));
@@ -194,6 +198,10 @@ async fn the_value_set_and_concept_map_operations_answer_under_r4() {
 
 // NOTE: the ecosystem IG requires a tx-issue-type coding on every issue and an `expression` on one about a part of the request (`requirements.md`, Issues and Messages).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_undeclared_parameter_is_refused_with_its_coding_and_expression() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -228,6 +236,10 @@ async fn an_undeclared_parameter_is_refused_with_its_coding_and_expression() {
 // (<https://hl7.org/fhir/R4/valueset-operation-expand.html>); the R6 ballot adds it and
 // the ecosystem overlay does not pre-adopt it, so R4 refuses it as undeclared.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_later_version_parameter_is_refused_under_r4() {
     let server = Server::start_with_resources();
     let parameter_name = "filterProperty";
@@ -258,6 +270,10 @@ async fn a_later_version_parameter_is_refused_under_r4() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_cache_started_on_one_version_serves_another() {
     let server = Server::start();
     let (status, body) = server
@@ -345,6 +361,10 @@ async fn expand_returns_properties_as_cross_version_extensions_under_r4() {
 // NOTE: R4 and R4B carry R5's `ValueSet.compose.property` in its cross-version
 // extension (<https://hl7.org/fhir/R5/versions.html#extensions>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_compose_property_extension_selects_the_expansion_properties_under_r4() {
     let server = Server::start_with_resources();
     for version in ["r4", "r4b"] {

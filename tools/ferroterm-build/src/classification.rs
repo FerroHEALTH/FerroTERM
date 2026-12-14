@@ -13,6 +13,11 @@
 //! artifact layout: our own design, shared with the SNOMED CT and LOINC
 //! builds.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

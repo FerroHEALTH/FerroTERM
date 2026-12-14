@@ -333,6 +333,10 @@ fn write_screens() -> Vec<Screen> {
 
 /// Captures `screens` on `base`, numbering from `first`, and returns the next
 /// number.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn capture(
     journey: &Journey,
     mode: &Mode,
@@ -434,6 +438,10 @@ async fn menu_open(journey: &Journey, dir: &Path, base: &str) -> WebDriverResult
 }
 
 /// Which mode this run captures in, or `None` when neither is asked for.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn mode() -> Option<Mode> {
     if let Some(dir) = std::env::var_os(REVIEW_ENV) {
         return Some(Mode::Review(PathBuf::from(dir)));

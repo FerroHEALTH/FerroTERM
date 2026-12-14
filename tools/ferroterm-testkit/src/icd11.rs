@@ -11,6 +11,11 @@
 //! `postcoordinationScale`, the residual `/other` and `/unspecified`
 //! entities, a block without a code) is the API's.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -57,10 +62,18 @@ const ICF: &str = "http://id.who.int/icd/release/11/2099-01/icf";
 const ENTITY: &str = "http://id.who.int/icd/entity";
 const SCHEMA: &str = "http://id.who.int/icd/schema/";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn text(language: &str, value: &str) -> Value {
     json!({"@language": language, "@value": value})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn labels(language: &str, values: &[&str]) -> Value {
     Value::Array(
         values
@@ -70,10 +83,18 @@ fn labels(language: &str, values: &[&str]) -> Value {
     )
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn uris(base: &str, ids: &[&str]) -> Value {
     Value::Array(ids.iter().map(|id| json!(format!("{base}/{id}"))).collect())
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn scale(base: &str, axis: &str, required: bool, multiple: &str, entities: &[&str]) -> Value {
     json!({
         "@id": format!("{base}/scale/{axis}"),
@@ -98,6 +119,10 @@ struct Row<'a> {
 }
 
 impl Row<'_> {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn json(self) -> Value {
         let parent = match self.parent {
             Some(p) => format!("{}/{p}", self.base),
@@ -121,6 +146,10 @@ impl Row<'_> {
     }
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write(path: &Path, value: &Value) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -134,6 +163,10 @@ fn file(root: &Path, linearization: &str, language: &str, id: &str) -> std::path
         .join(format!("{}.json", id.replace('/', "~")))
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn mms(
     id: &'static str,
     code: &'static str,
@@ -161,6 +194,10 @@ fn mms(
 }
 
 /// The disease chapter of the MMS fixture.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn mms_diseases() -> Vec<(&'static str, Value)> {
     vec![
         mms(
@@ -254,6 +291,10 @@ fn mms_diseases() -> Vec<(&'static str, Value)> {
 }
 
 /// The extension chapter of the MMS fixture.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn mms_extension() -> Vec<(&'static str, Value)> {
     vec![
         mms(
@@ -304,6 +345,10 @@ fn mms_extension() -> Vec<(&'static str, Value)> {
     ]
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn root(id: &str, language: &str, title: &str, release: bool, children: Value) -> Value {
     let mut value = json!({
         "@id": id,
@@ -320,6 +365,10 @@ fn root(id: &str, language: &str, title: &str, release: bool, children: Value) -
     value
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write_mms(root_dir: &Path) -> std::io::Result<()> {
     let children = uris(MMS, &[CHAPTER, EXTENSION_CHAPTER]);
     write(
@@ -376,6 +425,10 @@ type IcfRow<'a> = (
     Value,
 );
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write_icf(root_dir: &Path) -> std::io::Result<()> {
     write(
         &root_dir.join("icf/en/_root.json"),
@@ -454,8 +507,16 @@ fn write_icf(root_dir: &Path) -> std::io::Result<()> {
 }
 
 /// A Foundation fixture row: id, parent, children, title, extra fields.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 type FoundationRow<'a> = (&'a str, Option<&'a str>, &'a [&'a str], &'a str, Value);
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn write_foundation(root_dir: &Path) -> std::io::Result<()> {
     write(
         &root_dir.join("entity/en/_root.json"),

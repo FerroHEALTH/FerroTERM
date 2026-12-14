@@ -16,6 +16,11 @@
 //! `equivalence` on an R5 root would be refused, and one that wrote R5's
 //! `relationship` on an R4B root would be refused the other way.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "an authored resource is edited as FHIR JSON before the console writes it"
+)]
+
 use serde_json::Value;
 
 use crate::authoring::code_system::Key;

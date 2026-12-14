@@ -16,6 +16,10 @@ impl Journey {
     /// Opens `path` on `base` in a browser refused every one of FerroUI's
     /// script modules, the loader among them, and returns the journey over
     /// it: the page as a reader whose modules never load reads it.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub async fn open_without_scripts(driver: WebDriver, base: &str, path: &str) -> Self {
         let devtools = driver.cdp();
         devtools

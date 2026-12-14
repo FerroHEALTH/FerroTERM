@@ -48,6 +48,10 @@ fn cli(labcodeset: std::path::PathBuf, out: &std::path::Path) -> ferroterm_build
     }
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn read_json(path: &std::path::Path) -> serde_json::Value {
     let text = std::fs::read_to_string(path).expect("reads");
     serde_json::from_str(&text).expect("json")

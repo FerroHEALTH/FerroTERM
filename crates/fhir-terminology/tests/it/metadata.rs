@@ -13,6 +13,10 @@ const DATE: &str = "2026-10-01";
 const PUBLISHER: &str = "A synthetic publisher";
 const DESCRIPTION: &str = "Synthetic content with **Markdown** in it.";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn document(resource_type: &str) -> Value {
     let mut object = serde_json::Map::new();
     for (key, value) in [

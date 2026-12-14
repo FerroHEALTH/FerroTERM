@@ -15,6 +15,10 @@ use ferroterm_testkit::rxnorm::{
 };
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_release_builds_codes_designations_properties_relations_and_atoms() {
     let release = tempfile::tempdir().expect("tempdir");
     write_release(release.path()).expect("writes");
@@ -191,6 +195,10 @@ fn the_date_comes_from_the_readme_or_the_flag() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn restricted_sources_are_kept_only_when_named() {
     let release = tempfile::tempdir().expect("tempdir");
     write_release(release.path()).expect("writes");

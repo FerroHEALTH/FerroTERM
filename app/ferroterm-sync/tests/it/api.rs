@@ -13,6 +13,10 @@ use terminology_syndication::select::Subscription;
 
 use crate::support::{Harness, TestClock};
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(id: &str, canonical: &str, version: &str, updated: &str) -> serde_json::Value {
     serde_json::json!({
         "resourceType": "ValueSet", "id": id, "url": canonical, "version": version,
@@ -22,6 +26,10 @@ fn value_set(id: &str, canonical: &str, version: &str, updated: &str) -> serde_j
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_resource_the_api_lists_lands_in_the_managed_directory() {
     let harness = Harness::new().await;
     harness.publish(&[]).await;

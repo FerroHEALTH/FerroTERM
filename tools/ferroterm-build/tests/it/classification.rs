@@ -18,6 +18,10 @@ use ferroterm_testkit::classification::{
 };
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_claml_classification_builds_an_artifact_the_store_graph_and_text_open() {
     let classification = read(&claml()).expect("reads");
     let out = tempfile::tempdir().expect("tempdir");
@@ -101,6 +105,10 @@ fn the_claml_classification_builds_an_artifact_the_store_graph_and_text_open() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_icd10cm_release_builds_with_the_valid_flag() {
     let out = tempfile::tempdir().expect("tempdir");
     write_icd10cm_artifact(out.path()).expect("builds");

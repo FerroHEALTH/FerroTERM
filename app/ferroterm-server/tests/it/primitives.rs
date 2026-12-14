@@ -13,6 +13,10 @@ use crate::fixture::{self, Server};
 
 const SYSTEM: &str = "http://ferroterm.test/CodeSystem/forms";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn forms() -> Value {
     json!({
         "resourceType": "CodeSystem",
@@ -29,6 +33,10 @@ fn forms() -> Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn refused(server: &Server, version: &str, body: &Value) -> Value {
     let response = server
         .put(&format!("/{version}/CodeSystem/forms"), body)
@@ -52,6 +60,10 @@ async fn refused(server: &Server, version: &str, body: &Value) -> Value {
     outcome
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn expression(outcome: &Value) -> String {
     outcome
         .pointer("/issue/0/expression/0")
@@ -60,6 +72,10 @@ fn expression(outcome: &Value) -> String {
         .to_owned()
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn stored(server: &Server, version: &str, body: &Value) {
     let response = server
         .put(&format!("/{version}/CodeSystem/forms"), body)

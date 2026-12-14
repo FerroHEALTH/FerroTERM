@@ -360,6 +360,10 @@ impl Smart {
 
     /// The `.well-known/smart-configuration` document of this deployment.
     #[must_use]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the SMART configuration document is a JSON object whose members take any JSON type (SMART App Launch 2.2.0, Conformance)"
+    )]
     pub fn configuration(&self) -> serde_json::Value {
         self.primary.smart_configuration(&discovery::options(
             self.purpose,
@@ -413,6 +417,10 @@ impl Primary {
     }
 
     /// The SMART discovery document under `options`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the SMART configuration document is a JSON object whose members take any JSON type (SMART App Launch 2.2.0, Conformance)"
+    )]
     fn smart_configuration(&self, options: &SmartOptions) -> serde_json::Value {
         match self {
             Self::Jwt(server) => server.smart_configuration(options),

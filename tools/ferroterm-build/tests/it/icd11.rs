@@ -10,6 +10,10 @@ use ferroterm_build::icd11::{self, KIND, StoredScale};
 use ferroterm_testkit::icd11::{BLOCK, CHAPTER, CHOLERA, RELEASE, RESIDUAL, VIBRIO, write_cache};
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_cache_builds_three_artifacts_with_keys_and_scales() {
     let cache = tempfile::tempdir().expect("tempdir");
     write_cache(cache.path()).expect("writes");
