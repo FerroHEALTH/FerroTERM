@@ -53,7 +53,9 @@ pub(super) fn resolve_target(
         .filter_map(|i| i.system.as_ref())
         .find(|s| s.url == system)
         .map_or_default(|s| negotiation_original(negotiation, system, s.version.as_deref()));
-    let literal = include_literal.map(str::to_owned);
+    let literal = include_literal
+        .map(str::to_owned)
+        .or_else(|| imported_literal(context, system, subject.version));
     let resolved = match &literal {
         Some(l) => match subject.version {
             Some(sv) if subject_served && crate::versioned::version_matches(l, sv) => {
@@ -120,6 +122,58 @@ pub(super) fn resolve_target(
         issues,
         unknown_systems,
     })
+}
+
+/// The version a versionless subject is judged in when the value set names
+/// its system only through the value sets it imports: the first version such
+/// an import names that the server holds.
+// NOTE: an import pinned to a version holds the codes of that version (<https://hl7.org/fhir/R5/valueset.html>),
+// so the code is looked up there (the ecosystem's `version-import-group` case, suite c624672).
+fn imported_literal(
+    context: &Context<'_>,
+    system: &str,
+    subject_version: Option<&str>,
+) -> Option<String> {
+    let model = context.model;
+    let direct = model
+        .compose
+        .include
+        .iter()
+        .filter_map(|i| i.system.as_ref())
+        .any(|s| s.url == system);
+    if direct || subject_version.is_some() {
+        return None;
+    }
+    let mut pending: std::collections::VecDeque<String> = model
+        .compose
+        .include
+        .iter()
+        .flat_map(|i| i.value_sets.iter().cloned())
+        .collect();
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(url) = pending.pop_front() {
+        if !seen.insert(url.clone()) {
+            continue;
+        }
+        // NOTE: a reference the server cannot resolve names no version; the membership
+        // check that follows reports it.
+        let Ok(compose) = context.resolver.compose(&url) else {
+            continue;
+        };
+        for include in &compose.include {
+            if let Some(named) = &include.system
+                && named.url == system
+            {
+                return named
+                    .version
+                    .as_deref()
+                    .filter(|v| context.sources.registry.resolve(system, Some(v)).is_ok())
+                    .map(str::to_owned);
+            }
+            pending.extend(include.value_sets.iter().cloned());
+        }
+    }
+    None
 }
 
 /// `literal`, unless a versionless subject would be judged in a version the

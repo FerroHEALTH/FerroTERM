@@ -16,7 +16,7 @@ use super::World;
 const SYSTEM: &str = "http://example.org/fhir/CodeSystem/held";
 const OTHER: &str = "http://example.org/fhir/CodeSystem/other";
 
-fn value_set(url: &str, include: Value) -> Value {
+fn value_set(url: &str, include: &Value) -> Value {
     json!({"resourceType": "ValueSet", "url": url, "version": "1.0.0", "status": "active",
         "compose": {"include": include}})
 }
@@ -29,6 +29,26 @@ fn world() -> World {
                 "content": "complete", "concept": [{"code": "code1", "display": "Display 1"}]}),
         ),
         (
+            "CodeSystem-held-2.json",
+            json!({"resourceType": "CodeSystem", "url": SYSTEM, "version": "0.2.0", "status": "active",
+                "content": "complete", "concept": [{"code": "code1", "display": "Display 1"},
+                    {"code": "code2", "display": "Display 2"}]}),
+        ),
+        (
+            "ValueSet-pinned-child.json",
+            value_set(
+                "http://example.org/fhir/ValueSet/pinned-child",
+                &json!([{"system": SYSTEM, "version": "0.1.0"}]),
+            ),
+        ),
+        (
+            "ValueSet-imports-pinned.json",
+            value_set(
+                "http://example.org/fhir/ValueSet/imports-pinned",
+                &json!([{"valueSet": ["http://example.org/fhir/ValueSet/pinned-child"]}]),
+            ),
+        ),
+        (
             "CodeSystem-other.json",
             json!({"resourceType": "CodeSystem", "url": OTHER, "version": "1.0.0", "status": "active",
                 "content": "complete", "concept": [{"code": "x", "display": "X"}]}),
@@ -37,35 +57,35 @@ fn world() -> World {
             "ValueSet-unknown-first.json",
             value_set(
                 "http://example.org/fhir/ValueSet/unknown-first",
-                json!([{"system": SYSTEM, "version": "9.9.9"}, {"system": SYSTEM}]),
+                &json!([{"system": SYSTEM, "version": "9.9.9"}, {"system": SYSTEM}]),
             ),
         ),
         (
             "ValueSet-unknown-last.json",
             value_set(
                 "http://example.org/fhir/ValueSet/unknown-last",
-                json!([{"system": SYSTEM}, {"system": SYSTEM, "version": "9.9.9"}]),
+                &json!([{"system": SYSTEM}, {"system": SYSTEM, "version": "9.9.9"}]),
             ),
         ),
         (
             "ValueSet-unknown-child.json",
             value_set(
                 "http://example.org/fhir/ValueSet/unknown-child",
-                json!([{"system": SYSTEM, "version": "9.9.9"}]),
+                &json!([{"system": SYSTEM, "version": "9.9.9"}]),
             ),
         ),
         (
             "ValueSet-other-child.json",
             value_set(
                 "http://example.org/fhir/ValueSet/other-child",
-                json!([{"system": OTHER}]),
+                &json!([{"system": OTHER}]),
             ),
         ),
         (
             "ValueSet-group.json",
             value_set(
                 "http://example.org/fhir/ValueSet/group",
-                json!([{"valueSet": ["http://example.org/fhir/ValueSet/other-child"]},
+                &json!([{"valueSet": ["http://example.org/fhir/ValueSet/other-child"]},
                        {"valueSet": ["http://example.org/fhir/ValueSet/unknown-child"]}]),
             ),
         ),
@@ -118,4 +138,16 @@ fn an_import_of_an_unknown_version_leaves_the_answer_undecided() {
     let kinds: Vec<_> = validation.issues.iter().map(|i| i.kind).collect();
     assert_eq!(kinds, ["not-found"]);
     assert_eq!(validation.unknown_systems, [format!("{SYSTEM}|9.9.9")]);
+}
+
+#[test]
+fn a_versionless_code_is_judged_in_the_version_an_import_names() {
+    let validation = validate(&world(), "imports-pinned", "code2");
+    assert!(!validation.result);
+    let unknown = validation
+        .issues
+        .iter()
+        .find(|i| i.kind == "invalid-code")
+        .unwrap_or_else(|| panic!("code2 is unknown in 0.1.0: {:?}", validation.issues));
+    assert!(unknown.text.contains("0.1.0"), "{}", unknown.text);
 }
