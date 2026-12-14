@@ -158,6 +158,14 @@ hierarchy-meaning/hierarchy-meaning-grouped-by-subsumes
 hierarchy-meaning/hierarchy-meaning-is-a-subsumes
 hierarchy-meaning/hierarchy-meaning-none-subsumes
 hierarchy-meaning/hierarchy-meaning-part-of-subsumes
+implicit-rules/implicit-rules-cm-translate
+implicit-rules/implicit-rules-cs-expand
+implicit-rules/implicit-rules-cs-lookup
+implicit-rules/implicit-rules-cs-supplement
+implicit-rules/implicit-rules-cs-validate
+implicit-rules/implicit-rules-params-lookup
+implicit-rules/implicit-rules-vs-expand
+implicit-rules/implicit-rules-vs-validate
 inactive/inactive-1-validate
 inactive/inactive-1a-validate
 inactive/inactive-1b-validate

@@ -150,3 +150,46 @@ async fn a_modified_supplement_refuses_the_request_that_names_it() {
         ("business-rule", "CodeSystem.concept[0]")
     );
 }
+
+const RULES: &str = "http://example.org/fhir/implicit-rules/unknown";
+
+#[tokio::test]
+async fn implicit_rules_the_server_does_not_understand_refuse_the_request() {
+    let server = Server::start();
+    let (status, body) = server
+        .post(
+            "/r4b/CodeSystem/$lookup",
+            &json!({"resourceType": "Parameters", "implicitRules": RULES, "parameter": [
+                {"name": "system", "valueUri": CS},
+                {"name": "code", "valueCode": "a"},
+                {"name": "tx-resource", "resource": code_system(false)}
+            ]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let (code, _, expression, text) = issue(&body);
+    assert_eq!(
+        (code.as_str(), expression.as_str()),
+        ("business-rule", "Parameters.implicitRules")
+    );
+    assert!(text.contains(RULES), "{text}");
+    let mut ruled = code_system(false);
+    ruled["implicitRules"] = json!(RULES);
+    let (status, body) = server
+        .post(
+            "/r4b/ValueSet/$expand",
+            &json!({"resourceType": "Parameters", "parameter": [
+                {"name": "valueSet", "resource": {"resourceType": "ValueSet", "status": "active",
+                    "compose": {"include": [{"system": CS}]}}},
+                {"name": "tx-resource", "resource": ruled}
+            ]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let (code, _, expression, text) = issue(&body);
+    assert_eq!(
+        (code.as_str(), expression.as_str()),
+        ("business-rule", "CodeSystem.implicitRules")
+    );
+    assert!(text.contains(RULES), "{text}");
+}
