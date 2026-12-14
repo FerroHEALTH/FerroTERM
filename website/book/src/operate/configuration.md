@@ -145,6 +145,7 @@ key_file = "/etc/ferroterm/tls/server.key"
 | `forwarded_header` | The header a trusted proxy names the client in: `forwarded` (RFC 7239) or `x-forwarded-for`. | `forwarded` |
 | `compression` | Whether a response is compressed with gzip or Brotli when the client accepts one. | `true` |
 | `compression_min_size` | The smallest response body that is compressed. | `"1KiB"` |
+| `compression_level` | The level gzip and Brotli compress a response at, from `1` (fastest) to `9` (smallest); a level outside that range is refused at startup. | `3` |
 | `[server.tls]` | TLS on both listeners (see below). Unset, they speak plain HTTP behind a proxy that terminates TLS. | none |
 
 A span of time is a whole number and a UCUM unit with no space: `ms`, `s`,
