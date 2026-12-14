@@ -38,7 +38,7 @@ own lists beside the general ones, described [below](#the-other-modes).
 ## Where the remaining cases stand
 
 The `general` mode counts 1125 cases on every surface. With suite `e4288d2`
-(test cases 1.12.0 and the cases its CHANGELOG lists as unreleased) and validator 7.0.10, `/r4` passes 1049, `/r4b` 1039 and `/r5` 1059. Every case
+(test cases 1.12.0 and the cases its CHANGELOG lists as unreleased) and validator 7.0.10, `/r4` passes 1048, `/r4b` 1039 and `/r5` 1059. Every case
 that does not pass falls into one of the rows below. None of them needs
 licensed content: the cases that do (SNOMED CT, LOINC, ICD-11, OMOP) sit in
 the suite's other modes, which are not in these counts.
@@ -54,14 +54,15 @@ the suite's other modes, which are not in these counts.
 | The cases turn on `versionsMatch`, an expansion parameter no publication defines. | [#507](https://github.com/FerroHEALTH/FerroTERM/issues/507) | 8 | 8 | 8 |
 | The cases expect R5's `$lookup` `definition` output on R4 and R4B, whose OperationDefinitions do not declare it. | [#1330](https://github.com/FerroHEALTH/FerroTERM/issues/1330) | 7 | 7 | 0 |
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
+| `translate-reverse-r4` expects the sent code as `match.concept` of an R4 `reverse` translation, which R4 defines as "the translation outcome", the code mapped to the sent one. | [#1859](https://github.com/FerroHEALTH/FerroTERM/issues/1859) | 1 | 0 | 0 |
 | The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
 | **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
-| **Total not passing** | | 76 | 86 | 66 |
+| **Total not passing** | | 77 | 86 | 66 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
 R4, 28 on R4B and 14 on R5. Each badge counts them out of its fraction, so R4
-reads `1049/1107`, R4B `1039/1097` and R5 `1059/1111`, and of the 76 cases R4
-does not pass, 58 are FerroTERM's to answer for, 52 on R5 and 58 on R4B. The cases
+reads `1048/1107`, R4B `1039/1097` and R5 `1059/1111`, and of the 77 cases R4
+does not pass, 59 are FerroTERM's to answer for, 52 on R5 and 58 on R4B. The cases
 and their reasons are listed in `conformance/tx-ecosystem/not-applicable.tsv`,
 which every CI run of the suite checks against the cases the runner skipped,
 the cases that fail only on R4B and the names it reports twice.
@@ -117,7 +118,7 @@ The table below is written from those files and the pass lists:
 <!-- badge counts: written by scripts/checks/conformance-badges.sh --write-tables -->
 | badge | passes | applies | not applicable | held upstream | FerroTERM's to fix |
 |---|---|---|---|---|---|
-| `general` `/r4` | 1049 | 1107 | 18 | 58 | 0 |
+| `general` `/r4` | 1048 | 1107 | 18 | 59 | 0 |
 | `general` `/r4b` | 1039 | 1097 | 28 | 58 | 0 |
 | `general` `/r5` | 1059 | 1111 | 14 | 52 | 0 |
 | `snomed` `/r4b` | 357 | 393 | 1 | 36 | 0 |
