@@ -15,6 +15,11 @@
 //! (<https://hl7.org/fhir/R4B/datatypes.html#uri>). No spec governs the
 //! resource layout: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::io;
 use std::path::{Path, PathBuf};
 

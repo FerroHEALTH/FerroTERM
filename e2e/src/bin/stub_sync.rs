@@ -31,6 +31,10 @@ use hyper::header::AUTHORIZATION;
 use hyper::header::CONTENT_TYPE;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 use serde_json::Value;
 use serde_json::json;
 use tokio::net::TcpListener;
@@ -51,6 +55,10 @@ const TAKEN_RUN: &str = "20261021T030000Z";
 const QUIET_RUN: &str = "20261020T030000Z";
 
 /// One whole run record, in the shape the sync service writes.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn record(id: &str, trigger: &str, started: &str, finished: &str, taken: bool) -> Value {
     let (entries, findings, activated) = if taken {
         (
@@ -96,6 +104,10 @@ fn record(id: &str, trigger: &str, started: &str, finished: &str, taken: bool) -
 }
 
 /// The short shape of `record`, as `/runs` and the triggers carry it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn summary(record: &Value) -> Value {
     let field = |name: &str| record.get(name).cloned().unwrap_or(Value::Null);
     let findings = record
@@ -120,6 +132,10 @@ fn summary(record: &Value) -> Value {
 
 /// The records this listener holds, newest first.
 #[derive(Debug)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 struct Records(Mutex<Vec<Value>>);
 
 impl Records {
@@ -144,6 +160,10 @@ impl Records {
     }
 
     /// Adds a run started by `trigger` now, and answers its summary.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn add(&self, trigger: &str) -> Value {
         let now = jiff::Timestamp::now();
         let id = now.strftime("%Y%m%dT%H%M%S%.fZ").to_string();
@@ -157,6 +177,10 @@ impl Records {
     }
 
     /// Every summary, newest first.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn summaries(&self) -> Value {
         Value::Array(
             self.0
@@ -169,6 +193,10 @@ impl Records {
     }
 
     /// The whole record of the run `id`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn one(&self, id: &str) -> Option<Value> {
         self.0
             .lock()
@@ -180,6 +208,10 @@ impl Records {
 }
 
 /// An answer of `status` carrying `body` as JSON.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn answer(status: StatusCode, body: &Value) -> Response<Full<Bytes>> {
     let mut response = Response::new(Full::new(Bytes::from(body.to_string())));
     *response.status_mut() = status;
@@ -190,6 +222,10 @@ fn answer(status: StatusCode, body: &Value) -> Response<Full<Bytes>> {
 }
 
 /// Answers one request.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn handle(records: &Records, request: &Request<Incoming>) -> Response<Full<Bytes>> {
     let path = request.uri().path();
     if request.method() == Method::GET && path == "/health" {

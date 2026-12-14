@@ -9,6 +9,11 @@
 //! defines `url` and `version`
 //! (<https://hl7.org/fhir/R4B/conceptmap.html#search>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use http::StatusCode;
 use serde_json::Value;
 
@@ -16,6 +21,10 @@ use crate::fixture::{Server, base_of};
 use ferroterm_testkit::fhir::{ANIMALS, CM_ANIMALS_COLOURS, CM_FALLBACK, COLOURS};
 
 /// The instance id of the concept map at `url`, from the search that finds it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn found_id(body: &Value) -> String {
     body["entry"]
         .as_array()
@@ -215,6 +224,10 @@ async fn a_search_parameter_this_server_does_not_answer_is_refused() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_search_returns_the_persisted_and_the_loaded_concept_maps() {
     let server = Server::start_persisting();
     let map = serde_json::json!({
@@ -250,6 +263,10 @@ async fn a_search_returns_the_persisted_and_the_loaded_concept_maps() {
 }
 
 /// The `group.element` with `code`, in the first group.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn element<'a>(body: &'a Value, code: &str) -> &'a Value {
     body["group"]
         .as_array()

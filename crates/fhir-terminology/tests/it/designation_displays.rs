@@ -21,6 +21,10 @@ const SYSTEM: &str = "http://example.org/fhir/CodeSystem/displays";
 
 /// A synthetic code system: `bare` and `pair` carry only synonyms, `own` has
 /// a display and a display-use designation, `alt` only a display-use one.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn registry() -> (tempfile::TempDir, Registry) {
     let synonym = |language: &str, value: &str| {
         serde_json::json!({

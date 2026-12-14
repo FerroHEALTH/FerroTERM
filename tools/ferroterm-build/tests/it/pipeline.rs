@@ -4,6 +4,11 @@
 //! The pipeline end to end over the synthetic release: deterministic output,
 //! the manifest, and the artifacts opened by the store, graph, and text crates.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::fs;
 
 use concept_graph::persist::Hierarchy;
@@ -74,6 +79,10 @@ fn files_in(dir: &std::path::Path) -> Vec<String> {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_manifest_records_the_edition_and_the_counts() {
     let release = tempfile::tempdir().expect("tempdir");
     fixture::write_release(release.path());
@@ -338,6 +347,10 @@ fn a_release_without_module_dependencies_is_refused() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_reference_set_memberships_are_written_beside_the_store() {
     let release = tempfile::tempdir().expect("tempdir");
     fixture::write_release(release.path());
@@ -372,6 +385,10 @@ fn the_reference_set_memberships_are_written_beside_the_store() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_attribute_graph_member_tables_and_identifiers_are_written_beside_the_store() {
     let release = tempfile::tempdir().expect("tempdir");
     fixture::write_release(release.path());

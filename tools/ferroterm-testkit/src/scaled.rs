@@ -88,6 +88,10 @@ const fn refset(concepts: u32) -> u32 {
     clippy::too_many_lines,
     reason = "one generated edition, read top to bottom"
 )]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub fn write(dir: &Path, concepts: u32) -> Result<(), FixtureError> {
     // An edition holds at least the root concept.
     let concepts = concepts.max(1);

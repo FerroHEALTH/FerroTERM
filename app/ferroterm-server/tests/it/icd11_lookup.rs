@@ -6,6 +6,11 @@
 //! (tx-ecosystem IG, `icd-11.md`, Display Language; the ecosystem's
 //! `lookup-mms-zxx`).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferroterm_server::config::{Config, TerminologySection};
 use http::StatusCode;
 use serde_json::Value;
@@ -14,6 +19,10 @@ use crate::fixture::Server;
 
 const MMS: &str = "http://id.who.int/icd/release/11/mms";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn warnings(body: &Value) -> Vec<&str> {
     body["parameter"]
         .as_array()

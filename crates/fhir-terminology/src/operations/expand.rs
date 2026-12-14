@@ -114,6 +114,10 @@ pub struct ExpandInput {
 /// invalid, a parameter the operation does not support, a version pin the
 /// value set contradicts, a negative page, an unpaged expansion beyond
 /// [`EXPANSION_LIMIT`], or a provider failure.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "an expansion's identifier is non-key randomness, a random version 4 UUID"
+)]
 pub fn expand(
     sources: &Sources<'_>,
     input: &ExpandInput,

@@ -18,6 +18,11 @@
 //! comparison of the two JSON documents, path by path, so a reader sees which
 //! elements changed rather than which bytes moved.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "an authored resource is edited as FHIR JSON before the console writes it"
+)]
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -450,6 +455,10 @@ pub(crate) struct Restore {
 /// (<https://hl7.org/fhir/R4B/http.html#update>), and the version being
 /// replaced is the CURRENT one rather than the chosen one: `If-Match` is what
 /// makes a concurrent edit a refusal rather than an overwrite.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn restore(chosen: &Value, id: &str, current_version_id: &str) -> Restore {
     let mut body = chosen.clone();
     if let Some(object) = body.as_object_mut() {
@@ -470,11 +479,19 @@ mod tests {
     use super::*;
 
     /// One shaped resource, as the server holds it.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn resource(json: &str) -> Value {
         serde_json::from_str(json).expect("the fixture is valid JSON")
     }
 
     /// The rows a comparison produced, as `path:change` pairs.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn rows(before: &Value, after: &Value) -> Vec<String> {
         differences(before, after)
             .into_iter()
@@ -589,6 +606,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_long_value_is_bounded_so_a_cell_stays_readable() {
         let long = "x".repeat(VALUE_CHARS + 50);
         let before = resource(r#"{"description":""}"#);
@@ -600,6 +621,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_restore_sends_the_chosen_version_and_states_the_current_one() {
         let chosen = resource(
             r#"{"resourceType":"CodeSystem","id":"colours","meta":{"versionId":"1","lastUpdated":"2026-09-23T10:00:00Z"},
@@ -627,6 +652,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_restore_addresses_the_resource_the_screen_has_open() {
         let chosen = resource(r#"{"resourceType":"ValueSet","id":"old","status":"draft"}"#);
         let sent = restore(&chosen, "current", "2");
@@ -729,6 +758,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_version_is_found_by_its_identifier_and_never_by_its_row() {
         let opened = Opened {
             current: None,

@@ -188,6 +188,10 @@ const SYSTEM_URI: &str = "http://example.org/fhir/property/system";
 
 /// A synthetic code system with one property of its own, a supplement that
 /// defines two more and gives them to some codes, and a value set of all.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn organs() -> World {
     World::of(&[
         (

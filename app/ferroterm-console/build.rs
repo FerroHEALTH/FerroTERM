@@ -24,8 +24,6 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-use serde_json::Value;
-
 /// The committed pass lists and the README that records what each mode ran.
 const CONFORMANCE_DIRECTORY: &str = "conformance/tx-ecosystem";
 
@@ -47,6 +45,10 @@ const MODE_TABLE_HEADER: [&str; 6] = [
 ];
 
 /// Reads the committed evidence and writes what the binary carries.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a build script reads what Cargo sets in its environment"
+)]
 fn main() {
     let Some(out_dir) = std::env::var_os("OUT_DIR") else {
         println!("cargo::warning=OUT_DIR is unset, so the evidence cannot be written");
@@ -157,6 +159,10 @@ fn refusal(reason: &str) -> String {
 }
 
 /// Assembles the whole constant out of the committed files.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a build script reads what Cargo sets in its environment"
+)]
 fn assemble() -> Result<String, String> {
     let root = workspace_root()?;
     let release = std::env::var("CARGO_PKG_VERSION")
@@ -172,6 +178,10 @@ fn assemble() -> Result<String, String> {
 }
 
 /// The workspace root, two levels above this crate.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a build script reads what Cargo sets in its environment"
+)]
 fn workspace_root() -> Result<PathBuf, String> {
     let manifest = std::env::var("CARGO_MANIFEST_DIR")
         .map_err(|error| format!("cargo sets CARGO_MANIFEST_DIR: {error}"))?;
@@ -343,14 +353,18 @@ fn mode(root: &Path, table: &str, total: u32, row: &ModeRow) -> Result<String, S
 }
 
 /// The latency claims, with the measurement each one has beside it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the build script reads the committed benchmark JSON by path"
+)]
 fn latency(root: &Path) -> Result<String, String> {
     let text = read(root, BARS_FILE)?;
-    let document: Value =
+    let document: serde_json::Value =
         serde_json::from_str(&text).map_err(|error| format!("{BARS_FILE} is no JSON: {error}"))?;
     let machine = string(&document, "machine", BARS_FILE)?;
     let listed = document
         .get("bars")
-        .and_then(Value::as_array)
+        .and_then(serde_json::Value::as_array)
         .ok_or_else(|| format!("{BARS_FILE} carries no `bars` array"))?;
     if listed.is_empty() {
         return Err(format!("{BARS_FILE} claims no latency bar"));
@@ -376,18 +390,26 @@ fn latency(root: &Path) -> Result<String, String> {
 }
 
 /// A string field of a committed JSON document.
-fn string(value: &Value, field: &str, path: &str) -> Result<String, String> {
+#[expect(
+    clippy::disallowed_types,
+    reason = "the build script reads the committed benchmark JSON by path"
+)]
+fn string(value: &serde_json::Value, field: &str, path: &str) -> Result<String, String> {
     value
         .get(field)
-        .and_then(Value::as_str)
+        .and_then(serde_json::Value::as_str)
         .map(str::to_owned)
         .ok_or_else(|| format!("{path} carries no string `{field}`"))
 }
 
 /// A whole-number field of a committed JSON document.
-fn number(value: &Value, field: &str, path: &str) -> Result<u64, String> {
+#[expect(
+    clippy::disallowed_types,
+    reason = "the build script reads the committed benchmark JSON by path"
+)]
+fn number(value: &serde_json::Value, field: &str, path: &str) -> Result<u64, String> {
     value
         .get(field)
-        .and_then(Value::as_u64)
+        .and_then(serde_json::Value::as_u64)
         .ok_or_else(|| format!("{path} carries no whole number `{field}`"))
 }

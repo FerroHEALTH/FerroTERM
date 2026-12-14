@@ -259,6 +259,10 @@ fn slug(name: &str) -> String {
 /// figure and a latency well above the same server on a settled machine
 /// (measured on #304). Every serving figure is taken first, and the builds
 /// follow in their own pass.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the benchmark reads its manifest and writes its results as JSON"
+)]
 async fn measure(
     cli: &Cli,
     config: &Config,
@@ -336,6 +340,10 @@ async fn measure(
 ///
 /// When the root answers no `TerminologyCapabilities`, or answers one that
 /// does not declare this system.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the benchmark reads its manifest and writes its results as JSON"
+)]
 async fn served(client: &reqwest::Client, base: &str, system: &System) -> anyhow::Result<()> {
     let capabilities: serde_json::Value = client
         .get(format!("{base}/metadata"))

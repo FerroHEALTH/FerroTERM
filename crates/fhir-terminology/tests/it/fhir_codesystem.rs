@@ -3,6 +3,11 @@
 
 //! The generic `CodeSystem` provider over the synthetic R5 resources.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::sync::Arc;
 
 use concept_graph::subsumption::Outcome;
@@ -836,6 +841,10 @@ fn a_not_selectable_code_under_another_uri_is_no_abstract_marker() {
 
 /// A provider over an R5 `CodeSystem` whose concepts `top` and `under` link
 /// through a property coded `link`, declared under `uri`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn linked_by(code: &str, uri: Option<&str>) -> FhirCodeSystem {
     use fhir_types::codec::{Json, Path};
     let mut declaration = serde_json::json!({"code": code, "type": "code"});
@@ -957,6 +966,10 @@ fn a_codeable_concept_naming_an_unserved_version_is_echoed_with_the_issue_at_its
 /// beside a true result; a `version` parameter supplies the version of a
 /// `code`, never of a `coding` (the ecosystem's `validation-vn-*`, #1727).
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_code_of_a_version_needed_system_given_without_a_version_warns() {
     let url = "http://example.org/fhir/CodeSystem/version-needed";
     let dir = tempfile::tempdir().expect("tempdir");

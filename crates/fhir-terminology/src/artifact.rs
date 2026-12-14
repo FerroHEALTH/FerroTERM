@@ -3,6 +3,11 @@
 
 //! What an artifact directory holds, before a provider opens it.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "a terminology artifact is FHIR JSON, read member by member before it is indexed"
+)]
+
 use std::path::{Path, PathBuf};
 
 /// The manifest cannot say which system the artifact serves.

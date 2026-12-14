@@ -48,6 +48,10 @@ impl World {
 
     /// A world holding only `files`, written the way a package directory
     /// holds them.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) fn of(files: &[(&str, serde_json::Value)]) -> Self {
         let dir = tempfile::tempdir().expect("tempdir");
         for (name, value) in files {
@@ -161,6 +165,10 @@ const VS_BOTH_VERSIONS: &str = "http://example.org/fhir/ValueSet/two-version-all
 /// A value set including the second version and excluding the first.
 const VS_EXCLUDING_V1: &str = "http://example.org/fhir/ValueSet/two-version-exclude";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn two_version_world() -> World {
     let system = |version: &str, second: &str, third: &str, third_display: &str| {
         serde_json::json!({
@@ -224,6 +232,10 @@ const VS_ABSENT: &str = "http://example.org/fhir/ValueSet/absent";
 const VS_BAD_EXCLUDE: &str = "http://example.org/fhir/ValueSet/bad-exclude";
 
 /// A world whose one value set excludes a value set nothing defines.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn unresolvable_exclude_world() -> World {
     World::of(&[
         (
@@ -256,6 +268,10 @@ fn unresolvable_exclude_world() -> World {
 const VS_ITSELF: &str = "http://example.org/fhir/ValueSet/itself";
 
 /// A world holding one value set that references itself directly.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn self_referencing_world() -> World {
     World::of(&[
         (
@@ -281,6 +297,10 @@ fn self_referencing_world() -> World {
     ])
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn circular_world() -> World {
     let value_set = |url: &str, compose: serde_json::Value| {
         serde_json::json!({
@@ -329,6 +349,10 @@ const VS_INNER: &str = "http://example.org/fhir/ValueSet/inner";
 /// The value set that reaches [`LANGUAGES`] through [`VS_INNER`].
 const VS_OUTER: &str = "http://example.org/fhir/ValueSet/outer";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn referencing_world() -> World {
     World::of(&[
         (
@@ -365,6 +389,10 @@ const VS_FRAGMENT: &str = "http://example.org/fhir/ValueSet/fragment";
 /// The value set enumerating two codes of [`FRAGMENT`].
 const VS_FRAGMENT_ENUM: &str = "http://example.org/fhir/ValueSet/fragment-enum";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn fragment_world() -> World {
     World::of(&[
         (

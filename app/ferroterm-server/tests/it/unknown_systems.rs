@@ -20,6 +20,10 @@ const NONE_X: &str = "http://example.org/fhir/CodeSystem/none-x";
 const NONE_Y: &str = "http://example.org/fhir/CodeSystem/none-y";
 
 /// The values of every parameter of `body` named `name`, in order.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn canonicals(body: &Value, name: &str) -> Vec<String> {
     body["parameter"]
         .as_array()
@@ -31,6 +35,10 @@ fn canonicals(body: &Value, name: &str) -> Vec<String> {
 }
 
 /// The issues of `body` as (severity, `tx-issue-type` code, first expression).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issues(body: &Value) -> Vec<(String, String, String)> {
     let text = |issue: &Value, pointer: &str| {
         issue
@@ -58,10 +66,18 @@ fn row(severity: &str, kind: &str, expression: &str) -> (String, String, String)
     (severity.to_owned(), kind.to_owned(), expression.to_owned())
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn result(body: &Value) -> bool {
     parameter(body, "result").expect("a result")["valueBoolean"] == true
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn concept(codings: &[(&str, &str)]) -> Value {
     let coding: Vec<Value> = codings
         .iter()
@@ -70,6 +86,10 @@ fn concept(codings: &[(&str, &str)]) -> Value {
     json!({"name": "codeableConcept", "valueCodeableConcept": {"coding": coding}})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn code_system(server: &Server, version: &str, codings: &[(&str, &str)]) -> Value {
     let request = json!({"resourceType": "Parameters", "parameter": [concept(codings)]});
     let (status, body) = server
@@ -79,6 +99,10 @@ async fn code_system(server: &Server, version: &str, codings: &[(&str, &str)]) -
     body
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn value_set(server: &Server, version: &str, codings: &[(&str, &str)]) -> Value {
     let request = json!({"resourceType": "Parameters", "parameter": [
         {"name": "valueSet", "resource": {

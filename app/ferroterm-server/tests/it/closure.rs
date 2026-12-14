@@ -18,6 +18,10 @@ fn code(ordinal: u32) -> String {
 }
 
 /// A `$closure` request naming `name`, registering `concepts`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn call(name: &str, concepts: &[String]) -> Value {
     let mut parameter = vec![json!({"name": "name", "valueString": name})];
     for code in concepts {
@@ -30,6 +34,10 @@ fn call(name: &str, concepts: &[String]) -> Value {
 }
 
 /// A `$closure` resynchronisation from `version`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn resync(name: &str, version: &str) -> Value {
     json!({"resourceType": "Parameters", "parameter": [
         {"name": "name", "valueString": name},
@@ -41,6 +49,10 @@ fn resync(name: &str, version: &str) -> Value {
 ///
 /// The equivalence is read from target to source, so `a subsumes b` means the
 /// target `b` subsumes the source `a`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn edges(body: &Value) -> Vec<String> {
     let mut out: Vec<String> =
         body.get("group")
@@ -274,6 +286,10 @@ async fn initialising_an_existing_table_empties_it() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_missing_name_an_impossible_version_and_both_inputs_are_refused() {
     let server = Server::start_persisting();
     let (status, body) = server
@@ -382,6 +398,10 @@ async fn r5_states_the_relationship_in_its_own_vocabulary() {
 // closure is computed over, as for every other operation
 // (<https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/requirements.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_closure_over_a_code_system_supplied_as_a_tx_resource() {
     let server = Server::start_persisting();
     let system = "http://example.org/fhir/CodeSystem/closure-supplied";

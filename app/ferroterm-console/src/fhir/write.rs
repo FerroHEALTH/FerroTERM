@@ -10,6 +10,11 @@
 //! editing the same resource cannot silently overwrite each other
 //! (<https://hl7.org/fhir/R4B/http.html#concurrency>).
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 use serde_json::Value;
 
 use crate::fhir::release::{Reads, document};

@@ -50,6 +50,10 @@ fn introspecting(issuer: &str) -> SmartSetup {
 
 /// The introspection endpoint of `issuer` answers `body` with `status` for
 /// `token`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn introspects(issuer: &MockServer, token: &str, status: u16, body: Value) {
     Mock::given(method("POST"))
         .and(path("/introspect"))
@@ -62,6 +66,10 @@ async fn introspects(issuer: &MockServer, token: &str, status: u16, body: Value)
 /// An active introspection response (RFC 7662 §2.2) for `issuer` carrying
 /// `scope`, with the members SMART App Launch 2.2.0, Token Introspection,
 /// requires.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn active(issuer: &str, scope: &str) -> Value {
     let mut response = claims(issuer, scope, 300);
     if let Value::Object(members) = &mut response {
@@ -101,6 +109,10 @@ async fn an_active_introspected_token_is_admitted_with_its_scopes() {
 // RFC 7662 §2.2: a response whose `active` is false refuses the token, which
 // RFC 6750 §3.1 answers `401` with `invalid_token`.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_inactive_introspected_token_is_refused() {
     let mock = introspecting_issuer().await;
     introspects(&mock, "revoked-token", 200, json!({"active": false})).await;
@@ -116,6 +128,10 @@ async fn an_inactive_introspected_token_is_refused() {
 // `503` for, never a refusal of the token: our own design over the crate's
 // `Rejection::Upstream`.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_failing_introspection_endpoint_answers_503() {
     let mock = introspecting_issuer().await;
     introspects(&mock, "any-token", 500, json!({})).await;

@@ -26,6 +26,10 @@ fn ml_dsa_key() -> SigningKey {
 }
 
 /// A provider publishing its ES256 key and the ML-DSA-65 key.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn provider() -> Provider {
     let provider = Provider::bare().await;
     let ml_dsa = ml_dsa_key()

@@ -18,6 +18,11 @@
 //! The model lives here, outside every component, so the composition rules and
 //! the JSON the server receives are values plain unit tests can pin.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 pub(crate) mod stored;
 mod wire;
 

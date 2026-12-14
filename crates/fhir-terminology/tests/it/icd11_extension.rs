@@ -27,6 +27,10 @@ const FOUNDATION: &str = "http://id.who.int/icd/entity";
 const OTHER: &str = "http://example.org/fhir/CodeSystem/other";
 
 /// The three ICD-11 systems and one other, registered.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn registry() -> (tempfile::TempDir, Registry) {
     let dir = tempfile::tempdir().expect("tempdir");
     write_artifacts(dir.path()).expect("builds");

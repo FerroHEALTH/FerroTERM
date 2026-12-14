@@ -3,6 +3,11 @@
 
 //! Reading a cache the walker wrote back into entities.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the WHO ICD-11 API answers JSON-LD whose members take any JSON type"
+)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

@@ -15,10 +15,18 @@ const CS: &str = "http://example.org/fhir/CodeSystem/modified";
 const SUPPLEMENT: &str = "http://example.org/fhir/CodeSystem/modified-supplement";
 const MODIFIER: &str = "http://example.org/fhir/StructureDefinition/unknown-modifier";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn modifier() -> Value {
     json!([{"url": MODIFIER, "valueString": "changes the meaning"}])
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system(modified_concept: bool) -> Value {
     let b = if modified_concept {
         json!({"code": "b", "display": "Bee", "modifierExtension": modifier()})
@@ -30,6 +38,10 @@ fn code_system(modified_concept: bool) -> Value {
 }
 
 /// The one issue of a refusal: its code, tx-issue-type, expression and text.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issue(body: &Value) -> (String, String, String, String) {
     let at = |pointer: &str| {
         body.pointer(pointer)
@@ -46,6 +58,10 @@ fn issue(body: &Value) -> (String, String, String, String) {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_modified_parameter_refuses_the_request_before_its_name_is_judged() {
     let server = Server::start();
     let (status, body) = server
@@ -68,6 +84,10 @@ async fn a_modified_parameter_refuses_the_request_before_its_name_is_judged() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_inline_value_set_is_refused_at_the_modified_element() {
     let server = Server::start();
     let (status, body) = server
@@ -95,6 +115,10 @@ async fn an_inline_value_set_is_refused_at_the_modified_element() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_modified_tx_resource_refuses_only_the_requests_that_use_it() {
     let server = Server::start();
     let validate = json!({"resourceType": "Parameters", "parameter": [
@@ -125,6 +149,10 @@ async fn a_modified_tx_resource_refuses_only_the_requests_that_use_it() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_modified_supplement_refuses_the_request_that_names_it() {
     let server = Server::start();
     let supplement = json!({"resourceType": "CodeSystem", "url": SUPPLEMENT, "version": "1",

@@ -164,6 +164,10 @@ fn code_system_directories_load_and_supplements_apply() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_supplement_without_its_system_refuses_to_start() {
     let dir = tempfile::tempdir().expect("tempdir");
     let supplement = serde_json::json!({

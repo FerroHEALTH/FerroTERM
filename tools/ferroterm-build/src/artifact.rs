@@ -9,6 +9,11 @@
 //! carries [`Error`] for everything here. No specification governs the
 //! artifact layout: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};

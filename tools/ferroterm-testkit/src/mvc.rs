@@ -39,6 +39,10 @@ pub const NATIONAL_OID: &str = "2.999.1.1";
 pub const VALUE_SETS: [&str; 2] = [VS_ALLERGY, VS_UNSERVED];
 
 /// The files of the package for `version`, by path inside the tarball.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn files(version: &str) -> Vec<(String, serde_json::Value)> {
     let codes: &[(&str, &str)] = if version.starts_with("10.0") {
         &[("a1", "Allergy one"), ("a2", "Allergy two")]

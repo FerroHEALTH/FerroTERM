@@ -277,6 +277,10 @@ mod tests {
     /// `json`, a `searchset` written with only what a test is about,
     /// completed with the members its definition requires and decoded at
     /// R4B.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn parse(json: &str) -> Found<PublishedCodeSystem> {
         let mut bundle: serde_json::Value =
             serde_json::from_str(json).expect("the fixture is JSON");

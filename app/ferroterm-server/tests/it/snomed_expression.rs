@@ -17,6 +17,10 @@ use crate::fixture::{Server, parameter, parameters};
 const SCT: &str = "http://snomed.info/sct";
 
 /// A `Parameters` body for a code operation on one system.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn body(code: &str, extra: &[(&str, serde_json::Value)]) -> serde_json::Value {
     let mut parts = vec![
         ("url", json!({ "valueUri": SCT })),
@@ -139,6 +143,10 @@ async fn validate_code_refuses_an_expression_naming_a_concept_the_version_lacks(
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn lookup_answers_the_canonical_expression_and_a_generated_display() {
     let server = Server::start();
     for base in ["r4b", "r5"] {
@@ -169,6 +177,10 @@ async fn lookup_answers_the_canonical_expression_and_a_generated_display() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn subsumes_accepts_an_expression_on_either_side() {
     let server = Server::start();
     let broad = format!(
@@ -220,6 +232,10 @@ async fn subsumes_accepts_an_expression_on_either_side() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn closure_relates_an_expression_to_a_concept_the_table_holds() {
     let server = Server::start_persisting();
     let expression = format!(

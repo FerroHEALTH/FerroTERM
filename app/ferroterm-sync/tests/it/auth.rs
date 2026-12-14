@@ -415,6 +415,10 @@ async fn a_deployment_names_its_own_product_scope() {
 
 /// What `method` on `path` answers with `authorization`: the status, the
 /// content type and the body read as JSON.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn answered(
     router: &Router,
     method: &str,

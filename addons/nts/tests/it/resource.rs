@@ -47,6 +47,10 @@ fn link(server: &MockServer, body: &str) -> ContentLink {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_string_experimental_is_corrected_and_recorded() {
     let server = service(MAP_WITH_STRING).await;
     let clock = support::TestClock::start();

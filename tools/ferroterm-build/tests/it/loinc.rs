@@ -17,6 +17,10 @@ use ferroterm_testkit::loinc::{
 };
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_loinc_release_builds_an_artifact_the_store_graph_and_text_open() {
     let release = tempfile::tempdir().expect("tempdir");
     write_release(release.path()).expect("writes");

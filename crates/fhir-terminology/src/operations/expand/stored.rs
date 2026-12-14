@@ -44,6 +44,10 @@ use crate::versioned::Versioned;
 /// Returns [`OperationError::StoredExpansion`] when the stored expansion is
 /// only part of an expansion, or was made under conditions the request does
 /// not accept.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "an expansion's identifier is non-key randomness, a random version 4 UUID"
+)]
 pub(super) fn answer(
     model: &Arc<ValueSetModel>,
     stored: &StoredExpansion,

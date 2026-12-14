@@ -19,6 +19,10 @@ impl Journey {
     /// Chrome keeps a window at least [`NARROWEST_WINDOW`] wide, so a phone
     /// width is emulated over the Chrome `DevTools` Protocol instead
     /// (<https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setDeviceMetricsOverride>).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub async fn resize(&self, width: u32, height: u32) {
         let devtools = self.driver.cdp();
         let window = width.max(NARROWEST_WINDOW);

@@ -169,6 +169,10 @@ async fn run(config: Config, telemetry: Arc<Telemetry>, started: Instant) -> any
     // process ends (<https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html>).
     let _hangup = tokio::spawn(reload::on_hangup(serving.clone()));
     // The report never blocks boot: the task it starts is detached the same way.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a CI provider's variables name the run, and are no configuration"
+    )]
     let ci = ferrohealth_usage_report::section::ci_of(|name| std::env::var(name).ok());
     let _usage = serving.start_usage_report(started, ci).await;
     let drained = ferroterm_server::serve(listener, admin, serving)

@@ -3,6 +3,11 @@
 
 //! The pipeline: read the Snapshot, number everything, write the artifacts.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the build tool projects source terminologies into FHIR JSON"
+)]
+
 mod read;
 mod write;
 

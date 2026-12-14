@@ -17,6 +17,10 @@ async fn health_answers_ok() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// The status and the JSON body `path` answers on `server`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn health_of(server: &Server, path: &str) -> (StatusCode, serde_json::Value) {
     let request = Request::get(path).body(Body::empty()).expect("a request");
     let response = server.router().oneshot(request).await.expect("an answer");
@@ -28,6 +32,10 @@ async fn health_of(server: &Server, path: &str) -> (StatusCode, serde_json::Valu
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_three_health_routes_answer_a_serving_server() {
     let server = Server::start();
     assert_eq!(
@@ -52,6 +60,10 @@ async fn the_three_health_routes_answer_a_serving_server() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn readiness_is_withdrawn_once_the_server_drains() {
     let server = Server::start();
     server.serving.lifecycle().drain();

@@ -150,7 +150,7 @@ quote = { version = "1.0.47", default-features = false }
 # Dates and times.
 jiff = "1.0.3"
 # Expansion identifiers (`ValueSet.expansion.identifier`, a `urn:uuid:`).
-uuid = { version = "1.26.0", features = ["v4"] }
+uuid = { version = "1.26.0", features = ["v4", "v7"] }
 # The console (app/ferroterm-console): an axum service that draws every page
 # on its server with the shared FerroHEALTH UI components, pinned exactly: a
 # console moves its pin after looking at its own screens. FerroUI 0.6 renders
@@ -279,6 +279,7 @@ unused_lifetimes = "warn"
 redundant_lifetimes = "warn"
 trivial_casts = "warn"
 trivial_numeric_casts = "warn"
+let_underscore_lock = "deny"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"
@@ -365,7 +366,6 @@ redundant_feature_names = "deny"
 disallowed_methods = "deny"
 disallowed_types = "deny"
 await_holding_lock = "deny"
-let_underscore_lock = "deny"
 
 # Fail loud: overflow panics rather than wrapping, the panic unwinds so the
 # HTTP layer can turn it into a clean 500, and a production panic names its

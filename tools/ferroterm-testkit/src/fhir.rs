@@ -37,6 +37,10 @@ pub const CM_FALLBACK: &str = "http://example.org/fhir/ConceptMap/fallback";
 /// The animal system: nesting for the hierarchy, `subsumedBy` for one extra
 /// parent, `status`, `notSelectable`, and `inactive` properties, designations
 /// in English and German, one declared property and filter.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn animals() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem", "language": "en",
@@ -76,6 +80,10 @@ fn animals() -> serde_json::Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn colours() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem",
@@ -89,6 +97,10 @@ fn colours() -> serde_json::Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn sketch() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem",
@@ -98,6 +110,10 @@ fn sketch() -> serde_json::Value {
     })
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn animals_nl() -> serde_json::Value {
     serde_json::json!({
       "resourceType": "CodeSystem",
@@ -112,6 +128,10 @@ fn animals_nl() -> serde_json::Value {
 }
 
 /// The value sets over the animal and colour systems.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_sets() -> Vec<(&'static str, serde_json::Value)> {
     let vs = |url: &str, version: &str, name: &str, compose: serde_json::Value| {
         serde_json::json!({
@@ -206,6 +226,10 @@ fn value_sets() -> Vec<(&'static str, serde_json::Value)> {
 /// # Errors
 ///
 /// Returns the I/O error when a file cannot be written.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub fn write_code_systems(dir: &Path) -> std::io::Result<()> {
     for (name, value) in [
         ("CodeSystem-animals.json", animals()),
@@ -227,6 +251,10 @@ pub fn write_code_systems(dir: &Path) -> std::io::Result<()> {
 }
 
 /// The concept maps over the animal and colour systems, in R5 form.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn concept_maps() -> Vec<(&'static str, serde_json::Value)> {
     vec![
         (

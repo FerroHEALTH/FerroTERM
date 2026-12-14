@@ -11,6 +11,11 @@
 //! version; a [`Decodes`] is what a page reads of one of them, the same for
 //! every version. No specification governs this split: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;

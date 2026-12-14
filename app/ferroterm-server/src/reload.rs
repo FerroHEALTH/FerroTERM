@@ -391,6 +391,10 @@ pub fn router(serving: Serving) -> Router {
 
 /// `POST /reload`: the systems now served and the package resources refused
 /// on success, the reason on failure.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the reload answer is a small JSON document"
+)]
 async fn reload(State(serving): State<Serving>) -> Response {
     let rebuilt = tokio::task::spawn_blocking(move || serving.reload()).await;
     match rebuilt {
