@@ -22,11 +22,11 @@
 #                                          line, for this platform
 set -Eeuo pipefail
 
-chrome_version="158.0.8127.107"
-chrome_linux64_sha256="6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7"
-chrome_mac_arm64_sha256="e4d6b2ed13ff288fc7500bb6e7398a20c173e74457f8514c0fb930811952f300"
-chromedriver_linux64_sha256="704dba58d8bc7a1f9d1492e8fe7a9f843edb49550f7488cb543e8226f9286e26"
-chromedriver_mac_arm64_sha256="922f9ebd7929d3b82196294e359725edbf5ebae99a6dcd7d6f171a8a581be4e2"
+chrome_version="159.0.8154.59"
+chrome_linux64_sha256="90a50ae501264dcba9ebacf3986475a8ca4fc42c455d06e431da85bea4cca423"
+chrome_mac_arm64_sha256="f5ee4cd641f1c3b0b15ec3f5126881fc08a9bf61a35c84b869379c842b6da0b4"
+chromedriver_linux64_sha256="2c0b1f0fb3d0cbbdbb53616616c28826126e50edf83ef6f52f2688278f8c5c17"
+chromedriver_mac_arm64_sha256="18a07cb9cc5585c70dd4fabd5b490825a74e43b73f49fda4e7881956a3d1da07"
 
 api="https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json"
 

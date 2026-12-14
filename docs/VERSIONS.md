@@ -102,7 +102,7 @@ date.
 | Item | Pin |
 |---|---|
 | Unicode CLDR | 49.0.0 (the release tag of `unicode-org/cldr-json`; the English territory names and the ISO 3166-1 code mappings behind the ISO 3166 code system) |
-| UCUM | v2.2 (the release tag of `ucum-org/ucum`; `ucum-essence.xml` and its licence behind the UCUM code system, the bytes FerroBRIDGE pins) |
+| UCUM | v2.3 (the release tag of `ucum-org/ucum`; `ucum-essence.xml` and its licence behind the UCUM code system, the bytes FerroBRIDGE pins) |
 
 `scripts/vendor/tho.sh` reads this pin and vendors the HL7 Terminology
 resources under `crates/fhir-terminology/data/tho/`.
@@ -137,7 +137,7 @@ the browser its journeys drive.
 
 | Item | Pin |
 |---|---|
-| Chrome for Testing | 158.0.8127.107 with its chromedriver, installed by `browser-actions/setup-chrome` in the `ui-e2e` job of `ci.yml`, and on a developer machine by `scripts/release/journey-tools.sh`, which checks each zip against its SHA-256 |
+| Chrome for Testing | 159.0.8154.59 with its chromedriver, installed by `browser-actions/setup-chrome` in the `ui-e2e` job of `ci.yml`, and on a developer machine by `scripts/release/journey-tools.sh`, which checks each zip against its SHA-256 |
 
 ## CI tools
 
@@ -161,8 +161,8 @@ the new release counts differently.
 | `jscpd darwin-x64` | `ae8d24aba2719df7682b1bb2c5021ab096116b8240c45fdae88654fc1ff36b17` (`jscpd-darwin-x64.tar.gz`) | `scripts/checks/duplication.sh --install` |
 | `jscpd linux-x64` | `5f18a6b70b4210782fc3c401c780ba994a2777249cd44d97d6fa460f6fff4570` (`jscpd-linux-x64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
 | `jscpd linux-arm64` | `3635d652ae08ae10bfbc6821bfa8ac14080101f317fb5f45f4b590d5d32b9339` (`jscpd-linux-arm64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
-| `cargo-semver-checks` | `0.51.0` | `scripts/checks/semver.sh --pin`, which the `crate-version-guard` job of `ci.yml` and the `plan` job of `release.yml` install through `taiki-e/install-action`; the version FerroBRIDGE, FerroSYS, FerroSMART and FerroAUDIT pin |
-| `cargo-deny` | `0.22.1` | the `cargo-deny` job of `ci.yml`, through `taiki-e/install-action` with `fallback: none`: the newest version the manifest of the pinned action lists, which `scripts/checks/pin-freshness.sh` reads; `scripts/checks/versions.sh` holds the workflow to this row |
+| `cargo-semver-checks` | `0.52.0` | `scripts/checks/semver.sh --pin`, which the `crate-version-guard` job of `ci.yml` and the `plan` job of `release.yml` install through `taiki-e/install-action`; the version FerroBRIDGE, FerroSYS, FerroSMART and FerroAUDIT pin |
+| `cargo-deny` | `0.22.3` | the `cargo-deny` job of `ci.yml`, through `taiki-e/install-action` with `fallback: none`: the newest version the manifest of the pinned action lists, which `scripts/checks/pin-freshness.sh` reads; `scripts/checks/versions.sh` holds the workflow to this row |
 
 Trivy is the one CI tool pinned outside its workflow step: every workflow
 that scans (`release.yml`, `scan-and-tag.yml`, `image-scan.yml`) sets
@@ -182,8 +182,8 @@ trailing `# vX.Y.Z` comment (`.claude/rules/ci-cd.md`); Dependabot bumps them.
 
 | Item | Pin |
 |---|---|
-| HL7 terminology ecosystem test cases | `HL7/fhir-tx-ecosystem-ig` at `e4288d2b1b15685c1967d9278064334064479fd8` (test cases 1.12.0 and the corrections and cases its CHANGELOG lists as unreleased), `tests/` only. The requirements are cited by their unversioned page (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): the versioned path does not resolve, and this table is where the version is pinned. |
-| FHIR Validator (`txTests` runner) | 7.0.9, `validator_cli.jar` sha256 `231fad8b6787b29c78d58057aec29210261c1c2c7436669fb8283e76a5b0c350` |
+| HL7 terminology ecosystem test cases | `HL7/fhir-tx-ecosystem-ig` at `e4288d2b1b15685c1967d9278064334064479fd8` (test cases 1.12.0), with the corrections and cases its CHANGELOG lists as unreleased, `tests/` only. The requirements are cited by their unversioned page (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>): the versioned path does not resolve, and this table is where the version is pinned. |
+| FHIR Validator (`txTests` runner) | 7.0.10, `validator_cli.jar` sha256 `ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37` |
 
 Both pins live in `scripts/checks/tx-ecosystem.sh`; the pass list is
 `conformance/tx-ecosystem/passing.txt`.

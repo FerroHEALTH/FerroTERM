@@ -32,7 +32,7 @@ Annex X) and is edited in place.
 ## UCUM essence
 
 - Files: `ucum/ucum-essence.xml` (the unit definitions), `ucum/LICENSE.md`
-- Source: <https://github.com/ucum-org/ucum>, ref `v2.2` at commit `d060c6d3dfe3b0deb196c190b8024d95385e0b92`
-- UCUM version: 2.2
-- Fetched: 2026-11-02
+- Source: <https://github.com/ucum-org/ucum>, ref `v2.3` at commit `c6c598249f654635911746274b81696fff7fea1f`
+- UCUM version: 2.3
+- Fetched: 2026-12-14
 - License: the UCUM licence (`ucum/LICENSE.md`), verbatim redistribution with the notice

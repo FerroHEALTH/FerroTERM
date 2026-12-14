@@ -141,7 +141,7 @@ fn canonical_forms_reduce_to_the_base_units() {
 fn the_provider_locates_describes_and_filters_expressions() {
     let provider = UcumProvider::new();
     assert_eq!(provider.identity().url, URL);
-    assert_eq!(provider.identity().version, "2.2");
+    assert_eq!(provider.identity().version, "2.3");
     let located = provider.locate("mg/dL").expect("reads").expect("valid");
     assert_eq!(located.code, "mg/dL");
     assert_eq!(
@@ -335,7 +335,7 @@ fn ucum_validates_by_canonical_membership_and_expands_only_the_comparable_atoms(
     };
     let validation = value_set_validate_code::validate_code(&sources, &good).expect("validates");
     assert!(validation.result);
-    assert_eq!(validation.version.as_deref(), Some("2.2"));
+    assert_eq!(validation.version.as_deref(), Some("2.3"));
     let bad = ValueSetValidateInput {
         inline_value_set: Some(fhir_terminology::valueset::convert::r4b::convert(
             &canonical_value_set("g"),

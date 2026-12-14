@@ -233,10 +233,10 @@ mod tests {
     #[test]
     fn the_vendored_essence_parses_whole() {
         let essence = &*ESSENCE_DATA;
-        assert_eq!(essence.version, "2.2");
+        assert_eq!(essence.version, "2.3");
         assert_eq!(essence.prefixes.len(), 24);
         assert_eq!(essence.base_units.len(), 7);
-        assert_eq!(essence.units.len(), 305);
+        assert_eq!(essence.units.len(), 313);
         assert_eq!(essence.prefixes.get("k").map(|p| p.value), Some(1e3));
         assert_eq!(
             essence.base_units.get("m").map(|b| b.property.as_str()),
