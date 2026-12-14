@@ -218,8 +218,7 @@ impl Journey {
         self.driver
             .find_all(selector)
             .await
-            .map(|found| found.len())
-            .unwrap_or_default()
+            .map_or_default(|found| found.len())
     }
 
     /// Waits until `selector` matches `wanted` elements, and says so if it
