@@ -9,10 +9,6 @@ UCUM/ucum-subsumes-offset
 UCUM/ucum-subsumes-same-canonical
 UCUM/ucum-subsumes-scaled
 UCUM/ucum-subsumes-unrelated
-UCUM/validate-all-canonical-good
-UCUM/validate-ucum-all-annotated-bracket
-UCUM/validate-ucum-all-annotated-number
-UCUM/validate-ucum-canonical-good
 bugs/no-system
 bugs/x12-bad
 langcodes/expand-lang-region
