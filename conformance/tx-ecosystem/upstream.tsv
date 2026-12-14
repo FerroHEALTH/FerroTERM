@@ -66,6 +66,7 @@ r4	general	simple-cases/simple-lookup-1	1330
 r4	general	simple-cases/simple-lookup-2	1330
 r4	general	deprecated/vs-deprecation	1107
 r4	general	simple-cases/simple-lookup-zxx	1069
+r4	general	translate2/translate-reverse-r4	1859
 r4b	general	batch/batch-validate-bad	349
 r4b	general	batch/cs-batch-validate-bad	349
 r4b	general	case/case-cs-list-other-case	1376

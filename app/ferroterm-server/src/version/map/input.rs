@@ -409,9 +409,9 @@ macro_rules! family_input {
                         uri(request.targetsystem.as_ref()).or_else(|| uri(request.target_system.as_ref()))
                     },
                     reverse,
-                    // NOTE: tx-ecosystem `translate-reverse-r4`: an R4 `reverse` reports each
-                    // match as the map states it, as R5's `target*` inputs do.
-                    target_input: targeted || reverse == Some(true),
+                    // NOTE: R4 $translate `reverse` returns "the codes that might be mapped to this
+                    // code" and `match.concept` is "The translation outcome" (#1860, #1859).
+                    target_input: targeted,
                     ..TranslateInput::default()
                 }
             }
