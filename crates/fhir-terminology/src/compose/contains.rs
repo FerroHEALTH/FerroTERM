@@ -63,6 +63,32 @@ fn admits(
     Ok(true)
 }
 
+/// Whether `exclude` removes `found`, the item an include contributed.
+///
+/// An exclude that names a version applies to that version only where the
+/// compose includes more than one version of its system; otherwise it removes
+/// the code whatever version an include contributed it at.
+// NOTE: tx-ecosystem IG requirements.md at c624672, Imports, exclusions and multiple versions: "an
+// exclusion scoped to one version does not remove the code from the other" (`version-mixed-exclude-version-*`).
+fn excludes_version(compose: &Compose, exclude: &Include, found: Option<&Item>) -> bool {
+    let (Some(named), Some(item)) = (&exclude.system, found) else {
+        return true;
+    };
+    let Some(scoped) = named.version.as_deref() else {
+        return true;
+    };
+    let mut versions: Vec<&str> = compose
+        .include
+        .iter()
+        .filter_map(|include| include.system.as_ref())
+        .filter(|system| system.url == named.url)
+        .filter_map(|system| system.version.as_deref())
+        .collect();
+    versions.sort_unstable();
+    versions.dedup();
+    versions.len() < 2 || crate::versioned::version_matches(scoped, &item.version)
+}
+
 /// Whether an include's enumerated concepts name `code`.
 ///
 /// A code a system spells differently from the value set (a case-insensitive
@@ -138,6 +164,7 @@ impl Expander<'_> {
             if self
                 .include_contains(exclude, Role::Exclude, system, version, code, language)?
                 .is_some()
+                && excludes_version(compose, exclude, found.as_ref())
             {
                 return Ok(None);
             }

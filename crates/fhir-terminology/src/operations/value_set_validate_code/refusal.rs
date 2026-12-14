@@ -474,7 +474,13 @@ pub(super) fn outside_value_set(
             expression: super::super::at(expression, "code"),
         });
     }
-    issues.push(not_in_vs(model, system, subject.code, given, expression));
+    // NOTE: the membership issue names the code as the request stated it, the version
+    // included, as for a code the system lacks (the ecosystem's `version-mixed-exclude-*` cases).
+    let named = match subject.version {
+        Some(asserted) => format!("{system}|{asserted}"),
+        None => system.to_owned(),
+    };
+    issues.push(not_in_vs(model, &named, subject.code, given, expression));
     if !policy.membership_only {
         if let Some((note, _)) = super::super::inactive_note(
             &located.code,

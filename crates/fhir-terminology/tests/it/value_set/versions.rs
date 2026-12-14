@@ -10,7 +10,9 @@ use fhir_terminology::operations::value_set_validate_code::ValueSetValidateInput
 use fhir_terminology::operations::{OperationError, expand, value_set_validate_code};
 use fhir_terminology::valueset;
 use fhir_terminology::valueset::expansion::ParameterValue;
-use fhir_types::r4b::value_set::{ValueSet, ValueSetCompose, ValueSetComposeInclude};
+use fhir_types::r4b::value_set::{
+    ValueSet, ValueSetCompose, ValueSetComposeInclude, ValueSetComposeIncludeConcept,
+};
 
 use super::{TWO_VERSION, VS_BOTH_VERSIONS, World, codeable, codes, two_version_world};
 
@@ -598,4 +600,59 @@ fn a_repeated_version_parameter_counts_once_and_a_conflicting_one_is_refused() {
         value_set_validate_code::validate_code(&world.sources(), &conflicting_validation),
         Err(OperationError::VersionCheck(_))
     ));
+}
+
+#[test]
+fn an_exclude_naming_one_of_two_included_versions_leaves_the_code_in_the_other() {
+    let world = two_version_world();
+    let include = |version: &str| ValueSetComposeInclude {
+        system: Some(TWO_VERSION.into()),
+        version: Some(version.into()),
+        ..Default::default()
+    };
+    let inline = ValueSet {
+        url: Some("http://example.org/inline/mixed-exclude-version".into()),
+        status: "active".into(),
+        compose: Some(ValueSetCompose {
+            include: vec![include("1.0.0"), include("2.0.0")],
+            exclude: vec![ValueSetComposeInclude {
+                concept: vec![ValueSetComposeIncludeConcept {
+                    code: "code1".into(),
+                    ..Default::default()
+                }],
+                ..include("1.0.0")
+            }],
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    for (version, held) in [("1.0.0", false), ("2.0.0", true)] {
+        let request = ValueSetValidateInput {
+            inline_value_set: Some(valueset::convert::r4b::convert(&inline)),
+            coding: Some(CodingRef {
+                system: Some(TWO_VERSION.to_owned()),
+                version: Some(version.to_owned()),
+                code: Some(String::from("code1")),
+                ..CodingRef::default()
+            }),
+            ..ValueSetValidateInput::default()
+        };
+        let validation =
+            value_set_validate_code::validate_code(&world.sources(), &request).expect("validates");
+        assert_eq!(
+            validation.result, held,
+            "code1 at {version}: {validation:?}"
+        );
+        if !held {
+            let named = format!("{TWO_VERSION}|{version}#code1");
+            assert!(
+                validation
+                    .message
+                    .as_deref()
+                    .is_some_and(|m| m.contains(&named)),
+                "the message names the coding with its version: {:?}",
+                validation.message
+            );
+        }
+    }
 }
