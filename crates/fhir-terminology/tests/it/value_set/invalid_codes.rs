@@ -216,3 +216,28 @@ fn a_member_of_an_invalid_value_set_stays_valid_with_a_warning() {
         ("warning", "invalid", "vs-invalid")
     );
 }
+
+#[test]
+fn a_filter_on_a_code_the_system_lacks_selects_no_code_it_holds() {
+    for op in ["is-a", "is-not-a", "descendent-of"] {
+        let include = json!({"system": SYSTEM, "filter": [{"property": "concept", "op": op, "value": "xxxx"}]});
+        let outcome = value_set_validate_code::validate_code(
+            &world().sources(),
+            &ValueSetValidateInput {
+                inline_value_set: Some(Ok(model(&include))),
+                system: Some(SYSTEM.to_owned()),
+                code: Some(String::from("code2")),
+                ..ValueSetValidateInput::default()
+            },
+        )
+        .expect("validates");
+        assert!(!outcome.result, "{op} selects nothing: {outcome:?}");
+        let kinds: Vec<_> = outcome.issues.iter().map(|i| i.kind).collect();
+        assert_eq!(
+            kinds,
+            ["not-in-vs", "vs-invalid"],
+            "{op}: {:?}",
+            outcome.issues
+        );
+    }
+}

@@ -47,8 +47,17 @@ fn admits(
         return Ok(false);
     }
     for filter in &include.filters {
-        if !provider.filter_matches(concept, filter)? {
-            return Ok(false);
+        match provider.filter_matches(concept, filter) {
+            Ok(true) => {}
+            Ok(false) => return Ok(false),
+            // NOTE: tx-ecosystem IG CHANGELOG at c624672, `is-not-a` on an unknown code: a filter on a
+            // code the system lacks selects nothing, and the value set audit reports the value set invalid.
+            Err(ProviderError::UnknownCode(_))
+                if matches!(filter.property.as_str(), "concept" | "code") =>
+            {
+                return Ok(false);
+            }
+            Err(error) => return Err(error),
         }
     }
     Ok(true)
