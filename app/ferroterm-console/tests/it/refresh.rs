@@ -27,6 +27,10 @@ async fn due(state: &ConsoleState, provider: &Provider, refresh: &str) -> String
 /// `expires_in` seconds and the refresh token `refresh`, forgets every
 /// answer the provider was given, and returns the session cookie's
 /// `name=value` pair.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn signed_in_for(
     state: &ConsoleState,
     provider: &Provider,
@@ -55,6 +59,10 @@ fn drops_the_session(response: &http::Response<axum::body::Body>) -> bool {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_due_session_is_refreshed_before_the_request_is_served() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
@@ -85,6 +93,10 @@ async fn a_due_session_is_refreshed_before_the_request_is_served() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_session_whose_refresh_is_refused_is_ended_and_its_cookie_dropped() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
@@ -103,6 +115,10 @@ async fn a_session_whose_refresh_is_refused_is_ended_and_its_cookie_dropped() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_provider_failing_on_its_side_leaves_the_session_for_the_next_request() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
@@ -155,6 +171,10 @@ async fn a_session_cookie_on_a_console_without_sign_in_is_dropped() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn concurrent_requests_of_one_session_spend_its_refresh_token_once() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;

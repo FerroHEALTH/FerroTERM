@@ -82,6 +82,10 @@ pub(crate) async fn signed_in(state: &ConsoleState, provider: &Provider) -> Stri
 
 /// Completes the sign-in `started` at `provider`, whose token endpoint
 /// answers `answer`, and returns the session cookie's `name=value` pair.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn signed_in_with(
     state: &ConsoleState,
     provider: &Provider,
@@ -449,6 +453,10 @@ async fn a_callback_without_a_code_is_refused() {
 
 /// The sign-in page a callback lands on when the token endpoint answers
 /// `status` with `body`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn landing_after_token_answer(status: u16, body: serde_json::Value) -> String {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
@@ -473,6 +481,10 @@ async fn landing_after_token_answer(status: u16, body: serde_json::Value) -> Str
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_endpoint_that_refuses_the_code_shows_the_refused_sign_in_page() {
     assert_eq!(
         "/auth/sign-in?state=refused",
@@ -482,6 +494,10 @@ async fn a_token_endpoint_that_refuses_the_code_shows_the_refused_sign_in_page()
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_endpoint_that_refuses_the_client_shows_the_refused_sign_in_page() {
     assert_eq!(
         "/auth/sign-in?state=refused",
@@ -490,6 +506,10 @@ async fn a_token_endpoint_that_refuses_the_client_shows_the_refused_sign_in_page
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_answer_without_an_id_token_shows_the_rejected_sign_in_page() {
     assert_eq!(
         "/auth/sign-in?state=rejected",
@@ -499,6 +519,10 @@ async fn a_token_answer_without_an_id_token_shows_the_rejected_sign_in_page() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_endpoint_failing_on_its_side_shows_the_unreachable_sign_in_page() {
     assert_eq!(
         "/auth/sign-in?state=unreachable",

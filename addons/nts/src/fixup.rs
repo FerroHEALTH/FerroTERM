@@ -109,6 +109,10 @@ fn escape(token: &str) -> String {
 /// [`FixupError::Experimental`] when an `experimental` element is a string
 /// that is neither `"true"` nor `"false"`, and [`FixupError::Serialize`] when
 /// the corrected document cannot be written back.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the fixup walks a FHIR JSON document whatever its shape, correcting the members it names"
+)]
 pub fn normalize(bytes: &[u8]) -> Result<FixedUp, FixupError> {
     let mut document: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|source| FixupError::NotJson { source })?;
@@ -129,6 +133,10 @@ pub fn normalize(bytes: &[u8]) -> Result<FixedUp, FixupError> {
 }
 
 /// Walks one JSON value, correcting every `experimental` string under it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the fixup walks a FHIR JSON document whatever its shape, correcting the members it names"
+)]
 fn correct(
     value: &mut serde_json::Value,
     pointer: &str,
@@ -182,6 +190,10 @@ mod tests {
     use super::{Fixup, FixupError, FixupKind, normalize};
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_string_experimental_becomes_the_boolean_and_is_recorded() {
         let file = br#"{"resourceType":"ConceptMap","experimental":"true"}"#;
         let fixed = normalize(file).expect("the resource reads");

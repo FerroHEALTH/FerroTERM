@@ -84,6 +84,10 @@ impl Tls12Service {
 }
 
 /// Completes one handshake, reads one request and answers it by its path.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn answer(
     config: &Arc<ServerConfig>,
     mut stream: TcpStream,

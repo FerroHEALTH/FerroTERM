@@ -18,6 +18,10 @@ use crate::fixture::{Server, parameter};
 const VERSIONS: [&str; 4] = ["r4", "r4b", "r5", "r6"];
 
 /// The number of concepts an expansion carries, at every depth.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn counted(contains: &Value) -> usize {
     contains.as_array().map_or(0, |entries| {
         entries
@@ -30,6 +34,10 @@ pub(crate) fn counted(contains: &Value) -> usize {
 /// The entry for `code` anywhere in an expansion, which nests when the compose
 /// is one hierarchical include
 /// (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.expansion.contains>).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn contained(contains: &Value, code: &str) -> Option<Value> {
     for entry in contains.as_array()? {
         if entry["code"] == code {
@@ -214,6 +222,10 @@ async fn translate_accepts_the_r6_source_system_and_source_version_names() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_capability_statement_documents_the_overlay_per_operation() {
     let server = Server::start();
     for version in VERSIONS {
@@ -389,6 +401,10 @@ async fn an_unknown_system_is_a_false_result_naming_the_system_on_every_version(
 // system it did not support
 // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_value_set_that_selects_an_unheld_system_names_it_as_caused_on_every_version() {
     let server = Server::start_with_resources();
     let missing = "http://example.org/fhir/CodeSystem/absent";
@@ -470,6 +486,10 @@ async fn lookup_answers_code_system_and_abstract_on_every_version() {
 
 /// The issues of the `issues` parameter of `body` as (severity, code,
 /// message id, first expression).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issue_rows(body: &Value) -> Vec<(String, String, String, String)> {
     let text = |issue: &Value, pointer: &str| {
         issue
@@ -495,6 +515,10 @@ fn issue_rows(body: &Value) -> Vec<(String, String, String, String)> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_coding_without_a_system_is_a_warning_in_a_codeable_concept_and_alone() {
     let server = Server::start_with_resources();
     for version in VERSIONS {
@@ -540,6 +564,10 @@ async fn a_coding_without_a_system_is_a_warning_in_a_codeable_concept_and_alone(
 }
 
 /// The `property` part of `body` whose `code` is `code`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lookup_property<'a>(body: &'a Value, code: &str) -> Option<&'a Value> {
     body["parameter"].as_array()?.iter().find(|parameter| {
         parameter["name"] == "property"
@@ -671,6 +699,10 @@ async fn a_wildcard_system_version_names_the_greatest_matching_version() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_codeable_concept_is_echoed_and_its_unknown_systems_named_on_every_version() {
     let server = Server::start_with_resources();
     for version in VERSIONS {

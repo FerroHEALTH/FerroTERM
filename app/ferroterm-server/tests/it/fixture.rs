@@ -3,6 +3,11 @@
 
 //! A server state over the testkit's synthetic SNOMED edition, and request helpers.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::sync::Arc;
 
 use axum::Router;
@@ -381,6 +386,10 @@ impl Server {
     }
 
     /// A `PUT` of a FHIR JSON body, answered as the raw response.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn put(&self, uri: &str, body: &Value) -> Response<Body> {
         let request = Request::put(uri)
             .header(http::header::CONTENT_TYPE, "application/fhir+json")
@@ -402,11 +411,19 @@ impl Server {
             .expect("one instance")
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn get(&self, uri: &str) -> (StatusCode, Value) {
         let request = Request::get(uri).body(Body::empty()).expect("request");
         json(self.send(request).await).await
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn get_with_header(
         &self,
         uri: &str,
@@ -420,6 +437,10 @@ impl Server {
         json(self.send(request).await).await
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn post_with_header(
         &self,
         uri: &str,
@@ -435,6 +456,10 @@ impl Server {
         json(self.send(request).await).await
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn post(&self, uri: &str, body: &Value) -> (StatusCode, Value) {
         let request = Request::post(uri)
             .header(http::header::CONTENT_TYPE, "application/fhir+json")
@@ -475,6 +500,10 @@ impl Server {
         text(self.send(request).await).await
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn post_raw(
         &self,
         uri: &str,
@@ -490,6 +519,10 @@ impl Server {
 }
 
 /// The status and the RFC 9457 problem of an answer outside the FHIR bases.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn problem(response: Response<Body>) -> (StatusCode, Value) {
     let status = response.status();
     assert_eq!(
@@ -507,6 +540,10 @@ pub(crate) async fn problem(response: Response<Body>) -> (StatusCode, Value) {
     (status, value)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn json(response: Response<Body>) -> (StatusCode, Value) {
     let status = response.status();
     assert_eq!(
@@ -544,6 +581,10 @@ pub(crate) async fn text(response: Response<Body>) -> (StatusCode, String, Strin
 }
 
 /// The value of a named parameter of a `Parameters` body.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn parameter<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
     body["parameter"]
         .as_array()?
@@ -552,6 +593,10 @@ pub(crate) fn parameter<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
 }
 
 /// A `Parameters` body from (name, value) pairs.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn parameters(pairs: &[(&str, Value)]) -> Value {
     let list: Vec<Value> = pairs
         .iter()
@@ -579,6 +624,10 @@ pub(crate) fn header(response: &Response<Body>, name: http::HeaderName) -> Optio
 }
 
 /// A response body in the codec document model, ready to decode.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn document(body: &Value) -> fhir_types::codec::Value {
     serde_json::from_str(&body.to_string()).expect("the body parses")
 }
@@ -593,6 +642,10 @@ fn authored_resources() -> std::path::PathBuf {
 }
 
 /// A resource the codec wrote, as a `serde_json` document.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn written(object: &fhir_types::codec::Object) -> Value {
     let text = serde_json::to_string(object).expect("the document writes");
     serde_json::from_str(&text).expect("the document parses")

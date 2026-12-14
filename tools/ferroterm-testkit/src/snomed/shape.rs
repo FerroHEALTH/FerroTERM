@@ -35,6 +35,10 @@ fn code_of_ordinal(rows: &[Row], ordinal: u32) -> String {
     clippy::too_many_lines,
     reason = "one synthetic edition, read top to bottom"
 )]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(super) fn write_shape(dir: &Path, shape: &Shape<'_>) -> Result<(), FixtureError> {
     let module = sctid(Item::raw(99));
     let fsn = 0;

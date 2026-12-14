@@ -96,6 +96,10 @@ mod tests {
     use crate::fhir::write::History;
 
     /// `value`, a history `Bundle` the server answered, decoded at R4B.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn history(value: &serde_json::Value) -> History {
         crate::fhir::version::FhirVersion::R4B
             .decode(&value.to_string())
@@ -103,6 +107,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn the_writes_of_three_types_merge_newest_first_and_name_each_resource() {
         let systems = history(
             &json!({"resourceType": "Bundle", "type": "history", "entry": [

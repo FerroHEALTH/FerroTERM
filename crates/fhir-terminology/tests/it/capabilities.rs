@@ -3,6 +3,11 @@
 
 //! `TerminologyCapabilities` from the registry, rendered per FHIR version.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::sync::Arc;
 
 use fhir_terminology::artifact::{SOURCE_EXTENSION, SOURCE_NAME, SOURCE_RELEASE};
@@ -114,6 +119,10 @@ fn r4_r4b_and_r5_render_their_own_shapes() {
 /// file so the generic provider loads it the way a deployment's package does.
 const GRAMMAR_SYSTEM: &str = "http://example.org/fhir/CodeSystem/grammar";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn declares_a_grammar() -> (tempfile::TempDir, FhirCodeSystem) {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().join("CodeSystem-grammar.json");
@@ -177,6 +186,10 @@ fn a_declared_grammar_and_a_supported_grammar_are_two_different_statements() {
 }
 
 /// The `codeSystem` entry of `uri` in a rendered statement.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn code_system<'a>(statement: &'a Value, uri: &str) -> &'a Value {
     statement["codeSystem"]
         .as_array()
@@ -209,6 +222,10 @@ fn served(dir: &std::path::Path) -> Registry {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn every_version_declares_the_artifact_an_index_backed_system_was_read_from() {
     // No FHIR or SNOMED specification records which index a server read, so
     // the declaration is an extension, the form FHIR defines for exactly that
@@ -246,6 +263,10 @@ fn every_version_declares_the_artifact_an_index_backed_system_was_read_from() {
 }
 
 /// The artifact extensions of the first version entry of `system`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn artifact_extensions(system: &Value) -> Value {
     Value::Array(
         system
@@ -262,6 +283,10 @@ fn artifact_extensions(system: &Value) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn every_version_declares_the_implicit_value_set_forms_it_resolves() {
     // No element of `TerminologyCapabilities` states which implicit value sets
     // a server resolves (<https://hl7.org/fhir/R5/terminologycapabilities.html>),
@@ -328,6 +353,10 @@ fn a_system_declaring_no_implicit_form_carries_no_implicit_extension() {
 }
 
 /// The four rendered statements of `summary`, one per served FHIR version.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn rendered(summary: &Summary) -> Vec<(&'static str, Value)> {
     let date = "2026-09-06T00:00:00Z";
     vec![
@@ -351,6 +380,10 @@ fn rendered(summary: &Summary) -> Vec<(&'static str, Value)> {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_filter_code_is_declared_once_with_the_operators_of_both_declarations() {
     // `TerminologyCapabilities.codeSystem.version.filter` carries `code` 1..1
     // and `op` 1..* "Operations supported for the property"
@@ -406,6 +439,10 @@ fn a_filter_code_is_declared_once_with_the_operators_of_both_declarations() {
 
 /// The operator codes the version's `filter-operator` code system defines,
 /// read from the core bundle the server itself loads for that version.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn defined_operators(version: &str) -> Vec<String> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("data/fhir/{version}/code-systems.json"));
@@ -429,6 +466,10 @@ fn defined_operators(version: &str) -> Vec<String> {
 const FILTER_OPERATOR: &str = "http://hl7.org/fhir/filter-operator";
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn no_version_advertises_a_filter_operator_its_own_value_set_does_not_define() {
     // `ValueSet.compose.include.filter.op` is required-bound to the version's
     // own `filter-operator` value set
@@ -461,6 +502,10 @@ fn no_version_advertises_a_filter_operator_its_own_value_set_does_not_define() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_hierarchy_operators_r5_added_reach_the_r5_family_alone() {
     // `child-of` and `descendent-leaf` enter `filter-operator` in 5.0.0; R4
     // 4.0.1 and R4B 4.3.0 define nine operators without them.
@@ -554,6 +599,10 @@ fn the_artifact_declaration_names_no_directory_above_it_and_no_content() {
 }
 
 /// A rendered resource as a `serde_json` document, so a test can index into it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn document(object: &fhir_types::codec::Object) -> Value {
     let text = serde_json::to_string(object).expect("the document writes");
     serde_json::from_str(&text).expect("the document parses")

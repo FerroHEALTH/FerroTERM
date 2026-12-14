@@ -451,6 +451,10 @@ fn closure_relates_an_expression_to_the_concepts_a_table_holds() {
 
 /// The value set of `concept <op> <animal>` with an `expressions` filter of
 /// `value` when one is given and the concept filter alone otherwise.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(op: &str, expressions: Option<&str>) -> serde_json::Value {
     let mut filters = vec![serde_json::json!({
         "property": "concept",
@@ -721,6 +725,10 @@ fn an_expression_answers_its_own_refinement_as_concept_model_properties() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_value_set_that_enumerates_an_expression_contains_it() {
     let (_dir, registry) = registry();
     // `ValueSet.compose.include.concept` "specifies a concept to be included
@@ -873,6 +881,10 @@ fn the_display_keeps_a_term_the_sender_wrote_when_it_describes_the_concept() {
 
 /// Whether `code` validates against a value set selecting `ecl`, with
 /// expressions allowed.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn in_constraint(ecl: &str, code: &str) -> bool {
     let (_dir, registry) = registry();
     let sets = tempfile::tempdir().expect("tempdir");

@@ -14,6 +14,10 @@ use super::{SigningKey, causes, claims, discovery, put_colours};
 use crate::fixture::{Server, SmartSetup};
 
 /// The issuer of `mock` publishing `first` once, then `first` and `second`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn rotating_issuer(mock: &MockServer, first: &SigningKey, second: &SigningKey) {
     let base = mock.uri();
     Mock::given(method("GET"))

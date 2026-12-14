@@ -338,6 +338,10 @@ impl Harness {
     /// A resource is a full FHIR JSON body; the search summary the harness
     /// answers carries its `id`, `url`, `version`, `content`, and
     /// `meta.lastUpdated`, which is what the listing reads.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn publish_api(&self, resources: &[serde_json::Value]) {
         for kind in ["CodeSystem", "ValueSet", "ConceptMap"] {
             let entries: Vec<serde_json::Value> = resources

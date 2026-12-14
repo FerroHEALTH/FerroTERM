@@ -16,6 +16,10 @@ use super::World;
 
 const SYSTEM: &str = "http://example.org/fhir/CodeSystem/small";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     World::of(&[(
         "CodeSystem-small.json",
@@ -27,6 +31,10 @@ fn world() -> World {
     )])
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn model(include: &Value) -> ValueSetModel {
     let resource = json!({
       "resourceType": "ValueSet", "url": "http://example.org/fhir/ValueSet/small", "version": "1.0.0",
@@ -42,10 +50,18 @@ fn model(include: &Value) -> ValueSetModel {
     fhir_terminology::valueset::convert::r5::convert(&resource).expect("converts")
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn enumerated() -> Value {
     json!({"system": SYSTEM, "concept": [{"code": "code1"}, {"code": "xxxx"}]})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn is_a_unknown() -> Value {
     json!({"system": SYSTEM, "filter": [{"property": "concept", "op": "is-a", "value": "xxxx"}]})
 }
@@ -105,6 +121,10 @@ fn a_filter_on_a_code_the_system_lacks_is_refused_as_an_invalid_code() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_validation_against_an_invalid_value_set_says_it_is_invalid() {
     for include in [enumerated(), is_a_unknown()] {
         let outcome = value_set_validate_code::validate_code(
@@ -155,6 +175,10 @@ fn a_validation_against_an_invalid_value_set_says_it_is_invalid() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_supplement_sharing_its_code_system_url_is_warned_about_in_the_expansion() {
     let world = World::of(&[
         (

@@ -66,6 +66,10 @@ async fn the_token_endpoint_comes_from_the_issuer_metadata() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn metadata_naming_another_issuer_is_refused() {
     let server = MockServer::start().await;
     wiremock::Mock::given(wiremock::matchers::method("GET"))

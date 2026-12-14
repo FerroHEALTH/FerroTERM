@@ -15,6 +15,11 @@
 //! take that version again. No FHIR or SNOMED CT specification governs this:
 //! our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the sync reads and keeps FHIR resources as JSON from its sources"
+)]
+
 use std::path::Path;
 
 use terminology_syndication::select::Holdings;

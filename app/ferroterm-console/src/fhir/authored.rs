@@ -5,6 +5,11 @@
 //! the editors open, the value set composer's preview, create, update,
 //! delete, and the version history.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+)]
+
 use ferrobridge_term::request::{Expansion, InlineValueSet, Request, ValueSetSource};
 
 use super::answer::{decoded, failure, status_of, transport};

@@ -71,6 +71,10 @@ impl SigningKey {
     }
 
     /// `claims` signed with this key under `header`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) fn sign(&self, header: &Header, claims: &Value) -> String {
         jsonwebtoken::encode(header, claims, &self.encoding).expect("the token is signed")
     }
@@ -148,6 +152,10 @@ impl Provider {
 
     /// The standard claims of an ID Token for the sign-in that sent `nonce`,
     /// valid for five minutes.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) fn claims(&self, nonce: &str) -> Value {
         let now = jiff::Timestamp::now().as_second();
         json!({
@@ -162,11 +170,19 @@ impl Provider {
     }
 
     /// `claims` signed with the published key under its `kid`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) fn id_token(&self, claims: &Value) -> String {
         self.key.sign(&es256(Some(KID)), claims)
     }
 
     /// Answers every token request with `status` and the JSON `body`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub(crate) async fn answer_tokens(&self, status: u16, body: &Value) {
         Mock::given(method("POST"))
             .and(path(TOKEN_PATH))
@@ -195,6 +211,10 @@ pub(crate) fn es256(kid: Option<&str>) -> Header {
 }
 
 /// A bearer token answer carrying `id_token`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn token_answer(id_token: &str) -> Value {
     json!({
         "access_token": "synthetic-access-token",

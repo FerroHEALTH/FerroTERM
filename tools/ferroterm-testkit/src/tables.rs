@@ -309,6 +309,10 @@ pub mod dicom {
     /// # Errors
     ///
     /// Returns the I/O error when the file cannot be written.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn write_context_group(dir: &std::path::Path) -> std::io::Result<()> {
         let group = serde_json::json!({
             "resourceType": "ValueSet", "id": "dicom-cid-99999-SyntheticAcquisition",
@@ -356,6 +360,10 @@ pub mod edqm {
 
     /// A saved `full_data_by_class` response with both terms.
     #[must_use]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn response() -> String {
         serde_json::json!({"content": [
             {"class": "PDF", "code": DOSE_FORM, "english": "Synthetic tablet", "comment": null,
@@ -424,6 +432,10 @@ pub mod spor {
 
     /// An OMS organisation (SPOR API v1 JSON).
     #[must_use]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn oms() -> String {
         serde_json::json!({"organisations": {"organisation": [{
             "operational-attributes": {"created-on": "2090-01-01T00:00:00Z", "modified-on": "2099-02-01T00:00:00Z"},
@@ -435,6 +447,10 @@ pub mod spor {
 
     /// An SMS substance (SPOR API v2 FHIR `Bundle`).
     #[must_use]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn sms() -> String {
         serde_json::json!({"resourceType": "Bundle", "type": "searchset", "entry": [{"resource": {
             "resourceType": "SubstanceDefinition", "id": "s1",
@@ -448,6 +464,10 @@ pub mod spor {
 
     /// A PMS product (SPOR API v2 FHIR `Bundle`).
     #[must_use]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn pms() -> String {
         serde_json::json!({"resourceType": "Bundle", "type": "searchset", "entry": [{"resource": {
             "resourceType": "MedicinalProductDefinition", "id": "p1",

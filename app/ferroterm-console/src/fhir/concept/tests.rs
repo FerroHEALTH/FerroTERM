@@ -63,6 +63,10 @@ fn query(request: &LookupRequest) -> String {
 }
 
 /// The body `query` is sent with at R4B.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn body(query: &ConceptQuery) -> serde_json::Value {
     crate::fhir::operation::tests::body(FhirVersion::R4B, query.request())
 }
@@ -275,6 +279,10 @@ fn a_lookup_address_sends_only_what_the_address_names() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_search_body_sends_the_system_as_an_inline_value_set() {
     let query = ConceptQuery {
         system: String::from("https://terminology.example/x"),
@@ -295,6 +303,10 @@ fn a_search_body_sends_the_system_as_an_inline_value_set() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_child_body_sends_the_declared_property_and_the_child_operator() {
     let query = ConceptQuery {
         system: String::from("https://terminology.example/x"),

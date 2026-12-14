@@ -23,12 +23,20 @@ use tower::ServiceExt;
 use crate::fixture::{Server, json};
 
 /// The one issue of an `OperationOutcome` body.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issue(body: &serde_json::Value) -> &serde_json::Value {
     assert_eq!(body["resourceType"], "OperationOutcome", "{body}");
     body.pointer("/issue/0").expect("one issue")
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_body_that_has_not_arrived_by_the_timeout_is_an_operation_outcome_408()
 -> Result<(), Box<dyn std::error::Error>> {
     let server = Server::start_with_server(ServerSection {
@@ -110,6 +118,10 @@ async fn a_handler_past_the_timeout_is_an_operation_outcome_503_timeout() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_body_past_the_limit_is_an_operation_outcome_413() {
     let server = Server::start_with_server(ServerSection {
         body_limit: ByteSize::from_bytes(64),

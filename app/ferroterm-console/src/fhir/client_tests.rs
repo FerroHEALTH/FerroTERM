@@ -3,6 +3,11 @@
 
 //! The client's tests: the requests it sends and what it reads of each answer.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use ferrohealth_secret::secret::Secret;
 use ferrohealth_session::record::SignedIn;
 

@@ -19,12 +19,18 @@ disallowed-methods = [
   { path = "std::time::SystemTime::now", reason = "wall-clock time for FHIR dates comes from jiff; std::time::Instant stays fine for latency" },
   { path = "core::option::Option::as_slice", reason = "on an Option<Vec<T>> this yields a slice of zero or one vectors, never &[T]; spell it .as_deref().unwrap_or_default() or match" },
   { path = "core::option::Option::as_mut_slice", reason = "on an Option<Vec<T>> this yields a slice of zero or one vectors, never &mut [T]; match instead" },
+  { path = "std::env::var", reason = "configuration flows through the ferrohealth-config tree, never an ad-hoc environment read" },
+  { path = "std::env::var_os", reason = "configuration flows through the ferrohealth-config tree, never an ad-hoc environment read" },
+  { path = "uuid::Uuid::new_v4", allow-invalid = true, reason = "keys are version 7 (Uuid::now_v7) for index locality; v4 only for non-key randomness with a scoped expect" },
 ]
 disallowed-types = [
   { path = "chrono::DateTime", reason = "jiff is the one time library" },
   { path = "chrono::NaiveDate", reason = "jiff is the one time library" },
   { path = "chrono::NaiveDateTime", reason = "jiff is the one time library" },
   { path = "chrono::NaiveTime", reason = "jiff is the one time library" },
+  { path = "serde_json::Value", reason = "typed carriers only; a Value lives only at a wire seam or a test, behind a scoped #[expect] naming its seam" },
+  { path = "serde_json::Map", reason = "typed carriers only; a Map lives only at a wire seam or a test, behind a scoped #[expect] naming its seam" },
+  { path = "chrono::Utc", reason = "jiff is the one time library" },
 ]
 
 # Product, family, and specification names are words, not code, in

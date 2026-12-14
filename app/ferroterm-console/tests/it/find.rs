@@ -14,6 +14,10 @@ use crate::provider::{console, get, send, text};
 
 /// A terminology server that declares `$lookup`, serves one synthetic code
 /// system and no concept map, and refuses its value sets.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn terminology() -> MockServer {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

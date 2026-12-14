@@ -82,7 +82,7 @@ pub(crate) struct Request<'a> {
 /// persists nothing refuses with a 422.
 pub(crate) fn create(request: &Request<'_>, body: &Bytes) -> Result<Response, Failure> {
     let mut object = body_object(request, body)?;
-    let id = uuid::Uuid::new_v4().to_string();
+    let id = uuid::Uuid::now_v7().to_string();
     object.insert(
         "id".to_owned(),
         fhir_types::codec::Value::String(id.clone()),

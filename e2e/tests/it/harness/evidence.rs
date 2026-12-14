@@ -106,6 +106,10 @@ impl Journey {
     /// a screenshot request is already the failure being reported, and a
     /// second panic on the way out would hide it. Each outcome is returned as
     /// a line of the report instead.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+    )]
     pub(super) async fn evidence(&self, what: &str, source: Option<&str>) -> String {
         let dir = std::env::var(FAILURES_ENV)
             .map_or_else(|_absent| PathBuf::from(DEFAULT_FAILURES), PathBuf::from);

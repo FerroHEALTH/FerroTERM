@@ -164,6 +164,10 @@ pub(crate) fn finish(builder: StoreBuilder, preferred: u32) -> Result<(), Fixtur
 }
 
 /// Writes `manifest` beside the store.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn write_manifest(dir: &Path, manifest: &serde_json::Value) -> Result<(), FixtureError> {
     let rendered = serde_json::to_string_pretty(manifest)
         .map_err(|e| FixtureError::Io(std::io::Error::other(e)))?;

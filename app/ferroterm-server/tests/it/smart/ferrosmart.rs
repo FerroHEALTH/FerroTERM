@@ -19,6 +19,10 @@ async fn behind_ferrosmart(issuer: &str) -> Server {
 }
 
 /// `claims` with each of `set` written over it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn with(mut claims: Value, set: &[(&str, Value)]) -> Value {
     if let Some(object) = claims.as_object_mut() {
         for (name, value) in set {
@@ -31,6 +35,10 @@ fn with(mut claims: Value, set: &[(&str, Value)]) -> Value {
 /// A practitioner's token, issued to the app `client` under `scope`: its `sub`
 /// names the person and `fhirUser` their resource (SMART App Launch 2.2.0,
 /// Scopes and Launch Context, §fhirUser).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn practitioner(issuer: &str, client: &str, scope: &str) -> Value {
     with(
         claims(issuer, scope, 300),
@@ -100,6 +108,10 @@ async fn a_token_for_another_resource_server_is_refused() {
 // the patient, the patient's representative and an actor acting for the
 // patient (RFC 8693 §4.1) are admitted as callers and refused the write.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_patient_and_whoever_acts_for_them_are_refused_the_write() {
     let key = SigningKey::generate("k1");
     let mock = issuer(&key).await;

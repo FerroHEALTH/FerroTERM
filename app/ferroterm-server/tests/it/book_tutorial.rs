@@ -14,6 +14,11 @@
 //! a server change that breaks a documented request, fails here. No
 //! specification governs the marker format: our own design.
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "the tests' fixtures and wire assertions are JSON"
+)]
+
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::path::{Component, Path};
@@ -170,6 +175,10 @@ fn request(block: &str) -> Result<Request<Body>, Box<dyn Error>> {
 }
 
 /// The text of `value`: a string as it stands, anything else as JSON.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn text_of(value: &Value) -> String {
     value
         .as_str()
@@ -178,6 +187,10 @@ fn text_of(value: &Value) -> String {
 
 /// What `at` reads in `body`: a JSON pointer, or the `value[x]` of the named
 /// parameter of a `Parameters` body.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn held(body: &Value, at: &str) -> Option<String> {
     if at.starts_with('/') {
         return body.pointer(at).map(text_of);

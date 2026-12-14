@@ -10,6 +10,10 @@ use serde_json::{Value, json};
 use crate::fixture::Server;
 use ferroterm_testkit::fhir::{ANIMALS, CM_ANIMALS_COLOURS, COLOURS};
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
     body["parameter"]
         .as_array()?
@@ -17,11 +21,19 @@ fn param<'a>(body: &'a Value, name: &str) -> Option<&'a Value> {
         .find(|p| p["name"] == name)
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn part<'a>(m: &'a Value, name: &str) -> Option<&'a Value> {
     m["part"].as_array()?.iter().find(|p| p["name"] == name)
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn translate_by_get_and_post_answers_matches() {
     let server = Server::start_with_resources();
     let (status, body) = server
@@ -224,6 +236,10 @@ async fn translate_refuses_what_it_cannot_answer() {
 // match and adds one `error`, and an unknown target system adds a `note` part
 // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn translate_checks_every_target_code_on_every_version() {
     let server = Server::start_with_resources();
     let nowhere = "http://example.org/fhir/CodeSystem/nowhere";
@@ -281,6 +297,10 @@ async fn translate_checks_every_target_code_on_every_version() {
 // keeps `concept` as the map states it and adds `normalized-concept`
 // (<https://hl7.org/fhir/uv/tx-ecosystem/requirements.html>).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn translate_adds_the_normalized_concept_on_every_version() {
     let server = Server::start_with_resources();
     let shades = "http://example.org/fhir/CodeSystem/shades";

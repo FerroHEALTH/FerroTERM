@@ -422,6 +422,10 @@ fn run_classification(cli: &Cli, out: &Path) -> Result<Option<classification::Re
 
 /// Fills the ICD-11 `cache` from the deployment at `api`: every code system
 /// the deployment serves, in the languages asked for.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the ICD-11 API answers JSON-LD, read by path"
+)]
 fn fetch_icd11(cache: &Path, api: &str, cli: &Cli) -> Result<(), RunError> {
     let release = if let Some(release) = &cli.icd11_release {
         release.clone()

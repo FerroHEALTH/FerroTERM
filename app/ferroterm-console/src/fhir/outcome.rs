@@ -215,6 +215,10 @@ mod tests {
 
     /// `json`, decoded as the R4B `OperationOutcome` it completes with its
     /// `resourceType`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn parse(json: &str) -> Outcome {
         let mut document: serde_json::Map<String, serde_json::Value> =
             serde_json::from_str(json).expect("the fixture is a JSON object");
