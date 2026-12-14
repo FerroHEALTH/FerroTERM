@@ -64,14 +64,13 @@ async fn terminology_systems(router: &Router) -> Vec<String> {
     assert_eq!(status, StatusCode::OK, "the statement answers");
     body.get("codeSystem")
         .and_then(Value::as_array)
-        .map(|systems| {
+        .map_or_default(|systems| {
             systems
                 .iter()
                 .filter_map(|system| system.get("uri").and_then(Value::as_str))
                 .map(ToOwned::to_owned)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 #[tokio::test]
@@ -417,7 +416,7 @@ async fn terminology_versions(router: &Router, system: &str) -> Vec<String> {
     assert_eq!(status, StatusCode::OK, "the statement answers");
     body.get("codeSystem")
         .and_then(Value::as_array)
-        .map(|systems| {
+        .map_or_default(|systems| {
             systems
                 .iter()
                 .filter(|entry| entry.get("uri").and_then(Value::as_str) == Some(system))
@@ -427,7 +426,6 @@ async fn terminology_versions(router: &Router, system: &str) -> Vec<String> {
                 .map(ToOwned::to_owned)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// The two releases a root holds once both are in place.

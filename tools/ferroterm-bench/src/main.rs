@@ -351,13 +351,12 @@ async fn served(client: &reqwest::Client, base: &str, system: &System) -> anyhow
     let declared: Vec<&str> = capabilities
         .get("codeSystem")
         .and_then(serde_json::Value::as_array)
-        .map(|systems| {
+        .map_or_default(|systems| {
             systems
                 .iter()
                 .filter_map(|entry| entry.get("uri").and_then(serde_json::Value::as_str))
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     if declared.contains(&system.uri.as_str()) {
         return Ok(());
     }

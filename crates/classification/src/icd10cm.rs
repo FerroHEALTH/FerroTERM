@@ -434,7 +434,7 @@ pub fn read_order(text: &str, path: &Path) -> Result<Vec<OrderLine>, Icd10cmErro
             });
         };
         let short = field(16, 76).unwrap_or_default();
-        let long = line.get(77..).map(str::trim).unwrap_or_default();
+        let long = line.get(77..).map_or_default(str::trim);
         out.push(OrderLine {
             code: with_period(code),
             valid: flag == "1",

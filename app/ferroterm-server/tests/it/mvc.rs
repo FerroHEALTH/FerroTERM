@@ -32,13 +32,12 @@ fn two_releases() -> Server {
 fn codes(body: &Value) -> Vec<&str> {
     body.pointer("/expansion/contains")
         .and_then(Value::as_array)
-        .map(|contains| {
+        .map_or_default(|contains| {
             contains
                 .iter()
                 .filter_map(|c| c.get("code").and_then(Value::as_str))
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 #[tokio::test]

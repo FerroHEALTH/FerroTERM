@@ -75,8 +75,7 @@ fn echoed(entry: &Value) -> Vec<(String, Value)> {
     entry
         .get("extension")
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+        .map_or_default(Vec::as_slice)
         .iter()
         .filter_map(|x| {
             let url = x.get("url")?.as_str()?.strip_prefix(SD)?.to_owned();

@@ -42,10 +42,7 @@ pub(crate) async fn page(request: Request) -> Html {
     let systems = choices(named.as_ref());
     let system = request.text(SYSTEM_PARAM);
     let system = if system.is_empty() {
-        systems
-            .first()
-            .map(|(value, _)| value.clone())
-            .unwrap_or_default()
+        systems.first().map_or_default(|(value, _)| value.clone())
     } else {
         system
     };
@@ -59,8 +56,7 @@ pub(crate) async fn page(request: Request) -> Html {
         locale,
         named
             .as_ref()
-            .map(|named| named.versions(&system))
-            .unwrap_or_default(),
+            .map_or_default(|named| named.versions(&system)),
         card.as_ref(),
     );
     let version = request.text(SYSTEM_VERSION_PARAM);
@@ -136,7 +132,7 @@ pub(crate) async fn page(request: Request) -> Html {
 /// The languages a picker offers: every language a served version of the
 /// system `card` declares, once each.
 fn languages(card: Option<&SystemCard>) -> Vec<(String, String)> {
-    card.map(|card| {
+    card.map_or_default(|card| {
         let mut tags: Vec<String> = card
             .versions
             .iter()
@@ -148,7 +144,6 @@ fn languages(card: Option<&SystemCard>) -> Vec<(String, String)> {
             .map(|tag| (tag.clone(), tag))
             .collect::<Vec<_>>()
     })
-    .unwrap_or_default()
 }
 
 /// The versions a picker offers: each published version, the one an

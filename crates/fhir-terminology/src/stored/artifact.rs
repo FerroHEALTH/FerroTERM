@@ -94,8 +94,7 @@ impl Tree {
 impl Hierarchy for Tree {
     fn parents(&self, concept: Concept) -> ConceptSet {
         self.ordinal(concept)
-            .map(|o| self.graph.is_a.neighbours(o).iter().copied().collect())
-            .unwrap_or_default()
+            .map_or_default(|o| self.graph.is_a.neighbours(o).iter().copied().collect())
     }
 
     fn any_parent_in(&self, concept: Concept, set: &ConceptSet) -> bool {
@@ -110,20 +109,17 @@ impl Hierarchy for Tree {
 
     fn children(&self, concept: Concept) -> ConceptSet {
         self.ordinal(concept)
-            .map(|o| self.children.neighbours(o).iter().copied().collect())
-            .unwrap_or_default()
+            .map_or_default(|o| self.children.neighbours(o).iter().copied().collect())
     }
 
     fn ancestors(&self, concept: Concept) -> ConceptSet {
         self.ordinal(concept)
-            .map(|o| self.graph.closure.ancestors(o).clone())
-            .unwrap_or_default()
+            .map_or_default(|o| self.graph.closure.ancestors(o).clone())
     }
 
     fn descendants(&self, concept: Concept) -> ConceptSet {
         self.ordinal(concept)
-            .map(|o| self.graph.closure.descendants(o).clone())
-            .unwrap_or_default()
+            .map_or_default(|o| self.graph.closure.descendants(o).clone())
     }
 }
 

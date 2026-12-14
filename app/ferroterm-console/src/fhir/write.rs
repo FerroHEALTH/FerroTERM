@@ -214,8 +214,7 @@ impl Version {
     pub(crate) fn of(resource: Option<Stored>, position: usize) -> Self {
         let stamp = resource
             .as_ref()
-            .map(|stored| stored.stamp.clone())
-            .unwrap_or_default();
+            .map_or_default(|stored| stored.stamp.clone());
         Self {
             id: stamp
                 .version_id

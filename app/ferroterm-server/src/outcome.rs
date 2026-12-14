@@ -254,7 +254,7 @@ impl Failure {
                     .iter()
                     .map(|expression| expression.as_str().into())
                     .collect(),
-                extension: self.column.map(position).unwrap_or_default(),
+                extension: self.column.map_or_default(position),
                 ..Default::default()
             }]
             .into_iter()

@@ -10,7 +10,7 @@
 # From the repository root:
 #   docker compose -f bench/compose.yaml run --rm bench --skip-ingest
 
-FROM rust:1.99.1-bookworm@sha256:665b6e0a9290a7298236c08c6e4f1e754e3f0d9b70421c434daa3dfba888d63e AS build
+FROM rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS build
 WORKDIR /src
 COPY . .
 RUN cargo build --release --locked -p ferroterm-server -p ferroterm-build -p ferroterm-bench

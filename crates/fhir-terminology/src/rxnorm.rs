@@ -128,8 +128,7 @@ fn columns(artifact: &Artifact) -> Result<Columns, concept_store::store::StoreEr
         codes.push(
             store
                 .concept(Ordinal::new(index))?
-                .map(|c| c.code)
-                .unwrap_or_default(),
+                .map_or_default(|c| c.code),
         );
         for (key, values) in store.properties(Ordinal::new(index))? {
             let Some(name) = artifact

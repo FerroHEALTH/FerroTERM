@@ -136,13 +136,10 @@ pub(crate) async fn page(request: Request) -> Html {
     let sets = choices(sets_named.as_ref());
     let set_names = sets_named
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     let asked = Asked::read(&request);
     let picked = if asked.url.is_empty() {
-        sets.first()
-            .map(|(value, _)| value.clone())
-            .unwrap_or_default()
+        sets.first().map_or_default(|(value, _)| value.clone())
     } else {
         asked.url.clone()
     };

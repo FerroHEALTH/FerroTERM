@@ -201,11 +201,7 @@ impl Icd11Provider {
         let mut codes = Vec::with_capacity(usize::try_from(concepts).unwrap_or_default());
         for index in 0..concepts {
             let ordinal = Ordinal::new(index);
-            let stored_code = artifact
-                .store
-                .concept(ordinal)?
-                .map(|c| c.code)
-                .unwrap_or_default();
+            let stored_code = artifact.store.concept(ordinal)?.map_or_default(|c| c.code);
             let entity = entity_id(&artifact.store, linearization, ordinal, id_key)?;
             let id = if entity.is_empty() {
                 linearization.id_of(&stored_code).unwrap_or_default()
@@ -259,8 +255,7 @@ impl Icd11Provider {
     fn uri(&self, ordinal: u32) -> String {
         Self::at(ordinal)
             .and_then(|i| self.system().ids.get(i))
-            .map(|id| self.system().linearization.uri(id))
-            .unwrap_or_default()
+            .map_or_default(|id| self.system().linearization.uri(id))
     }
 
     /// The code of the entity at `ordinal`: its entity id in a linearization,
@@ -561,8 +556,7 @@ impl StoredSystem for Icd11 {
     ) -> Result<Vec<String>, ProviderError> {
         let mut out = provider
             .cluster_of(concept)
-            .map(|cluster| provider.cluster_advisories(&cluster))
-            .unwrap_or_default();
+            .map_or_default(|cluster| provider.cluster_advisories(&cluster));
         out.extend(provider.required_advisories(concept, spelling)?);
         Ok(out)
     }

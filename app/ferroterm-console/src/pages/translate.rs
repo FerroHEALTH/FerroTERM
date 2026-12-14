@@ -50,8 +50,7 @@ pub(crate) async fn page(request: Request) -> Html {
     let systems = choices(systems_named.as_ref());
     let system_names = systems_named
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     let maps_named = match published(&request, CONCEPT_MAP).await {
         Ok(named) => named,
         Err(error) => return failure(&request.locale, &error),
@@ -59,8 +58,7 @@ pub(crate) async fn page(request: Request) -> Html {
     let maps = choices(maps_named.as_ref());
     let map_names = maps_named
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     let code = request.text(CODE_PARAM);
     let system = request.text(SYSTEM_PARAM);
     let map = request.text(URL_PARAM);

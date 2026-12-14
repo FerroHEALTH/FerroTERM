@@ -180,13 +180,12 @@ impl FhirClient {
         Ok(bundle
             .get("entry")
             .and_then(serde_json::Value::as_array)
-            .map(|entries| {
+            .map_or_default(|entries| {
                 entries
                     .iter()
                     .filter_map(|entry| entry.get("resource").cloned())
                     .collect()
-            })
-            .unwrap_or_default())
+            }))
     }
 
     /// Whether `code` from `system` is a member of the value set `url`.

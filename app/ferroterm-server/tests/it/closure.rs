@@ -42,44 +42,42 @@ fn resync(name: &str, version: &str) -> Value {
 /// The equivalence is read from target to source, so `a subsumes b` means the
 /// target `b` subsumes the source `a`.
 fn edges(body: &Value) -> Vec<String> {
-    let mut out: Vec<String> = body
-        .get("group")
-        .and_then(Value::as_array)
-        .map(|groups| {
-            groups
-                .iter()
-                .filter_map(|group| group.get("element")?.as_array())
-                .flatten()
-                .flat_map(|element| {
-                    let source = element
-                        .get("code")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_owned();
-                    element
-                        .get("target")
-                        .and_then(Value::as_array)
-                        .map(Vec::as_slice)
-                        .unwrap_or_default()
-                        .iter()
-                        .map(|target| {
-                            format!(
-                                "{source} {} {}",
-                                target
-                                    .get("equivalence")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or_default(),
-                                target
-                                    .get("code")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or_default()
-                            )
-                        })
-                        .collect::<Vec<String>>()
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut out: Vec<String> =
+        body.get("group")
+            .and_then(Value::as_array)
+            .map_or_default(|groups| {
+                groups
+                    .iter()
+                    .filter_map(|group| group.get("element")?.as_array())
+                    .flatten()
+                    .flat_map(|element| {
+                        let source = element
+                            .get("code")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_owned();
+                        element
+                            .get("target")
+                            .and_then(Value::as_array)
+                            .map_or_default(Vec::as_slice)
+                            .iter()
+                            .map(|target| {
+                                format!(
+                                    "{source} {} {}",
+                                    target
+                                        .get("equivalence")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default(),
+                                    target
+                                        .get("code")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                )
+                            })
+                            .collect::<Vec<String>>()
+                    })
+                    .collect()
+            });
     out.sort();
     out
 }
