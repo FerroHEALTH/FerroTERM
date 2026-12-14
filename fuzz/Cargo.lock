@@ -224,7 +224,7 @@ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
 name = "classification"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "csv",
  "quick-xml",
@@ -261,7 +261,7 @@ dependencies = [
 
 [[package]]
 name = "concept-graph"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "roaring",
  "thiserror",
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "concept-store"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "concept-graph",
  "redb",
@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "designation-index"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "concept-graph",
  "fst",
@@ -393,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "dhd-thesaurus"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "classification",
  "csv",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "fhir-terminology"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "concept-graph",
  "concept-store",
@@ -584,9 +584,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbb25021207bf76c0b0ecd597236700a100dfed1eaf59173f6d22d21ea4249f3"
+checksum = "8b74bae5f88c274ff3b377004b1cf57c4342488e50bbb3c3124df2c16d21a1ae"
 dependencies = [
  "quick-xml",
  "regex",
@@ -724,7 +724,7 @@ dependencies = [
 
 [[package]]
 name = "gstandaard"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "classification",
  "thiserror",
@@ -850,7 +850,7 @@ dependencies = [
 
 [[package]]
 name = "icd11"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "reqwest",
  "serde_json",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "labcodeset"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "quick-xml",
  "thiserror",
@@ -1193,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "loinc"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "csv",
  "thiserror",
@@ -1246,7 +1246,7 @@ dependencies = [
 
 [[package]]
 name = "omop-vocabulary"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "csv",
  "thiserror",
@@ -1527,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "rf2"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "csv",
  "jiff",
@@ -1671,7 +1671,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rxnorm-rrf"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "csv",
  "thiserror",
@@ -1703,7 +1703,7 @@ dependencies = [
 
 [[package]]
 name = "sct-ecl"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "concept-graph",
  "logos",
@@ -1715,7 +1715,7 @@ dependencies = [
 
 [[package]]
 name = "sct-scg"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "logos",
  "thiserror",
@@ -1953,7 +1953,7 @@ dependencies = [
 
 [[package]]
 name = "terminology-syndication"
-version = "0.19.3"
+version = "0.19.4"
 dependencies = [
  "ferrohealth-secret",
  "jiff",
