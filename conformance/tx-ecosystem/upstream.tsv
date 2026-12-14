@@ -22,6 +22,7 @@ r4	general	closure/closure-dispose	1068
 r4	general	closure/closure-init	1068
 r4	general	closure/closure-resync-0	1068
 r4	general	closure/closure-resync-2	1068
+r4	general	designation-display/designation-display-expand-custom	1872
 r4	general	extension-codes/ec-lookup-global	1376
 r4	general	extension-codes/ec-lookup-global-referenced	1376
 r4	general	extension-codes/ec-lookup-local-referenced	1376
@@ -67,6 +68,7 @@ r4	general	simple-cases/simple-lookup-2	1330
 r4	general	deprecated/vs-deprecation	1107
 r4	general	simple-cases/simple-lookup-zxx	1069
 r4	general	translate2/translate-reverse-r4	1859
+r4	general	version/version-mixed-exclude-version-expand	1871
 r4b	general	batch/batch-validate-bad	349
 r4b	general	batch/cs-batch-validate-bad	349
 r4b	general	case/case-cs-list-other-case	1376
@@ -81,6 +83,7 @@ r4b	general	closure/closure-dispose	1068
 r4b	general	closure/closure-init	1068
 r4b	general	closure/closure-resync-0	1068
 r4b	general	closure/closure-resync-2	1068
+r4b	general	designation-display/designation-display-expand-custom	1872
 r4b	general	extension-codes/ec-lookup-global	1376
 r4b	general	extension-codes/ec-lookup-global-referenced	1376
 r4b	general	extension-codes/ec-lookup-local-referenced	1376
@@ -125,6 +128,7 @@ r4b	general	simple-cases/simple-lookup-1	1330
 r4b	general	simple-cases/simple-lookup-2	1330
 r4b	general	deprecated/vs-deprecation	1107
 r4b	general	simple-cases/simple-lookup-zxx	1069
+r4b	general	version/version-mixed-exclude-version-expand	1871
 r5	general	batch/batch-validate-bad	349
 r5	general	batch/cs-batch-validate-bad	349
 r5	general	case/case-cs-list-other-case	1376
@@ -139,6 +143,7 @@ r5	general	closure/closure-dispose	1068
 r5	general	closure/closure-init	1068
 r5	general	closure/closure-resync-0	1068
 r5	general	closure/closure-resync-2	1068
+r5	general	designation-display/designation-display-expand-custom	1872
 r5	general	extension-codes/ec-lookup-global	1376
 r5	general	extension-codes/ec-lookup-global-referenced	1376
 r5	general	extension-codes/ec-lookup-local-referenced	1376
@@ -177,6 +182,7 @@ r5	general	parameters/parameters-expand-supplement-none	1107
 r5	general	parameters/parameters-lookup-supplement-good	1376
 r5	general	deprecated/vs-deprecation	1107
 r5	general	simple-cases/simple-lookup-zxx	1069
+r5	general	version/version-mixed-exclude-version-expand	1871
 r4b	snomed	closure/closure-add-code1	1068
 r4b	snomed	closure/closure-add-code2	1068
 r4b	snomed	closure/closure-add-code2a	1068
