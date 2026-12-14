@@ -52,8 +52,8 @@ table of badge counts gives what each run passed.
 
 ## What is committed, per mode
 
-The `general` rows were recorded on 2026-12-08 with validator 7.0.9 and suite
-`e4288d2b1b15685c1967d9278064334064479fd8` (test cases 1.12.0 and the cases its CHANGELOG lists as unreleased). Every
+The `general` rows were recorded on 2026-12-14 with validator 7.0.10 and suite
+`c624672a3da966a7e6031e3de02febb901b5051a` (test cases 1.12.0 and the cases its CHANGELOG lists as unreleased). Every
 mode run also carries the two mode-independent `metadata` cases and the 11
 `closure` cases, so a mode's count is 13 above the suite's own. The `snomed`,
 `mimetypes`, `omop`, `icf` and `icd-11` rows are held by their CI lanes
@@ -61,23 +61,23 @@ mode run also carries the two mode-independent `metadata` cases and the 11
 edition, `icf` over the ICF `CodeSystem` resources of `fhir.tx.support` 1.0.5,
 and `icd-11` over the three artifacts built from the WHO ICD-API local
 deployment of release 2026-01 in English, Spanish and French; their lanes ran
-on the suite on 2026-12-07. The `loinc` and `tx.fhir.org` rows were
-measured by hand on 2026-12-07 on the same suite with validator 7.0.8, over an
+on the suite on 2026-12-07, and `snomed`, `mimetypes`, `omop` and `icf` ran again by hand on 2026-12-14. The `loinc` and `tx.fhir.org` rows were
+measured by hand on 2026-12-14 on the same suite with validator 7.0.10, over an
 artifact built from the full LOINC 2.83 release (`Loinc_2.83.zip`), and their
 rows in `not-applicable.tsv` are the ones that run checked.
 
 | mode | surface | pass list | passed of ran | needs | open failures |
 |---|---|---|---|---|---|
-| `general` | `/r4b` | `passing.txt` | 1039 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773 (the breakdown on the book's conformance page) |
-| `general` | `/r4` | `passing-r4.txt` | 1048 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1859 (the breakdown on the book's conformance page) |
-| `general` | `/r5` | `passing-r5.txt` | 1059 of 1125 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1773 (the breakdown on the book's conformance page) |
-| `snomed` | `/r4b` | `passing-snomed.txt` | 357 of 394 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1068, #1380 |
-| `icd-11` | `/r4b` | `passing-icd-11.txt` | 132 of 147 | the three ICD-11 artifacts | #1068, #1330, #1380, #1690, #1691 |
+| `general` | `/r4b` | `passing.txt` | 1052 of 1167 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1866 (the breakdown on the book's conformance page) |
+| `general` | `/r4` | `passing-r4.txt` | 1061 of 1167 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1330, #1773, #1859, #1866 (the breakdown on the book's conformance page) |
+| `general` | `/r5` | `passing-r5.txt` | 1072 of 1167 | nothing | #1068, #1069, #1376, #1107, #507, #349, #1773, #1866 (the breakdown on the book's conformance page) |
+| `snomed` | `/r4b` | `passing-snomed.txt` | 360 of 399 | the suite's SNOMED CT test edition, with `terminology.default_language = "en-US"` (the script sets it) | #1419, #349, #1068, #1380 |
+| `icd-11` | `/r4b` | `passing-icd-11.txt` | 131 of 147 | the three ICD-11 artifacts | #1068, #1330, #1380, #1690, #1691, #1866 |
 | `icf` | `/r4b` | `passing-icf.txt` | 81 of 96 | the standalone ICF releases | #1330, #1376, #1068, #1380 |
-| `loinc` | `/r4b` | `passing-loinc.txt` | 94 of 147 | a LOINC release | #1419, #1564, #1798, #349, #1068, #1380 |
-| `loinc` | `/r5` | `passing-r5-loinc.txt` | 95 of 147 | a LOINC release | #1419, #1564, #1798, #349, #1068 |
-| `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 34 of 298 | a LOINC release | #1384, #1068, #1380 |
-| `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 36 of 298 | a LOINC release | #1384, #1068 |
+| `loinc` | `/r4b` | `passing-loinc.txt` | 97 of 147 | a LOINC release | #1419, #1564, #1798, #349, #1068, #1380 |
+| `loinc` | `/r5` | `passing-r5-loinc.txt` | 98 of 147 | a LOINC release | #1419, #1564, #1798, #349, #1068 |
+| `tx.fhir.org` | `/r4b` | `passing-tx.fhir.org.txt` | 30 of 299 | a LOINC release | #1384, #1068, #1380 |
+| `tx.fhir.org` | `/r5` | `passing-r5-tx.fhir.org.txt` | 32 of 299 | a LOINC release | #1384, #1068 |
 | `mimetypes` | `/r4b` | `passing-mimetypes.txt` | 47 of 59 | nothing | #1068, #1380 |
 | `omop` | `/r4b` | `passing-omop.txt` | 25 of 40 | a fixture built from the suite's omop files | #1364, #1768, #1068, #1380 |
 

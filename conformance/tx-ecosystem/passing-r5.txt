@@ -572,6 +572,7 @@ simple-cases/simple-expand-enum-invalid
 simple-cases/simple-expand-inactive
 simple-cases/simple-expand-isa
 simple-cases/simple-expand-isa-invalid
+simple-cases/simple-expand-isnota-invalid
 simple-cases/simple-expand-prop
 simple-cases/simple-expand-prop-exists-false
 simple-cases/simple-expand-prop-exists-true
@@ -681,6 +682,12 @@ stored-expansion/stored-expansion-validate-refuse-made-activeonly
 stored-expansion/stored-expansion-validate-refuse-partial
 stored-expansion/stored-expansion-validate-refuse-version
 stored-expansion/stored-expansion-validate-version-other-system
+supplement-scope/supplement-scope-expand-group-none
+supplement-scope/supplement-scope-expand-group-supp
+supplement-scope/supplement-scope-expand-group-use
+supplement-scope/supplement-scope-validate-none
+supplement-scope/supplement-scope-validate-parent-direct
+supplement-scope/supplement-scope-validate-parent-direct-use
 supplement-url/supplement-url-expand-v1
 supplement-url/supplement-url-expand-v1-use-supplement
 supplement-url/supplement-url-expand-v2
@@ -724,6 +731,9 @@ translate/translate-2
 translate/translate-2b
 translate/translate-3
 translate/translate-4
+translate/translate-cc-both-codings
+translate/translate-cc-no-coding
+translate/translate-cc-second-coding
 translate/translate-scope-1
 translate/translate-scope-2
 translate/translate-scope-3
@@ -736,7 +746,6 @@ translate2/translate-5
 translate2/translate-5a
 translate2/translate-5b
 translate2/translate-6a
-translate2/translate-6b
 translate2/translate-reverse-r5plus
 translate2/translate-reverse-r5plus-a
 validation/validation-complex-codeableconcept-full
@@ -746,6 +755,7 @@ validation/validation-contained-good
 validation/validation-contained-nested
 validation/validation-cs-code-bad-code
 validation/validation-cs-code-good
+validation/validation-include-unknown-last-good
 validation/validation-missing-cs-cc-no-code
 validation/validation-missing-cs-cc-no-system
 validation/validation-missing-cs-code-no-url
@@ -1005,6 +1015,9 @@ version/coding-vnn-vsnn-force
 version/coding-vnn-vsnn-force-multiple
 version/coding-vnn-vsnn-force-repeated
 version/validation-version-profile-coding
+version/version-import-group-any
+version/version-mixed-exclude-excluded
+version/version-mixed-exclude-included
 version/version-simple-code-bad-version1
 version/version-simple-code-good-version
 version/version-simple-codeableconcept-bad-version1

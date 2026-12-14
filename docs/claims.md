@@ -210,7 +210,7 @@ claim, not a test that merely touches the area.
 | Claim | Evidence |
 |---|---|
 | The badges are derived from the committed pass lists and the suite total | `scripts/checks/conformance-badges.sh` |
-| The suite is the HL7 terminology ecosystem IG's test cases, run with the FHIR Validator's `txTests` | `scripts/checks/tx-ecosystem.sh`, its `"$java" -jar "$jar" txTests` call; suite commit `e4288d2b1b15685c1967d9278064334064479fd8`, validator 7.0.10, pinned in `docs/VERSIONS.md` |
+| The suite is the HL7 terminology ecosystem IG's test cases, run with the FHIR Validator's `txTests` | `scripts/checks/tx-ecosystem.sh`, its `"$java" -jar "$jar" txTests` call; suite commit `c624672a3da966a7e6031e3de02febb901b5051a`, validator 7.0.10, pinned in `docs/VERSIONS.md` |
 | The `general` mode runs once per served version on every pull request and push to `main` | `.github/workflows/ci.yml` job `tx-ecosystem` |
 | CI fails when a listed case stops passing | `scripts/checks/tx-ecosystem.sh` compares against the list |
 | Passing a case is not an HL7 certification | Correct as stated: HL7 issues no such certification |
@@ -424,11 +424,12 @@ disagrees with the badges rendered from the same lists by
 more) have their own lists beside the general ones"**
 (`website/book/src/evaluate/conformance.md`). Settled by the re-measure on
 validator 7.0.6 and test cases 1.11.0 (#1360, #1407), and measured again on
-validator 7.0.8 and test cases 1.12.0 (#1383). Every mode list holds the cases
-that pass: `passing-snomed.txt` (357), `passing-icd-11.txt` (132),
-`passing-icf.txt` (81), `passing-loinc.txt` and `passing-r5-loinc.txt` (94 and
-95), `passing-tx.fhir.org.txt` and `passing-r5-tx.fhir.org.txt` (34 and 36),
-`passing-mimetypes.txt` (47) and `passing-omop.txt` (24). `conformance/tx-ecosystem/ci-modes.tsv` records the
+validator 7.0.8 and test cases 1.12.0 (#1383), and on validator 7.0.10 and
+the suite at `c624672` (#1868). Every mode list holds the cases
+that pass: `passing-snomed.txt` (360), `passing-icd-11.txt` (131),
+`passing-icf.txt` (81), `passing-loinc.txt` and `passing-r5-loinc.txt` (97 and
+98), `passing-tx.fhir.org.txt` and `passing-r5-tx.fhir.org.txt` (30 and 32),
+`passing-mimetypes.txt` (47) and `passing-omop.txt` (25). `conformance/tx-ecosystem/ci-modes.tsv` records the
 denominator of each mode CI runs (`snomed`, #1437), `hand-run.tsv` the
 denominator and day of each hand run, and `scripts/checks/tx-ecosystem.sh`
 holds every mode run to its row.

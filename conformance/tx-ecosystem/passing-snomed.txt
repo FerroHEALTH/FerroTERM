@@ -50,6 +50,7 @@ sct-ecl/snomed-expand-ecl-concrete-integer-less-than
 sct-ecl/snomed-expand-ecl-concrete-integer-less-than-or-equals
 sct-ecl/snomed-expand-ecl-concrete-integer-negative
 sct-ecl/snomed-expand-ecl-concrete-integer-not-equals
+sct-ecl/snomed-expand-ecl-concrete-not-numeric
 sct-ecl/snomed-expand-ecl-concrete-string
 sct-ecl/snomed-expand-ecl-concrete-string-not-equals
 sct-ecl/snomed-expand-ecl-concrete-type-mismatch
@@ -263,6 +264,7 @@ snomed/snomed-expand-isa-invalid-check-digit
 snomed/snomed-expand-loinc
 snomed/snomed-expand-loinc-isa
 snomed/snomed-expand-loinc-isa-none
+snomed/snomed-expand-property
 snomed/snomed-expand-property-inactive-rel
 snomed/snomed-expand-supplement-property
 snomed/snomed-expand-supplement-property-mixed
@@ -298,6 +300,7 @@ snomed/snomed-validate-implied-refset-map
 snomed/snomed-validate-in-invalid
 snomed/snomed-validate-isa-invalid
 snomed/snomed-validate-isa-invalid-check-digit
+snomed/snomed-validate-whole-inactive
 snomed/subsumes-bad-version
 snomed/subsumes-coding
 snomed/subsumes-disjoint

@@ -39,6 +39,9 @@ loinc/loinc-subsumes-equivalent
 loinc/loinc-subsumes-parent
 loinc/loinc-subsumes-unknown-code
 loinc/loinc-subsumes-unrelated
+loinc/loinc-translate-answer-sct
+loinc/loinc-translate-part-sct
+loinc/loinc-translate-part-sct-url
 loinc/loinc-translate-sct-answer
 loinc/loinc-translate-sct-part
 loinc/loinc-validate-answer
