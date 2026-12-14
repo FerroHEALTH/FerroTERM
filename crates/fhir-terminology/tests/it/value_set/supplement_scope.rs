@@ -21,6 +21,10 @@ const PARAMETER: &str = "http://example.org/fhir/ValueSet/scope-parameter";
 const FILTERED: &str = "http://example.org/fhir/ValueSet/scope-filtered";
 const IMPORTS_FILTERED: &str = "http://example.org/fhir/ValueSet/scope-imports-filtered";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(url: &str, asks: bool, compose: &Value) -> Value {
     if asks {
         json!({"resourceType": "ValueSet", "url": url, "version": "1.0.0", "status": "active",
@@ -35,6 +39,10 @@ fn value_set(url: &str, asks: bool, compose: &Value) -> Value {
     }
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     World::of(&[
         (

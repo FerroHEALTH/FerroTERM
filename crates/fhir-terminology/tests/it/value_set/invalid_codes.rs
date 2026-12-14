@@ -242,6 +242,10 @@ fn a_member_of_an_invalid_value_set_stays_valid_with_a_warning() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_filter_on_a_code_the_system_lacks_selects_no_code_it_holds() {
     for op in ["is-a", "is-not-a", "descendent-of"] {
         let include = json!({"system": SYSTEM, "filter": [{"property": "concept", "op": op, "value": "xxxx"}]});

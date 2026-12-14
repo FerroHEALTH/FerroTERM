@@ -16,11 +16,19 @@ use super::World;
 const SYSTEM: &str = "http://example.org/fhir/CodeSystem/held";
 const OTHER: &str = "http://example.org/fhir/CodeSystem/other";
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn value_set(url: &str, include: &Value) -> Value {
     json!({"resourceType": "ValueSet", "url": url, "version": "1.0.0", "status": "active",
         "compose": {"include": include}})
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn world() -> World {
     World::of(&[
         (

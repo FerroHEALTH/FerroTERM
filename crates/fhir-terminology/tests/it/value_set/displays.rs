@@ -743,6 +743,10 @@ fn a_coding_outside_the_value_set_still_has_its_display_checked() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_value_set_display_keeps_the_code_system_display_as_a_designation() {
     const SYSTEM: &str = "http://example.org/fhir/CodeSystem/own-display";
     let world = World::of(&[(
