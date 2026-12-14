@@ -367,6 +367,7 @@ impl From<crate::compose::ComposeError> for OperationError {
             | ComposeError::ConceptsAndFilters
             | ComposeError::StoredCodes { .. } => Self::value_set_invalid(error.to_string()),
             ComposeError::Cycle(_) => Self::ValueSetCyclic(error.to_string()),
+            ComposeError::UnknownSupplement(missing) => missing.into(),
             ComposeError::NoResolver(_) => Self::NotSupported(error.to_string()),
             ComposeError::Negotiation(error) => error.into(),
             ComposeError::StoredExpansion(refusal) => refusal.into(),

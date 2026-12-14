@@ -86,6 +86,9 @@ pub struct Item {
     /// system the server does not hold: no provider answers for it, and it
     /// keeps the version the resource gave it.
     pub stored: bool,
+    /// The supplements the value set that admitted the item asked for beyond
+    /// those the operation applies, when a reference admitted it.
+    pub supplements: Vec<String>,
 }
 
 /// A code system version an expansion used, for `expansion.parameter`.
@@ -178,6 +181,11 @@ pub trait ValueSetResolver: std::fmt::Debug {
             .into_iter()
             .find(|item| item.system == system && item.code == code))
     }
+
+    /// Records that an include of a version the server does not hold could not
+    /// say whether it holds the code, as the `url|version` it names; the
+    /// default keeps no record.
+    fn undecided(&self, _canonical: String) {}
 }
 
 /// A failure to expand.
@@ -224,6 +232,9 @@ pub enum ComposeError {
     /// A value set references itself through `include.valueSet`.
     #[error("value set `{0}` references itself")]
     Cycle(String),
+    /// A referenced value set asks for a supplement no loaded one answers to.
+    #[error(transparent)]
+    UnknownSupplement(#[from] crate::registry::UnknownSupplement),
     /// A referenced value set's stored expansion cannot answer the request.
     #[error(transparent)]
     StoredExpansion(#[from] crate::valueset::stored_expansion::Refusal),

@@ -39,7 +39,13 @@ pub(super) fn resolve_target(
     let subject_served = subject
         .version
         .is_none_or(|v| registry.resolve(system, Some(v)).is_ok());
-    let include_literal = include_literal_for(model, system, subject.version);
+    let include_literal = resolvable_literal(
+        registry,
+        model,
+        system,
+        subject.version,
+        include_literal_for(model, system, subject.version),
+    );
     let original = model
         .compose
         .include
@@ -47,7 +53,9 @@ pub(super) fn resolve_target(
         .filter_map(|i| i.system.as_ref())
         .find(|s| s.url == system)
         .map_or_default(|s| negotiation_original(negotiation, system, s.version.as_deref()));
-    let literal = include_literal.map(str::to_owned);
+    let literal = include_literal
+        .map(str::to_owned)
+        .or_else(|| imported_literal(context, system, subject.version));
     let resolved = match &literal {
         Some(l) => match subject.version {
             Some(sv) if subject_served && crate::versioned::version_matches(l, sv) => {
@@ -114,6 +122,84 @@ pub(super) fn resolve_target(
         issues,
         unknown_systems,
     })
+}
+
+/// The version a versionless subject is judged in when the value set names
+/// its system only through the value sets it imports: the first version such
+/// an import names that the server holds.
+// NOTE: an import pinned to a version holds the codes of that version (<https://hl7.org/fhir/R5/valueset.html>),
+// so the code is looked up there (the ecosystem's `version-import-group` case, suite c624672).
+fn imported_literal(
+    context: &Context<'_>,
+    system: &str,
+    subject_version: Option<&str>,
+) -> Option<String> {
+    let model = context.model;
+    let direct = model
+        .compose
+        .include
+        .iter()
+        .filter_map(|i| i.system.as_ref())
+        .any(|s| s.url == system);
+    if direct || subject_version.is_some() {
+        return None;
+    }
+    let mut pending: std::collections::VecDeque<String> = model
+        .compose
+        .include
+        .iter()
+        .flat_map(|i| i.value_sets.iter().cloned())
+        .collect();
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(url) = pending.pop_front() {
+        if !seen.insert(url.clone()) {
+            continue;
+        }
+        // NOTE: a reference the server cannot resolve names no version; the membership
+        // check that follows reports it.
+        let Ok(compose) = context.resolver.compose(&url) else {
+            continue;
+        };
+        for include in &compose.include {
+            if let Some(named) = &include.system
+                && named.url == system
+            {
+                return named
+                    .version
+                    .as_deref()
+                    .filter(|v| context.sources.registry.resolve(system, Some(v)).is_ok())
+                    .map(str::to_owned);
+            }
+            pending.extend(include.value_sets.iter().cloned());
+        }
+    }
+    None
+}
+
+/// `literal`, unless a versionless subject would be judged in a version the
+/// server does not hold while another include of `system` names one it holds:
+/// then that include's version.
+// NOTE: the includes are a union (<https://hl7.org/fhir/R5/valueset.html>), so an include of an unknown
+// version decides nothing while another can (the ecosystem's `validation-include-unknown-*` cases).
+fn resolvable_literal<'m>(
+    registry: &crate::registry::Registry,
+    model: &'m ValueSetModel,
+    system: &str,
+    subject_version: Option<&str>,
+    literal: Option<&'m str>,
+) -> Option<&'m str> {
+    if subject_version.is_some() || registry.resolve(system, literal).is_ok() {
+        return literal;
+    }
+    model
+        .compose
+        .include
+        .iter()
+        .filter_map(|i| i.system.as_ref())
+        .filter(|s| s.url == system)
+        .map(|s| s.version.as_deref())
+        .find(|version| registry.resolve(system, *version).is_ok())
+        .unwrap_or(literal)
 }
 
 /// The version literal of the include for `system` this subject falls under:

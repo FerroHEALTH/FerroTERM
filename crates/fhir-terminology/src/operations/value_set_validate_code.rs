@@ -18,6 +18,7 @@ mod combine;
 mod conclusion;
 mod invalid;
 mod message;
+mod outside;
 mod prepare;
 mod refusal;
 mod target;
@@ -36,10 +37,11 @@ use crate::versioned::Versioned;
 use combine::combine;
 use conclusion::conclude;
 use message::message_of;
+use outside::{in_scope, not_contained};
 use prepare::prepare;
 use refusal::{
-    cannot_infer, fragment_may_admit, infer_by_membership, infer_system, no_system,
-    outside_value_set, unknown_code, unknown_import, unlisted_in_fragment,
+    cannot_infer, caused_by_undecided, fragment_may_admit, infer_by_membership, infer_system,
+    no_system, undecided_includes, unknown_code, unknown_import, unlisted_in_fragment,
 };
 use target::{failed_target, resolve_target, with_target};
 
@@ -199,7 +201,7 @@ fn refuse_cyclic(
     model: &ValueSetModel,
     negotiation: &Negotiation,
 ) -> Result<(), OperationError> {
-    resolver_for(sources, model, negotiation, None)
+    resolver_for(sources, model, negotiation, None, &[])
         .check_acyclic(&model.canonical(), &model.compose)?;
     Ok(())
 }
@@ -212,11 +214,13 @@ fn resolver_for<'a>(
     model: &'a ValueSetModel,
     negotiation: &'a Negotiation,
     language: Option<&str>,
+    applied: &[String],
 ) -> Resolver<'a> {
     Resolver::new(sources.registry, sources.value_sets)
         .with_negotiation(negotiation)
         .with_contained(&model.contained)
         .with_language(language)
+        .with_applied(applied)
 }
 
 /// What one `validate_code` call resolves once, for every phase below to read.
@@ -337,8 +341,7 @@ pub fn validate_code(
 ) -> Result<Validation, OperationError> {
     refuse_unsupported(input)?;
     let (model, negotiation) = prepare(sources, input)?;
-    let mut wanted = input.use_supplement.clone();
-    wanted.extend(model.supplements.iter().cloned());
+    let wanted = model.supplements_with(&input.use_supplement);
     let registry = sources.with_supplements(&wanted)?;
     let sources = &Sources {
         registry: &registry,
@@ -346,7 +349,7 @@ pub fn validate_code(
     };
     refuse_cyclic(sources, &model, &negotiation)?;
     let policy = policy_of(input, &model);
-    let resolver = resolver_for(sources, &model, &negotiation, policy.language);
+    let resolver = resolver_for(sources, &model, &negotiation, policy.language, &wanted);
     let context = &Context {
         sources,
         model: &model,
@@ -541,7 +544,13 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         let mut validation = if fragment_may_admit(provider, model, &system) {
             unlisted_in_fragment(provider, &system, version, subject, policy)
         } else {
-            unknown_code(model, provider, &system, version, subject, policy)
+            caused_by_undecided(
+                unknown_code(model, provider, &system, version, subject, policy),
+                context.sources.registry,
+                &system,
+                subject.expression,
+                &undecided_includes(context.sources.registry, model, &system),
+            )
         };
         validation.issues.splice(0..0, target.issues);
         validation.result &= !validation
@@ -565,6 +574,7 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
             display,
         ));
     }
+    let before = resolver.undecided_includes().len();
     let contained = match resolver.contains_compose(
         &model.canonical(),
         &model.compose,
@@ -588,23 +598,17 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         }
     };
     let Some(item) = contained else {
-        let mut validation = outside_value_set(
+        let undecided = resolver.undecided_includes().split_off(before);
+        return not_contained(
             context,
-            &system,
-            version,
+            subject,
+            target,
             &located,
             display.as_deref(),
-            subject,
-            &provider.status(located.concept)?,
+            &undecided,
         );
-        validation.issues.extend(outside_display(
-            provider, policy, &system, &located, subject,
-        )?);
-        validation.issues.splice(0..0, target.issues);
-        validation.message = message_of(&validation.issues);
-        validation.unknown_systems.extend(target.unknown_systems);
-        return Ok(validation);
     };
+    let display = in_scope(context, &item, &located, subject, &mut target, display)?;
     conclude(
         context,
         subject,
@@ -613,42 +617,6 @@ fn check(context: &Context<'_>, subject: &Subject<'_>) -> Result<Validation, Ope
         &item,
         display,
         Resolved { system, version },
-    )
-}
-
-/// The display issue of a coding the value set does not hold, when its display
-/// is wrong and the request asks for displays to be checked.
-///
-/// # Errors
-///
-/// Returns [`ProviderError`](crate::provider::error::ProviderError) when the provider fails.
-fn outside_display(
-    provider: &Arc<dyn CodeSystemProvider>,
-    policy: &Policy<'_>,
-    system: &str,
-    located: &crate::provider::Located,
-    subject: &Subject<'_>,
-) -> Result<Option<Issue>, crate::provider::error::ProviderError> {
-    // NOTE: requirements.md at 9c2bbce, `$validate-code (ValueSet)`: every error and
-    // warning is itemised, and only `valueset-membership-only` leaves the display unchecked.
-    let Some(given) = subject.display else {
-        return Ok(None);
-    };
-    if policy.display == DisplayCheck::Skipped {
-        return Ok(None);
-    }
-    super::display::judge(
-        provider,
-        located.concept,
-        super::display::Asserted {
-            system,
-            code: &located.code,
-            sent: subject.code,
-            given,
-            requested: policy.language,
-            lenient: policy.display == DisplayCheck::Lenient,
-        },
-        super::at(subject.expression, "display"),
     )
 }
 

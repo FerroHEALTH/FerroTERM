@@ -12,6 +12,7 @@ use crate::provider::compose::{Compose, ConceptRef, Include};
 use crate::provider::{CodeSystemProvider, Concept, error::ProviderError};
 
 use super::{ComposeError, Expander, Item, Role, well_formed};
+use crate::registry::ResolveError;
 
 /// What an include's own system says about a code.
 enum Contained {
@@ -46,11 +47,46 @@ fn admits(
         return Ok(false);
     }
     for filter in &include.filters {
-        if !provider.filter_matches(concept, filter)? {
-            return Ok(false);
+        match provider.filter_matches(concept, filter) {
+            Ok(true) => {}
+            Ok(false) => return Ok(false),
+            // NOTE: tx-ecosystem IG CHANGELOG at c624672, `is-not-a` on an unknown code: a filter on a
+            // code the system lacks selects nothing, and the value set audit reports the value set invalid.
+            Err(ProviderError::UnknownCode(_))
+                if matches!(filter.property.as_str(), "concept" | "code") =>
+            {
+                return Ok(false);
+            }
+            Err(error) => return Err(error),
         }
     }
     Ok(true)
+}
+
+/// Whether `exclude` removes `found`, the item an include contributed.
+///
+/// An exclude that names a version applies to that version only where the
+/// compose includes more than one version of its system; otherwise it removes
+/// the code whatever version an include contributed it at.
+// NOTE: tx-ecosystem IG requirements.md at c624672, Imports, exclusions and multiple versions: "an
+// exclusion scoped to one version does not remove the code from the other" (`version-mixed-exclude-version-*`).
+fn excludes_version(compose: &Compose, exclude: &Include, found: Option<&Item>) -> bool {
+    let (Some(named), Some(item)) = (&exclude.system, found) else {
+        return true;
+    };
+    let Some(scoped) = named.version.as_deref() else {
+        return true;
+    };
+    let mut versions: Vec<&str> = compose
+        .include
+        .iter()
+        .filter_map(|include| include.system.as_ref())
+        .filter(|system| system.url == named.url)
+        .filter_map(|system| system.version.as_deref())
+        .collect();
+    versions.sort_unstable();
+    versions.dedup();
+    versions.len() < 2 || crate::versioned::version_matches(scoped, &item.version)
 }
 
 /// Whether an include's enumerated concepts name `code`.
@@ -103,11 +139,22 @@ impl Expander<'_> {
     ) -> Result<Option<Item>, ComposeError> {
         let mut found = None;
         for include in &compose.include {
-            if let Some(item) =
-                self.include_contains(include, Role::Include, system, version, code, language)?
-            {
-                found = Some(item);
-                break;
+            match self.include_contains(include, Role::Include, system, version, code, language) {
+                Ok(Some(item)) => {
+                    found = Some(item);
+                    break;
+                }
+                Ok(None) => {}
+                // NOTE: the includes are a union (<https://hl7.org/fhir/R5/valueset.html>), so an include
+                // of a version the server lacks leaves the code to the others and is recorded as undecided.
+                Err(ComposeError::Resolve(ResolveError::UnknownVersion {
+                    url, version, ..
+                })) if self.resolver.is_some() => {
+                    if let Some(resolver) = self.resolver {
+                        resolver.undecided(format!("{url}|{version}"));
+                    }
+                }
+                Err(error) => return Err(error),
             }
         }
         // NOTE: the ecosystem answers an unresolvable reference by naming it
@@ -117,6 +164,7 @@ impl Expander<'_> {
             if self
                 .include_contains(exclude, Role::Exclude, system, version, code, language)?
                 .is_some()
+                && excludes_version(compose, exclude, found.as_ref())
             {
                 return Ok(None);
             }
@@ -233,6 +281,7 @@ impl Expander<'_> {
             deprecated: status.active && status.standards_status.as_deref() == Some("deprecated"),
             depth: 0,
             stored: false,
+            supplements: Vec::new(),
         }))
     }
 }

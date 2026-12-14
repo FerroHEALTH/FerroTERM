@@ -70,6 +70,37 @@ pub struct ExpansionDefault {
     pub value: String,
 }
 
+impl ValueSetModel {
+    /// The supplements the value set asks for: those its `valueset-supplement`
+    /// extensions name, then those a `useSupplement` expansion parameter on
+    /// its compose names.
+    // NOTE: tx-ecosystem IG CHANGELOG at c624672, supplement-scope suite: a supplement a value set
+    // asks for with either form applies to that value set and the value sets it imports.
+    #[must_use]
+    pub fn asked_supplements(&self) -> Vec<String> {
+        let mut asked = self.supplements.clone();
+        for default in &self.expansion_parameters {
+            if default.name == "useSupplement" && !asked.contains(&default.value) {
+                asked.push(default.value.clone());
+            }
+        }
+        asked
+    }
+
+    /// The supplements an operation on the value set applies: `requested`,
+    /// the request's `useSupplement`, then those the value set asks for.
+    #[must_use]
+    pub fn supplements_with(&self, requested: &[String]) -> Vec<String> {
+        let mut wanted = requested.to_vec();
+        for asked in self.asked_supplements() {
+            if !wanted.contains(&asked) {
+                wanted.push(asked);
+            }
+        }
+        wanted
+    }
+}
+
 impl crate::versioned::Versioned for ValueSetModel {
     fn url(&self) -> &str {
         &self.url

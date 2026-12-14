@@ -603,6 +603,7 @@ simple-cases/simple-subsumes-unrelated
 simple-cases/simple-subsumes-unrelated-coding
 simple-cases/simple-validate-enum-invalid
 simple-cases/simple-validate-isa-invalid
+simple-cases/simple-validate-isnota-invalid
 simple-cases/simple-validate-prop-exists-false-bad
 simple-cases/simple-validate-prop-exists-false-good
 simple-cases/simple-validate-prop-exists-true-bad
@@ -679,7 +680,12 @@ stored-expansion/stored-expansion-validate-version-other-system
 supplement-scope/supplement-scope-expand-group-none
 supplement-scope/supplement-scope-expand-group-supp
 supplement-scope/supplement-scope-expand-group-use
+supplement-scope/supplement-scope-expand-parent-child-supp
+supplement-scope/supplement-scope-validate-compose-param
+supplement-scope/supplement-scope-validate-import-in
+supplement-scope/supplement-scope-validate-import-out
 supplement-scope/supplement-scope-validate-none
+supplement-scope/supplement-scope-validate-parent-child-supp
 supplement-scope/supplement-scope-validate-parent-direct
 supplement-scope/supplement-scope-validate-parent-direct-use
 supplement-url/supplement-url-expand-v1
@@ -743,6 +749,11 @@ validation/validation-contained-bad
 validation/validation-contained-good
 validation/validation-cs-code-bad-code
 validation/validation-cs-code-good
+validation/validation-group-unknown-first
+validation/validation-group-unknown-last
+validation/validation-include-unknown-first-bad
+validation/validation-include-unknown-first-good
+validation/validation-include-unknown-last-bad
 validation/validation-include-unknown-last-good
 validation/validation-missing-cs-cc-no-code
 validation/validation-missing-cs-cc-no-system
@@ -1003,9 +1014,12 @@ version/coding-vnn-vsnn-force
 version/coding-vnn-vsnn-force-multiple
 version/coding-vnn-vsnn-force-repeated
 version/validation-version-profile-coding
+version/version-import-group
 version/version-import-group-any
 version/version-mixed-exclude-excluded
 version/version-mixed-exclude-included
+version/version-mixed-exclude-version-other
+version/version-mixed-exclude-version-same
 version/version-simple-code-bad-version1
 version/version-simple-code-good-version
 version/version-simple-codeableconcept-bad-version1
