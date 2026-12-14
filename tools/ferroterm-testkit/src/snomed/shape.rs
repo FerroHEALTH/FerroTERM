@@ -28,8 +28,7 @@ use std::path::Path;
 fn code_of_ordinal(rows: &[Row], ordinal: u32) -> String {
     rows.iter()
         .find(|row| row.ordinal == ordinal)
-        .map(code_of)
-        .unwrap_or_default()
+        .map_or_default(code_of)
 }
 
 #[expect(

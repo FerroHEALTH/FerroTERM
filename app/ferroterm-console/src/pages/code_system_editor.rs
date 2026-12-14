@@ -225,7 +225,7 @@ fn drawn(
     let body = stack_at(
         Gap::Loose,
         Html::join([
-            answer.map(|(view, _)| view).unwrap_or_default(),
+            answer.map_or_default(|(view, _)| view),
             panel_sections_card(
                 title.clone(),
                 Html::join([
@@ -270,8 +270,7 @@ fn apply(form: &Posted, opened: &Draft, draft: &mut Draft) {
                 .properties
                 .iter()
                 .find(|held| held.code == code)
-                .map(|held| held.uri.clone())
-                .unwrap_or_default();
+                .map_or_default(|held| held.uri.clone());
             Declared {
                 key: keys.next(),
                 code,

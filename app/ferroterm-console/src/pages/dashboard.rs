@@ -155,10 +155,9 @@ fn dashboard(request: &Request, reads: &Reads) -> Html {
     let cards = reads
         .capabilities
         .as_ref()
-        .map(TerminologyCapabilities::cards)
-        .unwrap_or_default();
+        .map_or_default(TerminologyCapabilities::cards);
     let listed = |read: &Result<NamedSearch, FhirError>| -> Vec<Listed> {
-        read.as_ref().map(NamedSearch::listed).unwrap_or_default()
+        read.as_ref().map_or_default(NamedSearch::listed)
     };
     let systems = listed(&reads.systems);
     let sets = listed(&reads.value_sets);

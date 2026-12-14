@@ -189,7 +189,7 @@ pub enum ModelError {
     #[error("the CodeSystem has no url")]
     NoUrl,
     /// A concept carries no `code` (`CodeSystem.concept.code` is required).
-    #[error("a concept{} has no code", under.as_deref().map(|c| format!(" under `{c}`")).unwrap_or_default())]
+    #[error("a concept{} has no code", under.as_deref().map_or_default(|c| format!(" under `{c}`")))]
     ConceptCode {
         /// The enclosing concept, when the concept is nested.
         under: Option<String>,

@@ -37,8 +37,7 @@ pub(super) fn echoes_of(
         .filter(|i| i.system.as_ref().is_some_and(|s| s.url == item.system))
         .flat_map(|i| &i.concepts)
         .find(|c| c.code == item.code)
-        .map(|c| c.echoes.clone())
-        .unwrap_or_default();
+        .map_or_default(|c| c.echoes.clone());
     let resolved = sources
         .registry
         .resolve(&item.system, Some(&item.version))?;
@@ -46,8 +45,7 @@ pub(super) fn echoes_of(
         .provider
         .code_system()
         .and_then(|model| model.concepts.iter().find(|c| c.code == item.code))
-        .map(|c| c.echoes.clone())
-        .unwrap_or_default();
+        .map_or_default(|c| c.echoes.clone());
     let mut echoes = stated.or(defined);
     if !definitions {
         echoes.definition = None;

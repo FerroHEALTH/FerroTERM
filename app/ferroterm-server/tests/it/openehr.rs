@@ -66,13 +66,12 @@ async fn an_ac_code_expands_to_the_at_codes_it_constrains() {
     assert_eq!(status, StatusCode::OK, "{body}");
     let codes: Vec<&str> = body["expansion"]["contains"]
         .as_array()
-        .map(|contains| {
+        .map_or_default(|contains| {
             contains
                 .iter()
                 .filter_map(|entry| entry["code"].as_str())
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     assert_eq!(
         codes,
         ["at0005", "at0006"],

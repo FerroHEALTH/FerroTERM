@@ -183,16 +183,13 @@ pub(crate) async fn page(request: Request) -> Html {
     let row = card
         .as_ref()
         .and_then(|card| chosen_version(card, state.pinned().as_deref()));
-    let hierarchy = row.as_ref().map(Hierarchy::of).unwrap_or_default();
-    let languages: Vec<(String, String)> = row
-        .as_ref()
-        .map(|row| {
-            row.languages
-                .iter()
-                .map(|tag| (tag.clone(), tag.clone()))
-                .collect()
-        })
-        .unwrap_or_default();
+    let hierarchy = row.as_ref().map_or_default(Hierarchy::of);
+    let languages: Vec<(String, String)> = row.as_ref().map_or_default(|row| {
+        row.languages
+            .iter()
+            .map(|tag| (tag.clone(), tag.clone()))
+            .collect()
+    });
     let options = picker(
         &request,
         &state,
@@ -219,7 +216,7 @@ pub(crate) async fn page(request: Request) -> Html {
 /// The versions the picker offers, the one an unversioned request resolves
 /// to marked as the default.
 fn versions(locale: &Locale, card: Option<&SystemCard>) -> Vec<(String, String)> {
-    card.map(|card| {
+    card.map_or_default(|card| {
         card.versions
             .iter()
             .filter_map(|row| {
@@ -237,7 +234,6 @@ fn versions(locale: &Locale, card: Option<&SystemCard>) -> Vec<(String, String)>
             })
             .collect()
     })
-    .unwrap_or_default()
 }
 
 /// The panes: the search, the hierarchy where the version declares a walk,

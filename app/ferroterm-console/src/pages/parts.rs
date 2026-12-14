@@ -165,7 +165,7 @@ pub(crate) async fn system_names(
 ) -> Result<std::collections::BTreeMap<String, String>, FhirError> {
     crate::pages::operations::published(request, crate::fhir::CODE_SYSTEM)
         .await
-        .map(|named| named.map(|named| named.names()).unwrap_or_default())
+        .map(|named| named.map_or_default(|named| named.names()))
 }
 
 /// The name `canonical` goes by in `names`, else the canonical itself.

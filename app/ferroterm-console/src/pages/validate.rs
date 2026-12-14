@@ -56,8 +56,7 @@ pub(crate) async fn page(request: Request) -> Html {
     let systems = choices(systems_named.as_ref());
     let system_names = systems_named
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     let system = request.text(SYSTEM_PARAM);
     let mode = mode(&request, relation, &system);
     let (form, answer) = if relation {
@@ -115,13 +114,10 @@ async fn membership_tab(
     let sets = choices(sets_named.as_ref());
     let set_names = sets_named
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     let url = request.text(URL_PARAM);
     let url = if url.is_empty() {
-        sets.first()
-            .map(|(value, _)| value.clone())
-            .unwrap_or_default()
+        sets.first().map_or_default(|(value, _)| value.clone())
     } else {
         url
     };
@@ -231,8 +227,7 @@ fn membership_title(locale: &Locale, validation: &Validation, code_typed: &str, 
     let display = validation
         .display
         .as_ref()
-        .map(|display| Html::raw(format!("{} · ", strong(display))))
-        .unwrap_or_default();
+        .map_or_default(|display| Html::raw(format!("{} · ", strong(display))));
     let typed = code(code_typed);
     match validation.result {
         Some(true) => Html::raw(format!(
@@ -268,8 +263,7 @@ fn concept(
     let system = validation
         .system
         .as_deref()
-        .map(|system| name_of(names, system))
-        .unwrap_or_default();
+        .map_or_default(|system| name_of(names, system));
     let place = match &validation.version {
         Some(version) => tr_with(
             locale,
@@ -315,8 +309,7 @@ fn issues(locale: &Locale, validation: &Validation) -> Option<Html> {
     let message = validation
         .message
         .as_ref()
-        .map(|message| p(Html::text(message)))
-        .unwrap_or_default();
+        .map_or_default(|message| p(Html::text(message)));
     let listed: Vec<Issue> = validation
         .issues
         .iter()
@@ -352,10 +345,7 @@ async fn relation_tab(
 ) -> (Html, Html) {
     let locale = &request.locale;
     let system = if system.is_empty() {
-        systems
-            .first()
-            .map(|(value, _)| value.clone())
-            .unwrap_or_default()
+        systems.first().map_or_default(|(value, _)| value.clone())
     } else {
         system
     };

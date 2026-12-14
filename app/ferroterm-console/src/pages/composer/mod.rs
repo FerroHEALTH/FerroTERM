@@ -121,8 +121,7 @@ async fn edited(request: &Request, posted: Option<&Posted>) -> Html {
         .client
         .terminology_capabilities(request.version)
         .await
-        .map(|capabilities| capabilities.cards())
-        .unwrap_or_default();
+        .map_or_default(|capabilities| capabilities.cards());
     let (mut draft, opened_version, opened_at) = editor::reopened(posted, &opened);
     let mut answer = None;
     let mut preview = None;
@@ -177,7 +176,7 @@ async fn edited(request: &Request, posted: Option<&Posted>) -> Html {
     let body = stack_at(
         Gap::Loose,
         Html::join([
-            answer.map(|(view, _)| view).unwrap_or_default(),
+            answer.map_or_default(|(view, _)| view),
             main_aside(editor, preview_card(locale, preview, &names)),
         ]),
     );
@@ -211,8 +210,7 @@ pub(crate) async fn systems_of(
     let published = crate::pages::operations::published(request, CODE_SYSTEM).await?;
     let names = published
         .as_ref()
-        .map(crate::fhir::named::NamedSearch::names)
-        .unwrap_or_default();
+        .map_or_default(crate::fhir::named::NamedSearch::names);
     Ok((choices(published.as_ref()), names))
 }
 
@@ -438,8 +436,7 @@ fn preview_card(
     names: &BTreeMap<String, String>,
 ) -> Html {
     let keys = aria_keys(RUN_KEYS)
-        .map(|keys| format!(r#" aria-keyshortcuts="{}""#, Html::text(keys)))
-        .unwrap_or_default();
+        .map_or_default(|keys| format!(r#" aria-keyshortcuts="{}""#, Html::text(keys)));
     let run = Html::raw(format!(
         r#"<button type="submit" class="{}" name="{}" value="{PREVIEW}"{keys}>{}{}{}</button>"#,
         ferrohealth_ui::view::button::Variant::Secondary.small(),

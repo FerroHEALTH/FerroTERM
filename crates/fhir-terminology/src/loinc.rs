@@ -355,8 +355,7 @@ impl LoincProvider {
                     .store
                     .concept(*part)
                     .map_err(storage)?
-                    .map(|c| c.code)
-                    .unwrap_or_default();
+                    .map_or_default(|c| c.code);
                 Ok(regex.is_match(&name) || regex.is_match(&code))
             }
             (record::PropertyValueRef::String(text), None) => Ok(wanted.contains(text)),

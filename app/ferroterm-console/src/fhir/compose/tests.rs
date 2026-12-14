@@ -112,8 +112,7 @@ fn a_value_set_beside_enumerated_codes_is_allowed_and_intersects() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()))
-        .unwrap_or_default();
+        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
     assert!(
         rule.contains("is in the value set named here")
             && rule.contains("comes from the code system named here")
@@ -132,8 +131,7 @@ fn several_value_sets_in_one_clause_are_stated_as_intersecting() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()))
-        .unwrap_or_default();
+        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
     assert!(
         rule.contains("is in every one of the 2 value sets named here"),
         "several valueSet references in one include intersect: `{rule}`"
@@ -149,8 +147,7 @@ fn an_exclude_says_it_takes_codes_back_out() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()))
-        .unwrap_or_default();
+        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
     assert!(
         rule.starts_with("This clause takes back out"),
         "exclude subtracts from the union of the includes: `{rule}`"

@@ -100,8 +100,7 @@ pub(crate) fn rows(posted: &Posted, prefix: &str) -> Vec<(String, BTreeMap<Strin
 pub(crate) fn field(fields: &BTreeMap<String, String>, name: &str) -> String {
     fields
         .get(name)
-        .map(|value| value.trim().to_owned())
-        .unwrap_or_default()
+        .map_or_default(|value| value.trim().to_owned())
 }
 
 /// The name of a row's field, as [`rows`] reads it back.
@@ -171,17 +170,14 @@ pub(crate) fn heading(
 /// The line under an editor's title: the version opened and how long ago.
 #[must_use]
 pub(crate) fn opened_line(locale: &Locale, version: &str, opened_at: &str) -> String {
-    let since = opened_at
-        .parse::<jiff::Timestamp>()
-        .map(|then| {
-            ago(
-                locale,
-                jiff::Timestamp::now()
-                    .as_second()
-                    .saturating_sub(then.as_second()),
-            )
-        })
-        .unwrap_or_default();
+    let since = opened_at.parse::<jiff::Timestamp>().map_or_default(|then| {
+        ago(
+            locale,
+            jiff::Timestamp::now()
+                .as_second()
+                .saturating_sub(then.as_second()),
+        )
+    });
     match (version.is_empty(), since.is_empty()) {
         (true, _) => tr(locale, Msg::EditorNew),
         (false, true) => tr_with(

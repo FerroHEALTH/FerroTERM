@@ -174,8 +174,7 @@ async fn every_version_declares_the_artifact_each_index_backed_system_came_from(
                     None => assert!(
                         served["extension"]
                             .as_array()
-                            .map(Vec::as_slice)
-                            .unwrap_or_default()
+                            .map_or_default(Vec::as_slice)
                             .iter()
                             .all(|extension| extension["url"] != ARTIFACT),
                         "{version} {uri} came from no artifact and declares none: {body}"
@@ -239,13 +238,11 @@ async fn every_version_declares_the_implicit_value_set_forms_each_system_resolve
             let expected: Vec<(&str, &str)> = IMPLICIT_FORMS
                 .iter()
                 .find(|(system, _)| *system == uri)
-                .map(|(_, forms)| forms.to_vec())
-                .unwrap_or_default();
+                .map_or_default(|(_, forms)| forms.to_vec());
             for served in entry["version"].as_array().expect("version is a list") {
                 let declared: Vec<(&str, &str)> = served["extension"]
                     .as_array()
-                    .map(Vec::as_slice)
-                    .unwrap_or_default()
+                    .map_or_default(Vec::as_slice)
                     .iter()
                     .filter(|extension| extension["url"] == IMPLICIT)
                     .map(|extension| {
@@ -271,8 +268,7 @@ const OPERATION_LEVEL: &str = "https://ferroterm.eu/fhir/StructureDefinition/ope
 fn levels_of(operation: &serde_json::Value) -> Vec<String> {
     operation["extension"]
         .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+        .map_or_default(Vec::as_slice)
         .iter()
         .filter(|extension| extension["url"] == OPERATION_LEVEL)
         .filter_map(|extension| extension["valueCode"].as_str())
@@ -346,8 +342,7 @@ async fn expand_and_translate_declare_the_instance_level_on_every_version() {
                 .expect("operation is a list")
                 .iter()
                 .find(|operation| operation["name"] == name)
-                .map(levels_of)
-                .unwrap_or_default();
+                .map_or_default(levels_of);
             assert!(
                 declared.contains(&"instance".to_owned()),
                 "{version} declares {resource_type}/${name} at the instance level: {declared:?}"

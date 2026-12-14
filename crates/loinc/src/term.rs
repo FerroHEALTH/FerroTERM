@@ -78,7 +78,7 @@ pub fn read(release: &Release) -> Result<Terms, ReleaseError> {
                 code,
             });
         }
-        let text = |at: Option<usize>| at.map(|i| field(&record, i).to_owned()).unwrap_or_default();
+        let text = |at: Option<usize>| at.map_or_default(|i| field(&record, i).to_owned());
         let mut fields = BTreeMap::new();
         for (index, column) in columns.iter().enumerate() {
             let value = field(&record, index);

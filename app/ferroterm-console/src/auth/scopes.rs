@@ -146,9 +146,7 @@ mod tests {
     /// The scopes a token grants, from the `scope` member of the token
     /// response: RFC 6749 §3.3 makes it a space-delimited string.
     fn granted(scope: Option<&str>) -> Vec<String> {
-        scope
-            .map(|text| text.split_whitespace().map(str::to_owned).collect())
-            .unwrap_or_default()
+        scope.map_or_default(|text| text.split_whitespace().map(str::to_owned).collect())
     }
 
     /// The scopes of `text`, as a token response carries them.

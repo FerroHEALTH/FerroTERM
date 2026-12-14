@@ -78,8 +78,7 @@ pub fn read(path: &Path, version: &str) -> Result<Classification, SheetError> {
     let names: Vec<String> = sheet
         .rows
         .get(header.row)
-        .map(|r| r.iter().map(|c| c.to_lowercase()).collect())
-        .unwrap_or_default();
+        .map_or_default(|r| r.iter().map(|c| c.to_lowercase()).collect());
     let property_at: Vec<(&str, usize)> = PROPERTIES
         .iter()
         .filter_map(|p| names.iter().position(|n| n == p).map(|i| (*p, i)))

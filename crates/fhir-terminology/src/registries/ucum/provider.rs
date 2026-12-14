@@ -176,8 +176,7 @@ impl UcumProvider {
                     let prefix = prefix
                         .as_ref()
                         .and_then(|p| self.essence.prefixes.get(p))
-                        .map(|p| p.name.clone())
-                        .unwrap_or_default();
+                        .map_or_default(|p| p.name.clone());
                     let unit = self
                         .essence
                         .units

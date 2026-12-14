@@ -176,8 +176,7 @@ fn operations(
         .map(|(_, answer)| {
             answer
                 .statement()
-                .map(Capabilities::declarations)
-                .unwrap_or_default()
+                .map_or_default(Capabilities::declarations)
         })
         .collect();
     let mut keys: Vec<(String, String)> = Vec::new();
@@ -268,8 +267,7 @@ pub(crate) fn state_sentence(
 pub(crate) fn notes(answer: &RootAnswer) -> Vec<(String, String)> {
     answer
         .statement()
-        .map(Capabilities::declarations)
-        .unwrap_or_default()
+        .map_or_default(Capabilities::declarations)
         .into_iter()
         .filter_map(|operation| {
             let note = operation.documentation.clone()?;

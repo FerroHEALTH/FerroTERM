@@ -327,8 +327,7 @@ impl ValidationAnswer {
             issues: self
                 .issues
                 .as_ref()
-                .map(|outcome| itemised(locale, outcome))
-                .unwrap_or_default(),
+                .map_or_default(|outcome| itemised(locale, outcome)),
             ..self.read.clone()
         }
     }
