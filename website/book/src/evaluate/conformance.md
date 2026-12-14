@@ -56,9 +56,9 @@ the suite's other modes, which are not in these counts.
 | The cases send an input the operation does not declare (`codingX` in a batch) and expect the reference server's own wording. | [#349](https://github.com/FerroHEALTH/FerroTERM/issues/349) | 2 | 2 | 2 |
 | `translate-reverse-r4` expects the sent code as `match.concept` of an R4 `reverse` translation, which R4 defines as "the translation outcome", the code mapped to the sent one. | [#1859](https://github.com/FerroHEALTH/FerroTERM/issues/1859) | 1 | 0 | 0 |
 | The cases expect the `DEPRECATED_CONCEPT_FOUND` warning with no `expression`, where the same suite expects one on `INACTIVE_CONCEPT_FOUND` for the same request and the `extensions` suite expects one on `DEPRECATED_CONCEPT_FOUND` itself. | [#1773](https://github.com/FerroHEALTH/FerroTERM/issues/1773) | 4 | 4 | 4 |
-| **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
 | `$translate` with a named map that gives no translation: the IG now asks for an `issues` OperationOutcome saying why (`translate-6b` and four `translate-map-*` cases). | [#1866](https://github.com/FerroHEALTH/FerroTERM/issues/1866) | 5 | 5 | 5 |
 | Cases the suite added at `c624672`: `implicitRules`, supplement scope, unknown systems in a group, version-specific excludes, a value set's own display and `is-not-a` on an unknown code. | [#1867](https://github.com/FerroHEALTH/FerroTERM/issues/1867) | 24 | 24 | 24 |
+| **Counted twice.** The suite defines `version/coding-v10-vsbb` and `version/codeableconcept-v10-vsbb` twice each; the runner counts both copies and the pass list holds each name once, so the second copy does not apply. | [#1735](https://github.com/FerroHEALTH/FerroTERM/issues/1735) | 2 | 2 | 2 |
 | **Total not passing** | | 106 | 115 | 95 |
 
 The first two rows and the last do not apply on their surface: 18 cases on
@@ -127,7 +127,7 @@ The table below is written from those files and the pass lists:
 | `mimetypes` `/r4b` | 47 | 58 | 1 | 11 | 0 |
 | `omop` `/r4b` | 25 | not claimed | 40 of 40 | | not claimed: the IG makes the OMOP requirements conditional on the `omop` mode (`requirements.md` §OMOP); no public OMOP source allows CI to load it, so the lane serves a fixture built from the suite's own omop files, which shows the provider's behaviour rather than conformance over an OMOP release (#1748) |
 | `icf` `/r4b` | 81 | 95 | 1 | 14 | 0 |
-| `icd-11` `/r4b` | 132 | 146 | 1 | 14 | 0 |
+| `icd-11` `/r4b` | 131 | 146 | 1 | 14 | 1 |
 | `loinc` `/r4b` | 97 | 132 | 15 | 35 | 0 |
 | `loinc` `/r5` | 98 | 133 | 14 | 35 | 0 |
 | `tx.fhir.org` `/r4b` | 30 | not claimed | 299 of 299 | | not claimed: the suite says the mode is "for tests that are intended to be and written specifically for tx.fhir.org - internal QA. There is no need for other servers to pass these tests" (`tests/readme.md`) |
