@@ -776,7 +776,7 @@
             "canonical",
             "property"
           ],
-          "value": "2.2"
+          "value": "2.3"
         }
       ]
     },
@@ -1115,7 +1115,7 @@
       ]
     }
   ],
-  "date": "2026-12-12T03:17:05.480031Z",
+  "date": "2026-12-14T08:04:00.907044Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "expansion": {
     "hierarchical": false,

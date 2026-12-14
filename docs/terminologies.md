@@ -229,7 +229,7 @@ and it does so **without reading an openEHR artefact**.
 
 ## UCUM
 
-- **Identity.** System `http://unitsofmeasure.org`, version `2.2`; "there is
+- **Identity.** System `http://unitsofmeasure.org`, version `2.3`; "there is
   no need to use version in the Coding data type". A code is any valid
   case-sensitive UCUM expression; the code is its own display; curly-brace
   annotations are discouraged (<https://terminology.hl7.org/UCUM.html>).
