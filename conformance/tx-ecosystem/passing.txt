@@ -734,6 +734,10 @@ translate/translate-4
 translate/translate-cc-both-codings
 translate/translate-cc-no-coding
 translate/translate-cc-second-coding
+translate/translate-map-no-group
+translate/translate-map-no-mapping
+translate/translate-map-target-scope
+translate/translate-map-unknown
 translate/translate-scope-1
 translate/translate-scope-2
 translate/translate-scope-3
@@ -743,6 +747,7 @@ translate2/translate-5
 translate2/translate-5a
 translate2/translate-5b
 translate2/translate-6a
+translate2/translate-6b
 validation/validation-complex-codeableconcept-full
 validation/validation-complex-codeableconcept-vsonly
 validation/validation-contained-bad

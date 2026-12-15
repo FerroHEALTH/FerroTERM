@@ -132,6 +132,7 @@ const SERVED: &[Served] = &[
     served("ConceptMap", "translate", ParameterUse::In, "targetSystem"),
     served("ConceptMap", "translate", ParameterUse::In, "targetcode"),
     served("ConceptMap", "translate", ParameterUse::Out, "error"),
+    served("ConceptMap", "translate", ParameterUse::Out, "issues"),
     served("ConceptMap", "translate", ParameterUse::Out, "match.noMap"),
     served(
         "ConceptMap",

@@ -53,5 +53,6 @@ mod snomed_expression;
 mod snomed_loinc_map;
 mod standalone_icf;
 mod supplement;
+mod translate_issues;
 mod ucum;
 mod value_set;

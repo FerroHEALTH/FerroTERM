@@ -308,7 +308,7 @@ fn translating_an_active_concept_without_a_map_names_no_successor() {
 }
 
 #[test]
-fn an_unknown_reference_set_is_not_found_and_a_malformed_one_is_invalid() {
+fn an_unknown_reference_set_is_a_not_found_issue_and_a_malformed_one_is_invalid() {
     let world = World::new();
     let input = |url: &str| TranslateInput {
         url: Some(url.to_owned()),
@@ -316,12 +316,19 @@ fn an_unknown_reference_set_is_not_found_and_a_malformed_one_is_invalid() {
         system: Some(String::from(SYSTEM)),
         ..TranslateInput::default()
     };
-    // NOTE: no specification fixes the outcome for a `?fhir_cm=` the server cannot
-    // answer; `not-found` is what tx.fhir.org and Snowstorm both return.
-    assert!(matches!(
-        translate(&world.sources(), &input(&map_url(&code(CAT)))),
-        Err(OperationError::UnknownConceptMap(_))
-    ));
+    // NOTE: tx-ecosystem IG requirements.md at c624672, `$translate`: a named map the server
+    // does not know is `result` false with a `not-found` issue, not a 4xx.
+    let translation =
+        translate(&world.sources(), &input(&map_url(&code(CAT)))).expect("translates");
+    assert!(!translation.result);
+    assert_eq!(
+        translation
+            .issues
+            .iter()
+            .map(|issue| issue.kind)
+            .collect::<Vec<_>>(),
+        ["not-found"]
+    );
     assert!(matches!(
         translate(&world.sources(), &input(&map_url("not-an-sctid"))),
         Err(OperationError::Invalid(_))
@@ -457,11 +464,16 @@ impl MappedWorld {
 /// Asserts that the narrowed implicit map answers what the stored whole map
 /// answers. The two differ only where an implicit map is reported as one: its
 /// bare URL in `originMap` and `source`, `used-conceptmap` and `used-system`,
-/// which a stored `ConceptMap` never carries.
+/// which a stored `ConceptMap` never carries, and the `issues` only a stored
+/// map gives (the suite's `snomed-translate-loinc-none` expects none).
 fn assert_same_answer(narrowed: &Translation, stored: &Translation, what: &str) {
     assert!(
         stored.used_systems.is_empty() && stored.used_concept_maps.is_empty(),
         "a stored map reports no implicit use: {what}"
+    );
+    assert!(
+        narrowed.issues.is_empty(),
+        "an implicit map gives no issues: {what}"
     );
     assert!(
         narrowed.matches.is_empty() || !narrowed.used_systems.is_empty(),
@@ -482,6 +494,7 @@ fn assert_same_answer(narrowed: &Translation, stored: &Translation, what: &str) 
         .used_concept_maps
         .clone_from(&narrowed.used_concept_maps);
     as_implicit.used_systems.clone_from(&narrowed.used_systems);
+    as_implicit.issues.clear();
     assert_eq!(*narrowed, as_implicit, "{what}");
 }
 

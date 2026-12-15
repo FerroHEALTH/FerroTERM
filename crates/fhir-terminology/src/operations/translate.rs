@@ -14,16 +14,18 @@
 //! A map applies only to a code its source scope holds. An element
 //! without a target, or an `unmapped` rule, still yields a match, so a client
 //! sees why nothing translated. `result` is true when a match has
-//! a relationship other than `unmatched` or `disjoint`.
+//! a relationship other than `unmatched` or `disjoint`. When a map the
+//! request names gives no translation, `issues` says why.
 
 mod candidates;
 mod groups;
+mod reasons;
 mod scope;
 
 use std::sync::Arc;
 
 use super::sources::Sources;
-use super::{CodeableConceptRef, CodingRef, OperationError};
+use super::{CodeableConceptRef, CodingRef, Issue, OperationError};
 use crate::compose::ValueSetResolver;
 use crate::provider::CodeSystemProvider;
 use crate::provider::concept_map::{ConceptMapModel, ModelError, Relationship};
@@ -73,6 +75,9 @@ pub struct Translation {
     pub used_systems: Vec<String>,
     /// One `error` per returned target code its code system does not hold.
     pub errors: Vec<String>,
+    /// `issues`: why the map the request names gives no translation, one
+    /// `error` issue per reason.
+    pub issues: Vec<Issue>,
 }
 
 /// One match of the translation.
@@ -182,7 +187,14 @@ pub fn translate(
     let scopes = Scope::of_request(sources, input.source.as_deref(), input.target.as_deref())?;
     let mut used = Vec::new();
     let (mut matches, consulted) =
-        translated(sources, &candidates, input, &subjects, &scopes, &mut used)?;
+        match translated(sources, &candidates, input, &subjects, &scopes, &mut used) {
+            Err(OperationError::UnknownConceptMap(name))
+                if reasons::names_the_request(input, &name) =>
+            {
+                return Ok(reasons::unknown_map(&name, subjects.first()));
+            }
+            other => other?,
+        };
     if matches.is_empty() && input.url.is_none() {
         matches = successors(sources, &subjects, target_system)?;
     }
@@ -235,6 +247,11 @@ pub fn translate(
             used.push(implicit.url.clone());
         }
     }
+    let issues = if result {
+        Vec::new()
+    } else {
+        reasons::reasons_for(input, &subjects, &consulted, left_out.as_ref())
+    };
     Ok(Translation {
         result,
         message,
@@ -242,6 +259,7 @@ pub fn translate(
         used_concept_maps: used,
         used_systems,
         errors,
+        issues,
     })
 }
 
@@ -357,6 +375,32 @@ struct Consulted {
     out_of_scope: Vec<String>,
     /// The implicit maps consulted, each once.
     implicit: Vec<ImplicitUse>,
+    /// Each stored map read for each subject, and what became of it.
+    stored: Vec<StoredRead>,
+}
+
+/// One stored map read for one subject.
+#[derive(Debug)]
+struct StoredRead {
+    /// The index of the subject.
+    subject: usize,
+    /// The map.
+    map: Arc<ConceptMapModel>,
+    /// What the map gave the subject.
+    fate: Fate,
+}
+
+/// What a stored map gave one subject.
+#[derive(Debug)]
+enum Fate {
+    /// No group reads into the scopes the request names.
+    OutsideRequestScope,
+    /// The map's source scope, named here, leaves the code out.
+    OutsideSourceScope(String),
+    /// The map applied and a match translates the code.
+    Translated,
+    /// The map applied and no match translates the code.
+    Untranslated,
 }
 
 /// An implicit map a translation consulted.
@@ -385,13 +429,21 @@ fn translated(
     let reverse = input.reverse.unwrap_or(false);
     let mut matches: Vec<Match> = Vec::new();
     let mut consulted = Consulted::default();
-    for subject in subjects {
+    for (index, subject) in subjects.iter().enumerate() {
         let subject = &with_normal_form(sources, subject)?;
         let mut maps = maps_for(sources, candidates, input, subject, reverse)?;
         maps.retain(|candidate| {
-            scopes
+            let kept = scopes
                 .iter()
-                .all(|scope| scope.maps_into(&candidate.map, subject, reverse))
+                .all(|scope| scope.maps_into(&candidate.map, subject, reverse));
+            if !kept && candidate.implicit.is_none() {
+                consulted.stored.push(StoredRead {
+                    subject: index,
+                    map: Arc::clone(&candidate.map),
+                    fate: Fate::OutsideRequestScope,
+                });
+            }
+            kept
         });
         // The source scope limits the source codes, so a reverse read, whose
         // subject is a target code, is not held to it.
@@ -402,6 +454,15 @@ fn translated(
                     applicable.push(candidate);
                 } else {
                     consulted.out_of_scope.push(candidate.map.canonical());
+                    if candidate.implicit.is_none() {
+                        consulted.stored.push(StoredRead {
+                            subject: index,
+                            map: Arc::clone(&candidate.map),
+                            fate: Fate::OutsideSourceScope(
+                                candidate.map.source_scope.clone().unwrap_or_default(),
+                            ),
+                        });
+                    }
                 }
             }
             maps = applicable;
@@ -409,9 +470,11 @@ fn translated(
         consulted.mapped |= !maps.is_empty();
         for Candidate { map, implicit } in &maps {
             let mut answered = false;
+            let mut translated = false;
             for mut found in
                 groups::matches_in(sources, map, subject, target_system, reverse, 0, used)?
             {
+                translated |= translates(&found);
                 // NOTE: the ecosystem's cases name an implicit map in `originMap` by its
                 // bare URL, and its `$translate` section says "where they disagree, the
                 // tests are right" (tx-ecosystem IG, requirements, `$translate`).
@@ -426,8 +489,19 @@ fn translated(
                     answered = true;
                 }
             }
-            if let Some(provider) = implicit {
-                note_implicit(&mut consulted.implicit, &map.url, provider, answered);
+            match implicit {
+                Some(provider) => {
+                    note_implicit(&mut consulted.implicit, &map.url, provider, answered);
+                }
+                None => consulted.stored.push(StoredRead {
+                    subject: index,
+                    map: Arc::clone(map),
+                    fate: if translated {
+                        Fate::Translated
+                    } else {
+                        Fate::Untranslated
+                    },
+                }),
             }
         }
     }

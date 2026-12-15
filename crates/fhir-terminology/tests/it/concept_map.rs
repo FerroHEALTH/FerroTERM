@@ -388,9 +388,11 @@ fn an_inline_map_translates_and_malformed_requests_are_refused() {
         system: Some(ANIMALS.to_owned()),
         ..TranslateInput::default()
     };
-    let error = translate(&world.sources(), &unknown).expect_err("unknown");
-    assert!(matches!(error, OperationError::UnknownConceptMap(_)));
-    assert_eq!(error.status(), http::StatusCode::NOT_FOUND);
+    // NOTE: tx-ecosystem IG requirements.md at c624672, `$translate`: "A map the server does not
+    // know is therefore *not* a 4xx"; `result` is false with a `not-found` issue.
+    let translation = run(&world, &unknown);
+    assert!(!translation.result);
+    assert_eq!(translation.issues[0].kind, "not-found");
     let other_system = TranslateInput {
         url: Some(CM_ANIMALS_COLOURS.to_owned()),
         code: Some(String::from("x")),
