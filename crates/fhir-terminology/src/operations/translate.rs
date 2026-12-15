@@ -295,9 +295,10 @@ fn unknown_map(name: &str, subject: Option<&Subject>) -> Translation {
 /// For a map the request names, every reason the ecosystem lists: the source
 /// scope leaves the code out, no group reads from the code's system to the
 /// target, the requested scope leaves every target out, or the groups that
-/// apply have no mapping. A request that names no map gets the last reason
-/// for each map that applied and has a group to the target, and only when no
-/// requested scope left a match out.
+/// apply have no mapping. A request that names no map gets the first reason
+/// and the last for each map that has a group to the target, the last only
+/// when no requested scope left a match out. The source-scope reasons come
+/// first, as `translate-cc-no-coding` orders them.
 // NOTE: tx-ecosystem IG requirements.md at c624672, `$translate`: with no map named a
 // server MAY report the same issues per candidate map (`translate-ciel2b` expects one).
 fn reasons_for(
@@ -309,6 +310,7 @@ fn reasons_for(
     let target = input.target_system.as_deref();
     let reverse = input.reverse.unwrap_or(false);
     let named = input.url.is_some();
+    let mut scoped = Vec::new();
     let mut issues = Vec::new();
     for read in &consulted.stored {
         let Some(subject) = subjects.get(read.subject) else {
@@ -316,8 +318,9 @@ fn reasons_for(
         };
         let grouped = groups_to(&read.map, subject, target, reverse);
         let issue = match (&read.fate, left_out) {
-            (Fate::OutsideSourceScope(scope), _) if named => {
-                Some(reasons::out_of_scope(&read.map, scope, subject))
+            (Fate::OutsideSourceScope(scope), _) if named || grouped => {
+                scoped.push(reasons::out_of_scope(&read.map, scope, subject));
+                None
             }
             (Fate::OutsideRequestScope, _) if named => {
                 Some(reasons::no_group(&read.map, subject, target))
@@ -335,7 +338,8 @@ fn reasons_for(
         };
         issues.extend(issue);
     }
-    issues
+    scoped.extend(issues);
+    scoped
 }
 
 /// Whether `map` has a group read from the system of `subject`, to `target`

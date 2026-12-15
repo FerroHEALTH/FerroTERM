@@ -47,10 +47,10 @@ pub(super) fn out_of_scope(map: &ConceptMapModel, scope: &str, subject: &Subject
         "not-in-vs",
         "TRANSLATE_CONCEPTMAP_SOURCE_SCOPE",
         format!(
-            "The code {}#{} is not in the value set {scope}, the source scope of the ConceptMap {}",
+            "The ConceptMap {} has a source scope, the value set {scope}, that does not hold {}#{}",
+            map.canonical(),
             subject.system,
-            subject.code,
-            map.canonical()
+            subject.code
         ),
     )
 }

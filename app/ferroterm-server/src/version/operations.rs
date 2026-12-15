@@ -584,6 +584,9 @@ macro_rules! operations {
                     input.url = Some(bound.url.clone());
                     input.concept_map_version.clone_from(&bound.version);
                 }
+                if let Some(refused) = input.url.as_deref().and_then(|url| scope.unusable(url)) {
+                    return Err(refused);
+                }
                 let translation =
                     translate::translate(&scope.sources(), &input).map_err(|e| scope.refused(e))?;
                 Ok(Answer::Parameters(Box::new(map::translation_parameters(

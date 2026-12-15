@@ -166,3 +166,50 @@ fn a_request_naming_no_map_gets_the_no_mapping_issue_of_each_map_that_applied() 
         );
     }
 }
+
+// NOTE: tx-ecosystem `translate-cc-no-coding` at c624672: a CodeableConcept whose codings both
+// fail names the source scope's code first, then the code the map does not map.
+#[test]
+fn a_concept_naming_no_map_reports_the_source_scope_before_the_missing_mapping() {
+    let world = World::load();
+    let coding = |code: &str| fhir_terminology::operations::CodingRef {
+        system: Some(ANIMALS.to_owned()),
+        code: Some(code.to_owned()),
+        ..fhir_terminology::operations::CodingRef::default()
+    };
+    let translation = run(
+        &world,
+        &TranslateInput {
+            codeable_concept: Some(fhir_terminology::operations::CodeableConceptRef {
+                coding: vec![coding("fish"), coding("dodo")],
+                text: None,
+            }),
+            target_system: Some(ferroterm_testkit::fhir::COLOURS.to_owned()),
+            ..TranslateInput::default()
+        },
+    );
+    assert!(!translation.result);
+    let ids: Vec<_> = translation
+        .issues
+        .iter()
+        .map(|issue| (issue.message_id(), issue.text.contains("dodo")))
+        .collect();
+    assert_eq!(
+        ids.first(),
+        Some(&(Some("TRANSLATE_CONCEPTMAP_SOURCE_SCOPE"), true)),
+        "{:?}",
+        translation.issues
+    );
+    assert!(
+        ids.contains(&(Some("TRANSLATE_CONCEPTMAP_NO_MAPPING"), false)),
+        "{:?}",
+        translation.issues
+    );
+    assert!(
+        ids.iter()
+            .skip(1)
+            .all(|(id, _)| *id == Some("TRANSLATE_CONCEPTMAP_NO_MAPPING")),
+        "{:?}",
+        translation.issues
+    );
+}
