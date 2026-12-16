@@ -8,7 +8,7 @@ version = "0.6.1"
 dependencies = [
  "ferrohealth-config",
  "ferrohealth-secret",
- "ferrohealth-smart 0.45.0",
+ "ferrohealth-smart",
  "rcgen",
  "reqwest",
  "rustls",
@@ -1138,7 +1138,7 @@ checksum = "2fc70448ea3d762cd66be4f05bb069dd95b2447d4c60713427c28bc149e61be7"
 dependencies = [
  "async-trait",
  "backon",
- "ferrohealth-smart 0.44.0",
+ "ferrohealth-smart",
  "fhir-types",
  "http",
  "jiff",
@@ -1238,7 +1238,7 @@ dependencies = [
  "cookie",
  "ferrohealth-config",
  "ferrohealth-secret",
- "ferrohealth-smart 0.44.0",
+ "ferrohealth-smart",
  "ferrohealth-ui",
  "http",
  "jiff",
@@ -1256,33 +1256,6 @@ name = "ferrohealth-smart"
 version = "0.44.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c02bb9f34077e0adbeb41000d2cf056d12403eddb8b9891ecbcf9a5f98172639"
-dependencies = [
- "argon2",
- "aws-lc-rs",
- "base64 0.23.1",
- "ferrohealth-config",
- "ferrohealth-secret",
- "http",
- "httpdate",
- "jiff",
- "reqwest",
- "rustls",
- "secrecy",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "toml",
- "tracing",
- "url",
- "x509-parser",
-]
-
-[[package]]
-name = "ferrohealth-smart"
-version = "0.45.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b6aeafec804611e7394fe7d12c1ae59bda5f1f7dd3ed768375ab0f86467df8d"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -1305,6 +1278,7 @@ dependencies = [
  "tower",
  "tracing",
  "url",
+ "x509-parser",
 ]
 
 [[package]]
@@ -1440,7 +1414,7 @@ dependencies = [
  "ferrohealth-secret",
  "ferrohealth-server",
  "ferrohealth-session",
- "ferrohealth-smart 0.45.0",
+ "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-ui",
  "fhir-types",
@@ -1489,7 +1463,7 @@ dependencies = [
  "ferrohealth-health",
  "ferrohealth-secret",
  "ferrohealth-server",
- "ferrohealth-smart 0.45.0",
+ "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-usage-report",
  "ferroterm-problem",
@@ -1534,7 +1508,7 @@ dependencies = [
  "ferrohealth-health",
  "ferrohealth-secret",
  "ferrohealth-server",
- "ferrohealth-smart 0.45.0",
+ "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferroterm-problem",
  "ferroterm-testkit",
