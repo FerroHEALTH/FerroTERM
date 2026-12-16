@@ -1315,9 +1315,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-ui"
-version = "0.6.11"
+version = "0.6.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f940baa5278f9e2eabeee9bd773aba6b69c3b30dc03d79f9d9c5afa1a1cfb22b"
+checksum = "babea4573fe4f10d05b5bc766a4eb537bf976faaea85a0c397eeaa732a544e12"
 dependencies = [
  "askama",
  "axum",

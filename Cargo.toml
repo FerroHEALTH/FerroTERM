@@ -156,8 +156,8 @@ uuid = { version = "1.26.0", features = ["v4", "v7"] }
 # console moves its pin after looking at its own screens. FerroUI 0.6 renders
 # its components from Askama templates and serves its stylesheet, themes and
 # script modules through its own router. Verified against crates.io on
-# 2026-11-21 (0.6.11).
-ferrohealth-ui = "=0.6.11"
+# 2026-12-16 (0.6.12).
+ferrohealth-ui = "=0.6.12"
 # The console's string catalogs: Project Fluent messages embedded at build
 # time from app/ferroterm-console/locales/, the crate and version
 # ferrohealth-ui catalogs its own words with, so one locale drives both.
