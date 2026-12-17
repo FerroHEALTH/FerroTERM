@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use ferrohealth_config::loader::Loaded;
 use ferrohealth_config::provenance::{Provenance, Source};
-use ferrohealth_session::config::{OidcSection, OidcSettings, SessionSection, SessionSettings};
+use ferrohealth_session::config::client::OidcSettings;
+use ferrohealth_session::config::oidc::OidcSection;
+use ferrohealth_session::config::session::{SessionSection, SessionSettings};
 use ferrohealth_smart::config::ServerTls;
 use ferrohealth_smart::config::credentials::CredentialsSection;
 use ferrohealth_smart::config::endpoint::EndpointSection;
@@ -169,7 +171,7 @@ impl Config {
             .map(|oidc| oidc.check_with_tls(&ServerTls).map_err(refused))
             .transpose()?;
         let store = self.session.check().map_err(refused)?;
-        // NOTE: `ferrohealth_session::config::OidcSection::check_with_tls` parsed the
+        // NOTE: `ferrohealth_session::config::oidc::OidcSection::check_with_tls` parsed the
         // redirect URI, so a URL that does not parse here names no origin.
         let redirect = self
             .oidc
@@ -299,7 +301,8 @@ mod tests {
     use ferrohealth_secret::file::SecretError;
     use ferrohealth_secret::secret::Secret;
     use ferrohealth_secret::secret_url::SecretUrl;
-    use ferrohealth_session::config::{ConfigError, OidcSection};
+    use ferrohealth_session::config::ConfigError;
+    use ferrohealth_session::config::oidc::OidcSection;
 
     use super::Settings;
     use crate::config::error::Error;

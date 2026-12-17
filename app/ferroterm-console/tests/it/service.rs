@@ -7,7 +7,7 @@
 
 use axum::body::Body;
 use ferrohealth_secret::secret_url::SecretUrl;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_ui::serve::Assets;
 use ferrohealth_ui::style::Brand;
 use http::header::{

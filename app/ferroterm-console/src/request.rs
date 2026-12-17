@@ -251,7 +251,7 @@ pub(crate) fn params_in(query: &str, name: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use ferrohealth_session::config::OidcSection;
+    use ferrohealth_session::config::oidc::OidcSection;
 
     use ferrohealth_secret::secret_url::SecretUrl;
 

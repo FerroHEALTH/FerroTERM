@@ -8,7 +8,7 @@
 use axum::body::Body;
 use ferrohealth_secret::secret::Secret;
 use ferrohealth_secret::secret_url::SecretUrl;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use http::header::{AUTHORIZATION, COOKIE};
 use http::{Request, StatusCode};
 use wiremock::matchers::{method, path};

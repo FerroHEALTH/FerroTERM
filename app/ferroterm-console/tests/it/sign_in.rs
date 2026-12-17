@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ferrohealth_secret::secret::Secret;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::record::{Credential, Held, SignedIn};
 use ferroterm_console::server::ConsoleState;
 use http::header::CACHE_CONTROL;

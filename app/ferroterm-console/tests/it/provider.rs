@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use axum::body::Body;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::record::Held;
 use ferroterm_console::config::Config;
 use ferroterm_console::server::{ConsoleState, router};
