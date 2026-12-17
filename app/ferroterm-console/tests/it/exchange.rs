@@ -10,7 +10,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use ferrohealth_secret::secret::Secret;
 use ferrohealth_secret::secret_url::SecretUrl;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_smart::oidc::{Callback, OidcError, PendingSignIn, RelyingParty, SignedIn};
 use http::StatusCode;
 use http::header::AUTHORIZATION;
