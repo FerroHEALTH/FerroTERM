@@ -21,11 +21,11 @@
 mod about;
 pub mod app;
 pub mod auth;
-// TODO(#1885): the pages of #1885 to #1890 read the authoring and FHIR
+// TODO(#1882): the pages of #1886 to #1890 read the authoring and FHIR
 // models; each page that lands takes its part of this expectation away.
 #[expect(
     dead_code,
-    reason = "the pages that read these land with #1885 to #1890"
+    reason = "the pages that read these land with #1886 to #1890"
 )]
 mod authoring;
 pub mod command;
@@ -34,7 +34,7 @@ pub mod config;
 mod evidence;
 #[expect(
     dead_code,
-    reason = "the pages that read these land with #1885 to #1890"
+    reason = "the pages that read these land with #1886 to #1890"
 )]
 pub mod fhir;
 mod http;
@@ -43,7 +43,7 @@ mod preferences;
 mod routes;
 #[expect(
     dead_code,
-    reason = "the pages that word these land with #1885 to #1890"
+    reason = "the pages that word these land with #1886 to #1890"
 )]
 mod said;
 pub mod state;
