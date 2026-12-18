@@ -162,10 +162,10 @@ the new release counts differently.
 |---|---|---|
 | `jscpd` | `5.4.3` (release v5.4.3 of github.com/kucherenko/jscpd, 2026-11-08) | `scripts/checks/duplication.sh` |
 | `jscpd image` | `ghcr.io/kucherenko/jscpd:5.4.3@sha256:6f3d337cd70dce3561e5569b9c59d29adec815fc7d17ad7590012b6936e7eb7a` | `scripts/checks/duplication.sh` (docker, podman) |
-| `jscpd darwin-arm64` | `b51d22d7c7610d27d8fd022577021ff3266a10f13295a2e545a8b8e126133a88` (`jscpd-darwin-arm64.tar.gz`) | `scripts/checks/duplication.sh --install` |
-| `jscpd darwin-x64` | `ae8d24aba2719df7682b1bb2c5021ab096116b8240c45fdae88654fc1ff36b17` (`jscpd-darwin-x64.tar.gz`) | `scripts/checks/duplication.sh --install` |
-| `jscpd linux-x64` | `5f18a6b70b4210782fc3c401c780ba994a2777249cd44d97d6fa460f6fff4570` (`jscpd-linux-x64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
-| `jscpd linux-arm64` | `3635d652ae08ae10bfbc6821bfa8ac14080101f317fb5f45f4b590d5d32b9339` (`jscpd-linux-arm64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
+| `jscpd darwin-arm64` | `e119c4c5388118ad348a799c478589f7ad0fa707c0b7c819d6febc94f6f98522` (`jscpd-darwin-arm64.tar.gz`) | `scripts/checks/duplication.sh --install` |
+| `jscpd darwin-x64` | `7e5b81a0b30f1d261bf9cd8d8e72be43f0ce55a54a9374f1111123bb29362362` (`jscpd-darwin-x64.tar.gz`) | `scripts/checks/duplication.sh --install` |
+| `jscpd linux-x64` | `291452d6005e3fa17b531552bf76f87ff85bc4ae31533e0c17a7997f84079868` (`jscpd-linux-x64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
+| `jscpd linux-arm64` | `f363875348817f8e999ca090266b1265ba29322d6b5d1f6280aa0d136ab1ca9e` (`jscpd-linux-arm64-musl.tar.gz`) | `scripts/checks/duplication.sh --install` |
 | `cargo-semver-checks` | `0.52.0` | `scripts/checks/semver.sh --pin`, which the `crate-version-guard` job of `ci.yml` and the `plan` job of `release.yml` install through `taiki-e/install-action`; the version FerroBRIDGE, FerroSYS, FerroSMART and FerroAUDIT pin |
 | `cargo-deny` | `0.22.3` | the `cargo-deny` job of `ci.yml`, through `taiki-e/install-action` with `fallback: none`: the newest version the manifest of the pinned action lists, which `scripts/checks/pin-freshness.sh` reads; `scripts/checks/versions.sh` holds the workflow to this row |
 
