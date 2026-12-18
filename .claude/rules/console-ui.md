@@ -16,25 +16,20 @@ rendering stack: the owner's decision of 2026-12-18 for every FerroHEALTH
 console. The design of record is the approved canvas of 48 FerroTERM
 screens.
 
+The family's console rules come first and are not repeated here:
+`AGENTS.md`, the playbook `.claude/rules/console-laravel.md`, the skills
+`console-components`, `console-i18n`, `console-props-privacy`,
+`console-sign-in` and `console-screens-in-ci`, and FerroUI's `docs/api.md`
+and component rules at the tag of the pinned version. This file keeps what
+is particular to FerroTERM's console.
+
 ## 1. The library leads the UI
 
-- **The shell, the common pages and every generic block are
-  `@ferrohealth/ui`'s**: `AppShell` (sidebar, top bar, the command palette,
-  the shortcut legend, the account menu), the sign-in, signed-out and
-  expired pages, Forbidden, Not found and Unavailable, Preferences, Help,
-  the audit trail, the settings sections, `DataTable`, `PageHeader`,
-  `StatCards`, `EmptyState`, `ErrorState` and the rest of FerroUI's
-  `docs/api.md`, read at the tag of the pinned version. The console writes
-  its own pages and the parts only FerroTERM has (the concept hierarchy,
-  the value set composer, the concept map graph on FerroUI's React Flow
-  layer), composed from the library's primitives.
-- **A gap is an issue on FerroHEALTH/FerroUI**, named on the FerroTERM
-  issue that waits on it: never a local copy, a wrapper, a stylesheet
-  override or a second component. Until the release lands, the page uses
-  what exists.
-- **`@ferrohealth/ui` is pinned exactly** in `package.json` at the version
-  of `docs/VERSIONS.md`; `package-lock.json` is committed and CI installs
-  with `npm ci`. A `file:` or git dependency is never committed.
+- **FerroTERM writes its own pages and the parts only it has** (the
+  concept hierarchy, the value set composer, the concept map graph on
+  FerroUI's React Flow layer), composed from the library's primitives.
+  Everything else is `@ferrohealth/ui`'s, and a gap is an issue on
+  FerroHEALTH/FerroUI named on the FerroTERM issue that waits on it.
 
 ## 2. The shape
 

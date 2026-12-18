@@ -304,17 +304,17 @@ apply always. Read the relevant one before working in that area.
   advisory on every entry) and the release notes' CRA facts.
 - `.claude/rules/crates-publishing.md`: the published `crates/*` line (plain
   names on crates.io, the lockstep bump rule, Trusted Publishing lanes).
-- `.claude/rules/console-ui.md`: the console's own rules (the library leads
-  the UI, the FHIR-client boundary, code-system neutrality, the privacy
-  guarantees, the screens CI captures), scoped to `app/ferroterm-console`.
-  The design is `docs/console.md`.
+- `AGENTS.md` and `.claude/rules/console-laravel.md` (FerroUI's agent kit:
+  the Laravel for Rust playbook and skills), then `.claude/rules/console-ui.md`:
+  what is particular to FerroTERM's console (the FHIR-client boundary,
+  code-system neutrality). The design is `docs/console.md`.
 - `.claude/rules/issue-workflow.md`, `issue-relationships.md`, `project-board.md`:
   the tracker work-style.
 - Skills: `/spec-lookup` (find the authoritative spec answer in oracle order),
   `/next-task`, `/phase-done`, `/phase-status` (the issue loop),
-  `/ferroui-lookup` (the console).
+  `/ferroui-lookup` and the `console-*` skills (the console).
 - Agents: `spec-researcher`, `fhir-conformance-reviewer`, `implementer`,
-  `ui-reviewer` (all on Opus 5).
+  `ui-implementer`, `ui-reviewer` (all on Opus 5).
 
 **Spec-oracle precedence:** (1) the FHIR normative spec for the served wire
 version, (2) the SNOMED CT URI and ECL specifications, (3) the SNOMED-on-FHIR IG,
