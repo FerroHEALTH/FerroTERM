@@ -21,6 +21,7 @@
 //! [site]
 //! organisation = "Acme Hospital"
 //! profile_url = "https://smart.example.org/profile"
+//! time_zone = "Europe/Amsterdam"
 //! products = [{ id = "ferropix", url = "https://pix.example.org/" }]
 //!
 //! [ferroterm]
@@ -115,7 +116,43 @@ pub struct Site {
     pub profile_url: Option<String>,
     /// The other FerroHEALTH products the site runs, for the switcher.
     pub products: Vec<Sibling>,
+    /// The time zone dates are shown in for a reader who chose none.
+    pub time_zone: TimeZoneName,
 }
+
+/// An IANA time zone name the bundled time zone database holds, such as
+/// `Europe/Amsterdam`; the browser writes dates in it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize, laravel::prelude::Newtype)]
+#[serde(try_from = "String", into = "String")]
+pub struct TimeZoneName(String);
+
+impl Default for TimeZoneName {
+    fn default() -> Self {
+        Self(String::from("UTC"))
+    }
+}
+
+impl TryFrom<String> for TimeZoneName {
+    type Error = UnknownTimeZone;
+
+    fn try_from(name: String) -> Result<Self, Self::Error> {
+        match jiff::tz::db().get(&name) {
+            Ok(_) => Ok(Self(name)),
+            Err(_) => Err(UnknownTimeZone),
+        }
+    }
+}
+
+impl From<TimeZoneName> for String {
+    fn from(name: TimeZoneName) -> Self {
+        name.0
+    }
+}
+
+/// A time zone name the IANA time zone database does not hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("not a time zone of the IANA time zone database")]
+pub struct UnknownTimeZone;
 
 /// A FerroHEALTH product beside FerroTERM.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize)]

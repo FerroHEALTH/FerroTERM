@@ -20,10 +20,10 @@ test.describe('signed in', () => {
         await page.goto('/');
         await page.getByRole('button', { name: /Alex Example/ }).click();
         await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
-        await capture(page, 'user-menu');
+        await capture(page, 'user-menu', { fullPage: false });
         await page.getByRole('menuitem', { name: 'Language' }).hover();
         await expect(page.getByRole('menuitemradio', { name: /Nederlands/ })).toBeVisible();
-        await capture(page, 'user-menu-language');
+        await capture(page, 'user-menu-language', { fullPage: false });
     });
 
     test('the product switcher', async ({ page }, info) => {
@@ -34,7 +34,7 @@ test.describe('signed in', () => {
             .first()
             .click();
         await expect(page.getByRole('menuitem', { name: /FerroSMART/ })).toBeVisible();
-        await capture(page, 'switcher');
+        await capture(page, 'switcher', { fullPage: false });
     });
 
     test('the phone menu', async ({ page }, info) => {
@@ -42,7 +42,7 @@ test.describe('signed in', () => {
         await page.goto('/');
         await page.getByRole('button', { name: 'Open the menu' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
-        await capture(page, 'phone-menu');
+        await capture(page, 'phone-menu', { fullPage: false });
     });
 });
 

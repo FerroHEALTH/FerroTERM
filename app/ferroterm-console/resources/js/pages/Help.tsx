@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import { HelpPage, StatusBadge, type AboutSection } from '@ferrohealth/ui';
+import { HelpPage, StatusBadge, useRecentRequests, type AboutSection } from '@ferrohealth/ui';
 import { Head, usePage } from '@inertiajs/react';
 import { BookOpenIcon, FileUpIcon, PlayIcon } from 'lucide-react';
 
 import { useConsoleMessages } from '@/lang';
-import { recentRequests } from '@/lib/diagnostic';
-import { shortcutGroups } from '@/lib/shortcuts';
+import { everyShortcut } from '@/lib/shortcuts';
 import type { Part } from '@/types/view';
 
 /** The book every guide links into. */
@@ -24,11 +23,11 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
     const t = useConsoleMessages();
     const h = t.help;
     const { product, site, requestId } = usePage().props;
+    const requestIds = useRecentRequests(requestId ?? null);
     const software = (root: Root) => (root.software.state === 'failed' ? null : (root.software.value ?? h.noSoftware));
     const diagnostic = [
         `FerroTERM console ${product.version}${build.commit ? ` (${build.commit.slice(0, 10)})` : ''}`,
         ...roots.map((root) => `${root.version}: ${software(root) ?? h.unreachable}`),
-        `Requests: ${recentRequests(requestId ?? null).join(', ')}`,
     ].join('\n');
     const sections: AboutSection[] = [
         {
@@ -79,7 +78,7 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
         <>
             <Head title={h.about} />
             <HelpPage
-                docsSearchAction={BOOK}
+                docsSearch={{ action: BOOK, param: 'search' }}
                 tasks={[
                     {
                         id: 'import',
@@ -109,7 +108,7 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
                     { id: 'deploy', title: h.guides.deploy, href: `${BOOK}operate/install.html` },
                     { id: 'api', title: h.guides.api, href: `${BOOK}integrate/fhir-api.html` },
                 ]}
-                shortcuts={shortcutGroups(t.shortcuts).flatMap((group) => group.shortcuts)}
+                shortcuts={everyShortcut(t.shortcuts)}
                 release={{
                     version: product.version,
                     notes: [build.notes || h.noNotes],
@@ -117,6 +116,7 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
                 }}
                 diagnostic={{
                     text: diagnostic,
+                    requestIds,
                     supportHref: 'https://github.com/FerroHEALTH/FerroTERM/issues/new/choose',
                 }}
                 about={{ sections, text: diagnostic }}

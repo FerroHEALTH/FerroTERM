@@ -27,7 +27,7 @@ import { useEffect, type ReactNode } from 'react';
 import { languages, useConsoleMessages } from '@/lang';
 import { product, siblings } from '@/lib/brand';
 import { changeLanguage, isSignedIn, signOut } from '@/lib/session';
-import { shortcutGroups, useGoTo } from '@/lib/shortcuts';
+import { generalShortcuts, goToKeys } from '@/lib/shortcuts';
 import type { FrameCrumb } from '@/types/global';
 
 /** An Inertia visit for every link the shell draws. Prefetch stays off. */
@@ -118,7 +118,6 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
     const t = useConsoleMessages();
     const nav = useNav(page.url);
     const singleKey = preferences?.singleKeyShortcuts ?? true;
-    useGoTo(singleKey);
     useEffect(() => {
         const notice = status ? t.notices[status] : undefined;
         if (notice) toast(notice);
@@ -142,7 +141,7 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                 }}
                 user={{
                     name: reader?.name ?? (reader ? t.reader.signedIn : t.reader.visitor),
-                    role: reader ? t.reader.signedIn : t.reader.visitor,
+                    role: reader ? t.reader.signedIn : undefined,
                 }}
                 account={{
                     profileHref: site?.profile_url ?? '/preferences',
@@ -157,7 +156,8 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                     title: 'nav' in crumb ? t.nav[crumb.nav] : crumb.title,
                 }))}
                 commands={useCommands(nav)}
-                shortcuts={shortcutGroups(t.shortcuts)}
+                shortcuts={[{ heading: t.shortcuts.general, shortcuts: generalShortcuts(t.shortcuts) }]}
+                goTo={goToKeys(t.shortcuts)}
                 singleKeyShortcuts={singleKey}
                 onNavigate={(href) => router.visit(href)}
             >

@@ -133,7 +133,6 @@ export const en = {
         list: 'This list',
         sidebar: 'Toggle the sidebar',
         close: 'Close a dialog or sheet',
-        goTo: 'Go to',
         codeSystems: 'Code systems',
         valueSets: 'Value sets',
         conceptMaps: 'Concept maps',
@@ -145,8 +144,7 @@ export const en = {
         terminology: 'Terminology',
         fhirVersion: 'Default FHIR version',
         fhirVersionLine: 'The version a page reads first.',
-        browserZone: 'This browser’s time zone',
-        dateFormats: { medium: '18 Dec 2026', iso: '2026-12-18', short: '18-12-2026' },
+        siteZone: 'The site’s time zone, {zone}',
     },
     help: {
         tasks: {
