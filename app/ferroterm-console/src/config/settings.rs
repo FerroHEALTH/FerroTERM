@@ -390,6 +390,32 @@ mod tests {
     }
 
     #[test]
+    fn a_sibling_is_a_product_of_the_family_and_no_other() {
+        let read = |id: &str| {
+            Config::from_sources(
+                Some(&format!(
+                    "[site]\nproducts = [{{ id = \"{id}\", url = \"https://pix.example.org/\" }}]\n"
+                )),
+                &BTreeMap::new(),
+            )
+        };
+        let config = read("ferropix").expect("FerroPIX is a product of the family");
+        assert_eq!(
+            vec![crate::config::Product::Ferropix],
+            config
+                .site
+                .products
+                .iter()
+                .map(|sibling| sibling.id)
+                .collect::<Vec<_>>()
+        );
+        for id in ["ferroterm", "FerroPIX", "acme"] {
+            let refused = read(id).expect_err("only another product of the family is a sibling");
+            assert!(matches!(refused, Error::Load(_)), "{id}: {refused:?}");
+        }
+    }
+
+    #[test]
     fn a_retired_key_is_an_unknown_key_and_a_zero_timeout_is_refused() {
         let refused =
             Config::from_sources(Some("[ferroterm]\ntimeout_ms = 30000\n"), &BTreeMap::new())

@@ -23,12 +23,12 @@ type Root = { version: string; release: string; url: string; software: Part<stri
 export default function Help({ build, roots }: Readonly<{ build: Build; roots: Root[] }>) {
     const t = useConsoleMessages();
     const h = t.help;
-    const { product, site } = usePage().props;
+    const { product, site, requestId } = usePage().props;
     const software = (root: Root) => (root.software.state === 'failed' ? null : (root.software.value ?? h.noSoftware));
     const diagnostic = [
         `FerroTERM console ${product.version}${build.commit ? ` (${build.commit.slice(0, 10)})` : ''}`,
         ...roots.map((root) => `${root.version}: ${software(root) ?? h.unreachable}`),
-        `Requests: ${recentRequests().join(', ')}`,
+        `Requests: ${recentRequests(requestId ?? null).join(', ')}`,
     ].join('\n');
     const sections: AboutSection[] = [
         {
@@ -53,13 +53,16 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
             facts: roots.map((root) => ({
                 id: root.version,
                 label: `${root.version} (${root.release})`,
-                value: <code>{root.url}</code>,
-                aside:
-                    root.software.state === 'failed' ? (
-                        <StatusBadge tone="bad">{h.unreachable}</StatusBadge>
-                    ) : (
-                        <StatusBadge tone="ok">{software(root) ?? h.noSoftware}</StatusBadge>
-                    ),
+                value: (
+                    <span className="flex flex-col items-start gap-1">
+                        {root.software.state === 'failed' ? (
+                            <StatusBadge tone="bad">{h.unreachable}</StatusBadge>
+                        ) : (
+                            <StatusBadge tone="ok">{software(root) ?? h.noSoftware}</StatusBadge>
+                        )}
+                        <code className="text-xs font-normal text-muted-foreground">{root.url}</code>
+                    </span>
+                ),
             })),
         },
         {

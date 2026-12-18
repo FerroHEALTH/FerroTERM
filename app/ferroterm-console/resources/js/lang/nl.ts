@@ -11,22 +11,6 @@ export const nl: ConsoleMessages = {
     signInUnconfigured: 'Deze console heeft geen aanmelding ingesteld: u kunt lezen, maar niet bewerken.',
     signedOutLine: 'Uw sessie is beëindigd en deze browser bewaart geen van haar pagina’s.',
     expiredLine: 'U was te lang inactief, daarom is de sessie beëindigd.',
-    stopped: {
-        title: 'Het aanmelden is gestopt',
-        retry: 'Opnieuw proberen',
-        codes: {
-            not_configured: 'Deze console heeft geen aanmeldprovider ingesteld.',
-            no_sign_in_pending: 'Er liep geen aanmelding. Begin opnieuw.',
-            state_mismatch: 'Het antwoord van de provider hoorde niet bij deze aanmelding.',
-            no_code: 'De provider stuurde geen autorisatiecode.',
-            no_launch: 'De start werd niet herkend.',
-            untrusted_issuer: 'Deze console vertrouwt de provider niet.',
-            rejected: 'De provider weigerde de aanmelding.',
-            not_completed: 'De aanmelding kon niet worden voltooid.',
-            full: 'Er zijn te veel sessies open. Probeer het later opnieuw.',
-            store: 'De sessie kon niet worden bewaard.',
-        },
-    },
     nav: {
         terminology: 'Terminologie',
         overview: 'Overzicht',

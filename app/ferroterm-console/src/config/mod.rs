@@ -21,7 +21,7 @@
 //! [site]
 //! organisation = "Acme Hospital"
 //! profile_url = "https://smart.example.org/profile"
-//! products = [{ id = "ferropix", name = "FerroPIX", url = "https://pix.example.org/" }]
+//! products = [{ id = "ferropix", url = "https://pix.example.org/" }]
 //!
 //! [ferroterm]
 //! public_url = "https://terminology.example.org/"
@@ -121,12 +121,29 @@ pub struct Site {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sibling {
-    /// Its id, such as `ferropix`.
-    pub id: String,
-    /// Its name, such as `FerroPIX`.
-    pub name: String,
+    /// Which product it is; the switcher draws its name and mark.
+    pub id: Product,
     /// Its console's address.
     pub url: String,
+}
+
+/// The FerroHEALTH products a site may run beside FerroTERM, by the id
+/// `@ferrohealth/ui`'s `familyProducts` names each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Product {
+    /// `ferrobridge`.
+    Ferrobridge,
+    /// `ferroehr`.
+    Ferroehr,
+    /// `ferrofed`.
+    Ferrofed,
+    /// `ferropix`.
+    Ferropix,
+    /// `ferrosmart`.
+    Ferrosmart,
+    /// `ferrotask`.
+    Ferrotask,
 }
 
 /// `[jose]`.

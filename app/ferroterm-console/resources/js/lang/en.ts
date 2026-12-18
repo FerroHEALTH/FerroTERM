@@ -9,22 +9,6 @@ export const en = {
     signInUnconfigured: 'This console has no sign-in configured, so you can read but not edit.',
     signedOutLine: 'Your session ended and this browser holds none of its pages.',
     expiredLine: 'You were inactive for too long, so the session ended.',
-    stopped: {
-        title: 'The sign-in stopped',
-        retry: 'Try again',
-        codes: {
-            not_configured: 'This console has no sign-in provider configured.',
-            no_sign_in_pending: 'No sign-in was in progress. Start again.',
-            state_mismatch: 'The answer of the provider did not match this sign-in.',
-            no_code: 'The provider sent no authorization code.',
-            no_launch: 'The launch was not recognised.',
-            untrusted_issuer: 'The provider is not trusted by this console.',
-            rejected: 'The provider refused the sign-in.',
-            not_completed: 'The sign-in could not be completed.',
-            full: 'Too many sessions are open. Try again later.',
-            store: 'The session could not be stored.',
-        } as Record<string, string>,
-    },
     nav: {
         terminology: 'Terminology',
         overview: 'Overview',
