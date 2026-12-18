@@ -142,7 +142,7 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Cru
                 }}
                 user={{
                     name: reader?.name ?? (reader ? t.reader.signedIn : t.reader.visitor),
-                    role: reader ? t.reader.signedIn : t.reader.visitor,
+                    role: reader ? t.reader.signedIn : undefined,
                 }}
                 account={{
                     profileHref: site?.profile_url ?? '/preferences',
