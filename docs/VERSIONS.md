@@ -140,7 +140,7 @@ row names.
 | Item | Pin | Repeated in |
 |---|---|---|
 | Laravel for Rust (`laravel-rust`) | `=0.4.0` | `Cargo.toml` |
-| FerroUI (`@ferrohealth/ui`) | `0.9.0` | `app/ferroterm-console/package.json` |
+| FerroUI (`@ferrohealth/ui`) | `0.10.0` | `app/ferroterm-console/package.json` |
 | Node.js | `26.15.0` | `app/ferroterm-console/.node-version` |
 | Playwright | `1.66.1` | `app/ferroterm-console/package.json` |
 
