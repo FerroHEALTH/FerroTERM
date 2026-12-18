@@ -79,6 +79,8 @@ that need SNOMED CT, LOINC or ICD in their products without a heavy
 terminology stack, and for terminology teams that edit and publish value
 sets.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="website/book/src/images/console/overview-dark.png"><img src="website/book/src/images/console/overview.png" alt="The FerroTERM console's Overview: how many code systems, value sets and concept maps the server serves, whether it is up, and each code system it serves with its versions"></picture>
+
 ## What it implements
 
 - [The FHIR terminology API](https://ferroterm.eu/docs/integrate/fhir-api.html): `$lookup`, `$validate-code`, `$subsumes`, `$expand`, `$translate` and `$closure`
@@ -86,7 +88,7 @@ sets.
 - [Value sets, implicit value sets and ECL](https://ferroterm.eu/docs/integrate/ecl-value-sets.html), the SNOMED CT Expression Constraint Language
 - [Stored value sets, code systems and concept maps](https://ferroterm.eu/docs/integrate/persisted-resources.html) with history, when you name a database
 - [Syncing from a national terminology service](https://ferroterm.eu/docs/operate/sync.html), one way into a running server
-- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: an overview of what the server serves; the browse, operation and editing pages are built next (#1882)
+- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: an overview of what the server serves and the code systems with their editions and properties; the concept, value set, operation and editing pages are built next (#1882)
 
 It serves these code systems, each from the release you are licensed for,
 with UCUM and the registries built in:
