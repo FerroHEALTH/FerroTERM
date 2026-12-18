@@ -10,6 +10,7 @@ use crate::fhir::outcome::{IssueLine, Outcome};
 use crate::fhir::terminology::SystemCard;
 
 pub(crate) mod code_system;
+pub(crate) mod concept;
 pub(crate) mod listing;
 
 /// The product the shell names: FerroTERM and the version of this build.

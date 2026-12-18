@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import { expect, test } from '@playwright/test';
+
+import { capture } from './capture';
+import { OPERATOR } from './operator';
+
+/** The invented taxonomy the server loads from `e2e/fixtures/codesystems`. */
+const TAXONOMY = 'https://ferroterm.eu/fhir/CodeSystem/e2e-taxonomy';
+
+/** An invented code system the screens store through the server's REST API, so the editor has one to open. */
+const EDITABLE = 'https://ferroterm.eu/fhir/CodeSystem/e2e-editable';
+
+/** The server's own address, which the screens write the editable system to. */
+const SERVER = 'http://127.0.0.1:18080/r4b/CodeSystem/e2e-editable';
+
+/** The editable system, as a page of the server's own REST API stores it. */
+function editable(display: string) {
+    return {
+        resourceType: 'CodeSystem',
+        id: 'e2e-editable',
+        url: EDITABLE,
+        name: 'E2eEditable',
+        title: 'Editable example',
+        status: 'draft',
+        content: 'complete',
+        caseSensitive: true,
+        property: [{ code: 'colour', type: 'string' }],
+        concept: [
+            { code: 'one', display },
+            { code: 'two', display: 'Second example' },
+        ],
+    };
+}
+
+test('the concept search by words', async ({ page }) => {
+    await page.goto(`/concepts?q=leaf&system=${encodeURIComponent(TAXONOMY)}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Concepts' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'cb-leaf' })).toBeVisible();
+    await capture(page, 'concepts');
+});
+
+test('the concept search by code', async ({ page }) => {
+    await page.goto('/concepts?q=ca-leaf&mode=code');
+    await expect(page.getByRole('cell', { name: 'ca-leaf' })).toBeVisible();
+    await capture(page, 'concepts-code');
+});
+
+test('the concept search by expression', async ({ page }) => {
+    await page.goto(`/concepts?mode=ecl&system=${encodeURIComponent(TAXONOMY)}`);
+    await expect(page.getByRole('button', { name: 'ECL' })).toHaveAttribute('aria-pressed', 'true');
+    await capture(page, 'concepts-ecl');
+});
+
+test('a concept in a sheet over the search', async ({ page }) => {
+    await page.goto(`/concepts?q=leaf&preview=${encodeURIComponent(`${TAXONOMY}|ca-leaf`)}`);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await capture(page, 'concept-sheet', { fullPage: false });
+});
+
+test('a concept in its hierarchy', async ({ page }) => {
+    await page.goto(`/hierarchy?system=${encodeURIComponent(TAXONOMY)}&code=ca-leaf`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await capture(page, 'concept');
+});
+
+test('the hierarchy before a code system is chosen', async ({ page }) => {
+    await page.goto('/hierarchy');
+    await expect(page.getByRole('heading', { level: 1, name: 'Concept hierarchy' })).toBeVisible();
+    await capture(page, 'hierarchy');
+});
+
+test.describe('signed in', () => {
+    test.use({ storageState: OPERATOR });
+
+    test.beforeEach(async ({ request }) => {
+        const stored = await request.put(SERVER, {
+            headers: { 'content-type': 'application/fhir+json' },
+            data: editable('First example'),
+        });
+        expect(stored.ok()).toBe(true);
+    });
+
+    test('the code system editor', async ({ page }) => {
+        await page.goto(`/code-system/edit?url=${encodeURIComponent(EDITABLE)}`);
+        await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
+        await capture(page, 'code-system-editor');
+    });
+
+    test('a save someone overtook keeps the draft and names their version', async ({ page, request }) => {
+        await page.goto(`/code-system/edit?url=${encodeURIComponent(EDITABLE)}`);
+        await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
+        const overtaken = await request.put(SERVER, {
+            headers: { 'content-type': 'application/fhir+json' },
+            data: editable('Changed elsewhere'),
+        });
+        expect(overtaken.ok()).toBe(true);
+        await page.getByRole('textbox', { name: 'Display one' }).fill('My change');
+        await page.getByRole('button', { name: /^Save/ }).click();
+        await expect(page.getByRole('alert').filter({ hasText: 'while you were editing' })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Display one' })).toHaveValue('My change');
+        await capture(page, 'code-system-editor-conflict');
+    });
+});

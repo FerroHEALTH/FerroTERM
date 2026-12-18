@@ -88,7 +88,7 @@ sets.
 - [Value sets, implicit value sets and ECL](https://ferroterm.eu/docs/integrate/ecl-value-sets.html), the SNOMED CT Expression Constraint Language
 - [Stored value sets, code systems and concept maps](https://ferroterm.eu/docs/integrate/persisted-resources.html) with history, when you name a database
 - [Syncing from a national terminology service](https://ferroterm.eu/docs/operate/sync.html), one way into a running server
-- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: an overview of what the server serves and the code systems with their editions and properties; the concept, value set, operation and editing pages are built next (#1882)
+- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: an overview of what the server serves, the code systems with their editions and properties, the concept search, a concept in its hierarchy and the code system editor; the value set, operation, release and server pages are built next (#1882)
 
 It serves these code systems, each from the release you are licensed for,
 with UCUM and the registries built in:

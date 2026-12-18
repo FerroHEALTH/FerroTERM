@@ -13,7 +13,7 @@
 use ferrobridge_term::request::{Expansion, InlineValueSet, Request, ValueSetSource};
 
 use super::answer::{decoded, failure, status_of, transport};
-use super::{CONCEPT_MAP, FHIR_JSON, FhirClient, VALUE_SET};
+use super::{CODE_SYSTEM, CONCEPT_MAP, FHIR_JSON, FhirClient, VALUE_SET};
 use crate::fhir::compose::stored::StoredValueSet;
 use crate::fhir::compose::{Draft, Preview};
 use crate::fhir::error::FhirError;
@@ -293,6 +293,23 @@ impl FhirClient {
         let found: Found<crate::authoring::code_system::Draft> =
             self.get_answer(version, &url).await?;
         Ok(found.found().into_iter().next().cloned())
+    }
+
+    /// Reads one version of a stored `CodeSystem`, for authoring: the version
+    /// a draft was opened on, which a save writes its fields over
+    /// (<https://hl7.org/fhir/R4B/http.html#vread>).
+    ///
+    /// # Errors
+    ///
+    /// Returns the variant of [`FhirError`] describing what went wrong.
+    pub(crate) async fn authored_version(
+        &self,
+        version: FhirVersion,
+        id: &str,
+        version_id: &str,
+    ) -> Result<crate::authoring::code_system::Draft, FhirError> {
+        let url = self.version_read_url(version, CODE_SYSTEM, id, version_id);
+        self.get_answer(version, &url).await
     }
 
     /// Reads the `ConceptMap` one root holds for a canonical, for authoring.

@@ -28,3 +28,74 @@ export type Window<T> = {
 
 /** Where a code system, value set or concept map comes from (`view::code_system::Source`). */
 export type Source = 'index' | 'stored' | 'loaded';
+
+/** How the concept search reads what was typed (`view::concept::Mode`). */
+export type Mode = 'words' | 'code' | 'ecl';
+
+/** One served version a reader can pick (`view::concept::VersionChoice`). */
+export type VersionChoice = { code: string; isDefault: boolean };
+
+/** One code system the search can read (`view::concept::SystemChoice`). */
+export type SystemChoice = {
+    url: string;
+    name: string;
+    expressions: boolean;
+    languages: string[];
+    versions: VersionChoice[];
+};
+
+/** What a match was found on (`view::concept::Matched`). */
+export type Matched = { kind: 'display' } | { kind: 'designation'; usage: string | null; language: string | null };
+
+/** One concept the search found (`view::concept::FindRow`). */
+export type FindRow = {
+    key: string;
+    system: string;
+    systemName: string;
+    code: string;
+    display: string | null;
+    matched: Matched | null;
+    inactive: boolean;
+};
+
+/** One concept by its code and display (`view::concept::Node`). */
+export type ConceptNode = { code: string; display: string | null };
+
+/** One designation (`view::concept::Name`). */
+export type ConceptName = { language: string | null; usage: string | null; value: string };
+
+/** One property `$lookup` answered (`view::concept::PropertyLine`). */
+export type PropertyLine = { code: string; value: string | null; description: string | null };
+
+/** One translation (`view::concept::Mapping`). */
+export type Mapping = {
+    system: string | null;
+    code: string | null;
+    display: string | null;
+    relationship: string | null;
+    noMap: boolean;
+    map: string | null;
+};
+
+/** One concept (`view::concept::ConceptView`). */
+export type ConceptView = {
+    system: string;
+    systemName: string;
+    systemVersion: string | null;
+    code: string;
+    display: string | null;
+    inactive: boolean | null;
+    designations: ConceptName[];
+    properties: PropertyLine[];
+    parents: ConceptNode[];
+    children: ConceptNode[];
+};
+
+/** The sheet over the search (`view::concept::ConceptSheet`). */
+export type ConceptSheetView = { concept: ConceptView; mappings: Part<Mapping[]> };
+
+/** One line of the hierarchy (`view::concept::TreeRow`). */
+export type TreeRow = ConceptNode & { depth: number; open: boolean; current: boolean };
+
+/** How the hierarchy was read (`view::concept::Walk`). */
+export type Walk = { kind: 'filter'; property: string } | { kind: 'properties' };

@@ -285,12 +285,11 @@ fn a_lookup_address_sends_only_what_the_address_names() {
 )]
 fn a_search_body_sends_the_system_as_an_inline_value_set() {
     let query = ConceptQuery {
-        system: String::from("https://terminology.example/x"),
-        system_version: Some(String::from("2.0")),
+        includes: vec![whole("https://terminology.example/x", Some("2.0"))],
         filter: Some(String::from("fever")),
-        child_of: None,
         display_language: Some(String::from("nl")),
         count: 20,
+        ..ConceptQuery::default()
     };
     assert_eq!(
         body(&query),
@@ -309,11 +308,12 @@ fn a_search_body_sends_the_system_as_an_inline_value_set() {
 )]
 fn a_child_body_sends_the_declared_property_and_the_child_operator() {
     let query = ConceptQuery {
-        system: String::from("https://terminology.example/x"),
-        child_of: Some(ChildOf {
-            property: String::from("concept"),
-            code: String::from("root"),
-        }),
+        includes: vec![children_of(
+            "https://terminology.example/x",
+            None,
+            "concept",
+            "root",
+        )],
         count: 100,
         ..ConceptQuery::default()
     };

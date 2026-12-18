@@ -20,8 +20,17 @@ with each one's versions and its default, the number of value sets and
 concept maps it holds, and whether it answers. Pages that cannot reach the
 server say so with the address they asked and the server's own words.
 
-The listings and detail pages for code systems, value sets and concept maps,
-the concept search and hierarchy, the history, the operation runners,
+**Code systems** lists every code system the server declares, and a code
+system's page shows its details, its served versions and the properties it
+defines. **Concepts** searches by words, by code, or with an expression
+constraint on a code system that declares one, and opens a match in a side
+sheet. A concept's page shows it in its hierarchy with its names,
+properties, mappings and children. When you are signed in with the right to
+change code systems, a code system the server stores opens in an editor. A
+save names the version you opened; if someone saved a newer version first,
+the console keeps your draft and offers to reload theirs.
+
+The value set and concept map pages, the history, the operation runners,
 translate, the releases and sync runs, and the server, usage and audit pages
 are built next, in that order.
 

@@ -9,8 +9,11 @@
 //! that part's failure, never an empty value.
 
 pub(crate) mod auth;
+pub(crate) mod code_system_editor;
 pub(crate) mod code_systems;
+pub(crate) mod concepts;
 pub(crate) mod help;
+pub(crate) mod hierarchy;
 pub(crate) mod overview;
 pub(crate) mod preferences;
 
