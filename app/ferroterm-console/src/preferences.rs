@@ -14,6 +14,7 @@ use laravel::cookie::Cookie;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::config::TimeZoneName;
 use crate::fhir::version::FhirVersion;
 use crate::lang::Locale;
 
@@ -54,8 +55,8 @@ pub(crate) struct Preferences {
     pub(crate) density: Density,
     /// How dates are written.
     pub(crate) date_format: DateFormat,
-    /// The IANA time zone dates are shown in, else the browser's own.
-    pub(crate) time_zone: Option<String>,
+    /// The time zone dates are shown in, else the site's.
+    pub(crate) time_zone: Option<TimeZoneName>,
     /// Whether a single key, `?` or `G` then a letter, acts as a shortcut.
     pub(crate) single_key_shortcuts: bool,
     /// The FHIR version a page reads first.
@@ -101,6 +102,7 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::{DateFormat, Density, Preferences};
+    use crate::config::TimeZoneName;
     use crate::fhir::version::FhirVersion;
 
     #[test]
@@ -109,7 +111,9 @@ mod tests {
             language: Some(crate::lang::Locale::Nl),
             density: Density::Compact,
             date_format: DateFormat::Iso,
-            time_zone: Some(String::from("Europe/Amsterdam")),
+            time_zone: Some(
+                TimeZoneName::try_from(String::from("Europe/Amsterdam")).expect("a zone"),
+            ),
             single_key_shortcuts: false,
             fhir_version: FhirVersion::R5,
         };

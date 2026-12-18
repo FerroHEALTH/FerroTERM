@@ -92,15 +92,17 @@ async fn a_reader_who_chose_nothing_gets_the_defaults() {
 #[tokio::test]
 async fn a_time_zone_that_is_no_zone_name_is_refused() {
     let state = console(None, "").await;
-    let mut body = chosen();
-    body["timeZone"] = json!("<script>");
-    let refused = send(&state, put_json("/preferences", &body, &[])).await;
-    assert_ne!(StatusCode::OK, refused.status());
-    assert_eq!(
-        None,
-        cookie_pair(refused.headers(), PREFERENCES),
-        "a refused save keeps nothing"
-    );
+    for zone in ["<script>", "Europe/Atlantis"] {
+        let mut body = chosen();
+        body["timeZone"] = json!(zone);
+        let refused = send(&state, put_json("/preferences", &body, &[])).await;
+        assert_ne!(StatusCode::OK, refused.status(), "{zone}");
+        assert_eq!(
+            None,
+            cookie_pair(refused.headers(), PREFERENCES),
+            "a refused save keeps nothing: {zone}"
+        );
+    }
 }
 
 #[tokio::test]

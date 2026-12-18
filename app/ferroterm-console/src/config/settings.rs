@@ -416,6 +416,24 @@ mod tests {
     }
 
     #[test]
+    fn a_site_s_time_zone_is_one_the_iana_database_holds_and_utc_by_default() {
+        let read = |zone: &str| {
+            Config::from_sources(
+                Some(&format!("[site]\ntime_zone = \"{zone}\"\n")),
+                &BTreeMap::new(),
+            )
+        };
+        let config = read("Europe/Amsterdam").expect("a zone of the database");
+        assert_eq!("Europe/Amsterdam", String::from(config.site.time_zone));
+        let unset = Config::from_sources(None, &BTreeMap::new()).expect("the defaults");
+        assert_eq!("UTC", String::from(unset.site.time_zone));
+        for zone in ["Europe/Atlantis", "europe amsterdam", ""] {
+            let refused = read(zone).expect_err("a zone the database does not hold");
+            assert!(matches!(refused, Error::Load(_)), "{zone}: {refused:?}");
+        }
+    }
+
+    #[test]
     fn a_retired_key_is_an_unknown_key_and_a_zero_timeout_is_refused() {
         let refused =
             Config::from_sources(Some("[ferroterm]\ntimeout_ms = 30000\n"), &BTreeMap::new())

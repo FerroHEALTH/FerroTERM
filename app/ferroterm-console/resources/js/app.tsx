@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import '../css/app.css';
-import { ThemeProvider } from '@ferrohealth/ui';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 
 import { ConsoleLayout } from '@/layouts/ConsoleLayout';
@@ -24,5 +23,4 @@ void createInertiaApp({
     },
     // The sign-in pages and the error page stand outside the console frame.
     layout: (name) => (name === 'Error' || name.startsWith('Auth/') ? LocaleLayout : [LocaleLayout, ConsoleLayout]),
-    withApp: (app) => <ThemeProvider>{app}</ThemeProvider>,
 });

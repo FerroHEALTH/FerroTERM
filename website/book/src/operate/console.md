@@ -68,6 +68,9 @@ organisation = "Example Hospital"
 profile_url = "https://auth.example.org/profile"
 # The other FerroHEALTH consoles of this site, for the product switcher.
 products = [{ id = "ferropix", url = "https://pix.example.org/" }]
+# The IANA time zone dates are shown in for a reader who chose none; UTC
+# when unset.
+time_zone = "Europe/Amsterdam"
 
 [ferroterm]
 # The address readers see the FHIR API at, shown beside each request.

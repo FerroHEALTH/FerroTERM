@@ -8,6 +8,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::app::STATUS;
+use crate::config::TimeZoneName;
 use crate::fhir::version::FhirVersion;
 use crate::lang::Locale;
 use crate::preferences::{DateFormat, Density, Preferences};
@@ -35,9 +36,8 @@ pub(crate) struct PreferencesInput {
     /// How dates are written.
     #[validate(required.message("dateFormat"))]
     date_format: DateFormat,
-    /// An IANA time zone name, else the browser's own.
-    #[validate(max_length(64), regex(r"\A[A-Za-z]+(?:[/_+-][A-Za-z0-9]+)*\z").message("timeZone"))]
-    time_zone: Option<String>,
+    /// A time zone of the IANA database, else the site's.
+    time_zone: Option<TimeZoneName>,
     /// Whether single keys act as shortcuts.
     #[validate(required.message("singleKeyShortcuts"))]
     single_key_shortcuts: bool,

@@ -93,7 +93,11 @@ export default function Overview({ version, codeSystems, valueSets, conceptMaps,
                                         <TableCell>
                                             <span className="flex items-center gap-1">
                                                 <code>{row.url}</code>
-                                                <CopyButton text={row.url} label={fill(t.copyUrl, { url: row.url })} />
+                                                <CopyButton
+                                                    iconOnly
+                                                    text={row.url}
+                                                    label={fill(t.copyUrl, { url: row.url })}
+                                                />
                                             </span>
                                         </TableCell>
                                         <TableCell>{row.content ?? '–'}</TableCell>
