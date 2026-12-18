@@ -86,6 +86,7 @@ export const nl: ConsoleMessages = {
         versions: 'Versies',
         defaultVersion: 'standaard',
         none: 'Deze server biedt geen codesysteem aan.',
+        copyUrl: '{url} kopiëren',
     },
     shortcuts: {
         general: 'Algemeen',

@@ -84,6 +84,7 @@ export const en = {
         versions: 'Versions',
         defaultVersion: 'default',
         none: 'This server declares no code system.',
+        copyUrl: 'Copy {url}',
     },
     shortcuts: {
         general: 'General',

@@ -37,6 +37,8 @@ test('the help page states the build and the server', async ({ page }) => {
 
 test('the keyboard shortcuts dialog', async ({ page }) => {
     await page.goto('/');
+    // The shell listens once the page has drawn.
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog')).toBeVisible();
     await capture(page, 'shortcuts');
@@ -44,6 +46,7 @@ test('the keyboard shortcuts dialog', async ({ page }) => {
 
 test('the command menu', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toBeVisible();
     await capture(page, 'command-menu');

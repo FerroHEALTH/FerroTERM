@@ -6,6 +6,7 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
+    CopyButton,
     EmptyState,
     PageHeader,
     StatCards,
@@ -90,7 +91,10 @@ export default function Overview({ version, codeSystems, valueSets, conceptMaps,
                                 {systems.map((row) => (
                                     <TableRow key={row.url}>
                                         <TableCell>
-                                            <code>{row.url}</code>
+                                            <span className="flex items-center gap-1">
+                                                <code>{row.url}</code>
+                                                <CopyButton text={row.url} label={fill(t.copyUrl, { url: row.url })} />
+                                            </span>
                                         </TableCell>
                                         <TableCell>{row.content ?? '–'}</TableCell>
                                         <TableCell>
