@@ -71,3 +71,15 @@ test('every script runs by its nonce', async ({ page }) => {
     expect(policy).toContain("script-src 'nonce-");
     expect(policy).not.toContain("'unsafe-eval'");
 });
+
+test('the code systems list', async ({ page }) => {
+    await page.goto('/code-systems');
+    await expect(page.getByRole('heading', { level: 1, name: 'Code systems' })).toBeVisible();
+    await capture(page, 'code-systems');
+});
+
+test('a code system', async ({ page }) => {
+    await page.goto(`/code-system?url=${encodeURIComponent('https://ferroterm.eu/fhir/CodeSystem/e2e-taxonomy')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await capture(page, 'code-system');
+});
