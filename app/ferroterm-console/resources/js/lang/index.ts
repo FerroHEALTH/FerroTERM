@@ -18,3 +18,6 @@ export const languages = [
 export function useConsoleMessages(): ConsoleMessages {
     return catalogs[useLocale()] ?? en;
 }
+
+/** A page of the sidebar, by the key of its name in `nav`. */
+export type NavKey = keyof ConsoleMessages['nav'];

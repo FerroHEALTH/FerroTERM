@@ -17,3 +17,14 @@ export type Part<T> = { state: 'ready'; value: T } | { state: 'failed'; failure:
 
 /** A FHIR version the server serves (`fhir::version::FhirVersion`). */
 export type FhirVersion = 'R4' | 'R4B' | 'R5' | 'R6';
+
+/** One window of a list page (`view::listing::Window`). */
+export type Window<T> = {
+    rows: T[];
+    page: { index: number; size: 25 | 50 | 100; total: number };
+    sorting: { id: string; desc: boolean }[];
+    q: string;
+};
+
+/** Where a code system, value set or concept map comes from (`view::code_system::Source`). */
+export type Source = 'index' | 'stored' | 'loaded';

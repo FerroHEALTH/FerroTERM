@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import type { Crumb, DateFormat, Density, FamilyProduct } from '@ferrohealth/ui';
+import type { DateFormat, Density, FamilyProduct } from '@ferrohealth/ui';
+
+import type { NavKey } from '@/lang';
 
 /** What the reader's token lets a page offer (`auth::Abilities`). */
 export type Abilities = {
@@ -38,8 +40,11 @@ export type SharedProps = {
     requestId: string | null;
 };
 
+/** One step of a page's breadcrumb: a sidebar page by its message, or a record by its own name. */
+export type FrameCrumb = { href?: string } & ({ nav: NavKey } | { title: string });
+
 /** What a page tells the console frame: its place in the breadcrumb. */
-export type FrameProps = { crumbs: Crumb[] };
+export type FrameProps = { crumbs: FrameCrumb[] };
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {

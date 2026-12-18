@@ -14,7 +14,7 @@ use http::Method;
 use laravel::prelude::*;
 
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
-use crate::http::handlers::{auth, help, overview, preferences};
+use crate::http::handlers::{auth, code_systems, help, overview, preferences};
 
 /// Registers every `web` route.
 pub(crate) fn routes(route: &mut Router) {
@@ -32,6 +32,8 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/help", help::show);
 
     route.get("/", overview::show);
+    route.get("/code-systems", code_systems::index);
+    route.get("/code-system", code_systems::show);
 
     route.fallback(async || laravel::abort(404));
 }

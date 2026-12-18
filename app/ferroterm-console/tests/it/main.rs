@@ -15,6 +15,7 @@
     reason = "test assertions"
 )]
 
+mod code_systems;
 mod command;
 mod exchange;
 mod id_token_ml_dsa;

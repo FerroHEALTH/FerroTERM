@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AppLink,
     Card,
     CardContent,
     CardHeader,
@@ -23,6 +24,7 @@ import { DatabaseIcon } from 'lucide-react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
+import { codeSystemHref } from '@/lib/code-systems';
 import { fill } from '@/lib/format';
 import type { FhirVersion, Part } from '@/types/view';
 
@@ -92,7 +94,12 @@ export default function Overview({ version, codeSystems, valueSets, conceptMaps,
                                     <TableRow key={row.url}>
                                         <TableCell>
                                             <span className="flex items-center gap-1">
-                                                <code>{row.url}</code>
+                                                <AppLink
+                                                    href={codeSystemHref(row.url)}
+                                                    className="font-mono text-sm underline-offset-4 hover:underline"
+                                                >
+                                                    {row.url}
+                                                </AppLink>
                                                 <CopyButton
                                                     iconOnly
                                                     text={row.url}
