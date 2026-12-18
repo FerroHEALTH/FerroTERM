@@ -78,12 +78,13 @@ fn form_action(state: &ConsoleState) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::policy;
+    use super::{NONCE_LENGTH, policy};
 
     #[test]
     fn scripts_need_the_nonce_and_nothing_frames_the_console() {
-        let policy = policy("n0nce", "'self'");
-        assert!(policy.contains("script-src 'nonce-n0nce' 'strict-dynamic'"));
+        let nonce = laravel::str::random(NONCE_LENGTH);
+        let policy = policy(&nonce, "'self'");
+        assert!(policy.contains(&format!("script-src 'nonce-{nonce}' 'strict-dynamic'")));
         assert!(!policy.contains("unsafe-eval"), "{policy}");
         assert!(policy.contains("frame-ancestors 'none'"));
         assert!(policy.contains("object-src 'none'"));

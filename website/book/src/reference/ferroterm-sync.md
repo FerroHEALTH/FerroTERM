@@ -21,7 +21,8 @@ Usage: ferroterm-sync [OPTIONS] [COMMAND]
 Commands:
   serve        Serves until the process is asked to stop
   config       Works on the configuration
-  healthcheck  Asks the server running beside this process whether it is ready, and exits 0 only when it is
+  healthcheck  Asks the server running beside this process whether it is ready, and exits 0 only
+               when it is
   run-once     Performs one run and exits
   help         Print this message or the help of the given subcommand(s)
 
@@ -65,7 +66,8 @@ Works on the configuration
 Usage: ferroterm-sync config [OPTIONS] <COMMAND>
 
 Commands:
-  check  Reads the configuration, reports every refusal with its key, and prints the running tree with every secret redacted
+  check  Reads the configuration, reports every refusal with its key, and prints the running tree
+         with every secret redacted
   help   Print this message or the help of the given subcommand(s)
 
 Options:
@@ -82,7 +84,8 @@ Options:
 ## `ferroterm-sync config check`
 
 ```text
-Reads the configuration, reports every refusal with its key, and prints the running tree with every secret redacted
+Reads the configuration, reports every refusal with its key, and prints the running tree with every
+secret redacted
 
 Usage: ferroterm-sync config check [OPTIONS]
 

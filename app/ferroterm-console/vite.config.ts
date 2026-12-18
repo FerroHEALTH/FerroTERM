@@ -28,7 +28,14 @@ export default defineConfig({
             'fixtures/**',
         ],
     },
-    plugins: lazyPlugins(() => [
+    // The unit tests run the components alone: no dev server, no bundle, no SSR.
+    plugins: lazyPlugins(() => (process.env.VITEST === undefined ? app() : [react()])),
+    server: { host: 'localhost', watch: { ignored: ['**/storage/**', '**/target/**'] } },
+});
+
+/** The plugins that serve and build the console's pages. */
+function app() {
+    return [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         // The SSR server answers the console on loopback only.
         inertia({ ssr: { host: '127.0.0.1', port: 13714, sourcemap: false } }),
@@ -36,6 +43,5 @@ export default defineConfig({
         // One self-contained SSR bundle: `node bootstrap/ssr/app.js` runs without node_modules.
         { name: 'ferroterm:ssr-bundle', config: () => ({ ssr: { noExternal: true } }) },
         tailwindcss(),
-    ]),
-    server: { host: 'localhost', watch: { ignored: ['**/storage/**', '**/target/**'] } },
-});
+    ];
+}
