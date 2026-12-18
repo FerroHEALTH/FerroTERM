@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import type { Crumb } from '@ferrohealth/ui';
+import type { Crumb, FamilyProduct } from '@ferrohealth/ui';
 
 /** What the reader's token lets a page offer (`auth::Abilities`). */
 export type Abilities = {
@@ -14,7 +14,7 @@ export type Abilities = {
 };
 
 /** A FerroHEALTH product the site runs, for the product switcher (`config::Sibling`). */
-export type Sibling = { id: string; name: string; url: string };
+export type Sibling = { id: Exclude<FamilyProduct, 'ferroterm'>; url: string };
 
 /** The reader's choices, kept in this browser (`preferences::Preferences`). */
 export type Preferences = {

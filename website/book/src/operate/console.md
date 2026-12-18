@@ -67,7 +67,7 @@ organisation = "Example Hospital"
 # The reader's profile page at the sign-in service, the user menu's Profile.
 profile_url = "https://auth.example.org/profile"
 # The other FerroHEALTH consoles of this site, for the product switcher.
-products = [{ id = "ferropix", name = "FerroPIX", url = "https://pix.example.org/" }]
+products = [{ id = "ferropix", url = "https://pix.example.org/" }]
 
 [ferroterm]
 # The address readers see the FHIR API at, shown beside each request.

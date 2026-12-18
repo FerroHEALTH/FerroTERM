@@ -150,7 +150,7 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Cru
                     languages,
                     language: locale ?? 'en',
                     onLanguageChange: changeLanguage,
-                    onSignOut: reader ? signOut : () => router.visit('/sign-in'),
+                    signOut: signOut(),
                 }}
                 crumbs={crumbs}
                 commands={useCommands(nav)}

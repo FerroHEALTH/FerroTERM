@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+
+# The console the screens photograph: an invented site that runs two other
+# FerroHEALTH consoles, signed in at the loopback provider of `provider.ts`.
+
+[site]
+organisation = "Example Hospital"
+profile_url = "http://127.0.0.1:18090/profile"
+products = [
+    { id = "ferrosmart", url = "http://127.0.0.1:8001/" },
+    { id = "ferropix", url = "http://127.0.0.1:8002/" },
+]
+
+[ferroterm.server]
+url = "http://127.0.0.1:18080/"
+
+[session]
+secure_cookie = false
+
+[oidc]
+issuer = "http://127.0.0.1:18090"
+authorization_endpoint = "http://127.0.0.1:18090/authorize"
+token_endpoint = "http://127.0.0.1:18090/token"
+jwks_uri = "http://127.0.0.1:18090/jwks.json"
+end_session_endpoint = "http://127.0.0.1:18090/end-session"
+revocation_endpoint = "http://127.0.0.1:18090/revoke"
+client_id = "ferroterm-console"
+redirect_uri = "http://127.0.0.1:8000/auth/callback"
+post_logout_redirect_uri = "http://127.0.0.1:8000/signed-out"
+scopes = ["openid", "user/*.cruds", "__ferroterm.sync", "__ferroterm.admin"]

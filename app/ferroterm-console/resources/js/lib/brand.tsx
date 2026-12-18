@@ -1,25 +1,30 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import type { ShellProduct } from '@ferrohealth/ui';
+import { ProductMark, type FamilyProduct, type ShellProduct } from '@ferrohealth/ui';
 
-import mark from '../../images/ferroterm-icon.svg';
 import type { Sibling } from '@/types/global';
 
-/** The FerroTERM mark. */
-export function Mark() {
-    return <img src={mark} alt="" />;
+/** Each product's name, as the family writes it. */
+const NAMES: Record<FamilyProduct, string> = {
+    ferrobridge: 'FerroBRIDGE',
+    ferroehr: 'FerroEHR',
+    ferrofed: 'FerroFED',
+    ferropix: 'FerroPIX',
+    ferrosmart: 'FerroSMART',
+    ferrotask: 'FerroTASK',
+    ferroterm: 'FerroTERM',
+};
+
+/** A product of the family as the switcher lists it. */
+function family(id: FamilyProduct, href: string): ShellProduct {
+    return { id, name: NAMES[id], logo: <ProductMark product={id} />, href };
 }
 
 /** FerroTERM as the shell names it. */
-export const product: ShellProduct = { id: 'ferroterm', name: 'FerroTERM', logo: <Mark />, href: '/' };
+export const product: ShellProduct = family('ferroterm', '/');
 
 /** The products the site runs, FerroTERM first, for the switcher. */
 export function siblings(products: readonly Sibling[]): ShellProduct[] {
-    return [
-        product,
-        ...products
-            .filter((sibling) => sibling.id !== product.id)
-            .map((sibling) => ({ id: sibling.id, name: sibling.name, logo: null, href: sibling.url })),
-    ];
+    return [product, ...products.map((sibling) => family(sibling.id, sibling.url))];
 }

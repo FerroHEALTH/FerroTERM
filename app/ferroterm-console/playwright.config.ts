@@ -4,7 +4,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The console over a FerroTERM server that loads the invented code systems under
-// `e2e/fixtures/codesystems`, run in CI only: no browser runs on a shared machine. The
+// `e2e/fixtures/codesystems`, signed in at the loopback provider of `tests/e2e/provider.ts`,
+// run in CI only: no browser runs on a shared machine. The
 // screenshots under `screens/` are the pages a reviewer checks against the design.
 const root = '../..';
 
@@ -17,10 +18,21 @@ export default defineConfig({
     reporter: [['list'], ['html', { open: 'never' }]],
     use: { baseURL: 'http://127.0.0.1:8000', trace: 'retain-on-failure' },
     projects: [
-        { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-        { name: 'phone', use: { ...devices['Pixel 7'] } },
+        { name: 'sign-in', testMatch: /sign-in\.setup\.ts/ },
+        {
+            name: 'desktop',
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+            dependencies: ['sign-in'],
+        },
+        { name: 'phone', use: { ...devices['Pixel 7'] }, dependencies: ['sign-in'] },
     ],
     webServer: [
+        {
+            command: 'node tests/e2e/provider.ts',
+            url: 'http://127.0.0.1:18090/up',
+            timeout: 30_000,
+            reuseExistingServer: false,
+        },
         {
             command: 'mkdir -p target/screens && cargo run --locked -p ferroterm-server',
             cwd: root,
@@ -49,8 +61,7 @@ export default defineConfig({
                 SERVER_PORT: '8000',
                 INERTIA_SSR: 'false',
                 OTEL_SDK_DISABLED: 'true',
-                FERROTERM_CONSOLE__FERROTERM__SERVER__URL: 'http://127.0.0.1:18080/',
-                FERROTERM_CONSOLE__SESSION__SECURE_COOKIE: 'false',
+                FERROTERM_CONSOLE_CONFIG: 'tests/e2e/console.toml',
             },
         },
     ],

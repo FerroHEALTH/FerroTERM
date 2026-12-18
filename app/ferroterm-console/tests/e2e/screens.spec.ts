@@ -1,16 +1,9 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/** Saves the page as `screens/<project>/<name>.png` and holds it to WCAG 2.2 AA. */
-async function capture(page: Page, name: string) {
-    await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: `screens/${test.info().project.name}/${name}.png`, fullPage: true });
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(axe.violations, `axe on ${name}`).toEqual([]);
-}
+import { capture } from './capture';
 
 test('the overview reads the server', async ({ page }) => {
     await page.goto('/');
@@ -18,7 +11,7 @@ test('the overview reads the server', async ({ page }) => {
     await capture(page, 'overview');
 });
 
-test('the sign-in page of a console with no provider', async ({ page }) => {
+test('the sign-in page', async ({ page }) => {
     await page.goto('/sign-in');
     await capture(page, 'sign-in');
 });
