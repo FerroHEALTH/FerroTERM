@@ -34,7 +34,7 @@ export const nl: ConsoleMessages = {
         usage: 'API-gebruik',
         audit: 'Audittrail',
     },
-    reader: { signedIn: 'Aangemeld', visitor: 'Bezoeker' },
+    reader: { signedIn: 'Aangemeld' },
     notices: {
         pageExpired: 'De pagina is verlopen. Probeer het opnieuw.',
         preferencesSaved: 'Uw voorkeuren zijn in deze browser bewaard.',
@@ -78,7 +78,6 @@ export const nl: ConsoleMessages = {
         list: 'Deze lijst',
         sidebar: 'De zijbalk tonen of verbergen',
         close: 'Een venster of paneel sluiten',
-        goTo: 'Ga naar',
         codeSystems: 'Codesystemen',
         valueSets: 'Waardelijsten',
         conceptMaps: 'Conceptmappings',
@@ -90,8 +89,7 @@ export const nl: ConsoleMessages = {
         terminology: 'Terminologie',
         fhirVersion: 'Standaard FHIR-versie',
         fhirVersionLine: 'De versie die een pagina eerst leest.',
-        browserZone: 'De tijdzone van deze browser',
-        dateFormats: { medium: '18 dec 2026', iso: '2026-12-18', short: '18-12-2026' },
+        siteZone: '{zone}, de tijdzone van de site',
     },
     help: {
         tasks: {
