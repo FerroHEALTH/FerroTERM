@@ -34,7 +34,7 @@ export const nl: ConsoleMessages = {
         usage: 'API-gebruik',
         audit: 'Audittrail',
     },
-    reader: { signedIn: 'Aangemeld', visitor: 'Bezoeker' },
+    reader: { signedIn: 'Aangemeld' },
     notices: {
         pageExpired: 'De pagina is verlopen. Probeer het opnieuw.',
         preferencesSaved: 'Uw voorkeuren zijn in deze browser bewaard.',

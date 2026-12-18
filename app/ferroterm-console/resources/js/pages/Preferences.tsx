@@ -52,6 +52,7 @@ export default function Preferences({ preferences, fhirVersions }: Readonly<Prop
             <Head title={t.preferences.title} />
             <PreferencesPage
                 initial={initial}
+                kept="browser"
                 onSubmit={submit}
                 cancelHref="/"
                 languages={languages}

@@ -32,7 +32,7 @@ export const en = {
         usage: 'API usage',
         audit: 'Audit trail',
     },
-    reader: { signedIn: 'Signed in', visitor: 'Visitor' },
+    reader: { signedIn: 'Signed in' },
     notices: {
         pageExpired: 'The page expired. Please try again.',
         preferencesSaved: 'Your preferences are saved in this browser.',
