@@ -10,9 +10,6 @@ import { fill } from '@/lib/format';
 import { everyShortcut } from '@/lib/shortcuts';
 import type { Preferences as Chosen } from '@/types/global';
 
-/** The time zone value that stands for the site's own. */
-const SITE = 'site';
-
 type Props = { preferences: Chosen; fhirVersions: Chosen['fhirVersion'][] };
 
 /** The reader's choices, kept in this browser; the theme stays with the browser's own storage. */
@@ -28,7 +25,7 @@ export default function Preferences({ preferences, fhirVersions }: Readonly<Prop
         density: preferences.density,
         language: preferences.language ?? locale,
         dateFormat: preferences.dateFormat,
-        timeZone: preferences.timeZone ?? SITE,
+        timeZone: preferences.timeZone ?? site.time_zone,
         singleKeyShortcuts: preferences.singleKeyShortcuts,
     };
     const submit = (values: PreferenceValues) => {
@@ -39,7 +36,7 @@ export default function Preferences({ preferences, fhirVersions }: Readonly<Prop
                 language: values.language,
                 density: values.density,
                 dateFormat: values.dateFormat,
-                timeZone: values.timeZone === SITE ? null : values.timeZone,
+                timeZone: values.timeZone === site.time_zone ? null : values.timeZone,
                 singleKeyShortcuts: values.singleKeyShortcuts,
                 fhirVersion,
             },
@@ -59,8 +56,8 @@ export default function Preferences({ preferences, fhirVersions }: Readonly<Prop
                 cancelHref="/"
                 languages={languages}
                 timeZones={[
-                    { value: SITE, label: fill(t.preferences.siteZone, { zone: site.time_zone }) },
-                    ...zones.map((zone) => ({ value: zone, label: zone })),
+                    { value: site.time_zone, label: fill(t.preferences.siteZone, { zone: site.time_zone }) },
+                    ...zones.filter((zone) => zone !== site.time_zone).map((zone) => ({ value: zone, label: zone })),
                 ]}
                 shortcuts={everyShortcut(t.shortcuts)}
                 processing={processing}
