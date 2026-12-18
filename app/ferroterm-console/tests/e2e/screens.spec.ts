@@ -23,6 +23,32 @@ test('the sign-in page of a console with no provider', async ({ page }) => {
     await capture(page, 'sign-in');
 });
 
+test('the preferences page', async ({ page }) => {
+    await page.goto('/preferences');
+    await expect(page.getByRole('heading', { level: 1, name: 'Preferences' })).toBeVisible();
+    await capture(page, 'preferences');
+});
+
+test('the help page states the build and the server', async ({ page }) => {
+    await page.goto('/help');
+    await expect(page.getByText('laravel-rust')).toBeVisible();
+    await capture(page, 'help');
+});
+
+test('the keyboard shortcuts dialog', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('?');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await capture(page, 'shortcuts');
+});
+
+test('the command menu', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await capture(page, 'command-menu');
+});
+
 test('the not-found page', async ({ page }) => {
     await page.goto('/no-such-page');
     await capture(page, 'not-found');

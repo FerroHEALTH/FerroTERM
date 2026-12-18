@@ -18,6 +18,7 @@
 //! governs the console: our own design.
 #![doc(test(attr(deny(warnings))))]
 
+mod about;
 pub mod app;
 pub mod auth;
 // TODO(#1885): the pages of #1885 to #1890 read the authoring and FHIR
@@ -38,6 +39,7 @@ mod evidence;
 pub mod fhir;
 mod http;
 mod lang;
+mod preferences;
 mod routes;
 #[expect(
     dead_code,

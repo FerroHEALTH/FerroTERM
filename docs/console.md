@@ -71,10 +71,11 @@ Audit trail), with Settings and Help at the foot of the sidebar.
 |---|---|---|
 | Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, the server's liveness |
 | Sign-in, signed out, session expired | `/sign-in`, `/signed-out`, `/session-expired` | nothing: the sign-in's own states; every stop `ferrohealth-session` names is the `Auth/Stopped` page with its code |
+| Preferences | `/preferences` | nothing: the reader's choices, kept in this browser |
+| Help | `/help` | each FHIR root's `CapabilityStatement` for About, and this build's commit, date and components |
 
 The other pages of the canvas are built in this order, each on its tracker
-issue: the common page set (settings, help, preferences, shortcuts, the
-error pages), the code systems and concepts, the value sets and the history,
+issue: the code systems and concepts, the value sets and the history,
 the concept maps with their graph in React Flow, the operations and
 translate, the releases and sync runs, and the server, usage and audit pages.
 
@@ -86,9 +87,13 @@ No code system is a special case: every page renders from
 Every parameter a page runs with lives in its query string, so a page is a
 link a reader can send and the back button walks it. No identifier of a
 resource reaches a URL path that a span or a log records. The reader's
-language is kept in the console's own session, which Laravel seals in an
-encrypted cookie; `@ferrohealth/ui` keeps the theme in the browser's local
-storage. Inertia's history encryption is on, and the signed-out and
+choices (language, density, date format, time zone, single-key shortcuts and
+the default FHIR version) are kept in this browser in one cookie Laravel seals
+and signs, for 400 days; `@ferrohealth/ui` keeps the theme in the browser's
+local storage. The console holds no store of its own, so a choice follows the
+browser, not the person. Every page names the request id its answer carries,
+and Help's diagnostic copies the last five with the versions and nothing
+else. Inertia's history encryption is on, and the signed-out and
 session-expired pages clear it, so the back button shows no page of a session
 that ended.
 

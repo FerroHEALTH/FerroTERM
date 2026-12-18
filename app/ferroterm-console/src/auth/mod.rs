@@ -171,7 +171,7 @@ impl Pages for ConsolePages {
             .and_then(|value| value.to_str().ok())
             .and_then(Locale::from_accept_language);
         String::from(match locale {
-            Some(Locale::Nl) => "De sessie is beëindigd; meld je opnieuw aan.",
+            Some(Locale::Nl) => "De sessie is beëindigd; meld u opnieuw aan.",
             Some(Locale::En) | None => "The session has ended; sign in again.",
         })
     }

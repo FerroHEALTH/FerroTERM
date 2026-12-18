@@ -188,5 +188,8 @@ it lands on the signed-out page.
 
 Every page is answered with `Cache-Control: no-store` and a
 Content-Security-Policy that runs only the console's own scripts. The
-console keeps your language in its sealed session cookie and the theme in
-your browser's local storage, and sends no telemetry from the browser.
+console keeps your preferences (`/preferences`) in one sealed cookie and the
+theme in your browser's local storage, and sends no telemetry from the
+browser. Help's Report a problem copies the console's version and build,
+what each FHIR root names itself, and the request ids of your last five
+pages, and nothing else.

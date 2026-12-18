@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The reader's language: one of the catalogs the frontend ships
-//! (`resources/js/lang/`), kept in the console's own session.
+//! (`resources/js/lang/`), kept with the reader's other choices
+//! (`crate::preferences`).
 //!
 //! The server writes no prose, so the language decides only which catalog
 //! the browser words a page with and the `lang` of the document. A reader
@@ -12,9 +13,6 @@
 
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
-
-/// The session key the reader's language is kept under.
-pub(crate) const SESSION_KEY: &str = "locale";
 
 /// A language the console ships a catalog for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -54,11 +52,8 @@ impl Locale {
     /// `Accept-Language`, else English.
     #[must_use]
     pub(crate) fn of(request: &Request) -> Self {
-        let chosen = request
-            .session()
-            .ok()
-            .and_then(|session| session.get::<Self>(SESSION_KEY));
-        chosen
+        crate::preferences::Preferences::of(request)
+            .language
             .or_else(|| {
                 request
                     .header("accept-language")

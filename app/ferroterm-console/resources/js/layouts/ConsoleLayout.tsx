@@ -9,6 +9,7 @@ import {
     type Crumb,
     type LinkProps,
     type NavGroup,
+    toast,
 } from '@ferrohealth/ui';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -22,11 +23,12 @@ import {
     SearchIcon,
     WorkflowIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { languages, useConsoleMessages } from '@/lang';
 import { product, siblings } from '@/lib/brand';
 import { changeLanguage, isSignedIn, signOut } from '@/lib/session';
+import { shortcutGroups, useGoTo } from '@/lib/shortcuts';
 
 /** An Inertia visit for every link the shell draws. Prefetch stays off. */
 function InertiaLink(props: Readonly<LinkProps>) {
@@ -112,9 +114,15 @@ function useCommands(nav: readonly NavGroup[]): CommandSection[] {
 /** The console frame around every page: a visitor reads, a signed-in reader edits. */
 export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Crumb[]; children: ReactNode }>) {
     const page = usePage();
-    const { reader, session, locale, site } = page.props;
+    const { reader, session, locale, site, preferences, status } = page.props;
     const t = useConsoleMessages();
     const nav = useNav(page.url);
+    const singleKey = preferences?.singleKeyShortcuts ?? true;
+    useGoTo(singleKey);
+    useEffect(() => {
+        const notice = status ? t.notices[status] : undefined;
+        if (notice) toast(notice);
+    }, [status, t.notices]);
     useSessionWatch({
         session: session ?? null,
         isSignedIn,
@@ -146,7 +154,8 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Cru
                 }}
                 crumbs={crumbs}
                 commands={useCommands(nav)}
-                shortcuts={[]}
+                shortcuts={shortcutGroups(t.shortcuts)}
+                singleKeyShortcuts={singleKey}
                 onNavigate={(href) => router.visit(href)}
             >
                 {children}

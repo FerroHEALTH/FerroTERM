@@ -14,7 +14,7 @@ use http::Method;
 use laravel::prelude::*;
 
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
-use crate::http::handlers::{auth, overview, preferences};
+use crate::http::handlers::{auth, help, overview, preferences};
 
 /// Registers every `web` route.
 pub(crate) fn routes(route: &mut Router) {
@@ -27,6 +27,9 @@ pub(crate) fn routes(route: &mut Router) {
     route.get(SIGNED_OUT_PAGE, auth::signed_out);
     route.get("/session-expired", auth::session_expired);
     route.put("/language", preferences::language);
+    route.get("/preferences", preferences::show);
+    route.put("/preferences", preferences::update);
+    route.get("/help", help::show);
 
     route.get("/", overview::show);
 

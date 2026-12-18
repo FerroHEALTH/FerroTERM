@@ -4,12 +4,13 @@
 //! Inertia's middleware: the props every page shares, history encryption,
 //! and the error page.
 //!
-//! Every page shares the console's own facts, the reader's language and, for
-//! a signed-in reader, their name, what their scopes let them do and what is
-//! left of their session, so the shell draws the user menu and watches the
-//! session's end. No token and no scope string reaches a prop. Each page's
-//! history entry is encrypted (Inertia's history encryption), and the
-//! sign-out clears it.
+//! Every page shares the console's own facts, the reader's language and
+//! other choices and, for a signed-in reader, their name, what their scopes
+//! let them do and what is left of their session, so the shell draws the
+//! user menu and watches the session's end. Every page also names the
+//! request id its answer carries, which Help's diagnostic copies. No token
+//! and no scope string reaches a prop. Each page's history entry is
+//! encrypted (Inertia's history encryption), and the sign-out clears it.
 
 use std::future::Future;
 
@@ -65,6 +66,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         std::future::ready(Ok(props! {
             locale => Locale::of(request),
+            preferences => crate::preferences::Preferences::of(request),
             product => crate::view::product(),
             site => self.site.clone(),
             status => request
@@ -73,6 +75,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .and_then(|session| session.get::<String>(crate::app::STATUS)),
             reader => reader,
             session => left,
+            requestId => request.id(),
         }))
     }
 

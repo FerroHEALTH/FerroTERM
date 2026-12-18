@@ -127,7 +127,13 @@ jobs:
       - name: Build the console server
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo auditable build --release --locked -p ferroterm-console --bin ferroterm-console --target "$TARGET"
+        # Help's About states the commit (GITHUB_SHA) and the build date, the
+        # time of the commit, which build.rs reads from SOURCE_DATE_EPOCH.
+        run: |
+          set -euo pipefail
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          cargo auditable build --release --locked -p ferroterm-console --bin ferroterm-console --target "$TARGET"
 
       - name: Package the binary with its licence, notice and readme
         env:

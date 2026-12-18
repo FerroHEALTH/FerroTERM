@@ -9,6 +9,7 @@
 //! that part's failure, never an empty value.
 
 pub(crate) mod auth;
+pub(crate) mod help;
 pub(crate) mod overview;
 pub(crate) mod preferences;
 

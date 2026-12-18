@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import { ForbiddenPage, NotFoundPage, UnavailablePage } from '@ferrohealth/ui';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { ConsoleLayout } from '@/layouts/ConsoleLayout';
@@ -11,7 +11,7 @@ import { useConsoleMessages } from '@/lang';
 /** The page every error renders: 403, 404, or the server unavailable; in the console frame. */
 export default function Error({ error }: Readonly<{ error: { status: number; message: string } }>) {
     const t = useConsoleMessages().error;
-    const common = { at: new Date().toISOString() };
+    const common = { at: new Date().toISOString(), requestId: usePage().props.requestId ?? undefined };
     let page: ReactNode;
     let title: string;
     if (error.status === 403) {

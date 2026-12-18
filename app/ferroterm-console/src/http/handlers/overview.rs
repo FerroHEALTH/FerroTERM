@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! `GET /`: what the server serves, at the reader's FHIR version.
+//! `GET /`: what the server serves, at the FHIR version the reader chose.
 //!
 //! The code systems come from `TerminologyCapabilities`, the counts of
 //! value sets and concept maps from a `_summary=count` search of each, and
@@ -11,18 +11,23 @@
 use axum::extract::Extension;
 use ferrohealth_session::record::Held;
 use laravel::container::Inject;
+use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 
 use crate::fhir::searchset::SearchFilter;
-use crate::fhir::version::FhirVersion;
 use crate::http::handlers::client;
+use crate::preferences::Preferences;
 use crate::state::ConsoleState;
 use crate::view::{CodeSystemRow, Part};
 
 /// `GET /`: the overview.
-pub(crate) async fn show(state: Inject<ConsoleState>, Extension(held): Extension<Held>) -> Page {
+pub(crate) async fn show(
+    state: Inject<ConsoleState>,
+    Extension(held): Extension<Held>,
+    request: Request,
+) -> Page {
     let fhir = client(&state, &held);
-    let version = FhirVersion::default();
+    let version = Preferences::of(&request).fhir_version;
     let filter = SearchFilter::default();
     let (capabilities, value_sets, concept_maps, health) = tokio::join!(
         fhir.terminology_capabilities(version),
