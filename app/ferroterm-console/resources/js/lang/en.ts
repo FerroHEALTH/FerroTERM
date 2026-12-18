@@ -144,7 +144,7 @@ export const en = {
         terminology: 'Terminology',
         fhirVersion: 'Default FHIR version',
         fhirVersionLine: 'The version a page reads first.',
-        siteZone: 'The site’s time zone, {zone}',
+        siteZone: '{zone}, the site’s time zone',
     },
     help: {
         tasks: {

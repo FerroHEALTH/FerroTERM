@@ -152,7 +152,7 @@ export const nl: ConsoleMessages = {
         terminology: 'Terminologie',
         fhirVersion: 'Standaard FHIR-versie',
         fhirVersionLine: 'De versie die een pagina eerst leest.',
-        siteZone: 'De tijdzone van de site, {zone}',
+        siteZone: '{zone}, de tijdzone van de site',
     },
     help: {
         tasks: {
