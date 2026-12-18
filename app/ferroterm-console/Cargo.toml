@@ -60,7 +60,9 @@ ferrobridge-term.workspace = true
 # The sign-in's handlers take axum's extractors and answer its responses.
 axum.workspace = true
 http.workspace = true
-jiff.workspace = true
+# The time zone a site and a reader name, checked against the bundled
+# IANA database, so a container without `/usr/share/zoneinfo` knows them.
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 percent-encoding.workspace = true
 thiserror.workspace = true
 url.workspace = true

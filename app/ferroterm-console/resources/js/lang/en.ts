@@ -32,7 +32,7 @@ export const en = {
         usage: 'API usage',
         audit: 'Audit trail',
     },
-    reader: { signedIn: 'Signed in', visitor: 'Visitor' },
+    reader: { signedIn: 'Signed in' },
     notices: {
         pageExpired: 'The page expired. Please try again.',
         preferencesSaved: 'Your preferences are saved in this browser.',
@@ -76,7 +76,6 @@ export const en = {
         list: 'This list',
         sidebar: 'Toggle the sidebar',
         close: 'Close a dialog or sheet',
-        goTo: 'Go to',
         codeSystems: 'Code systems',
         valueSets: 'Value sets',
         conceptMaps: 'Concept maps',
@@ -88,8 +87,7 @@ export const en = {
         terminology: 'Terminology',
         fhirVersion: 'Default FHIR version',
         fhirVersionLine: 'The version a page reads first.',
-        browserZone: 'This browser’s time zone',
-        dateFormats: { medium: '18 Dec 2026', iso: '2026-12-18', short: '18-12-2026' },
+        siteZone: '{zone}, the site’s time zone',
     },
     help: {
         tasks: {
