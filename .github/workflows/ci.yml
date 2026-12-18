@@ -372,6 +372,12 @@ jobs:
       - name: versions
         if: ${{ !cancelled() }}
         run: bash scripts/checks/versions.sh
+      # console-pins: every console dependency is an exact version, and the
+      # laravel-rust pin and the skills of .agents/skills/ name one version
+      # (FerroUI's agent kit).
+      - name: console-pins
+        if: ${{ !cancelled() }}
+        run: bash .claude/hooks/versions_guard.sh --all
       # fuzz-pins: the fuzz crate is its own workspace, so the root pins never
       # reach it; this keeps every pin it shares with the root table, and the
       # one locked copy of each, on the workspace's version.
