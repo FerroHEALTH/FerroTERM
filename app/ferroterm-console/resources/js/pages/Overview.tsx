@@ -100,7 +100,11 @@ export default function Overview({ version, codeSystems, valueSets, conceptMaps,
                                                 >
                                                     {row.url}
                                                 </AppLink>
-                                                <CopyButton text={row.url} label={fill(t.copyUrl, { url: row.url })} />
+                                                <CopyButton
+                                                    iconOnly
+                                                    text={row.url}
+                                                    label={fill(t.copyUrl, { url: row.url })}
+                                                />
                                             </span>
                                         </TableCell>
                                         <TableCell>{row.content ?? '–'}</TableCell>

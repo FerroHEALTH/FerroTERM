@@ -139,17 +139,19 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                     helpHref: '/help',
                     active: within(page.url, '/settings') ? 'settings' : within(page.url, '/help') ? 'help' : undefined,
                 }}
-                user={{
-                    name: reader?.name ?? (reader ? t.reader.signedIn : t.reader.visitor),
-                    role: reader ? t.reader.signedIn : undefined,
-                }}
                 account={{
-                    profileHref: site?.profile_url ?? '/preferences',
+                    viewer: reader
+                        ? {
+                              kind: 'person',
+                              user: { name: reader.name ?? t.reader.signedIn, role: t.reader.signedIn },
+                              profileHref: site?.profile_url ?? '/preferences',
+                              signOut: signOut(),
+                          }
+                        : { kind: 'visitor', signInHref: '/sign-in' },
                     preferencesHref: '/preferences',
                     languages,
                     language: locale ?? 'en',
                     onLanguageChange: changeLanguage,
-                    signOut: signOut(),
                 }}
                 crumbs={crumbs.map((crumb) => ({
                     href: crumb.href,
