@@ -120,14 +120,18 @@ fn a_value_set_beside_enumerated_codes_is_allowed_and_intersects() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
-    assert!(
-        rule.contains("is in the value set named here")
-            && rule.contains("comes from the code system named here")
-            && rule.contains("is one of the 1 codes listed"),
-        "the criteria inside one include intersect: `{rule}`"
+        .map(Clause::rule);
+    assert_eq!(
+        rule,
+        Some(Rule {
+            included: true,
+            value_sets: 1,
+            from_system: true,
+            concepts: 1,
+            filters: 0,
+        }),
+        "the criteria inside one include intersect"
     );
-    assert!(rule.starts_with("This clause draws in"), "{rule}");
 }
 
 #[test]
@@ -139,10 +143,11 @@ fn several_value_sets_in_one_clause_are_stated_as_intersecting() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
-    assert!(
-        rule.contains("is in every one of the 2 value sets named here"),
-        "several valueSet references in one include intersect: `{rule}`"
+        .map(Clause::rule);
+    assert_eq!(
+        rule.map(|rule| rule.value_sets),
+        Some(2),
+        "several valueSet references in one include intersect"
     );
 }
 
@@ -155,10 +160,11 @@ fn an_exclude_says_it_takes_codes_back_out() {
         .clauses
         .iter()
         .find(|clause| clause.key == key)
-        .map_or_default(|clause| clause.rule(&ferrohealth_ui::i18n::Locale::default()));
-    assert!(
-        rule.starts_with("This clause takes back out"),
-        "exclude subtracts from the union of the includes: `{rule}`"
+        .map(Clause::rule);
+    assert_eq!(
+        rule.map(|rule| rule.included),
+        Some(false),
+        "exclude subtracts from the union of the includes"
     );
 }
 

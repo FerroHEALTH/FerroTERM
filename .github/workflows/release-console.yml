@@ -110,10 +110,30 @@ jobs:
         with:
           tool: cargo-auditable@0.7.5
 
+      # The pages' bundle: npm ci installs what package-lock.json locks, and the
+      # Vite build writes public/build/, which the binary serves beside its
+      # root view. --ignore-scripts: no install script runs in a release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/ferroterm-console/.node-version
+          package-manager-cache: false
+      - name: Build the pages' bundle
+        working-directory: app/ferroterm-console
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Build the console server
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo auditable build --release --locked -p ferroterm-console --bin ferroterm-console --target "$TARGET"
+        # Help's About states the commit (GITHUB_SHA) and the build date, the
+        # time of the commit, which build.rs reads from SOURCE_DATE_EPOCH.
+        run: |
+          set -euo pipefail
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          cargo auditable build --release --locked -p ferroterm-console --bin ferroterm-console --target "$TARGET"
 
       - name: Package the binary with its licence, notice and readme
         env:
@@ -126,10 +146,14 @@ jobs:
           cp "target/${TARGET}/release/ferroterm-console" pkg/ferroterm-console
           cp LICENSE NOTICE pkg/
           cp app/ferroterm-console/README.md pkg/README.md
+          # The tree the binary reads beside it (Laravel for Rust
+          # deployment.md): the bundle and the root view.
+          mkdir -p pkg/public pkg/resources
+          cp -R app/ferroterm-console/public/. pkg/public/
+          cp -R app/ferroterm-console/resources/views pkg/resources/views
           strip pkg/ferroterm-console
-          # A flat archive: the image job extracts the one member it needs by
-          # name.
-          tar -C pkg -czf "$asset" ferroterm-console LICENSE NOTICE README.md
+          # The image job extracts the members it needs by name.
+          tar -C pkg -czf "$asset" ferroterm-console public resources LICENSE NOTICE README.md
           # Corruption detection, not a signature (release-build.yml).
           sha256sum "$asset" > "${asset}.sha256sum"
           cat "${asset}.sha256sum"
@@ -154,6 +178,14 @@ jobs:
           # cargo-auditable wrote; none means the build lost it.
           if ! jq -e '[.packages[].externalRefs[]? | select(.referenceLocator | startswith("pkg:cargo/"))] | length > 0' "$build_sbom" > /dev/null; then
             echo "::error::${build_sbom} carries no pkg:cargo purl; was the binary built with cargo auditable?" >&2
+            exit 1
+          fi
+          # The pages' bundle carries the npm packages package-lock.json locks.
+          syft scan "file:app/ferroterm-console/package-lock.json" -o "spdx-json=npm.spdx.json"
+          jq -s '.[0] as $b | .[0].packages = ($b.packages + .[1].packages) | .[0]' "$build_sbom" npm.spdx.json > merged.spdx.json
+          mv merged.spdx.json "$build_sbom"
+          if ! jq -e '[.packages[].externalRefs[]? | select(.referenceLocator | startswith("pkg:npm/"))] | length > 0' "$build_sbom" > /dev/null; then
+            echo "::error::${build_sbom} carries no pkg:npm purl for the pages' bundle" >&2
             exit 1
           fi
           echo "BUILD_SBOM=$build_sbom" >> "$GITHUB_ENV"
@@ -267,7 +299,7 @@ jobs:
             tarball="inputs/ferroterm-console-${TAG}-${target}.tar.gz"
             gh attestation verify "$tarball" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
             mkdir -p "dist/console/linux_${arch}"
-            tar -C "dist/console/linux_${arch}" -xzf "$tarball" ferroterm-console
+            tar -C "dist/console/linux_${arch}" -xzf "$tarball" ferroterm-console public resources
             test -x "dist/console/linux_${arch}/ferroterm-console"
           done < <(jq -r '.include[] | "\(.arch) \(.target)"' <<< "$TARGETS")
           for arch in amd64 arm64; do

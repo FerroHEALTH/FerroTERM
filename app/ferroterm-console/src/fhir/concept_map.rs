@@ -18,7 +18,7 @@ use crate::fhir::facts::flag;
 use crate::fhir::facts::named;
 use crate::fhir::release::Reads;
 use crate::fhir::searchset::{Found, carries};
-use crate::locale::Msg;
+use crate::said::Msg;
 
 /// The `ConceptMap` a root publishes, as the screen draws it, read from the
 /// `ConceptMap` its release decoded.
@@ -418,13 +418,11 @@ mod tests {
             .expect("the fixture is a valid R5 ConceptMap")
     }
 
-    fn value_of(resource: &PublishedConceptMap, label: &str) -> Option<String> {
+    fn value_of(resource: &PublishedConceptMap, label: Msg) -> Option<String> {
         resource
             .facts()
             .into_iter()
-            .find(|fact| {
-                crate::locale::tr(&ferrohealth_ui::i18n::Locale::default(), fact.label) == label
-            })
+            .find(|fact| fact.label == label)
             .expect("the screen draws a row for every fact it names")
             .value
     }
@@ -479,11 +477,11 @@ mod tests {
     #[test]
     fn every_fact_the_screen_names_is_read_from_the_resource() {
         let resource = parse(R4_SHAPE);
-        assert_eq!(value_of(&resource, "Title"), Some("Animal map".into()));
-        assert_eq!(value_of(&resource, "Experimental"), Some("no".into()));
-        assert_eq!(value_of(&resource, "Groups"), Some("1".into()));
+        assert_eq!(value_of(&resource, Msg::Title), Some("Animal map".into()));
+        assert_eq!(value_of(&resource, Msg::Experimental), Some("no".into()));
+        assert_eq!(value_of(&resource, Msg::Groups), Some("1".into()));
         assert_eq!(
-            value_of(&resource, "Translates to"),
+            value_of(&resource, Msg::TranslatesTo),
             Some("https://terminology.example/ValueSet/b".into())
         );
     }
@@ -491,12 +489,12 @@ mod tests {
     #[test]
     fn a_fact_the_resource_omits_still_gets_its_row() {
         let resource = parse_r5(R5_SHAPE);
-        assert_eq!(value_of(&resource, "Purpose"), None);
+        assert_eq!(value_of(&resource, Msg::Purpose), None);
         assert!(
-            resource.facts().iter().any(|fact| crate::locale::tr(
-                &ferrohealth_ui::i18n::Locale::default(),
-                fact.label
-            ) == "Purpose"),
+            resource
+                .facts()
+                .iter()
+                .any(|fact| fact.label == Msg::Purpose),
             "the row is drawn so the screen can state the absence"
         );
     }
@@ -579,7 +577,7 @@ mod tests {
                 "status":"draft","group":[{"source":"https://invented.example/cs",
                   "target":"https://invented.example/other","element":[{"code":"q"}]}]}"#,
         );
-        assert_eq!(value_of(&resource, "Status"), Some("draft".into()));
+        assert_eq!(value_of(&resource, Msg::Status), Some("draft".into()));
         assert_eq!(resource.groups().len(), 1);
     }
 

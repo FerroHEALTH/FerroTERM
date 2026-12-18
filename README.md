@@ -77,9 +77,7 @@ It is for hospitals and national eHealth programmes that need one
 terminology service for all their applications, for vendors and integrators
 that need SNOMED CT, LOINC or ICD in their products without a heavy
 terminology stack, and for terminology teams that edit and publish value
-sets in the console.
-
-<img src="website/book/src/operate/img/console/dashboard.png" alt="The FerroTERM console dashboard">
+sets.
 
 ## What it implements
 
@@ -88,7 +86,7 @@ sets in the console.
 - [Value sets, implicit value sets and ECL](https://ferroterm.eu/docs/integrate/ecl-value-sets.html), the SNOMED CT Expression Constraint Language
 - [Stored value sets, code systems and concept maps](https://ferroterm.eu/docs/integrate/persisted-resources.html) with history, when you name a database
 - [Syncing from a national terminology service](https://ferroterm.eu/docs/operate/sync.html), one way into a running server
-- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: browse, look up, expand and translate, and compose value sets
+- [The console](https://ferroterm.eu/docs/operate/console.html), its own image: an overview of what the server serves; the browse, operation and editing pages are built next (#1882)
 
 It serves these code systems, each from the release you are licensed for,
 with UCUM and the registries built in:

@@ -6,13 +6,14 @@
 use std::fmt;
 use std::str::FromStr;
 
+use laravel::prelude::Enum;
 use serde::{Deserialize, Serialize};
 
 /// A FHIR release the server answers under its own path prefix.
 ///
 /// The server nests `/r4`, `/r4b`, `/r5`, and `/r6` on one process, so the
 /// version is part of every request URL rather than a build-time choice.
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, Serialize, Deserialize, Enum)]
 pub enum FhirVersion {
     /// FHIR 4.0.1.
     R4,

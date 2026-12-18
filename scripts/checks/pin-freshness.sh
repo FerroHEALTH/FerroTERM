@@ -16,10 +16,9 @@
 # Reads each pin from docs/VERSIONS.md: a release pin against the upstream
 # project's newest GitHub release, a commit pin against the newest commit of
 # the branch it follows, the ecosystem test cases against the `latest`
-# version the FHIR package registry names for hl7.fhir.uv.tx-ecosystem, and
-# Chrome for Testing against the newest Stable version its JSON endpoint
-# lists. A tool taiki-e/install-action installs with `fallback: none` is read
-# against the newest version the manifest of the pinned action release lists.
+# version the FHIR package registry names for hl7.fhir.uv.tx-ecosystem. A
+# tool taiki-e/install-action installs with `fallback: none` is read against
+# the newest version the manifest of the pinned action release lists.
 # Needs an authenticated `gh`, curl and jq. `--self-test` runs the
 # readers over fixtures and needs no network.
 #
@@ -60,8 +59,6 @@ readonly R6_LABEL="FHIR R6 terminology bundles"
 readonly R6_PACKAGE=https://packages2.fhir.org/packages/hl7.fhir.r6.core
 readonly THO_LABEL="HL7 Terminology (THO)"
 readonly THO_PACKAGE=https://packages.fhir.org/hl7.terminology.r4
-readonly CHROME_LABEL="Chrome for Testing"
-readonly CHROME_FEED=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json
 
 # GET over HTTPS only, at TLS 1.2 or above, failing on an HTTP error status;
 # the arguments are curl's (a URL, and -L to follow redirects).
@@ -114,11 +111,6 @@ tag_version() {
 # The `latest` version a FHIR package registry document on stdin names.
 registry_latest() {
   jq -er '."dist-tags".latest | select(type == "string" and length > 0)'
-}
-
-# The Stable version in a Chrome for Testing last-known-good document on stdin.
-chrome_stable() {
-  jq -er '.channels.Stable.version | select(type == "string" and length > 0)'
 }
 
 stale=0
@@ -198,15 +190,6 @@ self_test() {
   if got="$(registry_latest <<< '{"versions":{"1.0.0":{}}}' 2>/dev/null)"; then
     expect "a failure" "$got" "a package with no latest tag"
   fi
-  expect "155.0.8059.84" "$(chrome_stable <<< '{"channels":{"Stable":{"version":"155.0.8059.84"},"Beta":{"version":"156.0.1.2"}}}')" "the Stable channel of a feed"
-  if got="$(chrome_stable <<< 'not json' 2>/dev/null)"; then
-    expect "a failure" "$got" "a feed that is no JSON"
-  fi
-  got="$(matrix_cell "$CHROME_LABEL" | cell_version)"
-  case "$got" in
-    [0-9]*.[0-9]*.[0-9]*.[0-9]*) ;;
-    *) expect "a four-part version" "$got" "the Chrome for Testing row of $MATRIX" ;;
-  esac
   for label in "$SUITE_LABEL" "$R6_LABEL"; do
     [[ -n "$(matrix_cell "$label")" ]] || expect "a row" "" "the $label row of $MATRIX"
   done
@@ -329,16 +312,6 @@ elif ! latest="$(https_get -L "$THO_PACKAGE" | registry_latest 2>&1)"; then
   unreadable_pin "$THO_LABEL" "could not read the latest version at $THO_PACKAGE ($latest)"
 else
   report "$THO_LABEL" "$pinned" "$latest" "$THO_PACKAGE" "$(cell_held <<< "$cell")"
-fi
-
-cell="$(matrix_cell "$CHROME_LABEL")"
-pinned="$(cell_version <<< "$cell")"
-if [[ -z "$pinned" ]]; then
-  unreadable_pin "$CHROME_LABEL" "no pin row in $MATRIX"
-elif ! latest="$(https_get -L "$CHROME_FEED" | chrome_stable 2>&1)"; then
-  unreadable_pin "$CHROME_LABEL" "could not read the newest Stable release from $CHROME_FEED ($latest)"
-else
-  report "$CHROME_LABEL" "$pinned" "$latest" "$CHROME_FEED" "$(cell_held <<< "$cell")"
 fi
 
 # Each family script pinned in docs/VERSIONS.md, against the newest commit of

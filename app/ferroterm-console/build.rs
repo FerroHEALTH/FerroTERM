@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 //! Emits the evidence the console ships, from the repository's own committed
-//! files, and the enum of the console's messages, from its English catalog.
+//! files, and what Help's About states of this build (`src/about.rs`).
 //!
 //! The evidence screen states figures about this build: how many cases of the
 //! HL7 terminology ecosystem suite each mode passes, and the latency bars the
@@ -62,84 +62,145 @@ fn main() {
     if let Err(error) = fs::write(&path, source) {
         println!("cargo::warning=cannot write {}: {error}", path.display());
     }
-    let messages = Path::new(&out_dir).join("messages.rs");
-    if let Err(error) = fs::write(&messages, messages_source()) {
-        println!(
-            "cargo::warning=cannot write {}: {error}",
-            messages.display()
-        );
-    }
-}
-
-/// The English catalog, which names every message the console draws.
-const CATALOG_FILE: &str = "locales/en/ferroterm-console.ftl";
-
-/// The `Msg` enum of every message the English catalog declares, one variant
-/// per message id, so a lookup of a message the catalog lacks fails to compile.
-///
-/// A message is a line that starts with its id and an equals sign (Project
-/// Fluent, the syntax guide); comments, attributes and continuation lines are
-/// skipped. An unreadable catalog writes a `compile_error!`.
-fn messages_source() -> String {
-    println!("cargo:rerun-if-changed={CATALOG_FILE}");
-    let text = match fs::read_to_string(CATALOG_FILE) {
-        Ok(text) => text,
-        Err(error) => return format!("compile_error!(\"cannot read {CATALOG_FILE}: {error}\");"),
+    let about = match workspace_root().and_then(|root| about(&root)) {
+        Ok(about) => about,
+        Err(reason) => format!(
+            "compile_error!({reason:?});\n\
+             /// The build this script could not read.\n\
+             const ABOUT: About = About {{ commit: \"\", built: \"\", notes: \"\", components: &[] }};\n"
+        ),
     };
-    let ids: Vec<&str> = text
-        .lines()
-        .filter_map(|line| line.split_once(" =").map(|(id, _)| id))
-        .filter(|id| {
-            id.starts_with(|first: char| first.is_ascii_lowercase())
-                && id
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-        })
-        .collect();
-    let mut seen = std::collections::BTreeSet::new();
-    if let Some(twice) = ids.iter().find(|id| !seen.insert(**id)) {
-        return format!("compile_error!(\"{CATALOG_FILE} declares the message {twice} twice\");");
+    let path = Path::new(&out_dir).join("about.rs");
+    if let Err(error) = fs::write(&path, about) {
+        println!("cargo::warning=cannot write {}: {error}", path.display());
     }
-    // NOTE: FerroUI's number formatter reads the `number-` marks by id from the
-    // catalog itself, so no console code names them and they have no variant.
-    let ids: Vec<&str> = ids
-        .into_iter()
-        .filter(|id| !id.starts_with("number-"))
-        .collect();
-    let mut out = String::from(
-        "/// A message of the console's catalog, by its id.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub(crate) enum Msg {\n",
-    );
-    for id in &ids {
-        line(
-            &mut out,
-            &format!("    /// The message `{id}`.\n    {},", variant(id)),
-        );
-    }
-    out.push_str("}\n\nimpl Msg {\n    /// Every message, in the catalog's order.\n    #[cfg(test)]\n    pub(crate) const ALL: &[Self] = &[\n");
-    for id in &ids {
-        line(&mut out, &format!("        Self::{},", variant(id)));
-    }
-    out.push_str("    ];\n\n    /// The message's id in the catalog.\n    #[must_use]\n    #[expect(clippy::too_many_lines, reason = \"one arm per catalog message, written by build.rs\")]\n    pub(crate) const fn id(self) -> &'static str {\n        match self {\n");
-    for id in &ids {
-        line(
-            &mut out,
-            &format!("            Self::{} => {id:?},", variant(id)),
-        );
-    }
-    out.push_str("        }\n    }\n}\n");
-    out
 }
 
-/// The variant name of the message id `id`: each hyphenated word capitalised.
-fn variant(id: &str) -> String {
-    id.split('-')
-        .map(|word| {
-            let mut letters = word.chars();
-            letters.next().map_or_else(String::new, |first| {
-                first.to_ascii_uppercase().to_string() + letters.as_str()
-            })
-        })
-        .collect()
+/// The components Help's About names, each with the file that pins it.
+const COMPONENTS: [(&str, &str); 4] = [
+    ("laravel-rust", "Cargo.lock"),
+    ("ferrohealth-session", "Cargo.lock"),
+    ("@ferrohealth/ui", "app/ferroterm-console/package.json"),
+    ("react", "app/ferroterm-console/package.json"),
+];
+
+/// What Help's About states of this build: the commit, the build date and
+/// the versions of the components the console is built on.
+///
+/// The commit is `FERROTERM_GIT_SHA`, else the `GITHUB_SHA` of the release
+/// runner, and the build date is `SOURCE_DATE_EPOCH` (the reproducible-builds
+/// convention, <https://reproducible-builds.org/specs/source-date-epoch/>).
+/// A build that names neither states none; a component this script cannot
+/// find stops the build.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a build script reads what Cargo sets in its environment"
+)]
+fn about(root: &Path) -> Result<String, String> {
+    for name in ["FERROTERM_GIT_SHA", "GITHUB_SHA", "SOURCE_DATE_EPOCH"] {
+        println!("cargo::rerun-if-env-changed={name}");
+    }
+    let commit = std::env::var("FERROTERM_GIT_SHA")
+        .or_else(|_unset| std::env::var("GITHUB_SHA"))
+        .unwrap_or_default();
+    let built = match std::env::var("SOURCE_DATE_EPOCH") {
+        Ok(epoch) => date_of(epoch.trim())?,
+        Err(_unset) => String::new(),
+    };
+    let release = std::env::var("CARGO_PKG_VERSION")
+        .map_err(|error| format!("cargo sets CARGO_PKG_VERSION: {error}"))?;
+    let notes = summary(&read(root, "CHANGELOG.md")?, &release);
+    let mut components = String::new();
+    for (name, file) in COMPONENTS {
+        let version = if file.ends_with("Cargo.lock") {
+            locked(&read(root, file)?, name)
+        } else {
+            pinned(&read(root, file)?, name)
+        }
+        .ok_or_else(|| format!("{file} pins no version of {name}"))?;
+        line(
+            &mut components,
+            &format!("        Component {{ name: {name:?}, version: {version:?} }},"),
+        );
+    }
+    Ok(format!(
+        "/// What this build read of its commit, its date and its components.\n\
+         const ABOUT: About = About {{\n\
+         \x20   commit: {:?},\n\
+         \x20   built: {built:?},\n\
+         \x20   notes: {notes:?},\n\
+         \x20   components: &[\n{components}    ],\n\
+         }};\n",
+        commit.trim()
+    ))
+}
+
+/// The summary paragraph under the changelog's heading for `release`, on
+/// one line, or nothing when the changelog has no such heading yet.
+fn summary(changelog: &str, release: &str) -> String {
+    let heading = format!("## [{release}]");
+    let mut lines = changelog
+        .lines()
+        .skip_while(|line| !line.starts_with(&heading))
+        .skip(1)
+        .skip_while(|line| line.trim().is_empty());
+    let mut paragraph = Vec::new();
+    for line in lines.by_ref() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            break;
+        }
+        paragraph.push(line.trim());
+    }
+    paragraph.join(" ")
+}
+
+/// The version `Cargo.lock` records for the package `name`.
+fn locked(lock: &str, name: &str) -> Option<String> {
+    let entry = format!("name = \"{name}\"\nversion = \"");
+    let rest = lock.split(&entry).nth(1)?;
+    rest.split('"').next().map(str::to_owned)
+}
+
+/// The version `package.json` pins for the dependency `name`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the build script reads the committed package manifest by path"
+)]
+fn pinned(manifest: &str, name: &str) -> Option<String> {
+    let manifest: serde_json::Value = serde_json::from_str(manifest).ok()?;
+    ["dependencies", "devDependencies"]
+        .iter()
+        .find_map(|table| manifest.get(table)?.get(name)?.as_str())
+        .map(str::to_owned)
+}
+
+/// The UTC date, as `YYYY-MM-DD`, of a count of seconds since the epoch.
+///
+/// The civil date of a day count follows Howard Hinnant's `civil_from_days`
+/// (<https://howardhinnant.github.io/date_algorithms.html#civil_from_days>).
+#[expect(
+    clippy::integer_division,
+    reason = "the civil calendar counts whole days, months and years"
+)]
+fn date_of(epoch: &str) -> Result<String, String> {
+    let seconds: i64 = epoch
+        .parse()
+        .map_err(|error| format!("SOURCE_DATE_EPOCH is no count of seconds: {error}"))?;
+    let days = seconds.div_euclid(86_400) + 719_468;
+    let era = days.div_euclid(146_097);
+    let day_of_era = days.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted_month = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
+    let month = if shifted_month < 10 {
+        shifted_month + 3
+    } else {
+        shifted_month - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
 }
 
 /// The generated source, refusing to compile, with `reason` as the failure.

@@ -11,24 +11,6 @@ pub enum Error {
     /// variable, or a value its key does not admit.
     #[error(transparent)]
     Load(#[from] ferrohealth_config::error::ConfigError),
-    /// A socket address that does not parse.
-    #[error("`{key}` is not a socket address")]
-    Address {
-        /// The key.
-        key: String,
-        /// What parsing it failed with.
-        #[source]
-        source: std::net::AddrParseError,
-    },
-    /// A locale that is no BCP 47 language tag.
-    #[error("`{key}` is not a language tag")]
-    Locale {
-        /// The key.
-        key: String,
-        /// What parsing it failed with.
-        #[source]
-        source: ferrohealth_ui::i18n::UnknownLanguage,
-    },
     /// A URL that does not parse.
     #[error("`{key}` is not a URL")]
     Url {

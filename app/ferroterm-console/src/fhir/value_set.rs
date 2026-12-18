@@ -16,7 +16,7 @@ use crate::fhir::facts::flag;
 use crate::fhir::facts::named;
 use crate::fhir::release::Reads;
 use crate::fhir::searchset::{Found, carries};
-use crate::locale::Msg;
+use crate::said::Msg;
 
 /// The `ValueSet` a root publishes, as the screen draws it, read from the
 /// `ValueSet` its release decoded.
@@ -309,13 +309,11 @@ mod tests {
             .expect("the fixture is a valid R4B ValueSet")
     }
 
-    fn value_of(resource: &PublishedValueSet, label: &str) -> Option<String> {
+    fn value_of(resource: &PublishedValueSet, label: Msg) -> Option<String> {
         resource
             .facts()
             .into_iter()
-            .find(|fact| {
-                crate::locale::tr(&ferrohealth_ui::i18n::Locale::default(), fact.label) == label
-            })
+            .find(|fact| fact.label == label)
             .expect("the screen draws a row for every fact it names")
             .value
     }
@@ -363,20 +361,20 @@ mod tests {
     #[test]
     fn every_fact_the_screen_names_is_read_from_the_resource() {
         let resource = parse(ONE);
-        assert_eq!(value_of(&resource, "Title"), Some("Animal codes".into()));
-        assert_eq!(value_of(&resource, "Status"), Some("active".into()));
-        assert_eq!(value_of(&resource, "Experimental"), Some("no".into()));
-        assert_eq!(value_of(&resource, "Immutable"), Some("yes".into()));
+        assert_eq!(value_of(&resource, Msg::Title), Some("Animal codes".into()));
+        assert_eq!(value_of(&resource, Msg::Status), Some("active".into()));
+        assert_eq!(value_of(&resource, Msg::Experimental), Some("no".into()));
+        assert_eq!(value_of(&resource, Msg::Immutable), Some("yes".into()));
         assert_eq!(
-            value_of(&resource, "Purpose"),
+            value_of(&resource, Msg::Purpose),
             Some("Exercising the reader.".into())
         );
         assert_eq!(
-            value_of(&resource, "Inactive codes selected"),
+            value_of(&resource, Msg::InactiveCodesSelected),
             Some("no".into())
         );
         assert_eq!(
-            value_of(&resource, "Locked to date"),
+            value_of(&resource, Msg::LockedToDate),
             Some("2031-01-01".into())
         );
     }
@@ -385,15 +383,15 @@ mod tests {
     fn a_fact_the_resource_omits_reads_as_absent_rather_than_as_false() {
         let resource = parse(r#"{"resourceType":"ValueSet","url":"https://x.example/v"}"#);
         assert_eq!(
-            value_of(&resource, "Immutable"),
+            value_of(&resource, Msg::Immutable),
             None,
             "an undeclared boolean is not the same claim as a declared `no`"
         );
         assert!(
-            resource.facts().iter().any(|fact| crate::locale::tr(
-                &ferrohealth_ui::i18n::Locale::default(),
-                fact.label
-            ) == "Purpose"),
+            resource
+                .facts()
+                .iter()
+                .any(|fact| fact.label == Msg::Purpose),
             "the row is drawn so the screen can state the absence"
         );
     }
@@ -470,7 +468,7 @@ mod tests {
                   {"system":"https://invented.example/cs",
                    "filter":[{"property":"parent","op":"in","value":"x,y"}]}]}}"#,
         );
-        assert_eq!(value_of(&resource, "Status"), Some("draft".into()));
+        assert_eq!(value_of(&resource, Msg::Status), Some("draft".into()));
         assert_eq!(
             resource
                 .clauses()
@@ -488,7 +486,7 @@ mod tests {
                 "expansion":{"total":9,"contains":[{"code":"a"}]},
                 "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p/></div>"}}"#,
         );
-        assert_eq!(value_of(&resource, "Status"), Some("active".into()));
+        assert_eq!(value_of(&resource, Msg::Status), Some("active".into()));
         assert_eq!(
             resource.url(),
             Some("https://x.example/v"),

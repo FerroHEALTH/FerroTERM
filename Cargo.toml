@@ -83,9 +83,9 @@ ferrohealth-smart = { version = "=0.45.0", features = ["axum", "server-tls"] }
 # with PKCE over ferrohealth-smart's relying party, the session store with
 # its idle and absolute lifetimes, and the sign-in routes. Pinned exactly, at
 # the release beside ferrohealth-smart 0.45, whose `oidc` types it carries;
-# 0.43 names its configuration types under `config::oidc`, `config::client`
-# and `config::session`. Verified against crates.io on 2026-12-17.
-ferrohealth-session = { version = "=0.43.0", features = ["axum"] }
+# 0.45 serves a Laravel for Rust console: its handlers on the `web` routes and
+# its layer in the `web` group. Verified against crates.io on 2026-12-18.
+ferrohealth-session = { version = "=0.45.0", features = ["axum"] }
 # The FerroHEALTH health family: the readiness document, the indicator
 # registry and the process lifecycle, and the HTTP plumbing whose `health`
 # module serves `/health`, `/health/liveness` and `/health/readiness` over
@@ -153,18 +153,11 @@ quote = { version = "1.0.47", default-features = false }
 jiff = "1.0.3"
 # Expansion identifiers (`ValueSet.expansion.identifier`, a `urn:uuid:`).
 uuid = { version = "1.26.0", features = ["v4", "v7"] }
-# The console (app/ferroterm-console): an axum service that draws every page
-# on its server with the shared FerroHEALTH UI components, pinned exactly: a
-# console moves its pin after looking at its own screens. FerroUI 0.6 renders
-# its components from Askama templates and serves its stylesheet, themes and
-# script modules through its own router. Verified against crates.io on
-# 2026-12-17 (0.6.14).
-ferrohealth-ui = "=0.6.14"
-# The console's string catalogs: Project Fluent messages embedded at build
-# time from app/ferroterm-console/locales/, the crate and version
-# ferrohealth-ui catalogs its own words with, so one locale drives both.
-# Verified against crates.io on 2026-10-19.
-fluent-templates = { version = "0.15.1", default-features = false, features = ["macros", "walkdir"] }
+# The console (app/ferroterm-console): a Laravel for Rust app with Inertia,
+# pinned exactly, since every 0.x minor of the framework breaks its API.
+# The defaults carry Inertia and the minijinja root view; the console has no
+# database. Verified against crates.io on 2026-12-18.
+laravel-rust = { version = "=0.4.0" }
 percent-encoding = "2.3.2"
 # The console tests' signing key, from the crypto library rustls already
 # builds on; a configured secret of the server and the sync service held so
@@ -180,7 +173,7 @@ opentelemetry = { version = "0.33.1", default-features = false, features = ["met
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 # Command-line parsing for the tools and the server binary.
-clap = { version = "4.6.6", features = ["derive", "env"] }
+clap = { version = "4.6.6", features = ["derive", "env", "wrap_help"] }
 # Testing.
 proptest = "1.11.0"
 reqwest = { version = "0.13.4", default-features = false, features = ["json", "rustls"] }

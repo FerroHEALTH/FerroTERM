@@ -52,18 +52,6 @@ pub(crate) fn encode_query_component(value: &str) -> String {
     utf8_percent_encode(value, UNRESERVED).collect()
 }
 
-/// Reads back one value [`encode_query_component`] wrote.
-///
-/// A value the encoder wrote is valid UTF-8 once decoded; one a reader typed
-/// may not be, and a byte sequence that is not UTF-8 is replaced rather than
-/// refused, because the address is what the reader sees and an error page
-/// would hide it.
-pub(crate) fn decode_query_component(value: &str) -> String {
-    percent_encoding::percent_decode_str(value)
-        .decode_utf8_lossy()
-        .into_owned()
-}
-
 /// A path and query built from encoded parts, rendered relative to a root.
 ///
 /// The same type builds a FHIR request and an in-application link, because
@@ -171,20 +159,13 @@ mod tests {
             "<< 404684003 |Clinical finding|",
         ] {
             assert_eq!(
-                decode_query_component(&encode_query_component(value)),
+                percent_encoding::percent_decode_str(&encode_query_component(value))
+                    .decode_utf8()
+                    .expect("UTF-8"),
                 value,
                 "a value the viewer wrote reads back as it was written"
             );
         }
-    }
-
-    #[test]
-    fn a_decoded_value_that_is_not_utf8_is_replaced_rather_than_refused() {
-        assert_eq!(
-            decode_query_component("%FF"),
-            "\u{fffd}",
-            "the address is what the reader sees, so it renders rather than failing"
-        );
     }
 
     #[test]

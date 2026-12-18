@@ -1,105 +1,74 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The document around every page, and the answer it goes out in.
+//! The Laravel application of the console: its cipher, its middleware, its
+//! routes and its services.
 //!
-//! Every page is one document the server draws whole (FerroUI
-//! `docs/consoles.md`, "How a console builds"): a handler draws the screen
-//! the address names (`crate::screen`), puts it in the shell
-//! (`crate::shell`) unless it stands on its own, and `answer` writes the
-//! document around it in the reader's theme, density, motion and shortcut
-//! hints, read from their cookies so the page arrives drawn in them, and the
-//! locale as `lang`. The stylesheet, the FerroTERM theme and the one loader
-//! script are FerroUI's, served by its router under this origin, so
-//! `script-src 'self'` and `style-src 'self'` hold. No specification governs
-//! this: our own design.
+//! `configure` takes the [`ConsoleState`] the binary built, since reading
+//! the OpenID Provider's metadata is async and happens before Laravel
+//! starts. The cookies and the console's own session are encrypted with
+//! AES-256-GCM. Every answer carries the security headers; the `web` group
+//! carries Inertia's middleware and `ferrohealth-session`'s layer, which runs after
+//! `PreventRequestForgery`, so one forgery check covers every unsafe
+//! method, the sign-out included.
 
-use axum::response::{IntoResponse, Response};
-use ferrohealth_ui::html::Html;
-use ferrohealth_ui::serve::Assets;
-use ferrohealth_ui::style::Brand;
-use ferrohealth_ui::view::shell::{Document, document};
-use http::header::{CACHE_CONTROL, LOCATION};
-use http::{HeaderValue, StatusCode};
+use ferrohealth_session::cookies::{CookieNames, HOST_PREFIX};
+use ferrohealth_session::routes::SessionLayer;
+use laravel::Application;
+use laravel::cookie::EncryptCookies;
+use laravel::crypt::Cipher;
+use laravel::foundation::ApplicationBuilder;
+use laravel::http::layer;
+use laravel::http::middleware::TokenMismatch;
+use laravel::inertia;
+use laravel::prelude::*;
 
-use crate::locale::Msg;
-use crate::request::Request;
-use crate::shell::PRODUCT;
+use crate::http::middleware::handle_inertia_requests::HandleInertiaRequests;
+use crate::http::middleware::security::security_headers;
+use crate::state::{COOKIES, ConsoleState};
 
-/// The brand whose theme the console draws in: FerroTERM teal.
-pub(crate) const BRAND: Brand = Brand::Term;
+/// The session flash key a notice for the next page is kept under.
+pub const STATUS: &str = "status";
 
-/// The browser's icon.
-pub(crate) const FAVICON: &str = "/favicon.svg";
-
-/// The document title of a page titled `text`: the page, then the product.
-#[must_use]
-pub(crate) fn title(text: Option<&str>) -> String {
-    match text {
-        Some(text) if !text.is_empty() => format!("{text} · {PRODUCT}"),
-        _ => PRODUCT.to_owned(),
-    }
-}
-
-/// The whole document of the page `body` drew for `request`.
-#[must_use]
-pub(crate) fn page_document(request: &Request, body: Html) -> Html {
-    let said = request.answering.said();
-    let description = request.tr(Msg::Description);
-    let head = Html::raw(format!(
-        r#"<meta name="color-scheme" content="light dark"><meta name="description" content="{}"><link rel="icon" href="{FAVICON}" type="image/svg+xml">"#,
-        Html::text(description)
-    ));
-    document(Document {
-        locale: request.locale.clone(),
-        preferences: request.prefs.family.clone(),
-        title: title(said.title.as_deref()),
-        assets: Assets::of(BRAND),
-        nonce: None,
-        head,
-        body,
-    })
-}
-
-/// The answer for the page `body` drew for `request`: the document with
-/// the status the screen said, or the redirect it asked for in its place.
-#[must_use]
-pub(crate) fn answer(request: &Request, body: Html) -> Response {
-    let said = request.answering.said();
-    if let Some(to) = said.redirect {
-        return see_other(&to);
-    }
-    let status = said.status.unwrap_or(StatusCode::OK);
-    let html = page_document(request, body);
-    (status, axum::response::Html(String::from(html))).into_response()
-}
-
-/// A `303 See Other` to `to`, one of the console's own addresses, never
-/// kept by a cache.
-#[must_use]
-pub(crate) fn see_other(to: &str) -> Response {
-    let Ok(location) = HeaderValue::from_str(to) else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    let mut response = StatusCode::SEE_OTHER.into_response();
-    response.headers_mut().insert(LOCATION, location);
-    response
-        .headers_mut()
-        .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
-}
-
-#[cfg(test)]
-mod tests {
-    use super::title;
-
-    #[test]
-    fn the_title_names_the_page_then_the_product() {
-        assert_eq!(
-            "Code systems · FerroTERM Console",
-            title(Some("Code systems"))
-        );
-        assert_eq!("FerroTERM Console", title(None));
-        assert_eq!("FerroTERM Console", title(Some("")));
-    }
+/// The application over `state`, ready to run or to test.
+pub fn configure(state: ConsoleState) -> ApplicationBuilder {
+    let sign_in = state.sign_in().clone();
+    let site = state.settings().site.clone();
+    Application::configure()
+        .with_config(|config, _| {
+            config.app.cipher = Cipher::Aes256Gcm;
+            config.app.name = String::from("FerroTERM");
+        })
+        .with_services(move |app| {
+            app.instance(state);
+        })
+        .with_errors(|errors, _| {
+            errors.render(|_: &TokenMismatch, request, _| {
+                request
+                    .header("X-Inertia")
+                    .map(|_inertia| Redirect::back().status(303).with(STATUS, "pageExpired"))
+            });
+        })
+        .with_routing(|routing, _| {
+            routing
+                .web(crate::routes::web::routes)
+                .routes(crate::routes::probe::routes);
+        })
+        .with_middleware(move |middleware, _| {
+            // NOTE: RFC 6265bis §4.1.3.2: the sign-in's cookies carry opaque random ids
+            // that `ferrohealth-session` reads itself, so Laravel leaves them as set.
+            let names = CookieNames::for_console(COOKIES);
+            let (session, sign_in_cookie) = (names.session(), names.sign_in());
+            middleware.replace(EncryptCookies::except([
+                format!("{HOST_PREFIX}{session}"),
+                format!("{HOST_PREFIX}{sign_in_cookie}"),
+                session,
+                sign_in_cookie,
+            ]));
+            middleware.append(security_headers);
+            middleware.web(|web| {
+                web.append(layer(SessionLayer::new(sign_in)))
+                    .append(inertia::middleware(HandleInertiaRequests { site }));
+            });
+        })
 }

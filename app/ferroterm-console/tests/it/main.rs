@@ -17,15 +17,14 @@
 
 mod command;
 mod exchange;
-mod find;
-mod forms;
 mod id_token_ml_dsa;
 mod logout;
+mod neutrality;
 mod post_quantum;
+mod preferences;
 mod provider;
 mod refresh;
 mod service;
 mod sessions;
 mod sign_in;
-mod strict;
 mod watch;

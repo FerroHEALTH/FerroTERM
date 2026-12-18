@@ -21,13 +21,13 @@ use crate::provider::{
 use crate::sign_in::{SESSION, access_token, signed_in};
 
 /// The console's post-logout redirect.
-const POST_LOGOUT: &str = "http://127.0.0.1:3000/auth/sign-in?state=signed-out";
+const POST_LOGOUT: &str = "http://127.0.0.1:3000/signed-out";
 
 /// A sign-out posted from the console's own page, carrying `cookies`.
 fn sign_out(cookies: &[String], site: &str) -> Request<Body> {
     let mut request = Request::post("/logout").header("sec-fetch-site", site);
-    for cookie in cookies {
-        request = request.header(COOKIE, cookie);
+    if !cookies.is_empty() {
+        request = request.header(COOKIE, cookies.join("; "));
     }
     request.body(Body::empty()).expect("a request")
 }
@@ -129,7 +129,7 @@ async fn a_sign_out_without_an_end_session_endpoint_shows_the_signed_out_page() 
     )
     .await;
     assert_eq!(StatusCode::SEE_OTHER, response.status());
-    assert_eq!("/auth/sign-in?state=signed-out", location(&response));
+    assert_eq!("/signed-out", location(&response));
     assert!(access_token(&state, &session).is_none());
     assert!(
         provider.requests_at(REVOCATION_PATH).await.is_empty(),
@@ -178,7 +178,7 @@ async fn a_sign_out_without_a_session_lands_signed_out_and_revokes_nothing() {
     assert_eq!(StatusCode::SEE_OTHER, response.status());
     // NOTE: OpenID Connect RP-Initiated Logout 1.0 §2: with no ID Token there
     // is no provider session of the operator's to end.
-    assert_eq!("/auth/sign-in?state=signed-out", location(&response));
+    assert_eq!("/signed-out", location(&response));
     assert!(provider.requests_at(REVOCATION_PATH).await.is_empty());
 }
 
@@ -202,7 +202,7 @@ async fn a_sign_out_on_a_console_without_sign_in_asks_no_provider_and_lands_sign
     let state = console(None, "").await;
     let response = send(&state, sign_out(&[], "same-origin")).await;
     assert_eq!(StatusCode::SEE_OTHER, response.status());
-    assert_eq!("/auth/sign-in?state=signed-out", location(&response));
+    assert_eq!("/signed-out", location(&response));
 }
 
 #[tokio::test]

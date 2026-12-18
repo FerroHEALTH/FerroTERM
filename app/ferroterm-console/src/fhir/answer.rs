@@ -19,19 +19,17 @@ use crate::fhir::exchange::{Answer, Exchange, ExchangeError, Method};
 use crate::fhir::outcome::Outcome;
 use crate::fhir::release::Decodes;
 use crate::fhir::version::FhirVersion;
-use crate::locale::{Msg, tr, tr_with};
 
 impl FhirClient {
     /// The path below the server's root that `url`, one of this client's
     /// addresses, names, as an exchange carries it.
     pub(super) fn path_of(&self, url: &str) -> Result<String, FhirError> {
-        let locale = &self.locale;
         url.strip_prefix(self.root.as_str())
             .filter(|path| path.starts_with('/'))
             .map(str::to_owned)
             .ok_or_else(|| FhirError::Transport {
                 url: url.to_owned(),
-                message: tr(locale, Msg::AddressNotBelowServerSRoot),
+                message: "the address is not below the server's root".to_owned(),
             })
     }
 
@@ -55,7 +53,7 @@ impl FhirClient {
         url: &str,
     ) -> Result<T, FhirError> {
         let answer = self.send(Method::Get, url, FHIR_JSON).await?;
-        read_json(&self.locale, version, &answer, url)
+        read_json(version, &answer, url)
     }
 
     /// Sends a FHIR JSON `GET` and decodes the resource it answers through
@@ -66,7 +64,7 @@ impl FhirClient {
         url: &str,
     ) -> Result<A, FhirError> {
         let answer = self.send(Method::Get, url, FHIR_JSON).await?;
-        decoded(&self.locale, version, &answer, url)
+        decoded(version, &answer, url)
     }
 
     /// Sends a FHIR JSON `GET`, decodes the resource it answers at `version`,
@@ -77,7 +75,7 @@ impl FhirClient {
         url: &str,
     ) -> Result<Document<A>, FhirError> {
         let answer = self.send(Method::Get, url, FHIR_JSON).await?;
-        let value = decoded(&self.locale, version, &answer, url)?;
+        let value = decoded(version, &answer, url)?;
         Ok(Document {
             value,
             text: pretty(&answer.body),
@@ -97,12 +95,11 @@ pub(super) fn pretty(body: &str) -> String {
 /// Turns an answer into the resource `A` reads, decoded at `version`, the
 /// release that served it, or into the refusal.
 pub(super) fn decoded<A: Decodes>(
-    locale: &ferrohealth_ui::i18n::Locale,
     version: FhirVersion,
     answer: &Answer,
     url: &str,
 ) -> Result<A, FhirError> {
-    let status = status_of(locale, answer, url)?;
+    let status = status_of(answer, url)?;
     if !status.is_success() {
         return Err(failure(version, answer, status, url));
     }
@@ -112,12 +109,11 @@ pub(super) fn decoded<A: Decodes>(
 }
 
 fn read_json<T: DeserializeOwned>(
-    locale: &ferrohealth_ui::i18n::Locale,
     version: FhirVersion,
     answer: &Answer,
     url: &str,
 ) -> Result<T, FhirError> {
-    let status = status_of(locale, answer, url)?;
+    let status = status_of(answer, url)?;
     if !status.is_success() {
         return Err(failure(version, answer, status, url));
     }
@@ -140,18 +136,10 @@ pub(super) fn transport(url: &str, error: &ExchangeError) -> FhirError {
 /// A status outside 100 to 999 is no HTTP status
 /// (<https://www.rfc-editor.org/rfc/rfc9110#section-15>), so the conversion is
 /// fallible and says so.
-pub(super) fn status_of(
-    locale: &ferrohealth_ui::i18n::Locale,
-    answer: &Answer,
-    url: &str,
-) -> Result<StatusCode, FhirError> {
+pub(super) fn status_of(answer: &Answer, url: &str) -> Result<StatusCode, FhirError> {
     StatusCode::from_u16(answer.status).map_err(|_invalid| FhirError::Transport {
         url: url.to_owned(),
-        message: tr_with(
-            locale,
-            Msg::ServerAnsweredStatus,
-            &[("status", (answer.status).to_string().into())],
-        ),
+        message: format!("the server answered a status of {}", answer.status),
     })
 }
 

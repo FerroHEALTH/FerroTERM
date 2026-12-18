@@ -200,7 +200,11 @@ services:
   # network, server to server, and serves no FHIR request itself. Reading is
   # open, as the server's read surface is; set the FERROTERM_CONSOLE__OIDC__*
   # variables in your shell or .env to offer a sign-in for editing, with the
-  # client secret in ./secrets/console_oidc_client_secret.
+  # client secret in ./secrets/console_oidc_client_secret. The key the console
+  # seals its cookies with, Laravel for Rust's APP_KEY, comes from
+  # ./secrets/console.env, made once:
+  #
+  #   printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)" > secrets/console.env
   console:
     image: ghcr.io/ferrohealth/ferroterm-console:${FERROTERM_VERSION:-0.6.1}
     profiles: [console]
@@ -210,10 +214,14 @@ services:
         condition: service_healthy
     ports:
       - "${FERROTERM_BIND_HOST:-127.0.0.1}:${FERROTERM_CONSOLE_PORT:-3000}:3000"
+    env_file:
+      - path: ./secrets/console.env
+        required: false
     environment:
+      APP_URL: http://localhost:${FERROTERM_CONSOLE_PORT:-3000}
       # The image sets the same value; repeated so `docker compose config`
-      # shows the address the container binds.
-      FERROTERM_CONSOLE__SERVER__LISTEN: 0.0.0.0:3000
+      # shows the port the container binds.
+      SERVER_PORT: "3000"
       # The server, over the compose network.
       FERROTERM_CONSOLE__FERROTERM__SERVER__URL: http://ferroterm:8080/
       # The address readers reach the server at, which the console shows

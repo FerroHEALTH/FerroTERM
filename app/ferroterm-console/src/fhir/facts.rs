@@ -8,10 +8,10 @@
 //! differs; how a blank, absent, or boolean value reads does not, so those
 //! rules are written once here and every reader shares them.
 
-use crate::locale::Msg;
+use crate::said::Msg;
 
 /// One fact of a published resource: a term and the value beside it.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
 pub(crate) struct Fact {
     /// The term a reader reads, by its message in the catalog.
     pub(crate) label: Msg,

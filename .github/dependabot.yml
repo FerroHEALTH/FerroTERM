@@ -136,3 +136,23 @@ updates:
       default-days: 7
     commit-message:
       prefix: "build"
+
+  - package-ecosystem: "npm"
+    # The console's pages (app/ferroterm-console/package.json). FerroUI moves
+    # in lockstep with every FerroHEALTH console, by hand, so Dependabot
+    # leaves it alone (.claude/rules/console-ui.md).
+    directory: "/app/ferroterm-console"
+    labels:
+      - "dependencies"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "@ferrohealth/ui"
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"

@@ -29,7 +29,7 @@ use crate::fhir::release::{Release, Rewritable, rewritten};
 use crate::fhir::version::FhirVersion;
 
 mod typed;
-use crate::locale::{Msg, tr, tr_with};
+use crate::said::{Msg, Said};
 
 /// The resource type this form authors.
 /// How one served FHIR version spells a concept map.
@@ -270,45 +270,38 @@ pub(crate) enum Side {
 
 impl Problem {
     /// The sentence the screen shows for this problem.
-    pub(crate) fn text(&self, locale: &ferrohealth_ui::i18n::Locale) -> String {
+    pub(crate) fn text(&self) -> Said {
         match self {
-            Self::NoCanonical => tr(locale, Msg::ConceptMapNeedsCanonicalBeforeCan),
-            Self::NoStatus => tr(locale, Msg::ConceptMapNeedsPublicationStatus),
-            Self::GrouplessSystems => tr(locale, Msg::EveryGroupNamesSystemMapsFrom),
-            Self::GroupWithoutCodes => tr(locale, Msg::EveryGroupCarriesLeastOneCode),
+            Self::NoCanonical => Said::of(Msg::ConceptMapNeedsCanonicalBeforeCan),
+            Self::NoStatus => Said::of(Msg::ConceptMapNeedsPublicationStatus),
+            Self::GrouplessSystems => Said::of(Msg::EveryGroupNamesSystemMapsFrom),
+            Self::GroupWithoutCodes => Said::of(Msg::EveryGroupCarriesLeastOneCode),
             Self::CommentRequired {
                 element,
                 code,
                 relationship,
-            } => tr_with(
-                locale,
+            } => Said::with(
                 Msg::TargetFhirVersionRequiresCommentTarget,
-                &[
-                    ("code", (code).clone().into()),
-                    ("element", (element).clone().into()),
-                    ("relationship", (relationship).clone().into()),
+                [
+                    ("code", code.clone()),
+                    ("element", element.clone()),
+                    ("relationship", relationship.clone()),
                 ],
             ),
-            Self::RelationshipMissing { element, code } => tr_with(
-                locale,
+            Self::RelationshipMissing { element, code } => Said::with(
                 Msg::TargetStatesNoRelationshipSourceWhich,
-                &[
-                    ("code", (code).clone().into()),
-                    ("element", (element).clone().into()),
-                ],
+                [("code", code.clone()), ("element", element.clone())],
             ),
-            Self::MappedAndUnmapped { element } => tr_with(
-                locale,
+            Self::MappedAndUnmapped { element } => Said::with(
                 Msg::MarkedMappingNothingCarriesTargetWell,
-                &[("element", (element).clone().into())],
+                [("element", element.clone())],
             ),
-            Self::ScopeIsCodeSystem { side, scope } => tr_with(
-                locale,
+            Self::ScopeIsCodeSystem { side, scope } => Said::with(
                 match side {
                     Side::Source => Msg::SourceScopeNamesCodeSystem,
                     Side::Target => Msg::TargetScopeNamesCodeSystem,
                 },
-                &[("scope", scope.clone().into())],
+                [("scope", scope.clone())],
             ),
         }
     }

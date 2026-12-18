@@ -68,23 +68,6 @@ jobs:
         if: ${{ hashFiles('Cargo.toml') != '' }}
         run: cargo llvm-cov nextest --locked --workspace --all-features --no-tests=pass --no-fail-fast --lcov --output-path lcov.info
 
-      # The console's screens are proven by the browser journeys, which the
-      # nextest run above never drives, so the journeys run here against an
-      # instrumented console and their coverage is a second report.
-      - name: Install Chrome and chromedriver
-        if: ${{ hashFiles('Cargo.toml') != '' }}
-        id: chrome
-        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
-        with:
-          chrome-version: 159.0.8154.59
-          install-chromedriver: true
-      - name: The journeys against an instrumented console → lcov
-        if: ${{ hashFiles('Cargo.toml') != '' }}
-        env:
-          FERROTERM_UI_E2E_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          FERROTERM_UI_E2E_CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
-        run: bash scripts/ui-e2e-coverage.sh console-journeys.lcov
-
       # sonar.projectVersion anchors the "Previous version" New Code window: the
       # workspace version bumps at every release cut, so "new code" means "since
       # the last release". Read from the root Cargo.toml at scan time (never a

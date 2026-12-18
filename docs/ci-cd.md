@@ -41,13 +41,14 @@ exist.
 | `fuzz.yml` | weekly: every parser a client or a release reaches, fed arbitrary bytes under `cargo-fuzz` on nightly (`fuzz/README.md`) | weekly |
 | `ci.yml` (`tx-ecosystem` job) | the HL7 terminology ecosystem suite (`general` mode) against a release build through the FHIR Validator's `txTests`, gated by the committed pass list `conformance/tx-ecosystem/passing.txt` (`scripts/checks/tx-ecosystem.sh`) | on workspace |
 | `tx-ecosystem-modes.yml` | the suite's other modes that CI may run (`conformance/tx-ecosystem/ci-modes.tsv`), each over content `scripts/checks/tx-ecosystem-mode.sh` fetches from its public source, checks against a pinned sha256 and deletes at the end of the run, gated by the mode's pass list and count; no artifact is uploaded, and the log carries only case names, counts, and each failing case's structure from `scripts/checks/tx-ecosystem-structure.sh` (the HTTP statuses, the issue codes, the parameter names and the element paths that differ, never a value of an answer, as WHO's ICD-11 licence 1.1 and 1.2.2 require), all held to the script's allow-list, self-tested in `guards`; a failed scheduled or dispatched run files an issue per mode and surface, or comments on the open one | weekly, on dispatch, and on a pull request that touches the suite's scripts or lists |
-| `ci.yml` (`ui-e2e` job) | the console's browser journeys: the server, the console and the stub identity provider on loopback, driven by Chrome for Testing at the pinned release over WebDriver (`scripts/ui-e2e.sh`) | on workspace |
+| `ci.yml` (`console` job) | the console's Node lane (Vite Plus lint and format, the type check, Vitest, the build, `npm audit`) and its Playwright screens over a FerroTERM server, each page held to WCAG 2.2 AA by axe, the captures uploaded as `console-screens` | on workspace |
 | `differential.yml` | weekly: the request sample of `conformance/differential/` answered by FerroTERM and by Snowstorm over the same licensed edition (`scripts/checks/differential.sh`), an issue filed on divergence | when `SNOMED_RF2_URL` and `SNOWSTORM_URL` are set |
-| `pin-freshness.yml` | weekly: every pin no Dependabot ecosystem reads (the ECL grammar, the ecosystem test cases and the FHIR Validator, CLDR, UCUM, SCG, the R6 core package, Chrome for Testing, jscpd) compared with its newest upstream release by `scripts/checks/pin-freshness.sh`, one issue filed when a pin is behind; a pin held on purpose names its reason in `docs/VERSIONS.md` | weekly |
-| `ratchet-tighten.yml` | daily: each ratchet guard (`duplication.sh`, `file-size.sh`, `stray-literals.sh`) run with `--update` on `main`, and one pull request opened or moved with only the lowered ratchet files; nothing when nothing fell | daily |
+| `pin-freshness.yml` | weekly: every pin no Dependabot ecosystem reads (the ECL grammar, the ecosystem test cases and the FHIR Validator, CLDR, UCUM, SCG, the R6 core package, jscpd) compared with its newest upstream release by `scripts/checks/pin-freshness.sh`, one issue filed when a pin is behind; a pin held on purpose names its reason in `docs/VERSIONS.md` | weekly |
+| `ratchet-tighten.yml` | daily: each ratchet guard (`duplication.sh`, `file-size.sh`, `forwarders.sh`) run with `--update` on `main`, and one pull request opened or moved with only the lowered ratchet files; nothing when nothing fell | daily |
 
-Dependabot (`github-actions` + `cargo`) keeps `uses:` SHAs (the workflows and
-the composite action under `.github/actions`) and crate pins current.
+Dependabot (`github-actions`, `cargo`, `docker` and `npm`) keeps `uses:` SHAs
+(the workflows and the composite action under `.github/actions`), the crate
+pins, the base image digest and the console's npm packages current.
 
 ## SLSA Build Level 3
 
@@ -83,44 +84,28 @@ artifact digest and signed by the pinnable workflow identity, verifiable with
 ## The console
 
 `app/ferroterm-console` is the FerroTERM Console, its own binary and image
-(`ghcr.io/ferrohealth/ferroterm-console`), every page drawn on its server
-with FerroUI 0.6. It is one crate built by `cargo build`: there is no
-WebAssembly half, no site bundle and no Node in any lane, and the workspace
-lanes build, lint and test it like any other crate. `scripts/checks/versions.sh`
-fails when the Chrome for Testing pin of `docs/VERSIONS.md` and a workflow
-drift apart.
+(`ghcr.io/ferrohealth/ferroterm-console`): a Laravel for Rust app whose pages
+are React components drawn with FerroUI's `@ferrohealth/ui`. The workspace
+lanes build, lint and test its crate like any other, and the `console` job of
+`ci.yml` runs what the Rust lanes cannot see. In `app/ferroterm-console` it
+installs what `package-lock.json` locks with `npm ci --ignore-scripts`, runs
+Vite Plus's lint and format check, the TypeScript check, the Vitest cases and
+the Vite build, and fails on an `npm audit` finding of high severity or above
+in a runtime dependency. It then builds the server and the console, starts a
+FerroTERM server over the invented code systems of `e2e/fixtures/codesystems`
+and the console in front of it on loopback, and runs the Playwright screens
+(`tests/e2e/`): each page captured on a desktop and a phone, each held to
+WCAG 2.2 AA by axe. The captures and the Playwright report are the
+`console-screens` artifact, which a reviewer reads against the approved
+canvas. `scripts/checks/versions.sh` holds the pins of the Console toolchain
+table of `docs/VERSIONS.md` to the files that carry them.
 
-The `ui-e2e` job proves what a reader sees. `scripts/ui-e2e.sh` builds the
-server, the console (in release, the way the release lane builds it) and the stub identity
-provider from `e2e/src/bin/stub_issuer.rs`, starts two servers, the provider
-and two consoles on loopback, one console offering no sign-in and one signing
-in at the provider, and runs the journeys against them with Chrome for Testing
-and its chromedriver at the release `docs/VERSIONS.md` pins. On a developer
-machine without them the script fetches that release into
-`target/journey-tools` with `scripts/release/journey-tools.sh`, checked
-against its pinned SHA-256. Every address is loopback, so no certificate is needed and no check
-is turned off. The journeys
-are plain `#[tokio::test]`s in `e2e/`, a crate the root manifest excludes:
-`thirtyfour` depends on `serde_json` with `preserve_order`, and cargo unifies
-features across one invocation, so holding it in the workspace would make the
-test run write FHIR JSON in a key order the shipped server does not. The job
-therefore also runs the formatting and clippy passes that crate would
-otherwise miss.
-
-The journeys run with FerroUI's script modules loaded, and the `no_script`
-journeys run the same pages with every module refused through the
-DevTools protocol, so a page that needs a script to work fails the merge.
-The `reflow` journeys draw every screen at 320 CSS pixels and fail on a
-sideways scroll (WCAG 2.2 SC 1.4.10).
-
-A failing journey leaves the page it failed on: the harness writes a
-screenshot and the whole document into `target/ui-e2e-failures`, and the job
-uploads that directory as the `ui-e2e-failure` artifact.
-
-On a tag, `release-console.yml` (called by `release.yml`) builds the console's
-binary per architecture, attests it, and publishes
-the multi-platform image from `docker/console/Dockerfile`, which copies what
-the lane staged and compiles nothing. The terminology server's image carries
+On a tag, `release-console.yml` (called by `release.yml`) builds the pages'
+bundle and the console's binary per architecture, attests the archive of
+both with the root view, merges the npm packages of `package-lock.json` into
+its SBOM, and publishes the multi-platform image from
+`docker/console/Dockerfile`, which copies what the lane staged and compiles
+nothing. The terminology server's image carries
 no user interface.
 
 ## The container image
@@ -246,7 +231,7 @@ there for the same reason (owner decision 2026-12-09, #1835, after two pull
 requests that each passed clippy put a lint failure on FerroEHR's `main`).
 Rustdoc, msrv, the
 publish dry run, the bench bars, the tx-ecosystem pass list, the console
-journeys, the quickstart and the performance gate are skipped at job level,
+screens, the quickstart and the performance gate are skipped at job level,
 so they start no runner, and run on the pull request and on every push to
 `main`. `conclusion` keeps its name and reads a skipped lane as a pass, so
 it judges the merge group on the light set and the pull request on the full

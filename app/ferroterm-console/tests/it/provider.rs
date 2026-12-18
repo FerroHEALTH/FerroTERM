@@ -12,19 +12,19 @@
 use ferrohealth_secret::secret_url::SecretUrl;
 use std::collections::BTreeMap;
 
+use app::config::Config;
+use app::state::ConsoleState;
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use axum::body::Body;
 use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::record::Held;
-use ferroterm_console::config::Config;
-use ferroterm_console::server::{ConsoleState, router};
 use http::header::{COOKIE, LOCATION, SET_COOKIE};
-use http::{HeaderMap, Request, Response};
+use http::{HeaderMap, Request};
 use jsonwebtoken::jwk::{Jwk, JwkSet};
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
+use laravel::testing::{MakesHttpRequests as _, TestResponse};
 use serde_json::{Value, json};
-use tower::ServiceExt as _;
 use url::Url;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -240,38 +240,61 @@ pub(crate) async fn console(oidc: Option<OidcSection>, session: &str) -> Console
 pub(crate) fn held(state: &ConsoleState, pair: &str) -> Held {
     let mut headers = HeaderMap::new();
     headers.insert(COOKIE, pair.parse().expect("a cookie header"));
-    state.sessions().held(&headers).expect("usable").value
+    state
+        .sign_in()
+        .sessions()
+        .held(&headers)
+        .expect("usable")
+        .value
 }
 
 /// How many sessions the console's memory store holds.
 pub(crate) fn sessions_held(state: &ConsoleState) -> usize {
-    state.sessions().occupancy().expect("usable").sessions
+    state
+        .sign_in()
+        .sessions()
+        .occupancy()
+        .expect("usable")
+        .sessions
 }
 
 /// How many pending sign-ins the console's memory store holds.
 pub(crate) fn sign_ins_held(state: &ConsoleState) -> usize {
-    state.sessions().occupancy().expect("usable").sign_ins
+    state
+        .sign_in()
+        .sessions()
+        .occupancy()
+        .expect("usable")
+        .sign_ins
 }
 
-/// Sends `request` through the console's whole router over `state`.
-pub(crate) async fn send(state: &ConsoleState, request: Request<Body>) -> Response<Body> {
-    router(state.clone())
-        .oneshot(request)
+/// What the console over `state` answers `request`, sent as a browser on
+/// its own pages sends it.
+pub(crate) async fn send(state: &ConsoleState, request: Request<Body>) -> TestResponse {
+    let application = app::testing::configure(state.clone()).create();
+    let (parts, body) = request.into_parts();
+    let mut sent = application.request(parts.method, parts.uri.to_string());
+    for (name, value) in &parts.headers {
+        sent = sent.header(name.as_str(), value.to_str().expect("ASCII"));
+    }
+    let body = axum::body::to_bytes(body, usize::MAX)
         .await
-        .expect("the router answers")
+        .expect("a body");
+    sent.body(body).await
 }
 
-/// A `GET` of `uri` carrying `cookies`.
+/// A `GET` of `uri` carrying `cookies` in one `Cookie` header, as a browser
+/// sends them (RFC 6265 §5.4).
 pub(crate) fn get(uri: &str, cookies: &[String]) -> Request<Body> {
     let mut request = Request::get(uri);
-    for cookie in cookies {
-        request = request.header(COOKIE, cookie);
+    if !cookies.is_empty() {
+        request = request.header(COOKIE, cookies.join("; "));
     }
     request.body(Body::empty()).expect("a request")
 }
 
 /// The `Location` a response redirects to.
-pub(crate) fn location(response: &Response<Body>) -> String {
+pub(crate) fn location(response: &TestResponse) -> String {
     response
         .headers()
         .get(LOCATION)
@@ -283,7 +306,7 @@ pub(crate) fn location(response: &Response<Body>) -> String {
 
 /// The `Location` a response redirects to, read as an absolute URL, and its
 /// query pairs.
-pub(crate) fn redirect_query(response: &Response<Body>) -> (Url, BTreeMap<String, String>) {
+pub(crate) fn redirect_query(response: &TestResponse) -> (Url, BTreeMap<String, String>) {
     let url = Url::parse(&location(response)).expect("an absolute URL");
     let query = url.query_pairs().into_owned().collect();
     (url, query)
@@ -308,17 +331,45 @@ pub(crate) fn cookie_pair(headers: &HeaderMap, name: &str) -> Option<String> {
     })
 }
 
-/// The text body of `response`.
-pub(crate) async fn text(response: Response<Body>) -> String {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("a body");
-    String::from_utf8(bytes.to_vec()).expect("UTF-8")
-}
-
 /// The form fields of a request body.
 pub(crate) fn form(request: &wiremock::Request) -> BTreeMap<String, String> {
     url::form_urlencoded::parse(&request.body)
         .into_owned()
         .collect()
+}
+
+/// The props of the Inertia page `path` answers to the browser holding
+/// `cookies`, read from the page the root view embeds on a first visit, so
+/// the answer does not hang on the asset version of a local build.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+pub(crate) async fn page_props(state: &ConsoleState, path: &str, cookies: &[String]) -> Value {
+    let response = send(state, get(path, cookies)).await;
+    let html = response.text();
+    let page = html
+        .split("type=\"application/json\">")
+        .nth(1)
+        .and_then(|rest| rest.split("</script>").next())
+        .expect("the root view embeds the Inertia page");
+    let page: Value = serde_json::from_str(page).expect("an Inertia page");
+    page.get("props").cloned().expect("props")
+}
+
+/// The status of a stopped sign-in and the code its `Auth/Stopped` page
+/// carries, as the root view embeds the Inertia page.
+pub(crate) fn stopped(response: &TestResponse) -> (http::StatusCode, String) {
+    let html = response.text().replace("\\/", "/");
+    assert!(
+        html.contains("\"component\":\"Auth/Stopped\""),
+        "the stopped sign-in page: {html}"
+    );
+    let code = html
+        .split("\"code\":\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("a code")
+        .to_owned();
+    (response.status(), code)
 }

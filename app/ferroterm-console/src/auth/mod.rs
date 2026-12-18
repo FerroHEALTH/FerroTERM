@@ -1,106 +1,55 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
-//! Who is signed in, as the page knows it.
-//!
-//! The console signs a reader in on its server, at an OpenID Provider, and
-//! keeps the session there (`ferrohealth-session`, [`pages`]): the browser
-//! holds one opaque `HttpOnly` cookie and never a token. What the page is
-//! given is an [`Operator`]: the reader's name and the scopes their token
-//! grants, so a control the server would refuse is never drawn. The server
-//! enforces the same scopes itself on every write.
 
-pub mod pages;
+//! Who is signed in, what their token lets them do, and the pages the
+//! sign-in lands on.
+//!
+//! `ferrohealth-session`'s layer puts the request's [`Held`] in its
+//! extensions; [`ConsoleSession`] is the Laravel request guard that reads it,
+//! so `Authenticate::via::<ConsoleSession>()` protects a route and a handler
+//! takes `Authenticated<Operator>`. The operator's tokens stay in the
+//! session store: an [`Operator`] holds only the name and the granted
+//! scopes. No specification governs this: our own design.
+
 pub(crate) mod scopes;
 
+use std::future::Future;
+
+use axum::response::Response;
 use ferrohealth_session::record::Held;
+use ferrohealth_session::routes::{Pages, Stopped};
+use http::request::Parts;
+use laravel::auth::{Authenticatable, RequestGuard};
+use laravel::container::singleton;
+use laravel::hash::PasswordHash;
+use laravel::http::IntoResponse as _;
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use ferrohealth_ui::i18n::Locale;
-
 use crate::auth::scopes::Letter;
-use crate::locale::{Msg, tr};
+use crate::lang::Locale;
 
-/// The signed-in reader, as the page is told of them.
+/// The page a stopped sign-in and the sign-in itself are drawn on.
+pub const SIGN_IN_PAGE: &str = "/sign-in";
+
+/// The page a sign-out lands on when the provider offers no end-session
+/// endpoint.
+pub const SIGNED_OUT_PAGE: &str = "/signed-out";
+
+/// The operator a session holds: the name the ID Token gave and the scopes
+/// the access token was granted. Never a credential.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Operator {
-    /// Their name, as the provider gave it.
+    /// The operator's display name, when the ID Token carried one.
     pub name: Option<String>,
-    /// The scopes their access token grants.
+    /// The scopes the access token was granted.
     pub scopes: Vec<String>,
 }
 
-/// The signed-in reader of the request, for every screen to consult.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Session(Option<Operator>);
-
-impl Session {
-    /// A session for `operator`, the reader the server rendered the page for.
-    pub(crate) fn new(operator: Option<Operator>) -> Self {
-        Self(operator)
-    }
-
-    /// Whether a reader is signed in.
-    pub(crate) fn signed_in(&self) -> bool {
-        self.0.is_some()
-    }
-
-    /// The name of whoever is signed in.
-    pub(crate) fn who(&self) -> Option<String> {
-        self.0.as_ref().and_then(|operator| operator.name.clone())
-    }
-
-    /// Whether the reader's token opens `letter` on `resource_type`.
-    ///
-    /// This is what decides whether a control is drawn. The server enforces
-    /// the same scopes itself, so a reader who gets past this is still refused
-    /// there; the point is not to offer what would be refused.
-    pub(crate) fn can(&self, resource_type: &str, letter: Letter) -> bool {
-        self.0
-            .as_ref()
-            .is_some_and(|operator| scopes::can_any(&operator.scopes, resource_type, letter))
-    }
-
-    /// Whether the reader's token carries the product scope `scope` as it
-    /// stands, such as the sync service's `__ferroterm.sync`.
-    pub(crate) fn holds(&self, scope: &str) -> bool {
-        self.0
-            .as_ref()
-            .is_some_and(|operator| operator.scopes.iter().any(|granted| granted == scope))
-    }
-
-    /// What the reader may change, as the line under their name says it.
-    pub(crate) fn standing(&self, locale: &Locale) -> String {
-        self.0.as_ref().map_or_else(
-            || tr(locale, Msg::ReadOnlyAccountHasNoEditing),
-            |operator| standing(locale, &operator.scopes),
-        )
-    }
-}
-
-/// What `granted` lets a reader change, as one line under their name: the
-/// three resource types the console writes, each one a create or an update
-/// opens (SMART App Launch 2.x, scopes and launch context).
-pub(crate) fn standing(locale: &Locale, granted: &[String]) -> String {
-    let edits = |resource_type: &str| {
-        scopes::can_any(granted, resource_type, Letter::Create)
-            || scopes::can_any(granted, resource_type, Letter::Update)
-    };
-    match (edits("CodeSystem"), edits("ValueSet"), edits("ConceptMap")) {
-        (true, true, true) => tr(locale, Msg::MayEditCodesystemValuesetConceptmap),
-        (true, true, false) => tr(locale, Msg::MayEditCodesystemValueset),
-        (true, false, true) => tr(locale, Msg::MayEditCodesystemConceptmap),
-        (false, true, true) => tr(locale, Msg::MayEditValuesetConceptmap),
-        (true, false, false) => tr(locale, Msg::MayEditCodesystem),
-        (false, true, false) => tr(locale, Msg::MayEditValueset),
-        (false, false, true) => tr(locale, Msg::MayEditConceptmap),
-        (false, false, false) => tr(locale, Msg::ReadOnlyAccountHasNoEditing),
-    }
-}
-
 impl Operator {
-    /// The reader a request's session holds, as the page is told of them:
-    /// `None` for a visitor, for a cookie that names no live session and for
-    /// a session whose access token expired and is not yet renewed.
+    /// The operator `held` names, `None` for a visitor and a session whose
+    /// token expired or ended.
     #[must_use]
     pub fn of(held: &Held) -> Option<Self> {
         match held {
@@ -111,61 +60,164 @@ impl Operator {
             Held::TokenExpired | Held::Ended | Held::Absent => None,
         }
     }
+
+    /// What the operator's scopes let them do on this console.
+    #[must_use]
+    pub fn abilities(&self) -> Abilities {
+        let edits = |resource_type: &str| {
+            scopes::can_any(&self.scopes, resource_type, Letter::Create)
+                || scopes::can_any(&self.scopes, resource_type, Letter::Update)
+        };
+        let deletes =
+            |resource_type: &str| scopes::can_any(&self.scopes, resource_type, Letter::Delete);
+        Abilities {
+            edit_code_systems: edits("CodeSystem"),
+            edit_value_sets: edits("ValueSet"),
+            edit_concept_maps: edits("ConceptMap"),
+            delete_value_sets: deletes("ValueSet"),
+            sync: self.scopes.iter().any(|scope| scope == scopes::SYNC),
+            admin: self.scopes.iter().any(|scope| scope == scopes::ADMIN),
+        }
+    }
+}
+
+impl Authenticatable for Operator {
+    type Id = Option<String>;
+
+    fn auth_id(&self) -> Self::Id {
+        self.name.clone()
+    }
+
+    fn auth_password(&self) -> Option<&PasswordHash> {
+        None
+    }
+
+    fn remember_token(&self) -> Option<&str> {
+        None
+    }
+}
+
+/// What a page may offer the reader, from the scopes their token was granted.
+/// The terminology server checks the token on every write as well.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one switch per control a page draws or leaves out"
+)]
+pub struct Abilities {
+    /// Create or update a `CodeSystem`.
+    pub edit_code_systems: bool,
+    /// Create or update a `ValueSet`.
+    pub edit_value_sets: bool,
+    /// Create or update a `ConceptMap`.
+    pub edit_concept_maps: bool,
+    /// Delete a `ValueSet`.
+    pub delete_value_sets: bool,
+    /// Start a sync run and activate a staged release.
+    pub sync: bool,
+    /// Reload the served set on the admin listener.
+    pub admin: bool,
+}
+
+/// The request guard over `ferrohealth-session`'s layer: the request's
+/// operator, when its session is signed in.
+#[singleton]
+#[derive(Debug, Default)]
+pub struct ConsoleSession;
+
+impl RequestGuard for ConsoleSession {
+    type User = Operator;
+
+    fn user(
+        &self,
+        request: &mut Request,
+    ) -> impl Future<Output = laravel::Result<Option<Operator>>> + Send {
+        std::future::ready(Ok(request.extension::<Held>().and_then(Operator::of)))
+    }
+}
+
+/// The console's sign-in pages: a stopped sign-in is the Inertia page
+/// `Auth/Stopped`, whose props say why and whether to try again.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ConsolePages;
+
+impl Pages for ConsolePages {
+    fn stopped(&self, _parts: Parts, why: Stopped) -> impl Future<Output = Response> + Send {
+        let page = inertia::render(
+            "Auth/Stopped",
+            props! { code => why.code(), retry => why.retry() },
+        )
+        .with_status(why.status());
+        std::future::ready(page.into_response().into_http())
+    }
+
+    fn sign_in_page(&self) -> &'static str {
+        SIGN_IN_PAGE
+    }
+
+    fn signed_out(&self) -> &'static str {
+        SIGNED_OUT_PAGE
+    }
+
+    fn home(&self) -> &'static str {
+        "/"
+    }
+
+    fn session_gone(&self, parts: &Parts) -> String {
+        let locale = parts
+            .headers
+            .get(http::header::ACCEPT_LANGUAGE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(Locale::from_accept_language);
+        String::from(match locale {
+            Some(Locale::Nl) => "De sessie is beëindigd; meld u opnieuw aan.",
+            Some(Locale::En) | None => "The session has ended; sign in again.",
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use ferrohealth_ui::i18n::Locale;
+    use super::{Abilities, Operator};
 
-    use super::{Operator, Session, standing};
-    use crate::auth::scopes::Letter;
-    use crate::locale::{Msg, tr};
-
-    #[test]
-    fn the_standing_names_what_the_scopes_open_and_says_read_only_otherwise() {
-        let granted = |scopes: &[&str]| scopes.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
-        assert_eq!(
-            "May edit CodeSystem, ValueSet and ConceptMap",
-            standing(
-                &Locale::default(),
-                &granted(&[
-                    "user/CodeSystem.cud",
-                    "user/ValueSet.cud",
-                    "user/ConceptMap.cud"
-                ])
-            )
-        );
-        assert_eq!(
-            "May edit ValueSet",
-            standing(
-                &Locale::default(),
-                &granted(&["openid", "system/ValueSet.u"])
-            )
-        );
-        assert_eq!(
-            tr(&Locale::default(), Msg::ReadOnlyAccountHasNoEditing),
-            standing(&Locale::default(), &granted(&["openid", "fhirUser"]))
-        );
-        assert_eq!(
-            tr(&Locale::default(), Msg::ReadOnlyAccountHasNoEditing),
-            standing(&Locale::default(), &granted(&["user/CodeSystem.rs"]))
-        );
+    fn operator(scopes: &[&str]) -> Operator {
+        Operator {
+            name: Some(String::from("Synthetic Reader")),
+            scopes: scopes.iter().map(|scope| (*scope).to_owned()).collect(),
+        }
     }
 
     #[test]
-    fn a_control_is_drawn_for_the_scopes_the_token_grants_and_no_other() {
-        let session = Session::new(Some(Operator {
-            name: Some(String::from("Synthetic Reader")),
-            scopes: vec![String::from("openid"), String::from("user/ValueSet.cud")],
-        }));
-        assert!(session.signed_in());
-        assert_eq!(Some(String::from("Synthetic Reader")), session.who());
-        assert!(session.can("ValueSet", Letter::Create));
-        assert!(
-            !session.can("CodeSystem", Letter::Create),
-            "a type not granted"
+    fn the_abilities_follow_the_scopes_the_token_grants_and_no_other() {
+        assert_eq!(
+            operator(&[
+                "user/CodeSystem.cud",
+                "user/ValueSet.cud",
+                "user/ConceptMap.cud",
+                "__ferroterm.sync",
+            ])
+            .abilities(),
+            Abilities {
+                edit_code_systems: true,
+                edit_value_sets: true,
+                edit_concept_maps: true,
+                delete_value_sets: true,
+                sync: true,
+                admin: false,
+            }
         );
-        assert!(!Session::new(None).signed_in(), "a visitor");
-        assert!(!Session::new(None).can("ValueSet", Letter::Create));
+        assert_eq!(
+            operator(&["openid", "system/ValueSet.u"]).abilities(),
+            Abilities {
+                edit_value_sets: true,
+                ..Abilities::default()
+            }
+        );
+        assert_eq!(
+            operator(&["openid", "user/CodeSystem.rs"]).abilities(),
+            Abilities::default(),
+            "a read scope opens no editor"
+        );
     }
 }

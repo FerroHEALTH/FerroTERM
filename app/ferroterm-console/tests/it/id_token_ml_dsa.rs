@@ -95,13 +95,13 @@ async fn an_es256_id_token_signs_in_by_default_and_is_refused_under_post_quantum
 
 #[test]
 fn post_quantum_only_names_the_three_ml_dsa_parameter_sets_alone() {
-    let on = ferroterm_console::config::Jose {
+    let on = app::config::Jose {
         post_quantum_only: true,
     };
     assert_eq!(
         on.id_token_algorithms(),
         [Algorithm::MlDsa44, Algorithm::MlDsa65, Algorithm::MlDsa87]
     );
-    let off = ferroterm_console::config::Jose::default().id_token_algorithms();
+    let off = app::config::Jose::default().id_token_algorithms();
     assert!(off.contains(&Algorithm::Es256) && off.contains(&Algorithm::MlDsa65));
 }

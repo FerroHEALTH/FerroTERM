@@ -3,22 +3,25 @@
 
 //! The console's configuration, read by `ferrohealth-config`.
 //!
-//! The tree's defaults, the TOML file `--config` or
-//! `FERROTERM_CONSOLE_CONFIG` names, every `FERROTERM_CONSOLE__SECTION__KEY`
-//! override and every `--set key=value`, with every secret reachable through
-//! a `<key>_file` sibling read at start.
+//! The tree's defaults, the TOML file `FERROTERM_CONSOLE_CONFIG` names and
+//! every `FERROTERM_CONSOLE__SECTION__KEY` override, with every secret
+//! reachable through a `<key>_file` sibling read at start. What Laravel for
+//! Rust owns (the listener, `APP_KEY`, `APP_URL`, the log) is read from its
+//! own `APP_*`, `SERVER_*` and `LOG_*` variables.
 //!
 //! [`Config`] is the tree as written, every default in its struct's
 //! `Default` impl; [`Config::load`] reads it and
 //! [`Config::resolve`](crate::config::Config::resolve) turns it into the
 //! checked [`settings::Settings`] the server runs on. An override names its
 //! key by path, `FERROTERM_CONSOLE__FERROTERM__SERVER__URL` for
-//! `[ferroterm.server] url`. `RUST_LOG` is the alias of `telemetry.filter`. No
+//! `[ferroterm.server] url`. No
 //! specification governs the configuration: our own design.
 //!
 //! ```toml
-//! [server]
-//! listen = "0.0.0.0:3000"
+//! [site]
+//! organisation = "Acme Hospital"
+//! profile_url = "https://smart.example.org/profile"
+//! products = [{ id = "ferropix", name = "FerroPIX", url = "https://pix.example.org/" }]
 //!
 //! [ferroterm]
 //! public_url = "https://terminology.example.org/"
@@ -64,18 +67,13 @@ use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::config::session::SessionSection;
 use ferrohealth_smart::config::endpoint::EndpointSection;
 use ferrohealth_smart::jws::algorithm::Algorithm;
-use ferrohealth_telemetry::section::TelemetrySection;
 use serde::Deserialize;
 
 use crate::config::error::Error;
 
-/// The environment prefix: `FERROTERM_CONSOLE__SERVER__LISTEN` sets
-/// `[server] listen`, and `FERROTERM_CONSOLE_CONFIG` names the file.
+/// The environment prefix: `FERROTERM_CONSOLE__FERROTERM__SERVER__URL` sets
+/// `[ferroterm.server] url`, and `FERROTERM_CONSOLE_CONFIG` names the file.
 pub const PREFIX: &str = "FERROTERM_CONSOLE";
-
-/// The variable that names the `tracing` filter, the alias of
-/// `telemetry.filter`.
-pub const FILTER_ENV: &str = "RUST_LOG";
 
 /// The loader of the console's tree, with the product's
 /// `[ferroterm.server]` defaults layered under the file key by key, so a
@@ -85,17 +83,16 @@ pub const FILTER_ENV: &str = "RUST_LOG";
 /// Returns the loader's error when the prefix is refused, which it never is
 /// for [`PREFIX`], or when the defaults do not serialize to a table.
 pub fn loader() -> Result<Loader, ferrohealth_config::error::ConfigError> {
-    Loader::new(PREFIX)?
-        .alias(FILTER_ENV, "telemetry.filter")
-        .defaults("ferroterm.server", &*Ferroterm::default().server)
+    Loader::new(PREFIX)?.defaults("ferroterm.server", &*Ferroterm::default().server)
 }
 
 /// The configuration tree as written.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
-    /// `[server]`: where the console listens and the locale it falls back to.
-    pub server: Server,
+    /// `[site]`: the organisation, the reader's profile and the products
+    /// the site runs beside FerroTERM.
+    pub site: Site,
     /// `[ferroterm]`: the terminology server the console is a client of.
     pub ferroterm: Ferroterm,
     /// `[session]`: the sign-in sessions.
@@ -105,8 +102,31 @@ pub struct Config {
     pub oidc: Option<OidcSection>,
     /// `[jose]`: whether the sign-in's ID Token verifies with ML-DSA alone.
     pub jose: Jose,
-    /// `[telemetry]`: the console log; `RUST_LOG` sets its filter too.
-    pub telemetry: TelemetrySection,
+}
+
+/// `[site]`, which every page's frame shows. It holds no secret and no
+/// identity, so it reaches the browser as written.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(default, deny_unknown_fields, rename_all = "snake_case")]
+pub struct Site {
+    /// The organisation's name, under the product in the sidebar.
+    pub organisation: String,
+    /// The reader's profile page at FerroSMART, the user menu's Profile.
+    pub profile_url: Option<String>,
+    /// The other FerroHEALTH products the site runs, for the switcher.
+    pub products: Vec<Sibling>,
+}
+
+/// A FerroHEALTH product beside FerroTERM.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sibling {
+    /// Its id, such as `ferropix`.
+    pub id: String,
+    /// Its name, such as `FerroPIX`.
+    pub name: String,
+    /// Its console's address.
+    pub url: String,
 }
 
 /// `[jose]`.
@@ -160,26 +180,6 @@ impl Config {
     ) -> Result<Self, Error> {
         let loaded: Loaded<Self> = loader()?.load_sources(text, None, environment)?;
         Ok(loaded.into_parts().0)
-    }
-}
-
-/// `[server]`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Server {
-    /// The socket address the console listens on.
-    pub listen: String,
-    /// The BCP 47 tag of the locale a page renders in when the request's
-    /// `Accept-Language` names no language the console's catalog holds.
-    pub locale: String,
-}
-
-impl Default for Server {
-    fn default() -> Self {
-        Self {
-            listen: String::from("127.0.0.1:3000"),
-            locale: String::from("en"),
-        }
     }
 }
 

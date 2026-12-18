@@ -16,14 +16,16 @@ every command reads.
 ```text
 The `ferroterm` command line.
 
-Serving is the default so the image's exec-form entrypoint keeps working with no arguments; a subcommand is something the container runs beside it.
+Serving is the default so the image's exec-form entrypoint keeps working with no arguments; a
+subcommand is something the container runs beside it.
 
 Usage: ferroterm [OPTIONS] [COMMAND]
 
 Commands:
   serve        Serves until the process is asked to stop
   config       Works on the configuration
-  healthcheck  Asks the server running beside this process whether it is ready, and exits 0 only when it is
+  healthcheck  Asks the server running beside this process whether it is ready, and exits 0 only
+               when it is
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -66,7 +68,8 @@ Works on the configuration
 Usage: ferroterm config [OPTIONS] <COMMAND>
 
 Commands:
-  check  Reads the configuration, reports every refusal with its key, and prints the running tree with every secret redacted
+  check  Reads the configuration, reports every refusal with its key, and prints the running tree
+         with every secret redacted
   help   Print this message or the help of the given subcommand(s)
 
 Options:
@@ -83,7 +86,8 @@ Options:
 ## `ferroterm config check`
 
 ```text
-Reads the configuration, reports every refusal with its key, and prints the running tree with every secret redacted
+Reads the configuration, reports every refusal with its key, and prints the running tree with every
+secret redacted
 
 Usage: ferroterm config check [OPTIONS]
 

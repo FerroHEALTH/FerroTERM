@@ -1,123 +1,147 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The run path of the `ferroterm-console` binary: the command line parsed,
-//! the configuration read, and each job run to its exit code.
+//! The run path of the binary: the configuration read, the state built,
+//! and the application run; or one of the two jobs that need neither.
+//!
+//! `config check` reads the configuration file and builds every outbound
+//! client, without a request to the provider or the server. `healthcheck`
+//! asks the console on this host for `/up`, for a container image with no
+//! shell. Every other command line goes to Laravel, whose empty command line
+//! serves. A configuration the console refuses exits with `EX_CONFIG` (BSD
+//! `sysexits.h`), before anything binds.
 
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a job's one-line answer goes to standard output, its refusal to standard error"
+)]
+
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
-use ferrohealth_server::cli::{Common, ConfigCommand};
-use ferrohealth_server::run::{EXIT_CONFIG, Failure, Run, chain};
-use ferrohealth_server::telemetry::install;
-use ferrohealth_telemetry::telemetry::Service;
+use ferrohealth_server::run::{EXIT_CONFIG, chain};
 
-use crate::cli::Cli;
 use crate::config::Config;
 use crate::config::settings::Settings;
-use crate::server::ConsoleState;
+use crate::routes::probe::UP;
+use crate::state::{ConsoleState, Upstreams};
 
-/// How long `healthcheck` waits for the readiness answer.
-pub const HEALTHCHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+/// The environment variable naming the configuration file.
+pub const CONFIG_ENV: &str = "FERROTERM_CONSOLE_CONFIG";
 
-/// Runs the binary with `args` and returns the process exit code.
-///
-/// `args` is the whole argument vector, the program name included, so the
-/// command-line parser reports usage under the right name. A configuration
-/// the console refuses exits `EX_CONFIG`
-/// ([`ferrohealth_server::run::EXIT_CONFIG`]), except for `healthcheck`,
-/// which reports the console not up.
-pub fn run<I>(args: I) -> ExitCode
-where
-    I: IntoIterator<Item = String>,
-{
-    Run::new("ferroterm-console").run(args, dispatch)
+/// How long the healthcheck waits for `/up`.
+const HEALTHCHECK_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// What the run path reads from the process environment.
+#[derive(Debug, Clone, Default)]
+pub struct Environment {
+    /// The configuration file, from [`CONFIG_ENV`].
+    pub config: Option<PathBuf>,
+    /// The port Laravel serves on, from `SERVER_PORT`, 8000 when unset.
+    pub port: Option<u16>,
 }
 
-/// Reads the configuration and runs the job `cli` names.
-async fn dispatch(cli: Cli) -> Result<ExitCode, Failure> {
-    let settings = Config::load(cli.config.config.as_deref(), &cli.config.sets)
+impl Environment {
+    /// The environment of this process.
+    #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the binary reads the variable naming its file and Laravel's port"
+    )]
+    pub fn of_process() -> Self {
+        Self {
+            config: std::env::var_os(CONFIG_ENV).map(PathBuf::from),
+            port: std::env::var("SERVER_PORT")
+                .ok()
+                .and_then(|port| port.parse().ok()),
+        }
+    }
+}
+
+/// Why the run path stopped before Laravel ran.
+enum Refusal {
+    /// The configuration, or what is built from it, was refused.
+    Config(String),
+    /// Anything else.
+    Failed(String),
+}
+
+/// Runs the command line `args`, the binary's name first, in `environment`.
+pub fn run(args: &[String], environment: &Environment) -> ExitCode {
+    let words: Vec<&str> = args.iter().skip(1).map(String::as_str).collect();
+    let outcome = match words.as_slice() {
+        ["healthcheck"] => healthcheck(environment.port.unwrap_or(8000)),
+        ["config", "check"] => settings(environment).and_then(|settings| {
+            Upstreams::of(&settings).map_err(|error| Refusal::Config(chain(&error)))?;
+            println!("ferroterm-console: the configuration is valid");
+            Ok(ExitCode::SUCCESS)
+        }),
+        _ => serve(environment),
+    };
+    outcome.unwrap_or_else(|refusal| {
+        let (code, reason) = match refusal {
+            Refusal::Config(reason) => (ExitCode::from(EXIT_CONFIG.get()), reason),
+            Refusal::Failed(reason) => (ExitCode::FAILURE, reason),
+        };
+        eprintln!("ferroterm-console: {reason}");
+        code
+    })
+}
+
+/// Builds the state and runs Laravel.
+fn serve(environment: &Environment) -> Result<ExitCode, Refusal> {
+    let settings = settings(environment)?;
+    install_tls_provider();
+    let runtime = tokio::runtime::Runtime::new().map_err(|error| Refusal::Failed(chain(&error)))?;
+    let state = runtime
+        .block_on(ConsoleState::new(settings))
+        .map_err(|error| Refusal::Config(chain(&error)))?;
+    drop(runtime);
+    Ok(crate::app::configure(state).run())
+}
+
+/// Installs the family TLS provider as the rustls process default, unless one
+/// is installed already, so every client the console builds offers
+/// X25519MLKEM768 first.
+fn install_tls_provider() {
+    // NOTE: RFC 10024; rustls 0.23.48 orders its default groups P-384 before
+    // X25519, and reqwest builds a client over the process default.
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // An `Err` means another caller installed one first, which serves.
+        drop(rustls::crypto::CryptoProvider::install_default(
+            std::sync::Arc::unwrap_or_clone(ferrohealth_server::tls::provider()),
+        ));
+    }
+}
+
+/// The resolved configuration of the environment's file.
+fn settings(environment: &Environment) -> Result<Settings, Refusal> {
+    Config::load(environment.config.as_deref(), &[])
         .and_then(Settings::from_loaded)
-        .map_err(|error| cli.command.refused(error))?;
-    match cli.command {
-        Common::Healthcheck => Ok(healthcheck(&settings).await),
-        Common::Config {
-            command: ConfigCommand::Check,
-        } => config_check(&settings),
-        Common::Serve => serve(settings).await,
-    }
+        .map_err(|error| Refusal::Config(chain(&error)))
 }
 
-/// Runs `config check`: the settings are resolved and the terminology
-/// server's client is built, and nothing is bound or asked, so the check
-/// works offline; the provider's metadata is read when the console starts.
-#[expect(
-    clippy::print_stdout,
-    reason = "the job's one answer goes to standard output"
-)]
-fn config_check(settings: &Settings) -> Result<ExitCode, Failure> {
-    crate::server::upstream_client(settings).map_err(Failure::refused_configuration)?;
-    println!("ferroterm-console: the configuration is valid");
-    Ok(ExitCode::SUCCESS)
-}
-
-/// Runs `healthcheck` against the console this configuration describes.
-#[expect(
-    clippy::print_stdout,
-    reason = "the job's one-line answer goes to standard output"
-)]
-#[expect(
-    clippy::print_stderr,
-    reason = "the job's one-line refusal goes to standard error"
-)]
-async fn healthcheck(settings: &Settings) -> ExitCode {
-    let target = ferrohealth_server::healthcheck::target(settings.listen);
-    let outcome = ferrohealth_server::healthcheck::check(target, "", HEALTHCHECK_TIMEOUT).await;
-    if outcome.exit_code() == 0 {
-        println!("ferroterm-console: {outcome}");
-        ExitCode::SUCCESS
+/// Asks the console on loopback `port` for `/up`.
+fn healthcheck(port: u16) -> Result<ExitCode, Refusal> {
+    let url = format!("http://127.0.0.1:{port}{UP}");
+    let runtime = tokio::runtime::Runtime::new().map_err(|error| Refusal::Failed(chain(&error)))?;
+    let status = runtime
+        .block_on(async {
+            reqwest::Client::builder()
+                .timeout(HEALTHCHECK_TIMEOUT)
+                .build()?
+                .get(&url)
+                .send()
+                .await
+                .map(|response| response.status())
+        })
+        .map_err(|error| Refusal::Failed(chain(&error.without_url())))?;
+    if status.is_success() {
+        println!("ferroterm-console: {url} answered {status}");
+        Ok(ExitCode::SUCCESS)
     } else {
-        eprintln!("ferroterm-console: {outcome}");
-        ExitCode::FAILURE
+        Err(Refusal::Failed(format!("{url} answered {status}")))
     }
-}
-
-/// Runs `serve`: the subscriber, the state, and the server until `SIGTERM`
-/// or `SIGINT`.
-async fn serve(settings: Settings) -> Result<ExitCode, Failure> {
-    let service = Service::new("ferroterm-console", env!("CARGO_PKG_VERSION"))
-        .export_crate("ferroterm_console");
-    let installed = install(&settings.telemetry, service)
-        .map_err(|error| Failure::from(error).with_context("cannot start the log"))?;
-    let listen = settings.listen;
-    let state = match ConsoleState::new(settings).await {
-        Ok(state) => state,
-        Err(error) => {
-            tracing::error!(error = %chain(&error), "cannot start");
-            return Ok(ExitCode::from(EXIT_CONFIG.get()));
-        }
-    };
-    let listener = match tokio::net::TcpListener::bind(listen).await {
-        Ok(listener) => listener,
-        Err(error) => {
-            tracing::error!(%listen, %error, "cannot bind the listen address");
-            return Ok(ExitCode::FAILURE);
-        }
-    };
-    tracing::info!(%listen, "the operator console is listening");
-    let lifecycle = state.lifecycle().clone();
-    let served = crate::server::serve(
-        listener,
-        crate::server::router(state),
-        lifecycle,
-        ferrohealth_server::serve::shutdown_signal(),
-    );
-    let code = match served.await {
-        Ok(_drained) => ExitCode::SUCCESS,
-        Err(error) => {
-            tracing::error!(%error, "the listener failed");
-            ExitCode::FAILURE
-        }
-    };
-    installed.shutdown();
-    Ok(code)
 }

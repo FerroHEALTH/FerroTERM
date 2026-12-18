@@ -362,7 +362,7 @@ code system adds a loader crate (`rf2` is the first) that feeds them.
 | `app/ferroterm-server` | The `axum` HTTP server: FHIR endpoints, content negotiation, runtime version routing | hand-written |
 | `app/ferroterm-sync` | The synchronisation service: the schedule, the two lanes, activation, retention, and the run records; the one member that links an add-on | hand-written |
 | `addons/nts` | The Nationale Terminologieserver (NTS) source add-on for the sync service: the Nictiz feed, its Keycloak grants, its subscription, and the NL fix-ups; depends on `terminology-syndication` only | hand-written |
-| `app/ferroterm-console` | The FerroTERM Console: every page drawn on its own server with FerroUI and complete with no script, its own binary and image, a backend-for-frontend that reaches the server's public FHIR API and links no workspace crate | hand-written |
+| `app/ferroterm-console` | The FerroTERM Console: a Laravel for Rust app with Inertia and React pages drawn with FerroUI's `@ferrohealth/ui`, its own binary and image, a backend-for-frontend that reaches the server's public FHIR API and links no workspace crate | hand-written |
 | `tools/ferroterm-build` | The offline build: a code system release (RF2 first) → the graph/store/text artifacts the server reads, once per release | tooling |
 | `tools/ferroterm-testkit` | Synthetic fixtures for the test suites, a shaped edition written the way the build writes it; a dev-dependency only, never shipped | tooling |
 | `tools/ferroterm-bench` | The benchmark harness: ingest, footprint, and latency of every served code system into reproducible records | tooling |
@@ -399,7 +399,7 @@ defect to merge, and `scripts/checks/duplication.sh` and
 
 | Concern | `app/ferroterm-server` | `app/ferroterm-sync` | `app/ferroterm-console` |
 |---|---|---|---|
-| Requests | `router` in `lib.rs` over the per-version routers of `version/` (`surface!`), with `wire` for the format and `outcome` for every failure | `admin` | `server` reads each request once into a `visit::Visit`, `routes` names the page |
+| Requests | `router` in `lib.rs` over the per-version routers of `version/` (`surface!`), with `wire` for the format and `outcome` for every failure | `admin` | `routes` names the handler under `http::handlers`, which answers an Inertia page with props from `view` |
 | State | `state::AppState` (the loaded layer, the persisted records, the held `Provenance` and `NamingSystem`), swapped whole by `reload::Serving` | `state` between runs, `record` per run | none beyond the request: the session is `ferrohealth-session`'s |
 | Persistence | `persistence` (the `redb` resource database) | `record` (one JSON file per run) | none |
 | Outbound calls | `usage_report` through `ferrohealth-usage-report`, the only one | `source` (the add-on seam), `reload::AdminClient`, `webhook` | `upstream::Upstream`, the one client, fed by `fhir` |

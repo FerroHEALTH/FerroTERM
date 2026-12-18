@@ -13,8 +13,8 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use ferroterm_console::config::Config;
-use ferroterm_console::server::upstream_client;
+use app::config::Config;
+use app::state::Upstreams;
 use rcgen::{CertificateParams, KeyPair};
 use rustls::crypto::aws_lc_rs::{self, kx_group};
 use rustls::crypto::{CryptoProvider, SupportedKxGroup};
@@ -79,7 +79,7 @@ async fn agreed(groups: &[&'static dyn SupportedKxGroup]) -> Vec<Option<NamedGro
         .expect("a config")
         .resolve()
         .expect("the settings resolve");
-    let upstream = upstream_client(&settings).expect("the clients build");
+    let upstream = Upstreams::of(&settings).expect("the clients build");
     let clients = [Some(upstream.server), upstream.sync, upstream.admin];
     let mut agreed = Vec::new();
     for (client, (_, handle)) in clients.into_iter().zip(peers) {

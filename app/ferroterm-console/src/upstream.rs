@@ -25,7 +25,7 @@ use http::header::{
 use url::Url;
 
 use crate::fhir::exchange::{ACTIVATE, Answer, Exchange, ExchangeError, Method, RELOAD, RUN, RUNS};
-use crate::server::ConsoleState;
+use crate::state::ConsoleState;
 
 /// The FHIR roots the console forwards to, each a first path segment.
 pub const FHIR_ROOTS: [&str; 4] = ["r4", "r4b", "r5", "r6"];

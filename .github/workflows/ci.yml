@@ -236,16 +236,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash scripts/checks/comment-style.sh --all
 
-      # ---- stray-literals ----------------------------------------------
-      # stray-literals: a string the console draws belongs in its catalog under
-      # app/ferroterm-console/locales/, and a file holds no more stray literals
-      # than its baseline while the strings move (#749). A fall passes with a
-      # note, and ratchet-tighten.yml lowers the baseline on main (#954). It
-      # reads the checkout and needs no toolchain, so it sits in tier 1.
-      - name: stray-literals
-        if: ${{ !cancelled() }}
-        run: bash scripts/checks/stray-literals.sh app/ferroterm-console/src
-
       # ---- duplication -------------------------------------------------
       # The duplicated lines of the hand-written Rust may fall and never rise
       # (#950, .claude/rules/rust-style.md, Code is written once). jscpd runs from
@@ -737,79 +727,66 @@ jobs:
       - run: bash scripts/checks/addon-boundary.sh --self-test
       - run: bash scripts/checks/addon-boundary.sh
 
-  # A screen names a role and a step from the token layer, never a palette
-  # entry. The palette is measured once by the accessibility battery, and a
-  # colour written into a screen escapes that measurement silently.
-  console-tokens:
-    name: console-tokens
-    needs: detect
-    if: needs.detect.outputs.cargo == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: bash scripts/checks/console-tokens.sh
-
-  # The console's browser journeys (no specification governs them: our own
-  # design). A unit test sees none of what a reader sees: a page the server
-  # drew and FerroUI's modules ran over, or the same page with them refused.
-  # This job builds the server and the console, starts them on loopback
-  # with the stub identity provider, and drives Chrome for Testing at the
-  # release docs/VERSIONS.md pins through chromedriver. Rust only: the
-  # no-JavaScript mandate covers the test suite as well as the product.
-  #
-  # The journeys live in e2e/, outside the workspace for the reason that
-  # manifest records, so the fmt and clippy passes the workspace lanes give
-  # every other crate are run here by manifest path.
-  ui-e2e:
-    name: ui-e2e
+  # The console (#1883; no specification governs it: our own design): the
+  # Node lane (Vite Plus lint and format, the type check, the unit tests, the
+  # build, npm audit) and the Playwright screens, each page captured on a
+  # desktop and a phone and held to WCAG 2.2 AA by axe, against the console
+  # over a FerroTERM server that loads the invented code systems under
+  # e2e/fixtures/codesystems. The screens are an artifact a reviewer checks
+  # against the design.
+  console:
+    name: console
     needs: detect
     if: github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: app/ferroterm-console
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/ferroterm-console/.node-version
+          package-manager-cache: false
+      - name: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Lint and format (Vite Plus)
+        run: npm run check
+      - name: Type check
+        if: ${{ !cancelled() }}
+        run: npm run types:check
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Build the bundle
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: npm audit
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev --audit-level=high
       - uses: ./.github/actions/setup-rust
         with:
-          components: clippy, rustfmt
-          cache-key: ui-e2e
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
-        with:
-          tool: cargo-nextest
-      - name: Install Chrome and chromedriver
-        id: chrome
-        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
-        with:
-          chrome-version: 159.0.8154.59
-          install-chromedriver: true
-      - name: The journeys hold the same formatting and lint bar
-        run: |
-          set -euo pipefail
-          cargo fmt --manifest-path e2e/Cargo.toml --check
-          cargo clippy --manifest-path e2e/Cargo.toml --locked --all-targets -- -D warnings
-      - name: The pseudo-locale the review can draw in proves itself
-        run: bash scripts/pseudo-locale.sh --self-test
-      - run: bash scripts/ui-e2e.sh
-        env:
-          FERROTERM_UI_E2E_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          FERROTERM_UI_E2E_CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
-      # What the browser was looking at when a journey failed: a screenshot and
-      # the whole document, per failed wait, and under logs/ what the servers,
-      # the consoles, the issuer and chromedriver logged. A passing run writes
-      # nothing, so this attaches only where there is something to look at.
+          cache-key: console
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Built ahead so the 10-minute server timeout covers the start alone.
+      - name: Build the server and the console
+        run: cargo build --locked -p ferroterm-server -p ferroterm-console
+      - name: The screens, with axe
+        run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: ui-e2e-failure
-          path: target/ui-e2e-failures
+          name: console-screens
+          path: |
+            app/ferroterm-console/screens
+            app/ferroterm-console/playwright-report
           if-no-files-found: ignore
           retention-days: 14
 
@@ -1150,10 +1127,9 @@ jobs:
       - cargo-deny
       - console-boundary
       - addon-boundary
-      - console-tokens
       - no-client-in-server
       - upstream-rows
-      - ui-e2e
+      - console
       - crate-version-guard
       - changelog-guard
       - publish-dry-run

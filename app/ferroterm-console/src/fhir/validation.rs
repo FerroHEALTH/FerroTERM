@@ -29,7 +29,6 @@ use crate::fhir::error::FhirError;
 use crate::fhir::operation::{Coding, ConceptEcho, mismatched};
 use crate::fhir::outcome::{Classification, Outcome};
 use crate::fhir::version::FhirVersion;
-use crate::locale::{Msg, tr_with};
 
 /// Which resource type a `$validate-code` run is invoked on.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -226,7 +225,7 @@ pub(crate) struct ValidationIssue {
     /// `issue.code`, the `IssueType` code, which the binding leaves open.
     pub(crate) issue_code: String,
     /// `details.text`, or `diagnostics` where the server sent no details.
-    pub(crate) text: String,
+    pub(crate) text: Option<String>,
     /// `issue.expression`, the paths of the input the issue is about.
     pub(crate) expressions: Vec<String>,
 }
@@ -321,13 +320,10 @@ impl ValidationAnswer {
         })
     }
 
-    /// The `$validate-code` answer, its issues worded for `locale`.
-    pub(crate) fn validation(&self, locale: &ferrohealth_ui::i18n::Locale) -> Validation {
+    /// The `$validate-code` answer with its issues.
+    pub(crate) fn validation(&self) -> Validation {
         Validation {
-            issues: self
-                .issues
-                .as_ref()
-                .map_or_default(|outcome| itemised(locale, outcome)),
+            issues: self.issues.as_ref().map_or_default(itemised),
             ..self.read.clone()
         }
     }
@@ -361,7 +357,7 @@ impl SubsumesAnswer {
 }
 
 /// The issues of the `issues` outcome, in the order the server wrote them.
-fn itemised(locale: &ferrohealth_ui::i18n::Locale, outcome: &Outcome) -> Vec<ValidationIssue> {
+fn itemised(outcome: &Outcome) -> Vec<ValidationIssue> {
     outcome
         .issues()
         .iter()
@@ -369,63 +365,10 @@ fn itemised(locale: &ferrohealth_ui::i18n::Locale, outcome: &Outcome) -> Vec<Val
             severity: issue.severity_word(),
             classifications: issue.classifications.clone(),
             issue_code: issue.code.clone().unwrap_or_else(|| "unknown".to_owned()),
-            text: issue.text(locale),
+            text: issue.text(),
             expressions: issue.expressions.clone(),
         })
         .collect()
-}
-
-/// What one `ConceptSubsumptionOutcome` code says about two codes.
-///
-/// The four codes are `equivalent`, `subsumes`, `subsumed-by`, and
-/// `not-subsumed` (<https://hl7.org/fhir/R4B/valueset-concept-subsumption-outcome.html>).
-/// A code outside that set is stated verbatim rather than guessed at, so a
-/// server that answers something new is not misreported.
-pub(crate) fn subsumption_sentence(
-    locale: &ferrohealth_ui::i18n::Locale,
-    outcome: &str,
-    code_a: &str,
-    code_b: &str,
-) -> String {
-    match outcome {
-        "equivalent" => tr_with(
-            locale,
-            Msg::SameConcept,
-            &[
-                ("code_a", (code_a).to_string().into()),
-                ("code_b", (code_b).to_string().into()),
-            ],
-        ),
-        "subsumes" => tr_with(
-            locale,
-            Msg::SubsumesDescendant,
-            &[
-                ("code_a", (code_a).to_string().into()),
-                ("code_b", (code_b).to_string().into()),
-            ],
-        ),
-        "subsumed-by" => tr_with(
-            locale,
-            Msg::SubsumedDescendant,
-            &[
-                ("code_a", (code_a).to_string().into()),
-                ("code_b", (code_b).to_string().into()),
-            ],
-        ),
-        "not-subsumed" => tr_with(
-            locale,
-            Msg::NeitherNorSubsumesOther,
-            &[
-                ("code_a", (code_a).to_string().into()),
-                ("code_b", (code_b).to_string().into()),
-            ],
-        ),
-        other => tr_with(
-            locale,
-            Msg::ServerAnsweredOutcomeWhichNotOne,
-            &[("other", (other).to_string().into())],
-        ),
-    }
 }
 
 #[cfg(test)]

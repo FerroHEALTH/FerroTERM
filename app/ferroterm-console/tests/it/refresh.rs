@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use ferroterm_console::server::ConsoleState;
+use app::state::ConsoleState;
 use http::StatusCode;
 use serde_json::json;
 use wiremock::matchers::{method, path};
@@ -52,7 +52,7 @@ async fn signed_in_for(
 }
 
 /// Whether `response` tells the browser to drop the session cookie.
-fn drops_the_session(response: &http::Response<axum::body::Body>) -> bool {
+fn drops_the_session(response: &laravel::testing::TestResponse) -> bool {
     set_cookies(response.headers())
         .iter()
         .any(|cookie| cookie.starts_with(&format!("{SESSION}=;")) && cookie.contains("Max-Age=0"))
@@ -78,7 +78,7 @@ async fn a_due_session_is_refreshed_before_the_request_is_served() {
         access_token(&state, &session),
         "expired until refreshed"
     );
-    let response = send(&state, get("/health", std::slice::from_ref(&session))).await;
+    let response = send(&state, get("/signed-out", std::slice::from_ref(&session))).await;
     assert_eq!(StatusCode::OK, response.status());
     assert!(!drops_the_session(&response));
     assert_eq!(
@@ -104,7 +104,7 @@ async fn a_session_whose_refresh_is_refused_is_ended_and_its_cookie_dropped() {
     provider
         .answer_tokens(400, &json!({"error": "invalid_grant"}))
         .await;
-    let response = send(&state, get("/health", std::slice::from_ref(&session))).await;
+    let response = send(&state, get("/signed-out", std::slice::from_ref(&session))).await;
     assert_eq!(
         StatusCode::OK,
         response.status(),
@@ -126,11 +126,11 @@ async fn a_provider_failing_on_its_side_leaves_the_session_for_the_next_request(
     provider
         .answer_tokens(503, &json!({"error": "temporarily_unavailable"}))
         .await;
-    let response = send(&state, get("/health", std::slice::from_ref(&session))).await;
+    let response = send(&state, get("/signed-out", std::slice::from_ref(&session))).await;
     assert_eq!(StatusCode::OK, response.status());
     assert!(!drops_the_session(&response));
     assert_eq!(1, sessions_held(&state));
-    send(&state, get("/health", std::slice::from_ref(&session))).await;
+    send(&state, get("/signed-out", std::slice::from_ref(&session))).await;
     assert_eq!(
         2,
         provider.requests_at(TOKEN_PATH).await.len(),
@@ -143,7 +143,7 @@ async fn a_session_that_is_not_due_sends_no_refresh() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
     let session = signed_in_for(&state, &provider, 3600, "synthetic-refresh-1").await;
-    let response = send(&state, get("/health", &[session])).await;
+    let response = send(&state, get("/signed-out", &[session])).await;
     assert_eq!(StatusCode::OK, response.status());
     assert!(provider.requests_at(TOKEN_PATH).await.is_empty());
 }
@@ -164,7 +164,7 @@ async fn the_sign_in_routes_are_served_without_a_refresh() {
 async fn a_session_cookie_on_a_console_without_sign_in_is_dropped() {
     let state = console(None, "").await;
     let session = format!("{SESSION}=not-a-session");
-    let response = send(&state, get("/health", std::slice::from_ref(&session))).await;
+    let response = send(&state, get("/signed-out", std::slice::from_ref(&session))).await;
     assert_eq!(StatusCode::OK, response.status());
     assert!(drops_the_session(&response));
     assert_eq!(0, sessions_held(&state));
@@ -195,9 +195,9 @@ async fn concurrent_requests_of_one_session_spend_its_refresh_token_once() {
         .await;
     let cookies = std::slice::from_ref(&session);
     let (first, second, third) = tokio::join!(
-        send(&state, get("/health", cookies)),
-        send(&state, get("/health", cookies)),
-        send(&state, get("/health", cookies)),
+        send(&state, get("/signed-out", cookies)),
+        send(&state, get("/signed-out", cookies)),
+        send(&state, get("/signed-out", cookies)),
     );
     for response in [first, second, third] {
         assert_eq!(StatusCode::OK, response.status());

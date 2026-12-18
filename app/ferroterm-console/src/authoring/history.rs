@@ -35,7 +35,7 @@ use crate::fhir::error::FhirError;
 use crate::fhir::version::FhirVersion;
 use crate::fhir::write::Stored;
 use crate::fhir::write::Version;
-use crate::locale::{Msg, tr, tr_with};
+use crate::said::{Msg, Said};
 
 /// `Resource.meta`, whose two server-assigned elements a comparison drops.
 const META: &str = "meta";
@@ -92,12 +92,10 @@ impl Support {
     }
 
     /// The sentence a screen puts beside an empty version list.
-    pub(crate) fn why_empty(self, locale: &ferrohealth_ui::i18n::Locale) -> String {
+    pub(crate) fn why_empty(self) -> Said {
         match self {
-            Self::History | Self::VersionRead => {
-                tr(locale, Msg::ServerHoldsNoEarlierVersionResource)
-            }
-            Self::Neither => tr(locale, Msg::ServerSCapabilityStatementDeclaresNeither),
+            Self::History | Self::VersionRead => Said::of(Msg::ServerHoldsNoEarlierVersionResource),
+            Self::Neither => Said::of(Msg::ServerSCapabilityStatementDeclaresNeither),
         }
     }
 }
@@ -282,18 +280,14 @@ impl Comparison {
     }
 
     /// The sentence the screen announces about the comparison.
-    pub(crate) fn sentence(&self, locale: &ferrohealth_ui::i18n::Locale) -> String {
+    pub(crate) fn sentence(&self) -> Said {
         match self {
-            Self::Unasked => tr(locale, Msg::ChooseTwoVersionsAboveCompareThem),
-            Self::Unread => tr(locale, Msg::OneTheseTwoVersionsCarriesNo),
+            Self::Unasked => Said::of(Msg::ChooseTwoVersionsAboveCompareThem),
+            Self::Unread => Said::of(Msg::OneTheseTwoVersionsCarriesNo),
             Self::Differences(found) => match found.len() {
-                0 => tr(locale, Msg::TheseTwoVersionsStateSameElements),
-                1 => tr(locale, Msg::N1ElementDiffers),
-                more => tr_with(
-                    locale,
-                    Msg::ElementsDiffer,
-                    &[("more", (more).to_string().into())],
-                ),
+                0 => Said::of(Msg::TheseTwoVersionsStateSameElements),
+                1 => Said::of(Msg::N1ElementDiffers),
+                more => Said::with(Msg::ElementsDiffer, [("more", more.to_string())]),
             },
         }
     }
@@ -676,19 +670,17 @@ mod tests {
 
     #[test]
     fn an_empty_version_list_says_why_it_is_empty() {
-        assert!(
-            Support::Neither
-                .why_empty(&ferrohealth_ui::i18n::Locale::default())
-                .contains("capability statement")
-        );
-        assert!(
-            Support::History
-                .why_empty(&ferrohealth_ui::i18n::Locale::default())
-                .contains("no earlier version")
+        assert_eq!(
+            Support::Neither.why_empty(),
+            Said::of(Msg::ServerSCapabilityStatementDeclaresNeither)
         );
         assert_eq!(
-            Support::VersionRead.why_empty(&ferrohealth_ui::i18n::Locale::default()),
-            Support::History.why_empty(&ferrohealth_ui::i18n::Locale::default())
+            Support::History.why_empty(),
+            Said::of(Msg::ServerHoldsNoEarlierVersionResource)
+        );
+        assert_eq!(
+            Support::VersionRead.why_empty(),
+            Support::History.why_empty()
         );
     }
 
@@ -718,12 +710,10 @@ mod tests {
         let unread = Comparison::of(None, Some(&held));
         assert_eq!(unread, Comparison::Unread);
         assert_eq!(unread.rows(), []);
-        assert!(
-            unread
-                .sentence(&ferrohealth_ui::i18n::Locale::default())
-                .contains("nothing to compare"),
-            "a deleted version says so rather than agreeing: `{}`",
-            unread.sentence(&ferrohealth_ui::i18n::Locale::default())
+        assert_eq!(
+            unread.sentence(),
+            Said::of(Msg::OneTheseTwoVersionsCarriesNo),
+            "a deleted version says so rather than agreeing"
         );
         assert_eq!(Comparison::of(Some(&held), None), Comparison::Unread);
     }
@@ -733,26 +723,24 @@ mod tests {
         let before = resource(r#"{"status":"draft","version":"1"}"#);
         let after = resource(r#"{"status":"active","version":"2"}"#);
         assert_eq!(
-            Comparison::of(Some(&before), Some(&after))
-                .sentence(&ferrohealth_ui::i18n::Locale::default()),
-            "2 elements differ."
+            Comparison::of(Some(&before), Some(&after)).sentence(),
+            Said::with(Msg::ElementsDiffer, [("more", "2".to_owned())])
         );
         assert_eq!(
-            Comparison::of(Some(&before), Some(&before))
-                .sentence(&ferrohealth_ui::i18n::Locale::default()),
-            "These two versions state the same elements."
+            Comparison::of(Some(&before), Some(&before)).sentence(),
+            Said::of(Msg::TheseTwoVersionsStateSameElements)
         );
         assert_eq!(
             Comparison::of(
                 Some(&before),
                 Some(&resource(r#"{"status":"active","version":"1"}"#))
             )
-            .sentence(&ferrohealth_ui::i18n::Locale::default()),
-            "1 element differs."
+            .sentence(),
+            Said::of(Msg::N1ElementDiffers)
         );
         assert_eq!(
-            Comparison::Unasked.sentence(&ferrohealth_ui::i18n::Locale::default()),
-            "Choose two versions above to compare them.",
+            Comparison::Unasked.sentence(),
+            Said::of(Msg::ChooseTwoVersionsAboveCompareThem),
             "the region is in the document before the first comparison, saying what to do"
         );
     }
