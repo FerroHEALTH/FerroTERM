@@ -44,6 +44,8 @@ pub(crate) struct Listed {
     /// The version the server holds of a resource written through the API;
     /// `None` for one the deployment loaded, which has no write path.
     pub(crate) stored: Option<String>,
+    /// `meta.lastUpdated`, when the server stamped one.
+    pub(crate) updated: Option<String>,
 }
 
 /// One offer a picker makes: what a reader reads, and what the run carries.
@@ -144,6 +146,7 @@ impl NamedSearch {
                     version: named(published.version.as_deref()).map(str::to_owned),
                     status: named(published.status.as_deref()).map(str::to_owned),
                     stored: named(published.version_id.as_deref()).map(str::to_owned),
+                    updated: named(published.last_updated.as_deref()).map(str::to_owned),
                 }
             })
             .collect();
@@ -377,6 +380,7 @@ mod tests {
                 version: Some(String::from("1.0")),
                 status: Some(String::from("draft")),
                 stored: None,
+                updated: None,
             },
             listed[0]
         );

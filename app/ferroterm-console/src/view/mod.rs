@@ -9,6 +9,9 @@ use crate::fhir::error::FhirError;
 use crate::fhir::outcome::{IssueLine, Outcome};
 use crate::fhir::terminology::SystemCard;
 
+pub(crate) mod code_system;
+pub(crate) mod listing;
+
 /// The product the shell names: FerroTERM and the version of this build.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub(crate) struct Product {

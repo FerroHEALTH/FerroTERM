@@ -6,7 +6,6 @@ import {
     LinkProvider,
     useSessionWatch,
     type CommandSection,
-    type Crumb,
     type LinkProps,
     type NavGroup,
     toast,
@@ -29,6 +28,7 @@ import { languages, useConsoleMessages } from '@/lang';
 import { product, siblings } from '@/lib/brand';
 import { changeLanguage, isSignedIn, signOut } from '@/lib/session';
 import { shortcutGroups, useGoTo } from '@/lib/shortcuts';
+import type { FrameCrumb } from '@/types/global';
 
 /** An Inertia visit for every link the shell draws. Prefetch stays off. */
 function InertiaLink(props: Readonly<LinkProps>) {
@@ -112,7 +112,7 @@ function useCommands(nav: readonly NavGroup[]): CommandSection[] {
 }
 
 /** The console frame around every page: a visitor reads, a signed-in reader edits. */
-export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Crumb[]; children: ReactNode }>) {
+export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: FrameCrumb[]; children: ReactNode }>) {
     const page = usePage();
     const { reader, session, locale, site, preferences, status } = page.props;
     const t = useConsoleMessages();
@@ -152,7 +152,10 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Cru
                     onLanguageChange: changeLanguage,
                     signOut: signOut(),
                 }}
-                crumbs={crumbs}
+                crumbs={crumbs.map((crumb) => ({
+                    href: crumb.href,
+                    title: 'nav' in crumb ? t.nav[crumb.nav] : crumb.title,
+                }))}
                 commands={useCommands(nav)}
                 shortcuts={shortcutGroups(t.shortcuts)}
                 singleKeyShortcuts={singleKey}
