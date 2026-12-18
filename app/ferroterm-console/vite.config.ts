@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import inertia from '@inertiajs/vite';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import laravel from 'laravel-vite-plugin';
+import { defineConfig, lazyPlugins } from 'vite-plus';
+
+export default defineConfig({
+    lint: {
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'fixtures/**'],
+        options: { denyWarnings: true, typeAware: true, typeCheck: true },
+    },
+    // The Playwright journeys under tests/e2e run apart, with `npm run test:e2e`, in CI only.
+    test: { include: ['resources/js/**/*.test.{ts,tsx}'] },
+    fmt: {
+        printWidth: 120,
+        tabWidth: 4,
+        singleQuote: true,
+        ignorePatterns: [
+            '**/*.md',
+            'resources/views/**',
+            'public/**',
+            'storage/**',
+            'target/**',
+            '*.toml',
+            'fixtures/**',
+        ],
+    },
+    plugins: lazyPlugins(() => [
+        laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
+        // The SSR server answers the console on loopback only.
+        inertia({ ssr: { host: '127.0.0.1', port: 13714, sourcemap: false } }),
+        react(),
+        // One self-contained SSR bundle: `node bootstrap/ssr/app.js` runs without node_modules.
+        { name: 'ferroterm:ssr-bundle', config: () => ({ ssr: { noExternal: true } }) },
+        tailwindcss(),
+    ]),
+    server: { host: 'localhost', watch: { ignored: ['**/storage/**', '**/target/**'] } },
+});

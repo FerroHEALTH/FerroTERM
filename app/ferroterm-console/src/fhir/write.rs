@@ -18,7 +18,6 @@
 use serde_json::Value;
 
 use crate::fhir::release::{Reads, document};
-use crate::locale::{Msg, tr_with};
 
 /// What the console reads of one stored resource, from the one its release
 /// decoded: its type and logical id, its `meta`, and the names a screen
@@ -307,12 +306,7 @@ fn strong_tag_of(etag: &str) -> &str {
 
 /// The `If-Match` header value for a resource at `version_id`.
 pub(crate) fn if_match(version_id: &str) -> String {
-    // NOTE: RFC 9110 §8.8.3: the header is wire syntax, so it never follows the page's language.
-    tr_with(
-        &ferrohealth_ui::i18n::Locale::default(),
-        Msg::W,
-        &[("version_id", (version_id).to_string().into())],
-    )
+    format!("W/\"{version_id}\"")
 }
 
 #[cfg(test)]

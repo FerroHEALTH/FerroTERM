@@ -30,7 +30,7 @@ use serde_json::Value;
 
 use crate::fhir::release::{Release, Rewritable, rewritten};
 use crate::fhir::version::FhirVersion;
-use crate::locale::{Msg, tr, tr_with};
+use crate::said::Msg;
 
 /// The `ValueSet.status` codes a draft can be in.
 ///
@@ -370,53 +370,37 @@ impl Clause {
         None
     }
 
-    /// How the server reads this clause, as the sentence the screen shows.
+    /// How the server reads this clause, the parts of the sentence the screen
+    /// words.
     ///
     /// The criteria within one include intersect, so this names each of them
     /// and says they are taken together
     /// (<https://hl7.org/fhir/R4B/valueset.html#compositions>).
-    pub(crate) fn rule(&self, locale: &ferrohealth_ui::i18n::Locale) -> String {
-        let mut criteria: Vec<String> = Vec::new();
-        match self.value_sets.len() {
-            0 => {}
-            1 => criteria.push(tr(locale, Msg::ValueSetNamedHere)),
-            several => criteria.push(tr_with(
-                locale,
-                Msg::EveryOneValueSetsNamedHere,
-                &[("several", (several).to_string().into())],
-            )),
+    pub(crate) fn rule(&self) -> Rule {
+        Rule {
+            included: self.included,
+            value_sets: self.value_sets.len(),
+            from_system: !self.system.trim().is_empty(),
+            concepts: self.concepts.len(),
+            filters: self.filters.len(),
         }
-        if !self.system.trim().is_empty() {
-            criteria.push(tr(locale, Msg::ComesFromCodeSystemNamedHere));
-        }
-        if !self.concepts.is_empty() {
-            criteria.push(tr_with(
-                locale,
-                Msg::OneCodesListed,
-                &[("concepts", (self.concepts.len()).to_string().into())],
-            ));
-        }
-        if !self.filters.is_empty() {
-            criteria.push(tr_with(
-                locale,
-                Msg::MatchesEveryOneFilters,
-                &[("filters", (self.filters.len()).to_string().into())],
-            ));
-        }
-        let verb = if self.included {
-            tr(locale, Msg::ClauseDrawsEveryCode)
-        } else {
-            tr(locale, Msg::ClauseTakesBackOutEveryCode)
-        };
-        if criteria.is_empty() {
-            return tr_with(
-                locale,
-                Msg::NothingSelectsYet,
-                &[("verb", (verb).clone().into())],
-            );
-        }
-        format!("{verb} {}.", criteria.join(&tr(locale, Msg::And)))
     }
+}
+
+/// The criteria of one clause, which intersect.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Rule {
+    /// Whether the clause draws codes in, rather than taking them back out.
+    pub(crate) included: bool,
+    /// How many value sets the clause names.
+    pub(crate) value_sets: usize,
+    /// Whether the clause names a code system.
+    pub(crate) from_system: bool,
+    /// How many codes the clause lists.
+    pub(crate) concepts: usize,
+    /// How many filters the clause applies.
+    pub(crate) filters: usize,
 }
 
 #[cfg(test)]

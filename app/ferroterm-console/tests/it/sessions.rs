@@ -14,7 +14,7 @@ use http::header::COOKIE;
 use http::{HeaderMap, StatusCode};
 
 use crate::provider::{
-    Provider, console, get, held, send, sessions_held, set_cookies, sign_ins_held, text,
+    Provider, console, get, held, send, sessions_held, set_cookies, sign_ins_held, stopped,
 };
 use crate::sign_in::{SESSION, SIGN_IN, callback, signed_in, start};
 
@@ -67,11 +67,11 @@ async fn a_full_sign_in_pool_drops_its_oldest_and_never_touches_the_sessions() {
     )
     .await;
     assert_eq!(StatusCode::BAD_REQUEST, dropped.status());
-    assert_eq!("no sign-in is pending", text(dropped).await);
+    assert_eq!("no_sign_in_pending", stopped(&dropped).1);
     let kept = send(&state, callback(&last, "code=c1&state=forged")).await;
     assert_eq!(
-        "the sign-in state does not match this session",
-        text(kept).await,
+        "state_mismatch",
+        stopped(&kept).1,
         "the newest sign-in is still pending"
     );
     assert!(matches!(held(&state, &operator), Held::SignedIn(_)));
@@ -93,13 +93,14 @@ async fn an_expired_sign_in_is_refused() {
     )
     .await;
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    assert_eq!("no sign-in is pending", text(response).await);
+    assert_eq!("no_sign_in_pending", stopped(&response).1);
 }
 
 #[tokio::test]
 async fn a_session_past_its_idle_timeout_is_no_longer_live() {
     let state = console(None, "[session]\nidle_timeout = \"2s\"\n").await;
     let cookie = state
+        .sign_in()
         .sessions()
         .establish(
             &HeaderMap::new(),
@@ -120,6 +121,7 @@ async fn a_session_past_its_absolute_lifetime_is_no_longer_live_whatever_its_act
     )
     .await;
     let cookie = state
+        .sign_in()
         .sessions()
         .establish(
             &HeaderMap::new(),
@@ -157,7 +159,7 @@ async fn the_session_and_sign_in_cookies_are_host_bound_http_only_lax_and_secure
     let session = signed_in(&state, &provider).await;
     let mut headers = HeaderMap::new();
     headers.insert(COOKIE, session.parse().expect("a cookie header"));
-    let ended = state.sessions().end(&headers).expect("usable");
+    let ended = state.sign_in().sessions().end(&headers).expect("usable");
     let [removal] = ended.cookies.as_slice() else {
         panic!("one removal");
     };
@@ -171,6 +173,7 @@ async fn the_session_and_sign_in_cookies_are_host_bound_http_only_lax_and_secure
 async fn a_cookie_that_is_not_secure_carries_no_host_prefix_a_browser_would_refuse() {
     let state = console(None, "[session]\nsecure_cookie = false\n").await;
     let cookie = state
+        .sign_in()
         .sessions()
         .establish(
             &HeaderMap::new(),
@@ -187,6 +190,7 @@ async fn a_cookie_that_is_not_secure_carries_no_host_prefix_a_browser_would_refu
 async fn only_the_prefixed_cookie_is_read_and_a_malformed_pair_is_skipped() {
     let state = console(None, "").await;
     let cookie = state
+        .sign_in()
         .sessions()
         .establish(
             &HeaderMap::new(),
@@ -204,14 +208,24 @@ async fn only_the_prefixed_cookie_is_read_and_a_malformed_pair_is_skipped() {
     );
     assert!(
         matches!(
-            state.sessions().held(&headers).expect("usable").value,
+            state
+                .sign_in()
+                .sessions()
+                .held(&headers)
+                .expect("usable")
+                .value,
             Held::Absent
         ),
         "a cookie a sibling host could set is not the session"
     );
     headers.append(COOKIE, real.parse().expect("a header"));
     assert!(matches!(
-        state.sessions().held(&headers).expect("usable").value,
+        state
+            .sign_in()
+            .sessions()
+            .held(&headers)
+            .expect("usable")
+            .value,
         Held::SignedIn(_)
     ));
 }
@@ -226,7 +240,7 @@ async fn no_rendering_shows_a_token_an_id_or_a_sign_in_s_secrets() {
     let shown = format!(
         "{:?} {:?} {pending:?} {state:?}",
         held(&state, &session),
-        state.sessions()
+        state.sign_in().sessions()
     );
     for secret in [
         id.as_str(),

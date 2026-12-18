@@ -25,7 +25,6 @@ use crate::fhir::error::FhirError;
 use crate::fhir::exchange::{Answer, Exchange, Method};
 use crate::fhir::validation::ValidateRequest;
 use crate::fhir::version::FhirVersion;
-use crate::locale::{Msg, tr};
 use crate::url::RequestUrl;
 
 /// One operation, written for the release that serves it.
@@ -115,7 +114,7 @@ impl FhirClient {
             }
             FhirError::Unwritten {
                 url: address.segment("$validate-code").render(&self.root),
-                message: tr(&self.locale, Msg::CheckNeedsSystem),
+                message: "a code is checked against a code system, and none was named".to_owned(),
             }
         })?;
         self.operation(version, asked)
@@ -149,19 +148,18 @@ impl FhirClient {
             .exchange(exchange)
             .await
             .map_err(|error| transport(url, &error))?;
-        self.answered(version, &operation.request, url, &answer)
+        Self::answered(version, &operation.request, url, &answer)
     }
 
     /// What `request`, sent to `url` at `version`, answered: the refusal the
     /// reader is shown, or the answer the release's contract reads.
     pub(super) fn answered(
-        &self,
         version: FhirVersion,
         request: &Request,
         url: &str,
         answer: &Answer,
     ) -> Result<Document<BatchOutcome>, FhirError> {
-        let status = status_of(&self.locale, answer, url)?;
+        let status = status_of(answer, url)?;
         if !status.is_success() {
             return Err(failure(version, answer, status, url));
         }
@@ -314,8 +312,7 @@ pub(crate) mod tests {
             location: None,
             body: serde_json::Value::Object(document).to_string(),
         };
-        FhirClient::new("https://tx.example.org".to_owned())
-            .answered(version, request, "https://tx.example.org/", &answer)
+        FhirClient::answered(version, request, "https://tx.example.org/", &answer)
             .map(|document| document.value)
     }
 

@@ -5,120 +5,117 @@
 
 No FHIR or SNOMED CT specification governs a terminology server's user
 interface: this is our own design. What the console *reads* is spec-bound, and
-every citation below points at the FHIR specification, OpenID Connect, the
-HTML standard, or a pinned crate's own documentation.
+every citation below points at the FHIR specification, OpenID Connect, or a
+pinned package's own documentation.
 
 FerroTERM answers the FHIR terminology API and nothing else. Someone who has
 just started it cannot see what it loaded, browse a hierarchy, or try an
-expansion without writing a request by hand. The console closes that gap: a
-dashboard of what the server serves, listings and detail screens for its code
+expansion without writing a request by hand. The console closes that gap: an
+overview of what the server serves, listings and detail pages for its code
 systems, value sets and concept maps, a runner for each terminology operation,
 and editors for the resources a deployment writes.
 
 ## 1. The shape
 
 **The console is its own binary and its own image, a backend-for-frontend in
-front of the server.** `ferroterm-console` draws every page on its own
-server and answers it whole: each page works with no script, and FerroUI's
-plain script modules only improve what is already there (FerroUI's consumer
-guide, `docs/consoles.md`). A link or a `GET` form loads the next page, a
-`POST` form writes and the server answers with what it wrote. It reaches the terminology
-server over the server's public FHIR API, server to server, and the
-terminology server serves no user interface of its own.
+front of the server.** `ferroterm-console` is a Laravel for Rust app: its
+handlers read the terminology server, build typed view models, and answer an
+Inertia page that React draws in the browser with FerroUI's `@ferrohealth/ui`.
+It reaches the terminology server over the server's public FHIR API, server to
+server, and the terminology server serves no user interface of its own.
 
-The console is one of four FerroHEALTH consoles (FerroEHR, FerroFED, FerroTERM
-and FerroBRIDGE) that share one component library, `ferrohealth-ui`, one
-shape, and one operator experience. That is the reason for the shape:
+The console is one of the FerroHEALTH consoles that share one component
+library, `@ferrohealth/ui`, one shell and one operator experience:
 
-- **One family.** The four consoles draw the same shell, navigation, type
-  scale, spacing, tables, pagers, forms and empty, loading and error states
-  from `ferrohealth-ui`; FerroTERM keeps its teal brand through the library's
-  `Brand::Term` theme. A screen draws with the library's components; what the
-  library lacks is added to it, never built in one console.
+- **One family.** The consoles draw the same shell, navigation, tables, forms
+  and empty, loading and error states from `@ferrohealth/ui`; FerroTERM keeps
+  its teal brand through its theme (`resources/css/themes/ferroterm.css`). A
+  page draws with the library's components; what the library lacks is added
+  to it, never built in one console.
 - **No token in the browser.** The reader signs in at the console's server
-  (authorization code with PKCE, OpenID Connect Core 1.0 §3.1), which keeps
-  the session in memory behind one `HttpOnly` cookie and presents the
-  reader's access token to the terminology server. The browser is told only
-  the reader's name and granted scopes, which decide whether an edit control
-  is drawn. The terminology server checks the token on every write as before.
+  through `ferrohealth-session` (authorization code with PKCE, OpenID Connect
+  Core 1.0 §3.1), which keeps the session in memory behind one `HttpOnly`
+  cookie and presents the reader's access token to the terminology server.
+  The browser is told only the reader's name and what the granted scopes let
+  them change, which decides whether an edit control is drawn. The terminology
+  server checks the token on every write.
 - **The API-completeness claim still holds.** The console sends nothing but
   ordinary requests to the server's public FHIR API, all of them from its own
-  server, whose target is checked against the four FHIR roots, `/health`,
-  the sync service's admin routes (`/runs`, `/run`, `/activate`) and the
-  server admin listener's `/reload`.
+  server, whose target is checked against the four FHIR roots, `/health`, the
+  sync service's admin routes and the server admin listener's `/reload`.
   Anything the console can do, a client can do.
 - **Reading is open.** The server's read surface asks for no token, so a
-  visitor reads every screen. The sign-in is for editing, and a console
-  configured with no `[oidc]` offers none and no authoring screen.
+  visitor reads every page. The sign-in is for editing, and a console
+  configured with no `[oidc]` offers none and no editor.
 
 ## 2. The stack
 
 | Concern | Choice |
 |---|---|
-| Server | axum: one handler per page reads the terminology server and answers the whole document |
-| Rendering | every page drawn on the server with the reads a screen exists to show, so no content waits on a script; reads are links and `GET` forms, writes plain `POST` forms to the page's own address |
-| Components | `ferrohealth-ui` `=0.6.2` (crates.io): its components return HTML, and its stylesheet, plain script modules and brand assets are served from the library under `/ferrohealth-ui/0.6.2/`, cached as immutable; the console has no stylesheet or script of its own |
-| Build | `cargo build`: one binary, no site bundle, no WebAssembly, no Node |
-| Image | `docker/console/Dockerfile`, distroless static, the binary the release lane stages |
+| Server | Laravel for Rust (`laravel-rust`, `docs/VERSIONS.md`): routes in `src/routes/`, handlers in `src/http/handlers/`, the global and `web` middleware in `src/app.rs` |
+| Sign-in | `ferrohealth-session`: its routes (`/login`, `/auth/callback`, `/logout`, `/session`) and its layer in the `web` group; `ConsoleSession` is the `RequestGuard` over it |
+| Pages | Inertia pages under `resources/js/pages`, React 19 and `@ferrohealth/ui` (shadcn on Base UI, Tailwind 4) |
+| Words | every word a page shows is a message of `resources/js/lang/` (`en`, `nl`); the server sends data and stable codes, never prose |
+| Build | `npm run build` writes `public/build/`; `cargo build` builds the binary. CI runs the Node lane and the screens (`docs/ci-cd.md`) |
+| Image | `docker/console/Dockerfile`: distroless static, the binary with `public/` and `resources/views/` under `/app`, and no Node runtime |
 
-## 3. Screens
+## 3. Pages
 
-| Screen | Address | What it reads |
+The design of record is the approved canvas of 48 FerroTERM screens. The
+navigation is Terminology (Overview, Code systems, Concepts with Search and
+Hierarchy, Value sets, Concept maps, History), Operations (Operations and
+Translate), Content (Releases and Sync runs) and Server (Server, API usage,
+Audit trail), with Settings and Help at the foot of the sidebar.
+
+| Page | Address | What it reads |
 |---|---|---|
-| Dashboard | `/` | counts of code systems, value sets and concept maps, the newest writes from the type-level `_history` of each, the first code systems |
-| Code systems | `/systems` | `TerminologyCapabilities`, named from the published `CodeSystem` resources; find, source filter, sort and pager |
-| Code system | `/systems/{canonical}` | the published resource (Overview), what the server declares per version (Versions), its revisions (History), the resource as sent (JSON) |
-| Value sets | `/valuesets`, `/valuesets/{id}` | the search; the read, its clauses (Definition), a first page of `$expand` (Expansion), History, JSON |
-| Concept maps | `/conceptmaps`, `/conceptmaps/{id}` | the search; every mapping it writes (Mappings), what it declares (Overview), History, JSON |
-| Concept browser | `/browse` | `$expand` with a text filter, one level of `child-of` at a time, `$lookup` for the concept read |
-| Operations | `/lookup`, `/validate`, `/expand`, `/translate` | `$lookup`, `$validate-code` and `$subsumes`, `$expand`, `$translate` |
-| Find | `/find` | what the top bar's search was given, the resources whose name holds it, the screens that take it |
-| Editors | `/codesystem`, `/compose`, `/conceptmap` | create and update, `If-Match` on every update; drawn for a reader whose token may write |
-| History | `/history` | the instance `_history`, a comparison of two revisions, a restore |
-| Server | `/server`, `/server/operations`, `/server/evidence` | the four `CapabilityStatement` documents side by side, the operations each root declares, the evidence the build ships |
-| Configuration | `/configuration` and its tabs | the console's running configuration, secrets redacted |
-| Your preferences | `/preferences`, `/preferences/reading`, `/preferences/keyboard` | FerroUI's family preferences and the console's own, each its own cookie |
-| Shortcuts, About | `/shortcuts`, `/about` | the keyboard shortcuts FerroUI's modules answer; the versions of the console, the server and FerroUI |
-| Sign-in | `/auth/sign-in` | the sign-in and every state it ends in |
+| Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, the server's liveness |
+| Sign-in, signed out, session expired | `/sign-in`, `/signed-out`, `/session-expired` | nothing: the sign-in's own states; every stop `ferrohealth-session` names is the `Auth/Stopped` page with its code |
 
-No code system is a special case: every screen renders from
-`TerminologyCapabilities` and the operations, and
-`pages::tests::no_screen_names_a_code_system` refuses a canonical written into
-a screen.
+The other pages of the canvas are built in this order, each on its tracker
+issue: the common page set (settings, help, preferences, shortcuts, the
+error pages), the code systems and concepts, the value sets and the history,
+the concept maps with their graph in React Flow, the operations and
+translate, the releases and sync runs, and the server, usage and audit pages.
+
+No code system is a special case: every page renders from
+`TerminologyCapabilities` and the operations.
 
 ## 4. State
 
-Every parameter a screen runs with lives in its address, so a screen is a link
-a reader can send and the back button walks it. Preferences are the console's
-own cookies, one per preference: FerroUI's family preferences (theme, density,
-motion, hints, language, number format) and the console's (the default FHIR
-version, the display language, the page size), written by plain form posts and
-read while the page renders, so the theme and the density are on `<html>`
-before any script runs. Nothing is kept in browser storage.
+Every parameter a page runs with lives in its query string, so a page is a
+link a reader can send and the back button walks it. No identifier of a
+resource reaches a URL path that a span or a log records. The reader's
+language is kept in the console's own session, which Laravel seals in an
+encrypted cookie; `@ferrohealth/ui` keeps the theme in the browser's local
+storage. Inertia's history encryption is on, and the signed-out and
+session-expired pages clear it, so the back button shows no page of a session
+that ended.
 
 ## 5. Security
 
-Every answer carries a Content-Security-Policy with `script-src 'self'` (no
-inline script, no nonce, no WebAssembly) and `style-src 'self'` (no `style`
-attribute, no `<style>`),
+Every answer carries a Content-Security-Policy whose `script-src` admits only
+the scripts that carry the answer's fresh nonce (`'strict-dynamic'`), with
+`style-src 'self' 'unsafe-inline'` for the components' inline styles,
 `frame-ancestors 'none'` and `form-action` the console and the provider's
-end-session origin, plus `nosniff`, `DENY` framing and no referrer. Documents
-are `no-store`. A request that is not a safe
-method must come from the console's own origin. The session cookie is
-`__Host-`, `Secure`, `HttpOnly` and `SameSite=Lax`; a sign-out ends the
-session, revokes its token at the provider when it publishes a revocation
-endpoint (RFC 7009 §2.1), and follows the provider's end-session endpoint
-when the session holds an ID Token (OpenID Connect RP-Initiated Logout 1.0
-§2); otherwise it lands on the signed-out page.
+end-session origin, plus `nosniff`, `DENY` framing, no referrer and
+`Cache-Control: no-store`. No link is prefetched. A request that is not a
+safe method must come from the console's own origin (Laravel's
+`PreventRequestForgery`). Laravel's cookies are sealed with AES-256-GCM; the
+sign-in's two cookies are `__Host-`, `Secure`, `HttpOnly` and `SameSite=Lax`
+and carry opaque random ids. A sign-out ends the session, revokes its token at
+the provider when it publishes a revocation endpoint (RFC 7009 §2.1), and
+follows the provider's end-session endpoint when the session holds an ID
+Token (OpenID Connect RP-Initiated Logout 1.0 §2); otherwise it lands on the
+signed-out page. The pages send no telemetry from the browser.
 
 ## 6. Testing
 
-Business logic lives outside the markup, in plain types with unit tests. The
-journeys (`e2e/`, thirtyfour) are the merge gate for what a reader sees:
-`scripts/ui-e2e.sh` starts two servers, the stub identity provider and two
-consoles on loopback and drives Chrome for Testing through chromedriver. They
-cover every screen, the sign-in and sign-out, the authoring round trips, the
-keyboard paths, and the colours the browser painted against WCAG 2.2 AA in
-both themes and both densities. They run with FerroUI's modules loaded and
-again with every script refused, and they draw every screen at 320 px
-(WCAG 2.2 SC 1.4.10).
+The Rust tests (`tests/it`) drive the app through Laravel's test client: the
+sign-in, the refresh, the sign-out, the session watch, the security headers
+and the props each page answers. The pages' own logic has Vitest cases beside
+it under `resources/js`. The `console` job of `ci.yml` builds the bundle,
+starts a FerroTERM server over the invented code systems of
+`e2e/fixtures/codesystems` and the console in front of it, and captures every
+page with Playwright on a desktop and a phone, each held to WCAG 2.2 AA by
+axe. The screenshots are an artifact a reviewer checks against the canvas.

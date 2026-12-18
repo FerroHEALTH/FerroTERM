@@ -98,7 +98,6 @@ pub(crate) const CONCEPT_MAP: &str = "ConceptMap";
 pub(crate) struct FhirClient {
     root: String,
     upstream: Option<crate::upstream::Upstream>,
-    locale: ferrohealth_ui::i18n::Locale,
 }
 
 impl FhirClient {
@@ -109,14 +108,7 @@ impl FhirClient {
         Self {
             root,
             upstream: None,
-            locale: ferrohealth_ui::i18n::Locale::default(),
         }
-    }
-
-    /// The same client saying what went wrong in `locale`.
-    #[must_use]
-    pub(crate) fn with_locale(self, locale: ferrohealth_ui::i18n::Locale) -> Self {
-        Self { locale, ..self }
     }
 
     /// The same client sending its exchanges through `upstream`.
@@ -155,7 +147,7 @@ impl FhirClient {
     pub(crate) async fn health(&self) -> Result<StatusCode, FhirError> {
         let url = RequestUrl::default().segment("health").render(&self.root);
         let answer = self.send(Method::Get, &url, PLAIN_JSON).await?;
-        let status = status_of(&self.locale, &answer, &url)?;
+        let status = status_of(&answer, &url)?;
         if status.is_success() {
             Ok(status)
         } else {
@@ -185,7 +177,7 @@ impl FhirClient {
         let Ok(answer) = self.send(Method::Get, &url, PLAIN_JSON).await else {
             return false;
         };
-        status_of(&self.locale, &answer, &url).is_ok_and(|status| status == StatusCode::NOT_FOUND)
+        status_of(&answer, &url).is_ok_and(|status| status == StatusCode::NOT_FOUND)
     }
 
     /// The address of the `CapabilityStatement` of one served FHIR version.

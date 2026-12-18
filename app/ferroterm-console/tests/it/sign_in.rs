@@ -9,19 +9,20 @@
 use ferrohealth_secret::secret_url::SecretUrl;
 use std::collections::BTreeMap;
 
+use app::state::ConsoleState;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ferrohealth_secret::secret::Secret;
 use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::record::{Credential, Held, SignedIn};
-use ferroterm_console::server::ConsoleState;
 use http::header::CACHE_CONTROL;
 use http::{HeaderMap, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::provider::{
     CLIENT_ID, Provider, REDIRECT_URI, TOKEN_PATH, console, cookie_pair, form, get, held, location,
-    redirect_query, send, sessions_held, set_cookies, sign_ins_held, text, token_answer,
+    page_props, redirect_query, send, sessions_held, set_cookies, sign_ins_held, stopped,
+    token_answer,
 };
 
 /// The name of the pending sign-in's cookie.
@@ -90,7 +91,7 @@ pub(crate) async fn signed_in_with(
     state: &ConsoleState,
     provider: &Provider,
     started: &Started,
-    answer: &serde_json::Value,
+    answer: &Value,
 ) -> String {
     provider.answer_tokens(200, answer).await;
     let response = send(
@@ -219,8 +220,13 @@ async fn login_with_offline_access_asks_for_it_with_prompt_consent() {
 async fn login_on_a_console_without_sign_in_shows_the_unavailable_sign_in_page() {
     let state = console(None, "").await;
     let response = send(&state, get("/login", &[])).await;
-    assert_eq!(StatusCode::SEE_OTHER, response.status());
-    assert_eq!("/auth/sign-in?state=unavailable", location(&response));
+    assert_eq!(
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::from("not_configured")
+        ),
+        stopped(&response)
+    );
     assert!(cookie_pair(response.headers(), SIGN_IN).is_none());
 }
 
@@ -307,7 +313,7 @@ async fn a_completed_callback_begins_a_session_and_returns_to_the_dashboard() {
 async fn a_completed_callback_returns_to_the_page_the_login_named() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
-    let started = start(&state, "/login?return=%2Fsystems%3Ffhir%3Dr4").await;
+    let started = start(&state, "/login?return=%2Fcode-systems%3Ffhir%3Dr4").await;
     let id_token = provider.id_token(&provider.claims(started.nonce()));
     provider.answer_tokens(200, &token_answer(&id_token)).await;
     let response = send(
@@ -315,7 +321,7 @@ async fn a_completed_callback_returns_to_the_page_the_login_named() {
         callback(&started, &format!("code=c1&state={}", started.state())),
     )
     .await;
-    assert_eq!("/systems?fhir=r4", location(&response));
+    assert_eq!("/code-systems?fhir=r4", location(&response));
 }
 
 #[tokio::test]
@@ -339,7 +345,7 @@ async fn a_callback_without_a_sign_in_cookie_is_refused() {
     let state = console(Some(provider.oidc()), "").await;
     let response = send(&state, get("/auth/callback?code=c1&state=s1", &[])).await;
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    assert_eq!("no sign-in is pending", text(response).await);
+    assert_eq!("no_sign_in_pending", stopped(&response).1);
     assert!(provider.requests_at(TOKEN_PATH).await.is_empty());
 }
 
@@ -356,7 +362,7 @@ async fn a_callback_naming_an_unknown_sign_in_is_refused() {
     )
     .await;
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    assert_eq!("no sign-in is pending", text(response).await);
+    assert_eq!("no_sign_in_pending", stopped(&response).1);
 }
 
 #[tokio::test]
@@ -373,10 +379,7 @@ async fn a_callback_whose_state_is_not_the_sign_ins_is_refused_and_spends_it() {
             .any(|cookie| cookie.starts_with(&format!("{SIGN_IN}=;"))),
         "the spent sign-in cookie is removed: {cookies:?}"
     );
-    assert_eq!(
-        "the sign-in state does not match this session",
-        text(response).await
-    );
+    assert_eq!("state_mismatch", stopped(&response).1);
     assert!(
         provider.requests_at(TOKEN_PATH).await.is_empty(),
         "nothing the redirect says is used before its state matches"
@@ -400,10 +403,7 @@ async fn a_callback_without_a_state_is_refused() {
     let started = start(&state, "/login").await;
     let response = send(&state, callback(&started, "code=c1")).await;
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    assert_eq!(
-        "the sign-in state does not match this session",
-        text(response).await
-    );
+    assert_eq!("state_mismatch", stopped(&response).1);
 }
 
 #[tokio::test]
@@ -419,8 +419,10 @@ async fn a_provider_error_with_the_right_state_shows_the_refused_sign_in_page() 
         ),
     )
     .await;
-    assert_eq!(StatusCode::SEE_OTHER, response.status());
-    assert_eq!("/auth/sign-in?state=refused", location(&response));
+    assert_eq!(
+        (StatusCode::UNAUTHORIZED, String::from("rejected")),
+        stopped(&response)
+    );
     assert!(cookie_pair(response.headers(), SESSION).is_none());
 }
 
@@ -448,7 +450,7 @@ async fn a_callback_without_a_code_is_refused() {
     )
     .await;
     assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    assert_eq!("the redirect carries no code", text(response).await);
+    assert_eq!("no_code", stopped(&response).1);
 }
 
 /// The sign-in page a callback lands on when the token endpoint answers
@@ -457,7 +459,7 @@ async fn a_callback_without_a_code_is_refused() {
     clippy::disallowed_types,
     reason = "the test's fixtures and wire assertions are JSON"
 )]
-async fn landing_after_token_answer(status: u16, body: serde_json::Value) -> String {
+async fn landing_after_token_answer(status: u16, body: Value) -> (StatusCode, String) {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "").await;
     let started = start(&state, "/login").await;
@@ -467,17 +469,12 @@ async fn landing_after_token_answer(status: u16, body: serde_json::Value) -> Str
         callback(&started, &format!("code=c1&state={}", started.state())),
     )
     .await;
-    assert_eq!(
-        StatusCode::SEE_OTHER,
-        response.status(),
-        "the callback redirects"
-    );
     assert!(
         cookie_pair(response.headers(), SESSION).is_none(),
         "no session is begun"
     );
     assert_eq!(0, sessions_held(&state), "no session is held");
-    location(&response)
+    stopped(&response)
 }
 
 #[tokio::test]
@@ -487,7 +484,7 @@ async fn landing_after_token_answer(status: u16, body: serde_json::Value) -> Str
 )]
 async fn a_token_endpoint_that_refuses_the_code_shows_the_refused_sign_in_page() {
     assert_eq!(
-        "/auth/sign-in?state=refused",
+        (StatusCode::UNAUTHORIZED, String::from("rejected")),
         landing_after_token_answer(400, json!({"error": "invalid_grant"})).await,
         "the provider answered and refused, so it is not unreachable"
     );
@@ -500,7 +497,7 @@ async fn a_token_endpoint_that_refuses_the_code_shows_the_refused_sign_in_page()
 )]
 async fn a_token_endpoint_that_refuses_the_client_shows_the_refused_sign_in_page() {
     assert_eq!(
-        "/auth/sign-in?state=refused",
+        (StatusCode::BAD_GATEWAY, String::from("not_completed")),
         landing_after_token_answer(401, json!({"error": "invalid_client"})).await
     );
 }
@@ -512,7 +509,7 @@ async fn a_token_endpoint_that_refuses_the_client_shows_the_refused_sign_in_page
 )]
 async fn a_token_answer_without_an_id_token_shows_the_rejected_sign_in_page() {
     assert_eq!(
-        "/auth/sign-in?state=rejected",
+        (StatusCode::BAD_GATEWAY, String::from("not_completed")),
         landing_after_token_answer(200, json!({"access_token": "a", "token_type": "Bearer"})).await,
         "the answer failed the console's checks"
     );
@@ -525,7 +522,7 @@ async fn a_token_answer_without_an_id_token_shows_the_rejected_sign_in_page() {
 )]
 async fn a_token_endpoint_failing_on_its_side_shows_the_unreachable_sign_in_page() {
     assert_eq!(
-        "/auth/sign-in?state=unreachable",
+        (StatusCode::BAD_GATEWAY, String::from("not_completed")),
         landing_after_token_answer(503, json!({"error": "temporarily_unavailable"})).await
     );
 }
@@ -544,7 +541,10 @@ async fn an_unreachable_token_endpoint_shows_the_unreachable_sign_in_page() {
         callback(&started, &format!("code=c1&state={}", started.state())),
     )
     .await;
-    assert_eq!("/auth/sign-in?state=unreachable", location(&response));
+    assert_eq!(
+        (StatusCode::BAD_GATEWAY, String::from("not_completed")),
+        stopped(&response)
+    );
 }
 
 #[tokio::test]
@@ -560,8 +560,10 @@ async fn an_id_token_with_another_nonce_shows_the_rejected_sign_in_page() {
         callback(&started, &format!("code=c1&state={}", started.state())),
     )
     .await;
-    assert_eq!(StatusCode::SEE_OTHER, response.status());
-    assert_eq!("/auth/sign-in?state=rejected", location(&response));
+    assert_eq!(
+        (StatusCode::UNAUTHORIZED, String::from("rejected")),
+        stopped(&response)
+    );
     assert!(cookie_pair(response.headers(), SESSION).is_none());
     assert_eq!(0, sessions_held(&state));
 }
@@ -595,6 +597,7 @@ async fn a_full_session_pool_shows_the_full_sign_in_page() {
     let provider = Provider::start().await;
     let state = console(Some(provider.oidc()), "[session]\nmax_sessions = 1\n").await;
     state
+        .sign_in()
         .sessions()
         .establish(
             &HeaderMap::new(),
@@ -609,7 +612,10 @@ async fn a_full_session_pool_shows_the_full_sign_in_page() {
         callback(&started, &format!("code=c1&state={}", started.state())),
     )
     .await;
-    assert_eq!("/auth/sign-in?state=full", location(&response));
+    assert_eq!(
+        (StatusCode::SERVICE_UNAVAILABLE, String::from("full")),
+        stopped(&response)
+    );
     assert!(cookie_pair(response.headers(), SESSION).is_none());
 }
 
@@ -644,7 +650,7 @@ async fn a_signed_in_reader_s_requests_carry_their_access_token_and_a_visitor_s_
     )
     .await;
     let session = signed_in(&state, &provider).await;
-    send(&state, get("/about", std::slice::from_ref(&session))).await;
+    send(&state, get("/", std::slice::from_ref(&session))).await;
     let signed: Vec<Option<String>> = authorizations(&server).await;
     assert!(!signed.is_empty(), "the page asked the server");
     assert!(
@@ -654,7 +660,7 @@ async fn a_signed_in_reader_s_requests_carry_their_access_token_and_a_visitor_s_
         "{signed:?}"
     );
     server.reset().await;
-    send(&state, get("/about", &[])).await;
+    send(&state, get("/", &[])).await;
     let visitor = authorizations(&server).await;
     assert!(!visitor.is_empty(), "the page asked the server");
     assert!(visitor.iter().all(Option::is_none), "{visitor:?}");
@@ -678,6 +684,10 @@ async fn authorizations(server: &wiremock::MockServer) -> Vec<Option<String>> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test reads the page props as Inertia's client does, as JSON"
+)]
 async fn a_signed_in_page_names_the_reader_and_what_the_token_lets_them_change() {
     let provider = Provider::start().await;
     let oidc = OidcSection {
@@ -686,19 +696,29 @@ async fn a_signed_in_page_names_the_reader_and_what_the_token_lets_them_change()
     };
     let state = console(Some(oidc), "").await;
     let session = signed_in(&state, &provider).await;
-    let page = text(send(&state, get("/about", std::slice::from_ref(&session))).await).await;
-    assert!(page.contains("Synthetic Operator"), "the reader is named");
-    assert!(
-        page.contains("May edit CodeSystem"),
-        "the standing follows the granted scopes"
+    let page = page_props(&state, "/sign-in", std::slice::from_ref(&session)).await;
+    let reader = page.get("reader").expect("the reader prop");
+    assert_eq!(
+        Some("Synthetic Operator"),
+        reader.get("name").and_then(Value::as_str),
+        "the reader is named"
     );
-    assert!(
-        !page.contains("May edit CodeSystem and") && !page.contains("May edit CodeSystem,"),
-        "nothing else"
+    assert_eq!(
+        &serde_json::json!({
+            "editCodeSystems": true,
+            "editValueSets": false,
+            "editConceptMaps": false,
+            "deleteValueSets": false,
+            "sync": false,
+            "admin": false,
+        }),
+        reader.get("abilities").expect("abilities"),
+        "the abilities follow the granted scopes and nothing else"
     );
-    let visitor = text(send(&state, get("/about", &[])).await).await;
-    assert!(
-        !visitor.contains("Synthetic Operator"),
+    let visitor = page_props(&state, "/sign-in", &[]).await;
+    assert_eq!(
+        Some(&Value::Null),
+        visitor.get("reader"),
         "a visitor is no one"
     );
 }

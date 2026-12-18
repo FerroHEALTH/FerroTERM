@@ -128,16 +128,21 @@ version is a conformance fact, not a build detail.
 
 ## Console toolchain
 
-The console (`app/ferroterm-console`) is an axum service that draws every page
-on its server with FerroUI (`ferrohealth-ui`, pinned in the root `Cargo.toml`
-like every other dependency), whose stylesheet, themes and script modules the
-binary carries and serves. It builds with an ordinary `cargo build`: no
-WebAssembly target, no site bundle and no Node. The one tool pinned here is
-the browser its journeys drive.
+The console (`app/ferroterm-console`) is a Laravel for Rust app with Inertia
+and React, drawn with FerroUI's `@ferrohealth/ui`, pinned exactly and moved in
+lockstep with every FerroHEALTH console (`.claude/rules/console-ui.md`).
+`npm ci` installs what `app/ferroterm-console/package-lock.json` locks; the
+rows below are the pins a person moves by hand. Playwright's browser is the
+Chromium build its locked release names, installed in the `console` job of
+`ci.yml`. `scripts/checks/versions.sh` reads each pin back from the file its
+row names.
 
-| Item | Pin |
-|---|---|
-| Chrome for Testing | 159.0.8154.59 with its chromedriver, installed by `browser-actions/setup-chrome` in the `ui-e2e` job of `ci.yml`, and on a developer machine by `scripts/release/journey-tools.sh`, which checks each zip against its SHA-256 |
+| Item | Pin | Repeated in |
+|---|---|---|
+| Laravel for Rust (`laravel-rust`) | `=0.4.0` | `Cargo.toml` |
+| FerroUI (`@ferrohealth/ui`) | `0.8.0` | `app/ferroterm-console/package.json` |
+| Node.js | `26.15.0` | `app/ferroterm-console/.node-version` |
+| Playwright | `1.66.1` | `app/ferroterm-console/package.json` |
 
 ## CI tools
 

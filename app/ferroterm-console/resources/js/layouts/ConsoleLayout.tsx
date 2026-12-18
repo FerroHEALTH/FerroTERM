@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import {
+    AppShell,
+    LinkProvider,
+    useSessionWatch,
+    type CommandSection,
+    type Crumb,
+    type LinkProps,
+    type NavGroup,
+} from '@ferrohealth/ui';
+import { Link, router, usePage } from '@inertiajs/react';
+import {
+    ColumnsIcon,
+    DatabaseIcon,
+    FileIcon,
+    HistoryIcon,
+    LayoutGridIcon,
+    NetworkIcon,
+    PlayIcon,
+    SearchIcon,
+    WorkflowIcon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { languages, useConsoleMessages } from '@/lang';
+import { product, siblings } from '@/lib/brand';
+import { changeLanguage, isSignedIn, signOut } from '@/lib/session';
+
+/** An Inertia visit for every link the shell draws. Prefetch stays off. */
+function InertiaLink(props: Readonly<LinkProps>) {
+    return <Link {...props} />;
+}
+
+/** Whether `href` is the page `url` shows, or a page under it. */
+export function within(url: string, href: string): boolean {
+    const path = url.split('?')[0] ?? url;
+    return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
+}
+
+/** The sidebar of the design's NAV: Terminology, Operations, Content and Server. */
+function useNav(url: string): NavGroup[] {
+    const t = useConsoleMessages().nav;
+    const item = (title: string, href: string, icon: ReactNode) => ({ title, href, icon, isActive: within(url, href) });
+    const sub = (title: string, href: string) => ({ title, href, isActive: within(url, href) });
+    const group = (title: string, icon: ReactNode, items: ReturnType<typeof sub>[]) => ({
+        title,
+        icon,
+        isActive: items.some((entry) => entry.isActive),
+        defaultOpen: items.some((entry) => entry.isActive),
+        items,
+    });
+    return [
+        {
+            label: t.terminology,
+            items: [
+                item(t.overview, '/', <LayoutGridIcon aria-hidden="true" />),
+                item(t.codeSystems, '/code-systems', <DatabaseIcon aria-hidden="true" />),
+                group(t.concepts, <SearchIcon aria-hidden="true" />, [
+                    sub(t.search, '/concepts'),
+                    sub(t.hierarchy, '/hierarchy'),
+                ]),
+                item(t.valueSets, '/value-sets', <ColumnsIcon aria-hidden="true" />),
+                item(t.conceptMaps, '/concept-maps', <WorkflowIcon aria-hidden="true" />),
+                item(t.history, '/history', <HistoryIcon aria-hidden="true" />),
+            ],
+        },
+        {
+            label: t.operations,
+            items: [
+                group(t.run, <PlayIcon aria-hidden="true" />, [
+                    sub(t.operations, '/operations'),
+                    sub(t.translate, '/translate'),
+                ]),
+            ],
+        },
+        {
+            label: t.content,
+            items: [
+                group(t.imports, <FileIcon aria-hidden="true" />, [
+                    sub(t.releases, '/releases'),
+                    sub(t.syncRuns, '/sync-runs'),
+                ]),
+            ],
+        },
+        {
+            label: t.server,
+            items: [
+                group(t.monitoring, <NetworkIcon aria-hidden="true" />, [
+                    sub(t.serverPage, '/server'),
+                    sub(t.usage, '/usage'),
+                    sub(t.audit, '/audit'),
+                ]),
+            ],
+        },
+    ];
+}
+
+/** The ⌘K menu's pages: every sidebar page, by its title. */
+function useCommands(nav: readonly NavGroup[]): CommandSection[] {
+    return nav.map((group) => ({
+        heading: group.label ?? '',
+        entries: group.items.flatMap((item) =>
+            item.items
+                ? item.items.map((entry) => ({ id: entry.href, title: entry.title, href: entry.href, icon: item.icon }))
+                : [{ id: item.href, title: item.title, href: item.href, icon: item.icon }],
+        ),
+    }));
+}
+
+/** The console frame around every page: a visitor reads, a signed-in reader edits. */
+export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Crumb[]; children: ReactNode }>) {
+    const page = usePage();
+    const { reader, session, locale, site } = page.props;
+    const t = useConsoleMessages();
+    const nav = useNav(page.url);
+    useSessionWatch({
+        session: session ?? null,
+        isSignedIn,
+        onEnded: () => window.location.assign('/session-expired'),
+    });
+    return (
+        <LinkProvider link={InertiaLink}>
+            <AppShell
+                product={product}
+                products={siblings(site?.products ?? [])}
+                organisation={site?.organisation ?? ''}
+                nav={nav}
+                links={{
+                    settingsHref: '/settings',
+                    helpHref: '/help',
+                    active: within(page.url, '/settings') ? 'settings' : within(page.url, '/help') ? 'help' : undefined,
+                }}
+                user={{
+                    name: reader?.name ?? (reader ? t.reader.signedIn : t.reader.visitor),
+                    role: reader ? t.reader.signedIn : t.reader.visitor,
+                }}
+                account={{
+                    profileHref: site?.profile_url ?? '/preferences',
+                    preferencesHref: '/preferences',
+                    languages,
+                    language: locale ?? 'en',
+                    onLanguageChange: changeLanguage,
+                    onSignOut: reader ? signOut : () => router.visit('/sign-in'),
+                }}
+                crumbs={crumbs}
+                commands={useCommands(nav)}
+                shortcuts={[]}
+                onNavigate={(href) => router.visit(href)}
+            >
+                {children}
+            </AppShell>
+        </LinkProvider>
+    );
+}

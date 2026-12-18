@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 //! Emits the evidence the console ships, from the repository's own committed
-//! files, and the enum of the console's messages, from its English catalog.
+//! files.
 //!
 //! The evidence screen states figures about this build: how many cases of the
 //! HL7 terminology ecosystem suite each mode passes, and the latency bars the
@@ -62,84 +62,6 @@ fn main() {
     if let Err(error) = fs::write(&path, source) {
         println!("cargo::warning=cannot write {}: {error}", path.display());
     }
-    let messages = Path::new(&out_dir).join("messages.rs");
-    if let Err(error) = fs::write(&messages, messages_source()) {
-        println!(
-            "cargo::warning=cannot write {}: {error}",
-            messages.display()
-        );
-    }
-}
-
-/// The English catalog, which names every message the console draws.
-const CATALOG_FILE: &str = "locales/en/ferroterm-console.ftl";
-
-/// The `Msg` enum of every message the English catalog declares, one variant
-/// per message id, so a lookup of a message the catalog lacks fails to compile.
-///
-/// A message is a line that starts with its id and an equals sign (Project
-/// Fluent, the syntax guide); comments, attributes and continuation lines are
-/// skipped. An unreadable catalog writes a `compile_error!`.
-fn messages_source() -> String {
-    println!("cargo:rerun-if-changed={CATALOG_FILE}");
-    let text = match fs::read_to_string(CATALOG_FILE) {
-        Ok(text) => text,
-        Err(error) => return format!("compile_error!(\"cannot read {CATALOG_FILE}: {error}\");"),
-    };
-    let ids: Vec<&str> = text
-        .lines()
-        .filter_map(|line| line.split_once(" =").map(|(id, _)| id))
-        .filter(|id| {
-            id.starts_with(|first: char| first.is_ascii_lowercase())
-                && id
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-        })
-        .collect();
-    let mut seen = std::collections::BTreeSet::new();
-    if let Some(twice) = ids.iter().find(|id| !seen.insert(**id)) {
-        return format!("compile_error!(\"{CATALOG_FILE} declares the message {twice} twice\");");
-    }
-    // NOTE: FerroUI's number formatter reads the `number-` marks by id from the
-    // catalog itself, so no console code names them and they have no variant.
-    let ids: Vec<&str> = ids
-        .into_iter()
-        .filter(|id| !id.starts_with("number-"))
-        .collect();
-    let mut out = String::from(
-        "/// A message of the console's catalog, by its id.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub(crate) enum Msg {\n",
-    );
-    for id in &ids {
-        line(
-            &mut out,
-            &format!("    /// The message `{id}`.\n    {},", variant(id)),
-        );
-    }
-    out.push_str("}\n\nimpl Msg {\n    /// Every message, in the catalog's order.\n    #[cfg(test)]\n    pub(crate) const ALL: &[Self] = &[\n");
-    for id in &ids {
-        line(&mut out, &format!("        Self::{},", variant(id)));
-    }
-    out.push_str("    ];\n\n    /// The message's id in the catalog.\n    #[must_use]\n    #[expect(clippy::too_many_lines, reason = \"one arm per catalog message, written by build.rs\")]\n    pub(crate) const fn id(self) -> &'static str {\n        match self {\n");
-    for id in &ids {
-        line(
-            &mut out,
-            &format!("            Self::{} => {id:?},", variant(id)),
-        );
-    }
-    out.push_str("        }\n    }\n}\n");
-    out
-}
-
-/// The variant name of the message id `id`: each hyphenated word capitalised.
-fn variant(id: &str) -> String {
-    id.split('-')
-        .map(|word| {
-            let mut letters = word.chars();
-            letters.next().map_or_else(String::new, |first| {
-                first.to_ascii_uppercase().to_string() + letters.as_str()
-            })
-        })
-        .collect()
 }
 
 /// The generated source, refusing to compile, with `reason` as the failure.

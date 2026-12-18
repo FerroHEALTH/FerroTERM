@@ -25,10 +25,10 @@ const ROOT: &str = "https://tx.example.org";
 
 /// The console's state, whose upstream client reaches the FHIR server at
 /// `base`.
-async fn console_at(base: &str) -> crate::server::ConsoleState {
+async fn console_at(base: &str) -> crate::state::ConsoleState {
     let mut config = crate::config::Config::default();
     config.ferroterm.server.url = ferrohealth_secret::secret_url::SecretUrl::new(base);
-    crate::server::ConsoleState::new(config.resolve().expect("the settings resolve"))
+    crate::state::ConsoleState::new(config.resolve().expect("the settings resolve"))
         .await
         .expect("the clients build")
 }
@@ -36,7 +36,7 @@ async fn console_at(base: &str) -> crate::server::ConsoleState {
 /// Runs `run` with a client reaching the server through `state`, as the
 /// request carrying `cookie` does.
 async fn served<T, F: Future<Output = T>>(
-    state: crate::server::ConsoleState,
+    state: crate::state::ConsoleState,
     cookie: Option<&str>,
     run: impl FnOnce(FhirClient) -> F,
 ) -> T {
@@ -47,7 +47,12 @@ async fn served<T, F: Future<Output = T>>(
             http::HeaderValue::from_str(cookie).expect("a cookie header"),
         );
     }
-    let held = state.sessions().held(&headers).expect("usable").value;
+    let held = state
+        .sign_in()
+        .sessions()
+        .held(&headers)
+        .expect("usable")
+        .value;
     let upstream = crate::upstream::Upstream::of(&state, &held);
     run(FhirClient::new(ROOT.to_owned()).with_upstream(upstream)).await
 }
@@ -285,9 +290,7 @@ async fn a_validation_reads_the_result_the_server_answers() {
     })
     .await
     .expect("an answer");
-    let validation = document
-        .value
-        .validation(&ferrohealth_ui::i18n::Locale::default());
+    let validation = document.value.validation();
     assert_eq!(
         Some(false),
         validation.result,
@@ -339,6 +342,7 @@ async fn a_basic_sign_in_s_request_carries_its_credential_and_a_visitor_s_none()
     let state = console_at(&server.uri()).await;
     let signed_in = SignedIn::basic("operator", Secret::new("synthetic-password"));
     let set = state
+        .sign_in()
         .sessions()
         .establish(&http::HeaderMap::new(), signed_in);
     // NOTE: RFC 6265 §5.4: the attributes after the pair read as no cookie of the console's.

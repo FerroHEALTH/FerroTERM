@@ -49,7 +49,7 @@ certification.
 
 ## What FerroTERM does
 
-The listeners of the server, the sync service and the console come from
+The listeners of the server and the sync service come from
 `ferrohealth-server` 0.16.1, which offers X25519MLKEM768 first in the TLS
 1.3 key exchange, then X25519, P-256 and P-384 for a peer that lacks the
 hybrid group. Its outbound `TlsClient` takes the same order, and every
@@ -57,10 +57,12 @@ outbound client FerroTERM builds goes through it by way of
 `ferrohealth-smart`'s `OutboundClient`. An outbound client verifies a chain to
 a root of its table's `trust_roots_file` or `trust_roots_without_revocation_file`
 with webpki, which takes ML-DSA certificates (RFC 9881) on every operating
-system, and any other chain with the platform's verifier. The three
-binaries start through its `run::Run`, which installs that provider as the
-rustls process default before the job runs (`ferrohealth-server` 0.16.5), so
-the clients built on the default provider take the same order: the family
+system, and any other chain with the platform's verifier. The server
+and the sync service start through its `run::Run`, which installs that
+provider as the rustls process default before the job runs
+(`ferrohealth-server` 0.16.5), and the console installs the same provider
+before it builds its clients, so the clients built on the default provider
+take the same order: the family
 clients (issuer key sets, the console's OpenID Provider, token endpoints, the
 OTLP export and the usage report). The WHO ICD-API client of
 `ferroterm-build`, which links no family crate, takes the same order from the
@@ -68,6 +70,7 @@ process default that binary installs itself (`ferroterm_build::tls`).
 rustls's own default order since 0.23.48 puts P-384 before X25519, and no
 manifest enables the `prefer-post-quantum` feature, which that release
 retired.
+The console speaks plain HTTP behind an ingress that terminates TLS.
 
 Tests show both server listeners agreeing on X25519MLKEM768 with a client
 that offers it and on X25519 with one that does not
@@ -186,8 +189,8 @@ it.
 <!-- post-quantum table -->
 | Use | Algorithm | Safe | Post-quantum standard | Location |
 |---|---|---|---|---|
-| TLS 1.3 key exchange of the listeners: the server's FHIR and admin listeners, the sync service's admin listener and the console | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls, app/ferroterm-server/src/lib.rs, app/ferroterm-sync/src/cli.rs, app/ferroterm-console/src/server.rs` |
-| TLS 1.3 key exchange of the outbound clients FerroTERM builds: the console's clients of the server, the sync service and the admin listener, the sync service's reload, revalidation and webhook clients, and the NTS add-on with a service that speaks TLS 1.3 | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart client outbound, app/ferroterm-console/src/server.rs, app/ferroterm-sync/src/reload.rs, app/ferroterm-sync/src/revalidate.rs, app/ferroterm-sync/src/webhook.rs, addons/nts/src/source.rs` |
+| TLS 1.3 key exchange of the listeners: the server's FHIR and admin listeners and the sync service's admin listener | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls, app/ferroterm-server/src/lib.rs, app/ferroterm-sync/src/cli.rs` |
+| TLS 1.3 key exchange of the outbound clients FerroTERM builds: the console's clients of the server, the sync service and the admin listener, the sync service's reload, revalidation and webhook clients, and the NTS add-on with a service that speaks TLS 1.3 | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart client outbound, app/ferroterm-console/src/state.rs, app/ferroterm-console/src/command.rs (install_tls_provider), app/ferroterm-sync/src/reload.rs, app/ferroterm-sync/src/revalidate.rs, app/ferroterm-sync/src/webhook.rs, addons/nts/src/source.rs` |
 | TLS 1.3 key exchange of the WHO ICD-API client of the offline build | X25519MLKEM768 first (the process default its binary installs); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `crates/icd11/src/api.rs, tools/ferroterm-build/src/tls.rs` |
 | TLS 1.3 key exchange of the family clients: the issuer key sets, the console's OpenID Provider, the token endpoints, the OTLP export, the FerroPULSE usage report (TLS 1.3 alone since ferrohealth-usage-report 0.8.0, pinned at 0.9.1) and the CRL and OCSP sources of the revocation check (since ferrohealth-server 0.16.2, pinned at 0.16.5) | X25519MLKEM768 first (the process default its binary installs); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart, ferrohealth-session, ferrohealth-telemetry, ferrohealth-usage-report reporter, ferrohealth-server revocation` |
 | TLS 1.2 key exchange where min_version lowers the floor (a listener, an outbound table or [usage_report]), and of the NTS add-on, whose default minimum is TLS 1.2 because terminologieserver.nl speaks only TLS 1.2 | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-server tls (min_version), ferrohealth-usage-report section (min_version), addons/nts/src/config.rs (RFC 9851 §2: TLS 1.2 gets no post-quantum key exchange)` |
@@ -198,8 +201,8 @@ it.
 | Access token and DPoP proof verification with [auth] post_quantum_only = true | ML-DSA-44, ML-DSA-65 or ML-DSA-87 (AKP) alone; off (the default), RS256, RS384, PS256, PS384, ES256 and ES384, and an ML-DSA parameter set where an algorithms list names it | yes | RFC 9964 | `ferrohealth-smart config, ferrohealth-smart resource, app/ferroterm-server/src/smart/mod.rs, app/ferroterm-sync/src/auth.rs` |
 | Client assertions of the outbound client credentials grant (private_key_jwt) with an ML-DSA key, as the examples configure it | ML-DSA-44, ML-DSA-65 or ML-DSA-87, the parameter set of the key (ML-DSA-65 in the examples); with a classical key RS384 by default, RS256 to PS512, ES256, ES384 or EdDSA | yes | RFC 9964 | `ferrohealth-smart client assertion, app/ferroterm-sync/src/revalidate.rs, addons/nts/src/source.rs` |
 | DPoP proofs of the outbound client credentials grant with an ML-DSA DPoP key, as the examples configure it | ML-DSA-44, ML-DSA-65 or ML-DSA-87, the parameter set of the key (ML-DSA-65 in the examples); with a P-256 or P-384 key ES256 or ES384 | yes | RFC 9964 | `ferrohealth-smart client dpop, app/ferroterm-sync/src/reload.rs, addons/nts/src/source.rs` |
-| Console sign-in ID token verification with [jose] post_quantum_only = true | ML-DSA-44, ML-DSA-65 or ML-DSA-87 alone; off (the default), those beside RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384 and EdDSA | yes | RFC 9964 | `ferrohealth-smart oidc, app/ferroterm-console/src/config/mod.rs, app/ferroterm-console/src/server.rs` |
-| Console sign-in PKCE challenge | SHA-256 (S256) | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart oidc, app/ferroterm-console/src/server.rs` |
+| Console sign-in ID token verification with [jose] post_quantum_only = true | ML-DSA-44, ML-DSA-65 or ML-DSA-87 alone; off (the default), those beside RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384 and EdDSA | yes | RFC 9964 | `ferrohealth-smart oidc, app/ferroterm-console/src/config/mod.rs, app/ferroterm-console/src/state.rs` |
+| Console sign-in PKCE challenge | SHA-256 (S256) | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart oidc, ferrohealth-session routes` |
 | Basic password hashing | Argon2id | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart basic, app/ferroterm-server/src/smart/mod.rs, app/ferroterm-sync/src/auth.rs` |
 | Syndication download checksums where the feed publishes a SHA-256 | SHA-256 | yes | NIST IR 8547 4.1.3 | `crates/terminology-syndication/src/download.rs, crates/terminology-syndication/src/model.rs` |
 | Syndication download checksums where the feed publishes only sct:md5Hash | MD5, accepted because the publisher offers no other digest: SNOMED International's MLDS feed publishes only sct:md5Hash, while the Ontoserver feeds (NCTS, NHS England) publish ncts:sha256Hash (crates/terminology-syndication/vendor/feeds) | no | NIST IR 8547 4.1.3 | `crates/terminology-syndication/src/download.rs, crates/terminology-syndication/src/model.rs` |

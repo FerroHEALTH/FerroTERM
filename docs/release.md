@@ -57,7 +57,6 @@ cut follows, in order.
    ```sh
    bash scripts/checks/versions.sh
    bash scripts/checks/comment-style.sh --all
-   bash scripts/checks/stray-literals.sh app/ferroterm-console/src
    bash scripts/checks/duplication.sh
    bash scripts/checks/file-size.sh
    bash scripts/checks/spdx-headers.sh
@@ -73,7 +72,6 @@ cut follows, in order.
    bash scripts/checks/code-systems.sh
    bash scripts/checks/bench-table.sh check
    bash scripts/checks/console-boundary.sh
-   bash scripts/checks/console-tokens.sh
    bash scripts/checks/addon-boundary.sh
    bash scripts/checks/no-client-in-server.sh
    bash scripts/checks/changelog-guard.sh origin/main HEAD

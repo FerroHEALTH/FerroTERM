@@ -4,7 +4,6 @@
 //! The checked settings the console runs on, resolved from the written
 //! [`Config`] with every `_file` secret read.
 
-use std::net::SocketAddr;
 use std::time::Duration;
 
 use ferrohealth_config::loader::Loaded;
@@ -15,21 +14,16 @@ use ferrohealth_session::config::session::{SessionSection, SessionSettings};
 use ferrohealth_smart::config::ServerTls;
 use ferrohealth_smart::config::credentials::CredentialsSection;
 use ferrohealth_smart::config::endpoint::EndpointSection;
-use ferrohealth_telemetry::section::TelemetrySection;
-use ferrohealth_ui::i18n::Locale;
 use url::Url;
 
 use crate::config::error::Error;
-use crate::config::{Config, Jose};
+use crate::config::{Config, Jose, Site};
 
 /// The resolved configuration.
 #[derive(Debug, Clone)]
 pub struct Settings {
-    /// The socket address the console listens on.
-    pub listen: SocketAddr,
-    /// The locale a page renders in when the request names none the
-    /// console's catalog holds.
-    pub locale: Locale,
+    /// `[site]` as written, checked.
+    pub site: Site,
     /// The terminology server the console is a client of.
     pub ferroterm: FerrotermSettings,
     /// `[session]` as written, which the Configuration page shows.
@@ -44,8 +38,6 @@ pub struct Settings {
     /// Where each key took its value from, and the configuration file the
     /// settings were read from, which the Configuration page names.
     pub provenance: Provenance,
-    /// The console log.
-    pub telemetry: TelemetrySection,
 }
 
 impl Settings {
@@ -119,9 +111,7 @@ impl Config {
     /// Checks every value and reads every `_file` secret.
     ///
     /// # Errors
-    /// Returns [`Error::Address`] for a listen address that does not parse,
-    /// [`Error::Locale`] for a `server.locale` that is no language tag,
-    /// [`Error::Missing`], [`Error::Url`] and [`Error::UrlShape`] for a URL
+    /// Returns [`Error::Missing`], [`Error::Url`] and [`Error::UrlShape`] for a URL
     /// that is absent, does not parse or is not one its key admits,
     /// [`Error::Endpoint`] for an endpoint table whose timeout or retry
     /// breaks a rule, [`Error::Credentials`] for one with a credential of its
@@ -131,18 +121,6 @@ impl Config {
     /// `session.secure_cookie = false` on a console that is not `http` on
     /// loopback.
     pub fn resolve(&self) -> Result<Settings, Error> {
-        let listen = self
-            .server
-            .listen
-            .parse()
-            .map_err(|source| Error::Address {
-                key: String::from("server.listen"),
-                source,
-            })?;
-        let locale = Locale::parse(&self.server.locale).map_err(|source| Error::Locale {
-            key: String::from("server.locale"),
-            source,
-        })?;
         let base = endpoint_url("ferroterm.server", &self.ferroterm.server)?;
         let public = self
             .ferroterm
@@ -189,9 +167,14 @@ impl Config {
             });
         }
         let origin = redirect.map(|redirect| redirect.origin().ascii_serialization());
+        if let Some(profile) = &self.site.profile_url {
+            base_url("site.profile_url", profile)?;
+        }
+        for sibling in &self.site.products {
+            base_url("site.products.url", &sibling.url)?;
+        }
         Ok(Settings {
-            listen,
-            locale,
+            site: self.site.clone(),
             ferroterm: FerrotermSettings {
                 base,
                 public,
@@ -211,7 +194,6 @@ impl Config {
                 origin,
             },
             provenance: Provenance::default(),
-            telemetry: self.telemetry.clone(),
         })
     }
 }
@@ -491,11 +473,11 @@ mod tests {
     #[test]
     fn an_override_into_a_value_that_is_no_table_is_refused() {
         let environment = BTreeMap::from([(
-            String::from("FERROTERM_CONSOLE__SERVER__LISTEN__PORT"),
+            String::from("FERROTERM_CONSOLE__FERROTERM__PUBLIC_URL__PORT"),
             String::from("x"),
         )]);
         let error = Config::from_sources(
-            Some("[server]\nlisten = \"127.0.0.1:3000\"\n"),
+            Some("[ferroterm]\npublic_url = \"https://terminology.example/\"\n"),
             &environment,
         )
         .expect_err("a key under a value is refused");
@@ -514,8 +496,8 @@ mod tests {
                 String::from("false"),
             ),
             (
-                String::from("FERROTERM_CONSOLE__SERVER__LISTEN"),
-                String::from("0.0.0.0:3000"),
+                String::from("FERROTERM_CONSOLE__FERROTERM__PUBLIC_URL"),
+                String::from("https://terminology.example/"),
             ),
         ]);
         let config = Config::from_sources(None, &environment).expect("reads");
@@ -524,7 +506,10 @@ mod tests {
             config.ferroterm.server.timeout.get()
         );
         assert!(!config.session.secure_cookie);
-        assert_eq!("0.0.0.0:3000", config.server.listen);
+        assert_eq!(
+            Some("https://terminology.example/"),
+            config.ferroterm.public_url.as_deref()
+        );
     }
 
     #[test]
@@ -635,26 +620,14 @@ mod tests {
     }
 
     #[test]
-    fn the_locale_is_english_unless_configured_and_a_bad_tag_is_refused_by_key() {
-        let settings = Config::from_sources(None, &BTreeMap::new())
-            .expect("the defaults read")
-            .resolve()
-            .expect("the defaults resolve");
-        assert_eq!("en", settings.locale.tag());
-        let configured =
-            Config::from_sources(Some("[server]\nlocale = \"en-GB\"\n"), &BTreeMap::new())
-                .expect("the tree reads")
-                .resolve()
-                .expect("a language tag resolves");
-        assert_eq!("en-GB", configured.locale.tag());
-        let refused =
-            Config::from_sources(Some("[server]\nlocale = \"not a tag\"\n"), &BTreeMap::new())
-                .expect("the tree reads")
-                .resolve()
-                .expect_err("no language tag");
-        assert!(
-            matches!(&refused, Error::Locale { key, .. } if key == "server.locale"),
-            "{refused:?}"
-        );
+    fn a_server_or_telemetry_table_is_refused_since_laravel_owns_the_listener_and_the_log() {
+        for text in [
+            "[server]\nlisten = \"127.0.0.1:3000\"\n",
+            "[telemetry]\nformat = \"json\"\n",
+        ] {
+            let error = Config::from_sources(Some(text), &BTreeMap::new())
+                .expect_err("an unknown table is refused");
+            assert!(matches!(error, Error::Load(_)), "{error:?}");
+        }
     }
 }

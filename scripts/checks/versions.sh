@@ -361,25 +361,31 @@ else
   note "no Cargo.toml, Cargo.lock, or docs/VERSIONS.md yet — skipped"
 fi
 
-# --- the console's journey browser (docs/VERSIONS.md <-> the script <-> the workflows) ---
-echo "== console journey browser (docs/VERSIONS.md <-> the script <-> the workflows)"
+# --- the console's stack (docs/VERSIONS.md <-> Cargo.toml, package.json, .node-version) ---
+echo "== console stack (docs/VERSIONS.md <-> the files each row names)"
 if [[ -d app/ferroterm-console ]] && [[ -f docs/VERSIONS.md ]]; then
-  pin_chrome="$(sed -n 's/^| Chrome for Testing | \([0-9][0-9.]*\) .*/\1/p' docs/VERSIONS.md | head -n1)"
-  if [[ -z "$pin_chrome" ]]; then
-    bad "docs/VERSIONS.md lacks the Console toolchain row for Chrome for Testing"
-  else
-    tools_chrome="$(sed -n 's/^chrome_version="\([0-9][0-9.]*\)"/\1/p' scripts/release/journey-tools.sh | head -n1)"
-    [[ "$tools_chrome" == "$pin_chrome" ]] \
-      || bad "journey-tools.sh Chrome (${tools_chrome:-unset}) != docs/VERSIONS.md pin ($pin_chrome)"
-    # Every workflow that installs the journeys' browser installs the pinned version.
-    for wf in .github/workflows/ci.yml .github/workflows/sonar.yml; do
-      [[ -f "$wf" ]] || continue
-      while read -r got; do
-        [[ "$got" == "$pin_chrome" ]] || bad "$wf installs Chrome $got, docs/VERSIONS.md pins $pin_chrome"
-      done < <(sed -n 's/^[[:space:]]*chrome-version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' "$wf")
-    done
-    [[ "$fail" -ne 0 ]] || note "OK: Chrome $pin_chrome"
-  fi
+  # The pin cell of a Console toolchain row, without its backticks.
+  console_pin() {
+    awk -F'|' -v item="$1" '$2 ~ item { gsub(/[ `]/, "", $3); print $3; exit }' docs/VERSIONS.md
+  }
+  # The exact version package.json names for `package`.
+  package_pin() {
+    jq -r --arg name "$1" '(.dependencies // {})[$name] // (.devDependencies // {})[$name] // empty' \
+      app/ferroterm-console/package.json
+  }
+  want="$(console_pin 'Laravel for Rust')"
+  got="$(sed -n 's/^laravel-rust = { version = "\([^"]*\)".*/\1/p; s/^laravel-rust = "\([^"]*\)".*/\1/p' Cargo.toml | head -n1)"
+  [[ -n "$want" && "$got" == "$want" ]] || bad "Cargo.toml pins laravel-rust at ${got:-nothing}, docs/VERSIONS.md ${want:-nothing}"
+  want="$(console_pin 'FerroUI')"
+  got="$(package_pin '@ferrohealth/ui')"
+  [[ -n "$want" && "$got" == "$want" ]] || bad "package.json pins @ferrohealth/ui at ${got:-nothing}, docs/VERSIONS.md ${want:-nothing}"
+  want="$(console_pin 'Node.js')"
+  got="$(tr -d "$BLANKS" < app/ferroterm-console/.node-version 2> /dev/null || true)"
+  [[ -n "$want" && "$got" == "$want" ]] || bad ".node-version is ${got:-missing}, docs/VERSIONS.md pins Node.js ${want:-nothing}"
+  want="$(console_pin 'Playwright')"
+  got="$(package_pin '@playwright/test')"
+  [[ -n "$want" && "$got" == "$want" ]] || bad "package.json pins @playwright/test at ${got:-nothing}, docs/VERSIONS.md ${want:-nothing}"
+  [[ "$fail" -ne 0 ]] || note "OK: the console's stack agrees with docs/VERSIONS.md"
 else
   note "no console crate yet — skipped"
 fi

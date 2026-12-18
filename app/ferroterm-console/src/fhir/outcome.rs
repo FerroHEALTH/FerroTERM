@@ -7,7 +7,6 @@
 //! answered, and keeps of it what it renders.
 
 use crate::fhir::release::Reads;
-use crate::locale::{Msg, tr};
 
 /// What a page draws of the `OperationOutcome` a FHIR server refused with,
 /// read from the one its release decoded.
@@ -44,14 +43,14 @@ pub(crate) struct Classification {
 }
 
 /// One issue flattened into the three strings a reader is shown.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
 pub(crate) struct IssueLine {
     /// The severity word, so the meaning is never carried by colour alone.
     pub(crate) severity: String,
     /// The `IssueType` code.
     pub(crate) code: String,
     /// The server's own wording, never a paraphrase.
-    pub(crate) text: String,
+    pub(crate) text: Option<String>,
     /// The codes of `issue.details`, each as `system#code`.
     pub(crate) details: Vec<String>,
 }
@@ -63,13 +62,13 @@ impl Outcome {
     }
 
     /// Flattens the outcome into the lines a reader is shown.
-    pub(crate) fn lines(&self, locale: &ferrohealth_ui::i18n::Locale) -> Vec<IssueLine> {
+    pub(crate) fn lines(&self) -> Vec<IssueLine> {
         self.issues
             .iter()
             .map(|issue| IssueLine {
                 severity: issue.severity_word(),
                 code: issue.code.clone().unwrap_or_else(|| "unknown".to_owned()),
-                text: issue.text(locale),
+                text: issue.text(),
                 details: issue
                     .classifications
                     .iter()
@@ -94,11 +93,10 @@ impl OutcomeIssue {
     /// (<https://hl7.org/fhir/R4B/operationoutcome.html>): the first is the
     /// message written for a person. An issue carrying neither still produces
     /// a line, so a refusal never renders as nothing.
-    pub(crate) fn text(&self, locale: &ferrohealth_ui::i18n::Locale) -> String {
+    pub(crate) fn text(&self) -> Option<String> {
         self.details_text
             .clone()
             .or_else(|| self.diagnostics.clone())
-            .unwrap_or_else(|| tr(locale, Msg::ServerSentNoDiagnostic).clone())
     }
 }
 
@@ -239,11 +237,11 @@ mod tests {
                  "diagnostics":"lookup failed"}]}"#,
         );
         assert_eq!(
-            outcome.lines(&ferrohealth_ui::i18n::Locale::default()),
+            outcome.lines(),
             vec![IssueLine {
                 severity: "error".to_owned(),
                 code: "not-found".to_owned(),
-                text: "Unknown code system http://example.org/cs".to_owned(),
+                text: Some("Unknown code system http://example.org/cs".to_owned()),
                 details: Vec::new(),
             }],
             "details.text is the message written for a person"
@@ -261,10 +259,7 @@ mod tests {
                  "text":"the expansion is too large"}}]}"#,
         );
         assert_eq!(
-            outcome
-                .lines(&ferrohealth_ui::i18n::Locale::default())
-                .first()
-                .map(|line| line.details.clone()),
+            outcome.lines().first().map(|line| line.details.clone()),
             Some(vec![
                 "http://hl7.org/fhir/tools/CodeSystem/tx-issue-type#too-costly".to_owned(),
                 "bare".to_owned(),
@@ -280,10 +275,7 @@ mod tests {
                 {"severity":"warning","code":"invalid","diagnostics":"count must be >= 0"}]}"#,
         );
         assert_eq!(
-            outcome
-                .lines(&ferrohealth_ui::i18n::Locale::default())
-                .first()
-                .map(|line| line.text.clone()),
+            outcome.lines().first().and_then(|line| line.text.clone()),
             Some("count must be >= 0".to_owned()),
             "the fallback is the server's diagnostic, not a paraphrase"
         );
@@ -293,9 +285,7 @@ mod tests {
     fn an_issue_with_no_wording_still_produces_a_line() {
         let outcome = parse(r#"{"issue":[{"severity":"fatal","code":"exception"}]}"#);
         assert_eq!(
-            outcome
-                .lines(&ferrohealth_ui::i18n::Locale::default())
-                .len(),
+            outcome.lines().len(),
             1,
             "a refusal never renders as nothing"
         );
@@ -308,9 +298,9 @@ mod tests {
                          {"severity":"error","code":"not-found","diagnostics":"second"}]}"#,
         );
         let texts: Vec<String> = outcome
-            .lines(&ferrohealth_ui::i18n::Locale::default())
+            .lines()
             .into_iter()
-            .map(|line| line.text)
+            .filter_map(|line| line.text)
             .collect();
         assert_eq!(
             texts,

@@ -1,0 +1,8 @@
+/* SPDX-FileCopyrightText: Cadasto B.V. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+
+@import 'tailwindcss';
+@import '@ferrohealth/ui/styles.css';
+@import '@ferrohealth/ui/themes/ferroterm.css';
+
+@source '../js';

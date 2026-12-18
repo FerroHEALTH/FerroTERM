@@ -85,16 +85,13 @@ server. Every crate carries its own `CLAUDE.md` with crate-local discipline.
   member that may link an `addons/*` crate. Designed in
   `website/book/src/operate/sync.md`, tracked under issue #579.
 - `app/ferroterm-console`: the FerroTERM Console, its own binary and image
-  (`ferroterm-console`, `docker/console/Dockerfile`): every page drawn on its
-  own server with the shared FerroHEALTH components of `ferrohealth-ui` and
-  complete with no script, and a backend-for-frontend in front of the server: it
-  signs the reader in with OpenID Connect and calls the FHIR API server to
-  server, so no token reaches the browser. A pure FHIR client that depends on
-  no other crate in the workspace, which `scripts/checks/console-boundary.sh`
-  enforces. One binary carries the whole console: FerroUI's stylesheet,
-  modules and brand assets are served from the library under
-  `/ferrohealth-ui/<version>/`. The terminology server serves no UI.
-  Designed in `docs/console.md`.
+  (`ferroterm-console`, `docker/console/Dockerfile`): a Laravel for Rust app
+  with Inertia and React, drawn with FerroUI's `@ferrohealth/ui`, and a
+  backend-for-frontend in front of the server: it signs the reader in through
+  `ferrohealth-session` and calls the FHIR API server to server, so no token
+  reaches the browser. A pure FHIR client that depends on no other crate in
+  the workspace, which `scripts/checks/console-boundary.sh` enforces. The
+  terminology server serves no UI. Designed in `docs/console.md`.
 - `tools/ferroterm-build`: the offline build, from an RF2 release to the
   graph/store/text artifacts the server reads, once per edition.
 - `tools/ferroterm-bench`: the benchmark harness that measures ingest,
@@ -114,12 +111,10 @@ server. Every crate carries its own `CLAUDE.md` with crate-local discipline.
   `duplication.count`, block keys in `duplication-baseline.txt`, jscpd
   pinned in `docs/VERSIONS.md`), and `file-size.sh`, the 800-line budget per
   hand-written file, also run per edit, with the files over it in
-  `file-size.list` that may shrink and never grow. `stray-literals.sh` is
-  the third ratchet: a console file may hold no more stray literals than
-  `stray-literals.baseline` allows. `forwarders.sh` is the fourth: the
-  functions `tools/forwarders` finds that only forward to another call
-  (count in `forwarders.count`, keys in `forwarders-baseline.txt`), also run
-  per edit. A fall passes with a note and only a rise fails;
+  `file-size.list` that may shrink and never grow. `forwarders.sh` is the
+  third: the functions `tools/forwarders` finds that only forward to another
+  call (count in `forwarders.count`, keys in `forwarders-baseline.txt`),
+  also run per edit. A fall passes with a note and only a rise fails;
   `.github/workflows/ratchet-tighten.yml` lowers the counts on `main` once a
   day on its own branch, so no other pull request touches the ratchet files.
 
@@ -309,19 +304,17 @@ apply always. Read the relevant one before working in that area.
   advisory on every entry) and the release notes' CRA facts.
 - `.claude/rules/crates-publishing.md`: the published `crates/*` line (plain
   names on crates.io, the lockstep bump rule, Trusted Publishing lanes).
-- `.claude/rules/console-ui.md`: the console's own rules (the backend-for-frontend,
-  the server-drawn page that works with no script, the FHIR-client boundary, code-system
-  neutrality), scoped to `app/ferroterm-console`. FerroUI leads the console's
-  UI: its [consumer guide](https://github.com/FerroHEALTH/FerroUI/blob/main/docs/consoles.md),
-  component rules and design, read at the tag matching the `ferrohealth-ui`
-  pin, come before this file. The design is `docs/console.md`.
+- `.claude/rules/console-ui.md`: the console's own rules (the library leads
+  the UI, the FHIR-client boundary, code-system neutrality, the privacy
+  guarantees, the screens CI captures), scoped to `app/ferroterm-console`.
+  The design is `docs/console.md`.
 - `.claude/rules/issue-workflow.md`, `issue-relationships.md`, `project-board.md`:
   the tracker work-style.
 - Skills: `/spec-lookup` (find the authoritative spec answer in oracle order),
   `/next-task`, `/phase-done`, `/phase-status` (the issue loop),
-  `/ferroui-lookup` and `/ui-gates` (the console).
+  `/ferroui-lookup` (the console).
 - Agents: `spec-researcher`, `fhir-conformance-reviewer`, `implementer`,
-  `ui-reviewer`, `ui-implementer` (all on Opus 5).
+  `ui-reviewer` (all on Opus 5).
 
 **Spec-oracle precedence:** (1) the FHIR normative spec for the served wire
 version, (2) the SNOMED CT URI and ECL specifications, (3) the SNOMED-on-FHIR IG,

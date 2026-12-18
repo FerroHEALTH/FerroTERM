@@ -410,11 +410,10 @@ fn every_problem_reads_as_a_sentence() {
             element: String::from("red"),
         },
     ] {
+        let said = problem.text();
         assert!(
-            !problem
-                .text(&ferrohealth_ui::i18n::Locale::default())
-                .is_empty(),
-            "{problem:?} renders as nothing"
+            said.args.values().all(|value| !value.is_empty()),
+            "{problem:?} names every value its message words"
         );
     }
 }
@@ -474,17 +473,18 @@ fn a_scope_that_names_a_value_set_or_nothing_is_savable() {
 
 #[test]
 fn the_scope_refusal_names_the_scope_and_the_definition() {
-    let locale = ferrohealth_ui::i18n::Locale::default();
-    let text = Problem::ScopeIsCodeSystem {
+    let said = Problem::ScopeIsCodeSystem {
         side: Side::Source,
         scope: String::from("https://terminology.example/colours"),
     }
-    .text(&locale);
-    assert!(
-        text.contains("https://terminology.example/colours"),
-        "{text}"
+    .text();
+    assert_eq!(
+        said,
+        Said::with(
+            Msg::SourceScopeNamesCodeSystem,
+            [("scope", String::from("https://terminology.example/colours"))]
+        )
     );
-    assert!(text.contains("ConceptMap.source[x]"), "{text}");
 }
 
 /// A `searchset` carrying an `OperationOutcome` and the concept map `m`.

@@ -45,7 +45,7 @@ impl FhirClient {
     ) -> Result<(StoredValueSet, serde_json::Value), FhirError> {
         let url = self.resource_url(version, VALUE_SET, id);
         let answer = self.send(Method::Get, &url, FHIR_JSON).await?;
-        let stored = decoded(&self.locale, version, &answer, &url)?;
+        let stored = decoded(version, &answer, &url)?;
         let document = serde_json::from_str(&answer.body).map_err(|error| FhirError::Decode {
             url: url.clone(),
             message: error.to_string(),
@@ -85,7 +85,7 @@ impl FhirClient {
         let request = Request::Expand(Expansion::of(ValueSetSource::Inline(
             InlineValueSet::default(),
         )));
-        let document = self.answered(version, &request, &url, &answer)?;
+        let document = Self::answered(version, &request, &url, &answer)?;
         ExpandedValueSet::read(document.value, &url, version)
     }
 }
@@ -185,7 +185,7 @@ impl FhirClient {
     ) -> Result<(), FhirError> {
         let url = self.resource_url(version, resource_type, id);
         let answer = self.send(Method::Delete, &url, FHIR_JSON).await?;
-        let status = status_of(&self.locale, &answer, &url)?;
+        let status = status_of(&answer, &url)?;
         if status.is_success() {
             Ok(())
         } else {
@@ -244,7 +244,7 @@ impl FhirClient {
             .exchange(exchange)
             .await
             .map_err(|error| transport(url, &error))?;
-        let status = status_of(&self.locale, &answer, url)?;
+        let status = status_of(&answer, url)?;
         if !status.is_success() {
             return Err(failure(version, &answer, status, url));
         }

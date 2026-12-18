@@ -188,7 +188,7 @@ fn a_wrong_display_comes_back_corrected_with_its_classification() {
                  "code":"invalid-display"}],"text":"Wrong display name"},
                "expression":["Coding.display"]}]}}]}"#,
     );
-    let read = answer.validation(&ferrohealth_ui::i18n::Locale::default());
+    let read = answer.validation();
     assert_eq!(read.result, Some(false));
     assert_eq!(
         read.display.as_deref(),
@@ -205,7 +205,7 @@ fn a_wrong_display_comes_back_corrected_with_its_classification() {
                 system: "https://example.org/tx-issue-type".to_owned(),
             }],
             issue_code: "invalid".to_owned(),
-            text: "Wrong display name".to_owned(),
+            text: Some("Wrong display name".to_owned()),
             expressions: vec!["Coding.display".to_owned()],
         }],
         "the coding leads, and the IssueType code travels beside it"
@@ -221,7 +221,7 @@ fn an_inactive_concept_is_an_answer_rather_than_a_failure() {
             {"name":"status","valueCode":"retired"},
             {"name":"message","valueString":"The concept is retired."}]}"#,
     )
-    .validation(&ferrohealth_ui::i18n::Locale::default());
+    .validation();
     assert_eq!(read.result, Some(true));
     assert_eq!(read.inactive, Some(true));
     assert_eq!(read.status.as_deref(), Some("retired"));
@@ -235,7 +235,7 @@ fn every_unknown_system_the_answer_names_is_kept() {
             {"name":"x-unknown-system","valueCanonical":"https://b.example"},
             {"name":"x-caused-by-unknown-system","valueCanonical":"https://c.example"}]}"#,
     )
-    .validation(&ferrohealth_ui::i18n::Locale::default());
+    .validation();
     assert_eq!(
         read.unknown_systems,
         vec![
@@ -257,7 +257,7 @@ fn a_codeable_concept_answer_keeps_its_text_and_its_codings() {
                "coding":[{"system":"https://terminology.example/animals","version":"2.0",
                           "code":"cat","display":"Cat"}]}}]}"#,
     )
-    .validation(&ferrohealth_ui::i18n::Locale::default());
+    .validation();
     let concept = read.concept.expect("the answer echoed the concept");
     assert_eq!(concept.text.as_deref(), Some("a cat"));
     assert_eq!(
@@ -276,8 +276,7 @@ fn a_codeable_concept_answer_keeps_its_text_and_its_codings() {
 
 #[test]
 fn an_answer_with_no_issues_reads_as_an_empty_list_rather_than_a_failure() {
-    let read = parse(r#"{"parameter":[{"name":"result","valueBoolean":true}]}"#)
-        .validation(&ferrohealth_ui::i18n::Locale::default());
+    let read = parse(r#"{"parameter":[{"name":"result","valueBoolean":true}]}"#).validation();
     assert_eq!(read.issues, Vec::<ValidationIssue>::new());
 }
 
@@ -298,67 +297,17 @@ fn an_issue_with_no_wording_still_produces_a_line() {
             {"name":"issues","resource":{"resourceType":"OperationOutcome",
             "issue":[{"severity":"error","code":"processing"}]}}]}"#,
     )
-    .validation(&ferrohealth_ui::i18n::Locale::default());
+    .validation();
     assert_eq!(
         read.issues,
         vec![ValidationIssue {
             severity: "error".to_owned(),
             classifications: Vec::new(),
             issue_code: "processing".to_owned(),
-            text: "the server sent no diagnostic".to_owned(),
+            text: None,
             expressions: Vec::new(),
         }],
         "a refusal never renders as nothing"
-    );
-}
-
-#[test]
-fn every_subsumption_outcome_is_a_sentence_as_well_as_a_code() {
-    assert_eq!(
-        subsumption_sentence(
-            &ferrohealth_ui::i18n::Locale::default(),
-            "equivalent",
-            "a",
-            "b"
-        ),
-        "a and b are the same concept."
-    );
-    assert_eq!(
-        subsumption_sentence(
-            &ferrohealth_ui::i18n::Locale::default(),
-            "subsumes",
-            "a",
-            "b"
-        ),
-        "a subsumes b: b is a descendant of a."
-    );
-    assert_eq!(
-        subsumption_sentence(
-            &ferrohealth_ui::i18n::Locale::default(),
-            "subsumed-by",
-            "a",
-            "b"
-        ),
-        "a is subsumed by b: a is a descendant of b."
-    );
-    assert_eq!(
-        subsumption_sentence(
-            &ferrohealth_ui::i18n::Locale::default(),
-            "not-subsumed",
-            "a",
-            "b"
-        ),
-        "Neither a nor b subsumes the other."
-    );
-    assert_eq!(
-        subsumption_sentence(
-            &ferrohealth_ui::i18n::Locale::default(),
-            "mystery",
-            "a",
-            "b"
-        ),
-        "The server answered the outcome `mystery`, which is not one of the four this console has wording for.",
-        "an answer the viewer does not know is stated rather than guessed at"
     );
 }
 

@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Saves the page as `screens/<project>/<name>.png` and holds it to WCAG 2.2 AA. */
+async function capture(page: Page, name: string) {
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `screens/${test.info().project.name}/${name}.png`, fullPage: true });
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations, `axe on ${name}`).toEqual([]);
+}
+
+test('the overview reads the server', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+    await capture(page, 'overview');
+});
+
+test('the sign-in page of a console with no provider', async ({ page }) => {
+    await page.goto('/sign-in');
+    await capture(page, 'sign-in');
+});
+
+test('the not-found page', async ({ page }) => {
+    await page.goto('/no-such-page');
+    await capture(page, 'not-found');
+});
+
+test('the session-expired page', async ({ page }) => {
+    await page.goto('/session-expired');
+    await capture(page, 'session-expired');
+});
+
+test('the signed-out page', async ({ page }) => {
+    await page.goto('/signed-out');
+    await capture(page, 'signed-out');
+});
+
+test('no response is stored by a cache', async ({ page }) => {
+    const answer = await page.goto('/');
+    expect(answer?.headers()['cache-control']).toBe('no-store');
+});
+
+test('every script runs by its nonce', async ({ page }) => {
+    const answer = await page.goto('/');
+    const policy = answer?.headers()['content-security-policy'] ?? '';
+    expect(policy).toContain("script-src 'nonce-");
+    expect(policy).not.toContain("'unsafe-eval'");
+});
