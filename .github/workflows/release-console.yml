@@ -4,9 +4,9 @@
 # The console release, as a REUSABLE workflow: the static binaries built
 # here, attested and attached to the draft release, and packed into
 # ghcr.io/ferrohealth/ferroterm-console with the same provenance and SBOM
-# attestations as the server image. The binary carries everything a page
-# loads (FerroUI's stylesheet, themes and script modules, the brand's
-# files), so there is no site bundle.
+# attestations as the server image. The archive carries the binary with the
+# pages' Vite bundle (`public/build/`) and the root view beside it, and every
+# SBOM names both the crates and the npm packages the bundle is built from.
 #
 # It is a reusable workflow for the reason release-build.yml and
 # release-image.yml are: SLSA v1.2 Build Level 3 needs the signing identity
@@ -383,7 +383,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # syft reads the dependency list cargo-auditable embedded in the binary,
-      # so the SBOM names the crates rather than the files in the image.
+      # so the SBOM names the crates rather than the files in the image, and
+      # the npm packages join it from package-lock.json.
       - name: Install syft
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
@@ -399,6 +400,17 @@ jobs:
             -o "spdx-json=ferroterm-console-${VERSION}-image-amd64.spdx.json"
           syft scan "registry:${IMAGE}@${ARM64}" --platform linux/arm64 \
             -o "spdx-json=ferroterm-console-${VERSION}-image-arm64.spdx.json"
+          # The pages' bundle carries the npm packages package-lock.json locks,
+          # which no file in the image names, so they join each SBOM from the lock.
+          syft scan "file:app/ferroterm-console/package-lock.json" -o "spdx-json=npm.spdx.json"
+          for f in "ferroterm-console-${VERSION}-image-amd64.spdx.json" "ferroterm-console-${VERSION}-image-arm64.spdx.json"; do
+            jq -s '.[0] as $b | .[0].packages = ($b.packages + .[1].packages) | .[0]' "$f" npm.spdx.json > merged.spdx.json
+            mv merged.spdx.json "$f"
+            if ! jq -e '[.packages[].externalRefs[]? | select(.referenceLocator | startswith("pkg:npm/"))] | length > 0' "$f" > /dev/null; then
+              echo "::error::${f} carries no pkg:npm purl for the pages' bundle" >&2
+              exit 1
+            fi
+          done
           # A `pkg:cargo/` purl comes only from the `.dep-v0` section
           # cargo-auditable wrote into the binary.
           for f in "ferroterm-console-${VERSION}-image-amd64.spdx.json" "ferroterm-console-${VERSION}-image-arm64.spdx.json"; do
