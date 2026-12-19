@@ -246,6 +246,28 @@ async fn a_change_that_is_no_merge_patch_is_refused() {
 }
 
 #[tokio::test]
+async fn a_change_past_the_settings_limit_is_refused_unread() {
+    let harness = Harness::new().await;
+    let router = ferroterm_sync::admin::router(service(&harness));
+    let (_, before) = json(&router, read()).await;
+    let padded = format!(
+        r#"{{"retention": 3, "timezone": "{}"}}"#,
+        "x".repeat(64 * 1024)
+    );
+    let (status, problem) = json(&router, change(&padded)).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE, "{problem}");
+    assert_eq!(slug(&problem), "settings-too-large");
+    let (_, after) = json(&router, read()).await;
+    assert_eq!(after, before, "a refused change changes nothing");
+    let (status, changed) = json(&router, change(r#"{"retention": 3}"#)).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "a change under the limit reads: {changed}"
+    );
+}
+
+#[tokio::test]
 async fn a_change_leaving_settings_the_service_cannot_run_under_is_refused() {
     let harness = Harness::new().await;
     let router = ferroterm_sync::admin::router(service(&harness));
