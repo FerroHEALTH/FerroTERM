@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
+use ferrohealth_config::provenance::Provenance;
 use ferrohealth_server::cli::{Common, ConfigArgs};
 use ferrohealth_server::healthcheck::Outcome;
 use ferrohealth_server::section::ServerSection;
@@ -91,16 +92,22 @@ pub fn load(args: &ConfigArgs) -> Result<ferrohealth_config::loader::Loaded<Conf
     Ok(Config::load(args.config.as_deref(), &args.sets)?)
 }
 
-/// Builds the service `config` describes, measured on `telemetry`.
+/// Builds the service `config` describes, whose sources `provenance`
+/// records, measured on `telemetry`.
 ///
 /// # Errors
 ///
 /// Returns [`StartError::Registry`] when a source cannot be built, and
 /// [`StartError::Service`] when the service cannot be built.
-pub fn service(config: Config, telemetry: Arc<Telemetry>) -> Result<Arc<Service>, StartError> {
+pub fn service(
+    config: Config,
+    provenance: &Provenance,
+    telemetry: Arc<Telemetry>,
+) -> Result<Arc<Service>, StartError> {
     let sources = crate::source::configure(&config.source, &config.nts)?;
     Ok(Arc::new(Service::new(
         config,
+        provenance,
         sources,
         Arc::new(SystemClock),
         telemetry,
@@ -115,8 +122,12 @@ pub fn service(config: Config, telemetry: Arc<Telemetry>) -> Result<Arc<Service>
 /// listener, [`StartError::Bind`] when the listener does not bind and
 /// [`StartError::Serve`] when it stops with an error; the start-up errors of
 /// [`service`] reach the caller unchanged.
-pub async fn serve(config: Config, telemetry: Arc<Telemetry>) -> Result<(), StartError> {
-    let service = service(config, telemetry)?;
+pub async fn serve(
+    config: Config,
+    provenance: &Provenance,
+    telemetry: Arc<Telemetry>,
+) -> Result<(), StartError> {
+    let service = service(config, provenance, telemetry)?;
     let guard =
         crate::auth::AdminAuth::start(&service.config().auth, &service.config().basic_grants)
             .await?;
@@ -169,8 +180,12 @@ pub async fn serve(config: Config, telemetry: Arc<Telemetry>) -> Result<(), Star
 ///
 /// Returns the start-up errors of [`service`]; a run that fails is a record
 /// with a failed outcome, never an error here.
-pub async fn run_once(config: Config, telemetry: Arc<Telemetry>) -> Result<RunRecord, StartError> {
-    let service = service(config, telemetry)?;
+pub async fn run_once(
+    config: Config,
+    provenance: &Provenance,
+    telemetry: Arc<Telemetry>,
+) -> Result<RunRecord, StartError> {
+    let service = service(config, provenance, telemetry)?;
     Ok(service.run(Trigger::RunOnce).await)
 }
 

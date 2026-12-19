@@ -45,6 +45,7 @@ pub mod retention;
 pub mod revalidate;
 pub mod run;
 pub mod schedule;
+pub mod settings;
 pub mod source;
 pub mod state;
 pub mod webhook;

@@ -101,7 +101,7 @@ impl Service {
     /// Keeps the configured number of releases and reloads when it removed any.
     async fn prune(&self, record: &mut RunRecord) {
         let root = self.config.index_root.clone();
-        let keep = self.config.retention;
+        let keep = self.live().retention;
         let pruned =
             tokio::task::spawn_blocking(move || crate::retention::prune(&root, keep)).await;
         let report = match pruned {

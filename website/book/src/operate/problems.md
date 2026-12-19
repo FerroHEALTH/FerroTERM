@@ -63,6 +63,11 @@ admin listeners carries `Cache-Control: no-store`.
 | [`release-not-found`](#release-not-found) | `404` | The server reads no such release. |
 | [`last-served-release`](#last-served-release) | `409` | The release is the last of its code system. |
 | [`releases-unreadable`](#releases-unreadable) | `500` | The sync service could not read the index root. |
+| [`setting-fixed`](#setting-fixed) | `409` | The deployment's configuration sets the setting. |
+| [`settings-invalid`](#settings-invalid) | `422` | The change leaves settings the service cannot run under. |
+| [`settings-malformed`](#settings-malformed) | `400` | The body is no merge patch of the settings. |
+| [`settings-media-type`](#settings-media-type) | `415` | A settings change is a JSON Merge Patch. |
+| [`settings-unwritable`](#settings-unwritable) | `500` | The sync service could not write its settings. |
 
 ## `unauthenticated`
 
@@ -178,3 +183,37 @@ or activate another release of the code system first.
 The sync service could not list its `index_root`. Title: "The sync service
 could not read the index root". The service log names the cause; check the
 directory's permissions.
+
+## `setting-fixed`
+
+`PATCH /settings` changes a key the deployment's configuration file, an
+environment variable or a `--set` argument sets. Title: "The deployment's
+configuration sets the setting". `GET /settings` names the source of each
+key; change a fixed key where the deployment sets it.
+
+## `settings-invalid`
+
+`PATCH /settings` leaves settings the service cannot run under: a schedule
+or time zone that does not read, a webhook URL that is no `https` URL (or
+plain `http` on a loopback host), a source the service does not read, or a
+category term no feed names. Title: "The change leaves settings the service
+cannot run under". Nothing changed; the detail names the reason.
+
+## `settings-malformed`
+
+The body of `PATCH /settings` is no JSON Merge Patch of the settings: it is
+no JSON, names a member the settings do not hold, or gives a value of the
+wrong type. Title: "The body is no merge patch of the settings".
+`GET /settings` shows the members a change may name.
+
+## `settings-media-type`
+
+`PATCH /settings` arrived with a `Content-Type` other than
+`application/merge-patch+json` (RFC 7396). Title: "A settings change is a
+JSON Merge Patch".
+
+## `settings-unwritable`
+
+The sync service could not write `settings.json` in its `state` directory,
+so nothing changed. Title: "The sync service could not write its settings".
+The service log names the cause; check the directory's permissions.

@@ -18,7 +18,8 @@ use std::time::Duration;
 use ferrohealth_server::revocation::Clearing;
 use ferrohealth_server::tls_client::TlsClient;
 use ihe_atna::atna::codes::{
-    EVENT_APPLICATION_ACTIVITY, EVENT_IMPORT, RFC_3881, ROLE_APPLICATION, SOURCE_APPLICATION_SERVER,
+    DCM, EVENT_APPLICATION_ACTIVITY, EVENT_IMPORT, EVENT_SECURITY_ALERT, RFC_3881,
+    ROLE_APPLICATION, SOURCE_APPLICATION_SERVER,
 };
 use ihe_atna::atna::forwarder::{Forwarder, Outbox, OutboxError};
 use ihe_atna::atna::message::{
@@ -355,6 +356,11 @@ fn message(event: &Event, at: Timestamp, source: &AuditSource) -> AuditMessage {
         }
         Kind::Reload => (CodedValue::of(EVENT_APPLICATION_ACTIVITY), Vec::new()),
         Kind::SyncRun => (CodedValue::of(EVENT_IMPORT), Vec::new()),
+        // NOTE: DICOM PS3.16 CID 403 names 110131 "Software Configuration" a Security Alert type.
+        Kind::Settings => (
+            CodedValue::of(EVENT_SECURITY_ALERT),
+            vec![CodedValue::new("110131", DCM, "Software Configuration")],
+        ),
     };
     let requestor = event
         .actor

@@ -31,4 +31,5 @@ mod post_quantum;
 mod retention;
 mod revalidation;
 mod schedule;
+mod settings;
 mod support;

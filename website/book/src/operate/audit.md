@@ -12,6 +12,8 @@ events:
 - **A reload of the served set** (server): `POST /reload` on the admin
   listener, or `SIGHUP`.
 - **A sync run** (sync service): every run, whatever started it.
+- **A change to the runtime settings** (sync service): every
+  `PATCH /settings`, made or refused ([Runtime settings](sync.md#runtime-settings)).
 
 Every event records when it happened, the action, the outcome (`success`,
 `refused` for a `4xx` answer, `failed` otherwise), the status, the subject
@@ -60,6 +62,7 @@ client_identity_file = "/etc/ferroterm/audit-client.pem"
 Each message is an IHE ITI-20 Record Audit Event in the RFC 3881 schema:
 a write is the `rest` event of the HL7 audit event types with the FHIR
 `restful-interaction` as its subtype, a reload the DICOM `110100`
-Application Activity event, and a sync run the DICOM `110107` Import event. A message the repository does not take is
+Application Activity event, a sync run the DICOM `110107` Import event, and a settings change the DICOM
+`110113` Security Alert event with the `110131` Software Configuration type. A message the repository does not take is
 sent again with backoff; after the retry limit it is quarantined, and the
 event shows it.

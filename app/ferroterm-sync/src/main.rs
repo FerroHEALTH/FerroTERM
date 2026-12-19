@@ -12,6 +12,7 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use ferrohealth_config::provenance::Provenance;
 use ferrohealth_server::cli::{Common, ConfigCommand};
 use ferrohealth_server::run::{Failure, Run, config_check};
 use ferrohealth_server::telemetry::{Installed, install};
@@ -38,16 +39,26 @@ async fn dispatch(cli: Cli) -> Result<ExitCode, Failure> {
         })) => config_check(&loaded),
         Some(Command::Common(Common::Healthcheck)) => Ok(healthcheck(loaded.settings()).await),
         Some(Command::RunOnce) => {
-            let config = loaded.into_parts().0;
+            let (config, provenance) = loaded.into_parts();
             let installed = telemetry(&config)?;
-            let code = Box::pin(run_once(config, Arc::clone(installed.telemetry()))).await;
+            let code = Box::pin(run_once(
+                config,
+                &provenance,
+                Arc::clone(installed.telemetry()),
+            ))
+            .await;
             installed.shutdown();
             Ok(code)
         }
         Some(Command::Common(Common::Serve)) | None => {
-            let config = loaded.into_parts().0;
+            let (config, provenance) = loaded.into_parts();
             let installed = telemetry(&config)?;
-            let code = Box::pin(serve(config, Arc::clone(installed.telemetry()))).await;
+            let code = Box::pin(serve(
+                config,
+                &provenance,
+                Arc::clone(installed.telemetry()),
+            ))
+            .await;
             installed.shutdown();
             Ok(code)
         }
@@ -73,8 +84,8 @@ async fn healthcheck(config: &Config) -> ExitCode {
 }
 
 /// Serves until the process is stopped.
-async fn serve(config: Config, telemetry: Arc<Telemetry>) -> ExitCode {
-    match ferroterm_sync::cli::serve(config, telemetry).await {
+async fn serve(config: Config, provenance: &Provenance, telemetry: Arc<Telemetry>) -> ExitCode {
+    match ferroterm_sync::cli::serve(config, provenance, telemetry).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             let error = anyhow::Error::from(error);
@@ -85,8 +96,8 @@ async fn serve(config: Config, telemetry: Arc<Telemetry>) -> ExitCode {
 }
 
 /// Performs one run, reports it, and exits non-zero when the run failed.
-async fn run_once(config: Config, telemetry: Arc<Telemetry>) -> ExitCode {
-    match ferroterm_sync::cli::run_once(config, telemetry).await {
+async fn run_once(config: Config, provenance: &Provenance, telemetry: Arc<Telemetry>) -> ExitCode {
+    match ferroterm_sync::cli::run_once(config, provenance, telemetry).await {
         Ok(record) => {
             println!(
                 "{}: {} in {} ms, {} entries taken, {} activated",

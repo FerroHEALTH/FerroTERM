@@ -21,7 +21,9 @@
 
 pub mod import;
 mod place;
+mod scheduled;
 pub mod serving;
+mod settings;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -37,10 +39,10 @@ use crate::metrics::Metrics;
 use crate::record::{Origin, RecordStore, RunRecord, SkippedEntry, SourceRun, TakenEntry, Trigger};
 use crate::reload::AdminClient;
 use crate::revalidate::FhirClient;
-use crate::schedule::{Plan, ScheduleError};
+use crate::schedule::ScheduleError;
+use crate::settings::{Live, Origins, Overrides};
 use crate::source::ConfiguredSource;
 use crate::state::{Lane, Staged, State};
-use crate::webhook::Webhook;
 use crate::{naming, reason};
 
 /// The service name the audit trail records under.
@@ -68,6 +70,12 @@ pub enum ServiceError {
     /// `[audit]` is refused.
     #[error("the [audit] table is refused")]
     Audit(#[from] ferroterm_audit::atna::StartError),
+    /// The file of the settings an operator changed does not read.
+    #[error("the settings file does not read")]
+    Overrides(#[source] crate::state::StateError),
+    /// The settings in force do not read.
+    #[error("the settings do not read")]
+    Settings(#[from] crate::settings::SettingsError),
 }
 
 /// One running synchronisation service.
@@ -75,7 +83,10 @@ pub enum ServiceError {
 pub struct Service {
     config: Config,
     fhir: Option<FhirClient>,
-    plan: Plan,
+    origins: Origins,
+    overrides: std::sync::Mutex<Overrides>,
+    live: std::sync::RwLock<Live>,
+    changed: tokio::sync::Notify,
     sources: Vec<ConfiguredSource>,
     clock: Arc<dyn Clock>,
     telemetry: Arc<Telemetry>,
@@ -83,7 +94,6 @@ pub struct Service {
     health: Health,
     records: RecordStore,
     admin: AdminClient,
-    webhook: Option<Webhook>,
     state: tokio::sync::Mutex<State>,
     running: Arc<tokio::sync::Mutex<()>>,
     /// The audit trail every run is recorded in.
@@ -104,20 +114,31 @@ impl Service {
     /// refused, and [`ServiceError::Fhir`] when `[fhir]` is.
     pub fn new(
         config: Config,
+        provenance: &ferrohealth_config::provenance::Provenance,
         sources: Vec<ConfiguredSource>,
         clock: Arc<dyn Clock>,
         telemetry: Arc<Telemetry>,
     ) -> Result<Self, ServiceError> {
-        let plan = config.plan()?;
-        let state = State::read(&config.state_file())?;
+        let names: Vec<&str> = sources
+            .iter()
+            .map(|source| source.source().name())
+            .collect();
+        let origins = Origins::new(provenance, &names);
+        let mut overrides: Overrides =
+            crate::state::read_json(&config.settings_file()).map_err(ServiceError::Overrides)?;
+        overrides.prune(&origins, &names);
+        let live = crate::settings::resolve(
+            &config,
+            &origins,
+            &overrides,
+            &settings::configured(&sources),
+        )?;
+        for (source, subscription) in sources.iter().zip(&live.subscriptions) {
+            source.subscribe(subscription.clone());
+        }
+        let state: State = crate::state::read_json(&config.state_file())?;
         let endpoint = |source| ServiceError::Endpoint(Box::new(source));
         let admin = AdminClient::new(&config.server_admin).map_err(endpoint)?;
-        let webhook = config
-            .webhook
-            .as_ref()
-            .map(Webhook::new)
-            .transpose()
-            .map_err(endpoint)?;
         let fhir = config
             .fhir
             .as_ref()
@@ -143,7 +164,10 @@ impl Service {
         Ok(Self {
             config,
             fhir,
-            plan,
+            origins,
+            overrides: std::sync::Mutex::new(overrides),
+            live: std::sync::RwLock::new(live),
+            changed: tokio::sync::Notify::new(),
             sources,
             clock,
             metrics: Metrics::new(&telemetry.meter(crate::metrics::SCOPE)),
@@ -151,7 +175,6 @@ impl Service {
             health: Health::new(Registry::default(), lifecycle),
             records,
             admin,
-            webhook,
             state: tokio::sync::Mutex::new(state),
             running: Arc::new(tokio::sync::Mutex::new(())),
             trail,
@@ -203,55 +226,6 @@ impl Service {
         &self.records
     }
 
-    /// When the next scheduled run is due.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ScheduleError`] when the due time falls outside the range a
-    /// timestamp holds.
-    pub async fn next_due(&self) -> Result<Option<jiff::Timestamp>, ScheduleError> {
-        let last = self.state.lock().await.last_run;
-        self.plan.next_after(last, self.clock.now())
-    }
-
-    /// Waits for the next scheduled run and performs it.
-    ///
-    /// Answers `None` when no schedule is configured, which is a service that
-    /// runs only when it is asked to.
-    pub async fn wait_and_run(&self) -> Option<RunRecord> {
-        let due = match self.next_due().await {
-            Ok(due) => due?,
-            Err(error) => {
-                tracing::error!(error = reason(&error), "the next run cannot be computed");
-                return None;
-            }
-        };
-        tracing::info!(due = %due, "waiting for the next scheduled run");
-        self.clock.sleep_until(due).await;
-        Some(self.run(Trigger::Schedule).await)
-    }
-
-    /// Performs scheduled runs until `shutdown` completes.
-    pub async fn serve_schedule(self: Arc<Self>, shutdown: impl Future<Output = ()> + Send) {
-        if self.plan.is_empty() {
-            tracing::info!("no schedule is configured; runs start on request only");
-            shutdown.await;
-            return;
-        }
-        let mut shutdown = Box::pin(shutdown);
-        loop {
-            let service = Arc::clone(&self);
-            tokio::select! {
-                run = service.wait_and_run() => {
-                    if run.is_none() {
-                        break;
-                    }
-                }
-                () = &mut shutdown => break,
-            }
-        }
-    }
-
     /// Performs one run, whatever started it.
     ///
     /// The record it answers is the same one written to the records directory,
@@ -262,7 +236,7 @@ impl Service {
         tracing::info!(run = %record.id, trigger = trigger.as_str(), "a run started");
         let mut state = self.state.lock().await;
         self.collect(&mut state, &mut record).await;
-        if self.config.activation == Activation::Auto && !state.pending.is_empty() {
+        if self.live().activation == Activation::Auto && !state.pending.is_empty() {
             self.place_pending(&mut state, &mut record).await;
         }
         self.close(&mut state, &mut record, trigger).await;
@@ -686,12 +660,12 @@ impl Service {
         if trigger.moves_schedule() {
             state.last_run = Some(finished);
         }
-        self.config
-            .activation
+        let live = self.live();
+        live.activation
             .as_str()
             .clone_into(&mut record.activation.mode);
         record.activation.staged = state.pending.len();
-        if let Err(error) = state.write(&self.config.state_file()) {
+        if let Err(error) = crate::state::write_json(&*state, &self.config.state_file()) {
             let text = reason(&error);
             tracing::error!(error = text, "the state was not written");
             record.fail(text);
@@ -713,7 +687,7 @@ impl Service {
         }
         self.trail.record(audited(record, trigger)).await;
         self.metrics.recorded(record);
-        if let Some(webhook) = self.webhook.as_ref() {
+        if let Some(webhook) = live.webhook.as_ref() {
             webhook.deliver(&record.summary()).await;
         }
     }
