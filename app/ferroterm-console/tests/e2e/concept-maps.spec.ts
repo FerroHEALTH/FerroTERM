@@ -94,8 +94,6 @@ test.describe('signed in', () => {
         await page.getByRole('textbox', { name: 'Target code, row 3' }).fill('ta-first');
         await page.getByRole('button', { name: /^Save/ }).click();
         await expect(page.getByRole('alert').filter({ hasText: 'This target has no relationship' })).toBeVisible();
-        // The capture shows the form at rest, not the Save button under the pointer.
-        await page.mouse.move(0, 0);
         await capture(page, 'concept-map-editor-invalid');
     });
 

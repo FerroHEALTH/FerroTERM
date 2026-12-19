@@ -250,7 +250,6 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
                 target: edge.target,
                 type: 'state',
                 label: relationshipWord(t.relationships, edge.relationship),
-                data: { word: relationshipWord(t.relationships, edge.relationship) },
             })),
         }),
         [graph, t],
