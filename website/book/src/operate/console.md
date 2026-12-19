@@ -111,7 +111,13 @@ other's events. An event's page shows what happened, to what, how it ended,
 who asked and from where, where its audit message is, and the event as JSON
 to read or download.
 
-The settings page is built next.
+The settings page has two tabs. Synchronisation reads the sync service's
+runtime settings (the [sync chapter](sync.md#runtime-settings) lists them)
+and saves a change to a value the deployment leaves open; a value the
+configuration file, an environment variable or a `--set` argument sets is
+marked so and cannot be changed. Sign-in shows the console's own issuer,
+client, scopes and session timeouts with where each came from, and never a
+secret.
 
 ## Running it
 

@@ -110,7 +110,7 @@ async fn reading(server: &MockServer) -> app::state::ConsoleState {
     clippy::disallowed_types,
     reason = "the bodies the page sends are JSON on the wire"
 )]
-fn visit(
+pub(crate) fn visit(
     method: Method,
     uri: &str,
     referer: &str,

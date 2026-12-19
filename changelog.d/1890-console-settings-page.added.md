@@ -1,0 +1,1 @@
+- The console has a Settings page: the sync service's runtime settings, each marked with where its value comes from and saved where the deployment leaves it open, and the console's sign-in, which shows no secret.

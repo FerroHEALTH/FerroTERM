@@ -58,3 +58,12 @@ export function subjectOf(row: AuditRow, run: (id: string) => string): string | 
 export function recordHref(row: Pick<AuditRow, 'service' | 'id'>): string {
     return `/audit/event/record?${new URLSearchParams({ service: row.service, id: row.id }).toString()}`;
 }
+
+/** `json` laid out two spaces deep, so the document reads down the block; text that is no JSON stays as it came. */
+export function pretty(json: string): string {
+    try {
+        return JSON.stringify(JSON.parse(json), null, 2);
+    } catch {
+        return json;
+    }
+}

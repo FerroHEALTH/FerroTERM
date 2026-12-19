@@ -30,6 +30,7 @@ use crate::url::RequestUrl;
 
 pub(crate) mod audit;
 pub(crate) mod record;
+pub(crate) mod settings;
 pub(crate) mod usage;
 
 use record::{ImportLane, Releases, RunRecord, RunSummary, When};
@@ -86,19 +87,21 @@ impl FhirClient {
         method: Method,
         url: &str,
     ) -> Result<(T, String), FhirError> {
-        let answer = self.admin(method, url, JSON).await?;
+        let answer = self
+            .admin(Exchange::new(method, self.admin_path(url), JSON), url)
+            .await?;
         decoded(url, answer)
     }
 
-    /// Sends one admin request with no body and answers its status and body.
+    /// Sends `exchange`, the admin request to `url`, and answers its status
+    /// and body.
     async fn admin(
         &self,
-        method: Method,
+        exchange: Exchange,
         url: &str,
-        accept: &str,
     ) -> Result<(StatusCode, String), FhirError> {
         let answer = self
-            .exchange(Exchange::new(method, self.admin_path(url), accept))
+            .exchange(exchange)
             .await
             .map_err(|error| FhirError::Transport {
                 url: url.to_owned(),
@@ -140,7 +143,12 @@ impl FhirClient {
     /// refused (`404` for a run it holds no record or no build log of).
     pub(crate) async fn run_log(&self, id: &str) -> Result<String, FhirError> {
         let url = self.admin_url(SYNC, &[RUNS, id, "log"]);
-        let (status, body) = self.admin(Method::Get, &url, TEXT).await?;
+        let (status, body) = self
+            .admin(
+                Exchange::new(Method::Get, self.admin_path(&url), TEXT),
+                &url,
+            )
+            .await?;
         succeeded(&url, status, body)
     }
 
@@ -237,7 +245,12 @@ impl FhirClient {
     /// Returns [`FhirError::Transport`] when no answer came.
     pub(crate) async fn reload(&self) -> Result<Reloaded, FhirError> {
         let url = self.admin_url(ADMIN, &[RELOAD]);
-        let (status, body) = self.admin(Method::Post, &url, JSON).await?;
+        let (status, body) = self
+            .admin(
+                Exchange::new(Method::Post, self.admin_path(&url), JSON),
+                &url,
+            )
+            .await?;
         Ok(Reloaded { status, body })
     }
 }
