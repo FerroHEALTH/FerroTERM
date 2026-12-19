@@ -22,7 +22,7 @@ import {
     SearchIcon,
     WorkflowIcon,
 } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { languages, useConsoleMessages } from '@/lang';
 import { product, siblings } from '@/lib/brand';
@@ -111,12 +111,66 @@ function useCommands(nav: readonly NavGroup[]): CommandSection[] {
     }));
 }
 
+/** One record the command menu finds (`http::handlers::operations::Record`). */
+type Found = { kind: string; title: string; href: string };
+
+/** How long the menu waits after the last key before it asks the server. */
+const RECORDS_DELAY_MS = 250;
+
+/**
+ * The records whose name holds what is typed in the command menu, from `GET /records`. A search
+ * the server refuses leaves the pages alone in the menu.
+ */
+function useRecords(): { query: string; setQuery: (query: string) => void; section: CommandSection | null } {
+    const t = useConsoleMessages().records;
+    const [query, setQuery] = useState('');
+    const [found, setFound] = useState<Found[]>([]);
+    useEffect(() => {
+        const words = query.trim();
+        if (words === '') {
+            setFound([]);
+            return undefined;
+        }
+        let current = true;
+        const timer = setTimeout(() => {
+            void fetch(`/records?${new URLSearchParams({ q: words })}`, {
+                credentials: 'same-origin',
+                headers: { accept: 'application/json' },
+            })
+                .then(async (answer) => (answer.ok ? ((await answer.json()) as { records: Found[] }).records : []))
+                .catch(() => [])
+                .then((records) => {
+                    if (current) setFound(records);
+                });
+        }, RECORDS_DELAY_MS);
+        return () => {
+            current = false;
+            clearTimeout(timer);
+        };
+    }, [query]);
+    const section =
+        found.length > 0
+            ? {
+                  heading: t.heading,
+                  entries: found.map((record) => ({
+                      id: record.href,
+                      title: record.title,
+                      description: t.kinds[record.kind] ?? record.kind,
+                      href: record.href,
+                  })),
+              }
+            : null;
+    return { query, setQuery, section };
+}
+
 /** The console frame around every page: a visitor reads, a signed-in reader edits. */
 export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: FrameCrumb[]; children: ReactNode }>) {
     const page = usePage();
     const { reader, session, locale, site, preferences, status } = page.props;
     const t = useConsoleMessages();
     const nav = useNav(page.url);
+    const records = useRecords();
+    const pages = useCommands(nav);
     const singleKey = preferences?.singleKeyShortcuts ?? true;
     useEffect(() => {
         const notice = status ? t.notices[status] : undefined;
@@ -157,7 +211,9 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                     href: crumb.href,
                     title: 'nav' in crumb ? t.nav[crumb.nav] : crumb.title,
                 }))}
-                commands={useCommands(nav)}
+                commands={records.section ? [records.section, ...pages] : pages}
+                commandQuery={records.query}
+                onCommandQueryChange={records.setQuery}
                 shortcuts={[{ heading: t.shortcuts.general, shortcuts: generalShortcuts(t.shortcuts) }]}
                 goTo={goToKeys(t.shortcuts)}
                 singleKeyShortcuts={singleKey}

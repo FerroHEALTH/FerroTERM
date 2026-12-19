@@ -31,12 +31,13 @@ import {
     TableHeader,
     TableRow,
     Tabs,
+    TreeNav,
     TabsContent,
     TabsList,
     TabsTrigger,
 } from '@ferrohealth/ui';
 import { Head, router, usePage } from '@inertiajs/react';
-import { ChevronDownIcon, ChevronRightIcon, DotIcon, NetworkIcon, SearchIcon } from 'lucide-react';
+import { ChevronRightIcon, NetworkIcon, SearchIcon } from 'lucide-react';
 import { useId } from 'react';
 
 import { ConceptStatus, MappingList, NameList, NodeLinks } from '@/components/ConceptSheet';
@@ -117,6 +118,18 @@ function VersionPicker({ choice, props }: Readonly<{ choice: SystemChoice; props
     );
 }
 
+/**
+ * Whether row `index` is open: an ancestor is, the current concept is when a child row follows it and is a leaf
+ * (`undefined`, no toggle) when none does, and a child row is closed, since its own children are not read.
+ */
+function opened(rows: TreeRow[], index: number): boolean | undefined {
+    const row = rows[index];
+    if (!row) return undefined;
+    if (row.open) return true;
+    if (!row.current) return false;
+    return (rows[index + 1]?.depth ?? -1) > row.depth ? true : undefined;
+}
+
 /** The hierarchy around the concept: its path, its siblings where the server lists them, its children. */
 function Tree({
     rows,
@@ -126,41 +139,23 @@ function Tree({
 }: Readonly<{ rows: TreeRow[]; system: string; version: string; walk: Walk }>) {
     const t = useConsoleMessages().concept;
     return (
-        <nav aria-label={t.hierarchy} className="flex flex-col gap-2">
-            <ul className="flex flex-col text-sm">
-                {rows.map((row, index) => (
-                    <li key={`${row.code}-${index}`} style={{ paddingLeft: `${row.depth * 0.875}rem` }}>
-                        <AppLink
-                            href={conceptHref(system, row.code, version)}
-                            aria-current={row.current ? 'page' : undefined}
-                            className={
-                                row.current
-                                    ? 'flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 font-medium'
-                                    : 'flex items-center gap-1 rounded-md px-1.5 py-1 hover:bg-muted'
-                            }
-                        >
-                            {row.open ? (
-                                <ChevronDownIcon
-                                    className="size-3.5 shrink-0 text-muted-foreground"
-                                    aria-hidden="true"
-                                />
-                            ) : row.current ? (
-                                <DotIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            ) : (
-                                <ChevronRightIcon
-                                    className="size-3.5 shrink-0 text-muted-foreground"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            <span className="truncate">{row.display ?? row.code}</span>
-                        </AppLink>
-                    </li>
-                ))}
-            </ul>
+        <div className="flex flex-col gap-2">
+            <TreeNav
+                label={t.hierarchy}
+                rows={rows.map((row, index) => ({
+                    id: row.code,
+                    label: row.display ?? row.code,
+                    href: conceptHref(system, row.code, version),
+                    depth: row.depth,
+                    open: opened(rows, index),
+                    current: row.current,
+                }))}
+                onToggle={(code) => router.visit(conceptHref(system, code, version), { preserveScroll: true })}
+            />
             <p className="text-xs text-muted-foreground">
                 {walk.kind === 'filter' ? t.walkFilter(walk.property) : t.walkProperties}
             </p>
-        </nav>
+        </div>
     );
 }
 

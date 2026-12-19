@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AlertTitle,
+    AlertDescription,
+    Alert,
     AppLink,
     Button,
     Card,
@@ -16,11 +19,6 @@ import {
     FieldGroup,
     FieldLabel,
     Input,
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemTitle,
     PageHeader,
     Select,
     SelectContent,
@@ -184,18 +182,16 @@ function PreviewCard({
 function Conflict({ id, version }: Readonly<{ id: string; version: string }>) {
     const t = useConsoleMessages().composer;
     return (
-        <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-            <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-            <ItemContent>
-                <ItemTitle>{t.conflict(version)}</ItemTitle>
-                <ItemDescription>{t.conflictLine}</ItemDescription>
-            </ItemContent>
-            <ItemActions>
+        <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{t.conflict(version)}</AlertTitle>
+            <AlertDescription>{t.conflictLine}</AlertDescription>
+            <div className="col-start-2 mt-2 text-foreground">
                 <Button variant="outline" onClick={() => router.visit(valueSetEditHref(id))}>
                     {t.reload(version)}
                 </Button>
-            </ItemActions>
-        </Item>
+            </div>
+        </Alert>
     );
 }
 
@@ -283,12 +279,10 @@ function Composer({
         <form onSubmit={submit} className="flex flex-col gap-4">
             {conflict === null ? null : <Conflict id={draft.id} version={conflict} />}
             {errors.save ? (
-                <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-                    <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-                    <ItemContent>
-                        <ItemTitle>{t.refused(errors.save)}</ItemTitle>
-                    </ItemContent>
-                </Item>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.refused(errors.save)}</AlertTitle>
+                </Alert>
             ) : null}
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="flex flex-col gap-4">

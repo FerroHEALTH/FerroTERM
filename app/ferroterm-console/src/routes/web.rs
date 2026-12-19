@@ -16,8 +16,8 @@ use laravel::prelude::*;
 use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
-    auth, code_system_editor, code_systems, concepts, help, hierarchy, history, overview,
-    preferences, value_set_editor, value_sets,
+    auth, code_system_editor, code_systems, concepts, help, hierarchy, history, operations,
+    overview, preferences, value_set_editor, value_sets,
 };
 use laravel::auth::Authenticate;
 
@@ -45,6 +45,9 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/value-set", value_sets::show);
     route.get("/history", history::index);
     route.get("/history/resource", history::show);
+    route.get("/operations", operations::index);
+    route.get("/translate", operations::translate);
+    route.get("/records", operations::records);
     route
         .middleware(Authenticate::via::<ConsoleSession>())
         .group(|route| {
