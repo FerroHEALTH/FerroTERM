@@ -26,7 +26,8 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
-use axum::extract::rejection::QueryRejection;
+use axum::extract::DefaultBodyLimit;
+use axum::extract::rejection::{BytesRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::http::{Extensions, HeaderMap, StatusCode};
@@ -97,7 +98,12 @@ pub fn routes(service: Arc<Service>) -> Router {
         .route("/runs/{id}/log", get(log))
         .route("/releases", get(releases).post(import))
         .route("/releases/{name}/stop", post(stop))
-        .route("/settings", get(settings).patch(change_settings))
+        .route(
+            "/settings",
+            get(settings)
+                .patch(change_settings)
+                .layer(DefaultBodyLimit::max(SETTINGS_LIMIT)),
+        )
         .route(
             "/metrics",
             ferrohealth_telemetry::telemetry::prometheus_route(Arc::clone(service.telemetry())),
@@ -291,6 +297,11 @@ async fn settings(State(service): State<Arc<Service>>) -> Response {
 /// The media type of a settings change, a JSON Merge Patch (RFC 7396 §4).
 const MERGE_PATCH: &str = "application/merge-patch+json";
 
+/// The most bytes a settings change is read to. The listener's own limit is
+/// `download_limit`, sized for an archive; a merge patch of the settings is
+/// a few hundred bytes.
+const SETTINGS_LIMIT: usize = 64 * 1024;
+
 /// `PATCH /settings`: a JSON Merge Patch of the runtime settings, answered
 /// with the settings it leaves in force and recorded on the audit trail
 /// whatever its outcome.
@@ -298,9 +309,20 @@ async fn change_settings(
     State(service): State<Arc<Service>>,
     headers: HeaderMap,
     extensions: Extensions,
-    body: Bytes,
+    body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    let response = settings_changed(&service, &headers, &body);
+    let response = match body {
+        Ok(body) => settings_changed(&service, &headers, &body),
+        Err(refused) if refused.status() == StatusCode::PAYLOAD_TOO_LARGE => {
+            ferroterm_problem::respond(
+                Kind::SettingsTooLarge.problem(format!(
+                    "a settings change is read to {SETTINGS_LIMIT} bytes; send only the members that change"
+                )),
+                None,
+            )
+        }
+        Err(refused) => refused.into_response(),
+    };
     service
         .trail()
         .record(settings_event(response.status(), &extensions))

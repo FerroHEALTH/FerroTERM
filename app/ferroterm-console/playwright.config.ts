@@ -5,9 +5,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 // The console over a FerroTERM server that loads the invented code systems under
 // `e2e/fixtures/codesystems` and the sync service over the invented releases of `e2e/fixtures/index`,
-// signed in at the loopback provider of `tests/e2e/provider.ts`,
-// run in CI only: no browser runs on a shared machine. The
-// screenshots under `screens/` are the pages a reviewer checks against the design.
+// signed in at the loopback provider of `tests/e2e/provider.ts`, and a second console of
+// `tests/e2e/console-reader.toml` over an empty server for the states the first never reaches,
+// run in CI only: no browser runs on a shared machine. The screenshots under `screens/` are the
+// pages a reviewer checks against the design.
 const root = '../..';
 
 export default defineConfig({
@@ -71,6 +72,22 @@ export default defineConfig({
             },
         },
         {
+            // The empty server of the second console: no code system, no stored resource.
+            command:
+                'rm -rf target/screens/empty && mkdir -p target/screens/empty && cargo run --locked -p ferroterm-server',
+            cwd: root,
+            url: 'http://127.0.0.1:18280/health',
+            timeout: 600_000,
+            reuseExistingServer: false,
+            env: {
+                FERROTERM__SERVER__LISTEN: '127.0.0.1:18280',
+                FERROTERM__ADMIN__LISTEN: '127.0.0.1:18281',
+                FERROTERM__AUTH__ENABLED: 'false',
+                FERROTERM__USAGE_REPORT__ENABLED: 'false',
+                FERROTERM__TERMINOLOGY__RESOURCES: 'target/screens/empty/resources.redb',
+            },
+        },
+        {
             command: 'cargo run --locked -p ferroterm-console',
             url: 'http://127.0.0.1:8000/up',
             timeout: 600_000,
@@ -85,6 +102,24 @@ export default defineConfig({
                 INERTIA_SSR: 'false',
                 OTEL_SDK_DISABLED: 'true',
                 FERROTERM_CONSOLE_CONFIG: 'tests/e2e/console.toml',
+            },
+        },
+        {
+            // The second console, for the empty, forbidden and unavailable states.
+            command: 'cargo run --locked -p ferroterm-console',
+            url: 'http://127.0.0.1:8010/up',
+            timeout: 600_000,
+            reuseExistingServer: false,
+            env: {
+                APP_ENV: 'production',
+                APP_DEBUG: 'false',
+                APP_URL: 'http://127.0.0.1:8010',
+                APP_KEY: 'base64:c3ludGhldGljLXJlYWRlci1rZXktMzItYnl0ZXMhISE=',
+                SERVER_HOST: '127.0.0.1',
+                SERVER_PORT: '8010',
+                INERTIA_SSR: 'false',
+                OTEL_SDK_DISABLED: 'true',
+                FERROTERM_CONSOLE_CONFIG: 'tests/e2e/console-reader.toml',
             },
         },
     ],

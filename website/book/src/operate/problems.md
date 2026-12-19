@@ -67,6 +67,7 @@ admin listeners carries `Cache-Control: no-store`.
 | [`settings-invalid`](#settings-invalid) | `422` | The change leaves settings the service cannot run under. |
 | [`settings-malformed`](#settings-malformed) | `400` | The body is no merge patch of the settings. |
 | [`settings-media-type`](#settings-media-type) | `415` | A settings change is a JSON Merge Patch. |
+| [`settings-too-large`](#settings-too-large) | `413` | A settings change is larger than the service reads. |
 | [`settings-unwritable`](#settings-unwritable) | `500` | The sync service could not write its settings. |
 
 ## `unauthenticated`
@@ -211,6 +212,13 @@ wrong type. Title: "The body is no merge patch of the settings".
 `PATCH /settings` arrived with a `Content-Type` other than
 `application/merge-patch+json` (RFC 7396). Title: "A settings change is a
 JSON Merge Patch".
+
+## `settings-too-large`
+
+The body of `PATCH /settings` passes 64 KiB, the most the service reads of
+a settings change, so nothing was read and nothing changed. Title: "A
+settings change is larger than the service reads". A merge patch names only
+the members that change, which takes a few hundred bytes.
 
 ## `settings-unwritable`
 

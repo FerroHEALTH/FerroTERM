@@ -93,8 +93,12 @@ is particular to FerroTERM's console.
 - **Browser:** the CI job `console` runs `npm run check`, the type check,
   `npm test`, the build and `npm audit`, then Playwright (`tests/e2e/`)
   against the console over a FerroTERM server that loads
-  `e2e/fixtures/codesystems`. Each page is captured on a desktop and a
-  phone and checked with axe at WCAG 2.2 AA; the `console-screens`
+  `e2e/fixtures/codesystems` and the sync service over
+  `e2e/fixtures/index`, and a second console (`tests/e2e/console-reader.toml`)
+  over an empty server for the empty, forbidden and unavailable states.
+  Each page is captured on a desktop and a phone, in the light theme and
+  again as `<name>-dark` under `prefers-color-scheme: dark`, and each
+  capture is checked with axe at WCAG 2.2 AA; the `console-screens`
   artifact holds the captures.
 - **Every page is checked on its CI screenshots against the approved
   canvas** before its pull request merges, and improved where it differs.

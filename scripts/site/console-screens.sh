@@ -13,8 +13,8 @@
 # the run RUN_ID with `gh run download` and replaces every image under
 # website/book/src/images/console/ with the desktop capture of the same name,
 # so the committed set is the set refreshed and no image of an earlier console
-# stays. A dark capture is named <page>-dark (the `overview-dark` test draws
-# the overview under `prefers-color-scheme: dark`).
+# stays. Every capture has a dark twin named <page>-dark, the same page drawn
+# under `prefers-color-scheme: dark`.
 #
 # The root README shows the overview as a <picture>: overview-dark.png as the
 # `prefers-color-scheme: dark` source and overview.png as the image. The
