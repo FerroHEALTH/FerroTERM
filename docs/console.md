@@ -148,6 +148,10 @@ sign-in, the refresh, the sign-out, the session watch, the security headers
 and the props each page answers. The pages' own logic has Vitest cases beside
 it under `resources/js`. The `console` job of `ci.yml` builds the bundle,
 starts a FerroTERM server over the invented code systems of
-`e2e/fixtures/codesystems` and the console in front of it, and captures every
-page with Playwright on a desktop and a phone, each held to WCAG 2.2 AA by
+`e2e/fixtures/codesystems`, the sync service over the invented releases of
+`e2e/fixtures/index` and the console in front of them, and captures every
+page with Playwright on a desktop and a phone. A second console, over an
+empty server with no sync service and a reader who may change nothing, draws
+the empty, forbidden and unavailable states. Every capture is taken in the
+light theme and again in the dark one, and each is held to WCAG 2.2 AA by
 axe. The screenshots are an artifact a reviewer checks against the canvas.

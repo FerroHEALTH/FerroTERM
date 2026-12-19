@@ -11,13 +11,6 @@ test('the overview reads the server', async ({ page }) => {
     await capture(page, 'overview');
 });
 
-test('the overview in the dark theme', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-    await capture(page, 'overview-dark');
-});
-
 test('the sign-in page', async ({ page }) => {
     await page.goto('/sign-in');
     await capture(page, 'sign-in');
@@ -41,7 +34,7 @@ test('the keyboard shortcuts dialog', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog')).toBeVisible();
-    await capture(page, 'shortcuts');
+    await capture(page, 'shortcuts', { fullPage: false });
 });
 
 test('the command menu', async ({ page }) => {
@@ -49,7 +42,7 @@ test('the command menu', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toBeVisible();
-    await capture(page, 'command-menu');
+    await capture(page, 'command-menu', { fullPage: false });
 });
 
 test('the not-found page', async ({ page }) => {
