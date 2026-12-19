@@ -29,6 +29,7 @@ import { useState, type ReactNode } from 'react';
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { changed, DRAFT_KEYS, draftOf, fixed, type Origin, type SyncDraft, type SyncSettings } from '@/lib/settings';
+import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
 /** One value of the console's sign-in (`view::settings::Fact`). */
@@ -183,6 +184,9 @@ function SyncTab({ settings, canChange }: Readonly<{ settings: SyncSettings; can
                     <CardDescription>{t.subscriptionsLine}</CardDescription>
                 </CardHeader>
                 <CardContent>
+                    {subscriptions.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">{t.noSubscriptions}</p>
+                    ) : null}
                     <DefinitionList
                         items={subscriptions.map(([name, taken]) => ({
                             id: name,
@@ -285,3 +289,5 @@ export default function Settings({ tab, sync, signIn }: Readonly<Props>) {
         </>
     );
 }
+
+Settings.layout = (): FrameProps => ({ crumbs: [{ nav: 'settingsPage' }] });
