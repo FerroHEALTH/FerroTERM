@@ -29,9 +29,10 @@ library, `@ferrohealth/ui`, one shell and one operator experience:
 
 - **One family.** The consoles draw the same shell, navigation, tables, forms
   and empty, loading and error states from `@ferrohealth/ui`; FerroTERM keeps
-  its teal brand through its theme (`resources/css/themes/ferroterm.css`). A
-  page draws with the library's components; what the library lacks is added
-  to it, never built in one console.
+  its teal brand through the library's `ferroterm` theme
+  (`@ferrohealth/ui/themes/ferroterm.css`). A page draws with the library's
+  components; what the library lacks is added to it, never built in one
+  console.
 - **No token in the browser.** The reader signs in at the console's server
   through `ferrohealth-session` (authorization code with PKCE, OpenID Connect
   Core 1.0 §3.1), which keeps the session in memory behind one `HttpOnly`
@@ -69,19 +70,41 @@ Audit trail), with Settings and Help at the foot of the sidebar.
 
 | Page | Address | What it reads |
 |---|---|---|
-| Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, the server's liveness |
+| Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, `/health`, the usage of the last day, the latest writes and what waits to be activated |
+| Code systems | `/code-systems`, `/code-system?url=` | `TerminologyCapabilities` and the published `CodeSystem` resources (`_summary=true` where an index serves the system) |
+| Code system editor | `/code-system/edit?url=` | the stored `CodeSystem`, written back with `If-Match` |
+| Concepts | `/concepts`, `/hierarchy` | an inline `ValueSet/$expand` for words and expressions, `CodeSystem/$lookup` for a code, and for a concept its `$lookup` with the `parent` property and its children through `$expand` where the version declares the filter |
+| Value sets | `/value-sets`, `/value-set?id=` | the published `ValueSet` resources, one `ValueSet` and its `$expand` |
+| Value set composer | `/value-set/new`, `/value-set/edit?id=` | the stored `ValueSet`, previewed with `$expand` on the unsaved draft and written with `If-Match` |
+| Concept maps | `/concept-maps`, `/concept-map?id=` | the published `ConceptMap` resources and one of them, as mappings, a graph and JSON |
+| Concept map editor | `/concept-map/new`, `/concept-map/edit?id=` | the stored `ConceptMap`, written with `If-Match` |
+| History | `/history`, `/history/resource` | `_history` of the stored resources, one resource's revisions compared with the current version |
+| Operations | `/operations` | `$lookup`, `$validate-code`, `$subsumes` and `$expand`, every parameter in the query string |
+| Translate | `/translate` | `ConceptMap/$translate` |
+| Releases | `/releases`, `/release` | the sync service's `GET /releases` and `GET /runs`; an import streams the uploaded file from disk to its `POST /releases` |
+| Sync runs | `/sync-runs`, `/sync-run` | the sync service's `GET /runs`, `GET /runs/{id}` and its build log |
+| Server | `/server` | each FHIR root's `CapabilityStatement`, `/health`, and the admin listener's `/reload` |
+| API usage | `/usage`, `/usage/client` | `GET /usage` on the server's admin listener |
+| Audit trail | `/audit`, `/audit/event` | `GET /audit` on the server's and the sync service's admin listeners |
+| Settings | `/settings` | the sync service's `GET /settings` and `PATCH /settings`; the console's own sign-in settings |
 | Sign-in, signed out, session expired | `/sign-in`, `/signed-out`, `/session-expired` | nothing: the sign-in's own states; every stop `ferrohealth-session` names is the `Auth/Stopped` page with its code |
 | Preferences | `/preferences` | nothing: the reader's choices, kept in this browser |
 | Help | `/help` | each FHIR root's `CapabilityStatement` for About, and this build's commit, date and components |
+| No access, not found, unavailable | any address | nothing: the `Error` page for a `403`, a `404` and a `5xx` |
 
-The other pages of the canvas are built in this order, each on its tracker
-issue: the code systems and concepts, the value sets and the history,
-the concept maps with their graph in React Flow, the operations and
-translate, the releases and sync runs, and the server, usage and audit pages.
+The command menu (`Ctrl K`) finds pages and the code systems, value sets and
+concept maps whose name or canonical holds what the reader types
+(`/records`). The keyboard shortcuts dialog, the user menu with its
+language and theme, the product switcher, the concept sheet, the import
+sheet, the delete dialogs and the phone menu are parts of these pages.
 
-Releases (`/releases`, `/release`) and Sync runs (`/sync-runs`, `/sync-run`)
-read the sync service's `GET /releases`, `GET /runs` and `GET /runs/{id}`; an
-import streams the uploaded file from disk to its `POST /releases`.
+A part a page reads that failed is drawn beside the parts that read, with
+the request it sent and the server's own words; a read the server did not
+answer, or answered with a `5xx`, offers to read the page again.
+
+The canvas's Loading screen has no page of its own: every page arrives drawn
+by the console's server through Inertia, so no page waits on a read in the
+browser, and Inertia's progress bar marks a navigation in flight.
 
 No code system is a special case: every page renders from
 `TerminologyCapabilities` and the operations.
