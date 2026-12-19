@@ -16,7 +16,6 @@ import {
     ItemActions,
     ItemContent,
     ItemDescription,
-    ItemGroup,
     ItemTitle,
     PageHeader,
     Select,
@@ -244,7 +243,7 @@ function ConceptPage({
                 </aside>
                 <div className="flex min-w-0 flex-col gap-4">
                     {concept.parents.length > 0 ? (
-                        <ItemGroup className="lg:hidden">
+                        <div className="flex flex-col gap-2 lg:hidden">
                             {concept.parents.map((parent) => (
                                 <Item
                                     key={parent.code}
@@ -261,7 +260,7 @@ function ConceptPage({
                                     </ItemActions>
                                 </Item>
                             ))}
-                        </ItemGroup>
+                        </div>
                     ) : null}
                     <Tabs defaultValue="names">
                         <TabsList aria-label={t.tabs.label}>
@@ -323,7 +322,7 @@ function SystemList({ systems }: Readonly<{ systems: SystemChoice[] }>) {
     return (
         <>
             <PageHeader title={t.hierarchy} description={t.chooseLine} />
-            <ItemGroup className="max-w-2xl gap-2">
+            <div className="flex max-w-2xl flex-col gap-2">
                 {systems.map((choice) => (
                     <Item key={choice.url} variant="outline" render={<AppLink href={hierarchyHref(choice.url)} />}>
                         <ItemContent>
@@ -337,7 +336,7 @@ function SystemList({ systems }: Readonly<{ systems: SystemChoice[] }>) {
                         </ItemActions>
                     </Item>
                 ))}
-            </ItemGroup>
+            </div>
         </>
     );
 }
