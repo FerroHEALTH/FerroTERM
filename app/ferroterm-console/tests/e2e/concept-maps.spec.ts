@@ -29,7 +29,7 @@ const editable = {
             source: TAXONOMY,
             target: TARGET,
             element: [
-                { code: 'ca-leaf', target: [{ code: 'ta-first', equivalence: 'equivalent' }] },
+                { code: 'ba-branch', target: [{ code: 'ta-branch', equivalence: 'equivalent' }] },
                 { code: 'cb-leaf', target: [{ code: 'ta-second', equivalence: 'wider' }] },
             ],
         },
@@ -86,10 +86,12 @@ test.describe('signed in', () => {
     test('a target without a relationship is named on its row', async ({ page }) => {
         await page.goto('/concept-map/edit?id=e2e-editable-map');
         await page.getByRole('button', { name: 'Add a mapping' }).click();
-        await page.getByRole('textbox', { name: 'Source code, row 3' }).fill('bb-branch');
-        await page.getByRole('textbox', { name: 'Target code, row 3' }).fill('ta-branch');
+        await page.getByRole('textbox', { name: 'Source code, row 3' }).fill('ca-leaf');
+        await page.getByRole('textbox', { name: 'Target code, row 3' }).fill('ta-first');
         await page.getByRole('button', { name: /^Save/ }).click();
         await expect(page.getByRole('alert').filter({ hasText: 'This target has no relationship' })).toBeVisible();
+        // The capture shows the form at rest, not the Save button under the pointer.
+        await page.mouse.move(0, 0);
         await capture(page, 'concept-map-editor-invalid');
     });
 
