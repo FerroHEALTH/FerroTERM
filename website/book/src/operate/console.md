@@ -22,7 +22,8 @@ the server holds, the requests of the last 24 hours with their p95 latency,
 a chart of those requests by kind of work, the latest writes from the audit
 trail and the code systems served with their versions. Each part reads on
 its own, and a part that cannot be read says so with the address it asked
-and the server's own words.
+and the server's own words, and offers Retry when the server did not answer
+or answered with an error of its own.
 
 **Code systems** lists every code system the server declares, and a code
 system's page shows its details, its served versions and the properties it

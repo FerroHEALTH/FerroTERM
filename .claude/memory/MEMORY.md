@@ -37,9 +37,8 @@
 - [NTS account facts](nts-account-facts.md), owner has an NTS account since 2026-09-25 (creds in ~/.ferroterm-nts.env); feed is SNOMED binary-only, FHIR content behind the API (#692), LOINC and NHG hidden until Nictiz grants those licences
 - [FerroHEALTH org move](ferrohealth-org-move.md), repo is FerroHEALTH/FerroTERM since 2026-10-01; attestations and the old GHCR package stay under rubentalstra, image path lowercase ghcr.io/ferrohealth, crates.io Trusted Publishing must name FerroHEALTH
 - [Native issue types and priority](native-issue-types-and-priority.md), type, priority and effort are the org's native issue type and Priority/Effort fields via scripts/gh/fields.sh since 2026-10-05 (#704); the owner runs migrate-fields.sh apply and labels.sh by hand
-- [FerroUI](ferroui.md), every console draws in FerroUI; uniform design, shared components, all five consoles move in lockstep with each FerroUI release, every console server-rendered since FerroUI 0.6
+- [FerroUI](ferroui.md): every console draws in FerroUI's `@ferrohealth/ui` on Laravel for Rust, Inertia and React; uniform design, shared components, every console moves in lockstep with each FerroUI release; owner 2026-12-18
 - [Release closes milestone](release-closes-milestone.md), release.yml refuses a tag whose milestone is missing or not empty and closes it after every leg; check it after a manual or recovery release; owner 2026-10-19 (#758)
-- [Console UI mode](reactive-console-ui.md): owner 2026-10-29 (FerroUI #510), server-rendered consoles with plain script modules and no WebAssembly; supersedes the reactive ruling of 2026-10-25
 
 ## Family rules (carried in every FerroHEALTH repository, 2026-11-09)
 
