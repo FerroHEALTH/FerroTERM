@@ -24,7 +24,7 @@ function editable(title: string) {
         publisher: 'Example Hospital',
         compose: {
             include: [
-                { system: TAXONOMY, filter: [{ property: 'concept', op: 'is-a', value: 'ca' }] },
+                { system: TAXONOMY, filter: [{ property: 'concept', op: 'is-a', value: 'ba-branch' }] },
                 { system: TAXONOMY, concept: [{ code: 'cb-leaf' }] },
             ],
             exclude: [{ system: TAXONOMY, concept: [{ code: 'ca-leaf' }] }],
