@@ -62,7 +62,10 @@ test('a concept in a sheet over the search', async ({ page }) => {
 test('a concept in its hierarchy', async ({ page }) => {
     await page.goto(`/hierarchy?system=${encodeURIComponent(TAXONOMY)}&code=ca-leaf`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('tree', { name: 'Concept hierarchy' })).toBeVisible();
+    // The phone layout leaves the tree out and walks the hierarchy through the path above the concept.
+    if (test.info().project.name !== 'phone') {
+        await expect(page.getByRole('tree', { name: 'Concept hierarchy' })).toBeVisible();
+    }
     await capture(page, 'concept');
 });
 
