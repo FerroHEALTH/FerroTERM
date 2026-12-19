@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+
+# A second console the screens photograph for the states the first one never
+# reaches: a FerroTERM server that serves nothing yet, a sync service and an
+# admin listener nothing answers at, and a reader signed in at the loopback
+# provider of `provider.ts` who may read and change nothing.
+
+[site]
+organisation = "Example Hospital"
+profile_url = "http://127.0.0.1:18090/profile"
+time_zone = "Europe/Amsterdam"
+products = []
+
+[ferroterm.server]
+url = "http://127.0.0.1:18280/"
+
+[ferroterm.sync]
+url = "http://127.0.0.1:18299/"
+
+[ferroterm.admin]
+url = "http://127.0.0.1:18298/"
+
+[session]
+secure_cookie = false
+
+[oidc]
+issuer = "http://127.0.0.1:18090"
+authorization_endpoint = "http://127.0.0.1:18090/authorize"
+token_endpoint = "http://127.0.0.1:18090/token"
+jwks_uri = "http://127.0.0.1:18090/jwks.json"
+end_session_endpoint = "http://127.0.0.1:18090/end-session"
+revocation_endpoint = "http://127.0.0.1:18090/revoke"
+client_id = "ferroterm-console"
+redirect_uri = "http://127.0.0.1:8010/auth/callback"
+post_logout_redirect_uri = "http://127.0.0.1:8010/signed-out"
+scopes = ["openid", "user/*.rs"]

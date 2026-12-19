@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 // The OpenID Provider the screens sign in at, on loopback in CI only. It signs a synthetic
-// operator in at once: `/authorize` answers with a code, `/token` with an ID Token signed by an
-// ECDSA P-256 key made for the run (OpenID Connect Core 1.0 §3.1.2.5 and §3.1.3.3), and
-// `/jwks.json` publishes the key (RFC 7517 §5). No specification governs the stub itself: our own
-// test design.
+// operator in at once with the scopes the console asked for: `/authorize` answers with a code,
+// `/token` with an ID Token signed by an ECDSA P-256 key made for the run (OpenID Connect Core 1.0
+// §3.1.2.5 and §3.1.3.3), and `/jwks.json` publishes the key (RFC 7517 §5). No specification
+// governs the stub itself: our own test design.
 
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
@@ -13,14 +13,11 @@ import { createServer, type ServerResponse } from 'node:http';
 /** Where the provider listens; the console's `[oidc]` names the same address. */
 const ISSUER = 'http://127.0.0.1:18090';
 
-/** The scopes the operator is granted: every edit the console offers, sync and admin. */
-const SCOPE = 'openid user/*.cruds __ferroterm.sync __ferroterm.admin';
-
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const KID = 'screens';
 
 /** A sign-in the provider answered at `/authorize` and not yet at `/token`. */
-type Pending = { clientId: string; nonce: string; challenge: string };
+type Pending = { clientId: string; nonce: string; challenge: string; scope: string };
 
 const pending = new Map<string, Pending>();
 
@@ -62,6 +59,7 @@ const server = createServer((request, response) => {
             clientId: query.get('client_id') ?? '',
             nonce: query.get('nonce') ?? '',
             challenge: query.get('code_challenge') ?? '',
+            scope: query.get('scope') ?? '',
         });
         const back = new URL(target);
         back.searchParams.set('code', code);
@@ -87,7 +85,7 @@ const server = createServer((request, response) => {
                 access_token: base64url(randomBytes(32)),
                 token_type: 'Bearer',
                 expires_in: 3600,
-                scope: SCOPE,
+                scope: sign_in.scope,
                 id_token: signed({
                     iss: ISSUER,
                     sub: 'screens-operator',
