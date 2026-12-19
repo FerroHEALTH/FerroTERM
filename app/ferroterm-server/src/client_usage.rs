@@ -77,7 +77,7 @@ impl Client {
 }
 
 /// The client a gated route admitted, which the guard puts on the response
-/// for [`record`] to take off: the `client_id` and the granted scopes alone.
+/// for [`Pending::finish`] to take off: the `client_id` and the granted scopes alone.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Credited {
     /// The token's `client_id`, cut to [`MAX_CLIENT_ID`] characters.
