@@ -47,7 +47,7 @@ test.describe('the server, its usage and the audit trail', () => {
         await page.goto('/audit?kind=reload');
         await page.getByRole('table', { name: 'Audit events' }).getByRole('link').first().click();
         await expect(page.getByRole('heading', { level: 1, name: /^Reload/ })).toBeVisible();
-        await expect(page.getByRole('region', { name: 'The event as recorded' })).toBeVisible();
+        await expect(page.getByText('"kind": "reload"')).toBeVisible();
         await capture(page, 'audit-event');
     });
 });
