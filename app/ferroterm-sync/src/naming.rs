@@ -10,7 +10,7 @@
 //!
 //! No FHIR or SNOMED CT specification governs this: our own design.
 
-use terminology_syndication::model::Entry;
+use terminology_syndication::model::{Entry, SnomedRelease};
 
 /// The file-name form of `value`.
 ///
@@ -35,17 +35,24 @@ pub fn slug(value: &str) -> String {
 }
 
 /// The directory name a release from `entry` is built and served under.
+#[must_use]
+pub fn artifact_name(entry: &Entry) -> String {
+    release_name(
+        entry.content_item_identifier.as_deref().unwrap_or_default(),
+        entry.content_item_version.as_deref().unwrap_or_default(),
+    )
+}
+
+/// The directory name a release of `canonical` at `version` is served under.
 ///
 /// A SNOMED CT version URI names an edition and a release date, which makes
 /// `snomed-<edition>-<date>` readable at a glance; anything else is the
 /// canonical identifier and the version identifier, each slugged.
 #[must_use]
-pub fn artifact_name(entry: &Entry) -> String {
-    if let Some(release) = entry.snomed_release() {
+pub fn release_name(canonical: &str, version: &str) -> String {
+    if let Some(release) = SnomedRelease::from_version_uri(version) {
         return format!("snomed-{}-{}", release.edition, release.version);
     }
-    let canonical = entry.content_item_identifier.as_deref().unwrap_or_default();
-    let version = entry.content_item_version.as_deref().unwrap_or_default();
     format!("{}-{}", slug(canonical), slug(version))
 }
 

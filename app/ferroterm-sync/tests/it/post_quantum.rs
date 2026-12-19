@@ -40,6 +40,7 @@ fn summary() -> Summary {
         bytes_used: 0,
         revalidation_findings: 0,
         revalidation: String::new(),
+        import: None,
         errors: Vec::new(),
     }
 }

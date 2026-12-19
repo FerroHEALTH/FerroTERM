@@ -38,6 +38,8 @@ unicode-normalization = "0.1.25"
 axum = "0.8.9"
 tower = "0.5.3"
 http = "1.5.0"
+# The frames of a request body the sync admin listener streams to disk.
+http-body-util = "0.1.5"
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "net", "signal"] }
 # Regular-expression filters (`regex` in ValueSet.compose.include.filter.op).
 regex = "1.13.1"

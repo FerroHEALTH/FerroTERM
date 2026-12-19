@@ -76,6 +76,187 @@ pub struct Fetched {
     pub checksum: Checksum,
 }
 
+/// Bytes that could not be taken into a [`Sink`].
+#[derive(Debug, thiserror::Error)]
+pub enum SinkError {
+    /// The bytes could not be written, or the partial file could not be moved.
+    #[error("{path} could not be written")]
+    Write {
+        /// The file being written.
+        path: PathBuf,
+        /// Why the write failed.
+        #[source]
+        source: std::io::Error,
+    },
+    /// The bytes passed the limit.
+    #[error("the content is larger than the limit of {limit} bytes")]
+    TooLarge {
+        /// The limit, in bytes.
+        limit: u64,
+    },
+    /// The bytes do not carry the digest that was expected.
+    #[error("the content is {computed}, and {expected} was expected")]
+    ChecksumMismatch {
+        /// The digest that was expected.
+        expected: Checksum,
+        /// The digest of the bytes, in the same algorithm.
+        computed: String,
+    },
+}
+
+impl SinkError {
+    /// The same refusal as a [`DownloadError`] of the content at `url`.
+    fn download(self, url: String) -> DownloadError {
+        match self {
+            Self::Write { path, source } => DownloadError::Write { path, source },
+            Self::TooLarge { limit } => DownloadError::TooLarge { url, limit },
+            Self::ChecksumMismatch { expected, computed } => DownloadError::ChecksumMismatch {
+                url,
+                expected,
+                computed,
+            },
+        }
+    }
+}
+
+/// A file written chunk by chunk, held to a limit and digested as it grows.
+///
+/// The bytes go to `<destination>.part`. [`Sink::finish`] renames that file
+/// onto `destination` only when the digest matches what was expected, or
+/// when nothing was; a refused file is removed, so nothing is left behind
+/// for a later reader to mistake for content. A download and an upload both
+/// arrive through one, so both keep the same rule.
+#[derive(Debug)]
+pub struct Sink {
+    destination: PathBuf,
+    partial: PathBuf,
+    file: tokio::fs::File,
+    digest: Digest,
+    expected: Option<Checksum>,
+    limit: u64,
+    bytes: u64,
+}
+
+impl Sink {
+    /// A sink writing to `destination`, taking at most `limit` bytes and
+    /// verifying `expected` when it is given; without it the SHA-256 of what
+    /// arrived is computed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SinkError::Write`] when the partial file cannot be created.
+    pub async fn create(
+        destination: &Path,
+        expected: Option<&Checksum>,
+        limit: u64,
+    ) -> Result<Self, SinkError> {
+        let partial = partial_path(destination);
+        let file = tokio::fs::File::create(&partial)
+            .await
+            .map_err(|source| SinkError::Write {
+                path: partial.clone(),
+                source,
+            })?;
+        Ok(Self {
+            destination: destination.to_path_buf(),
+            partial,
+            file,
+            digest: expected
+                .map_or_else(|| Digest::Sha256(sha2::Sha256::new()), Digest::for_checksum),
+            expected: expected.cloned(),
+            limit,
+            bytes: 0,
+        })
+    }
+
+    /// How many bytes the sink has taken.
+    #[must_use]
+    pub const fn bytes(&self) -> u64 {
+        self.bytes
+    }
+
+    /// Takes one chunk.
+    ///
+    /// After an error the sink holds a partial file: hand it to
+    /// [`Sink::discard`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SinkError::TooLarge`] when the chunk takes the sink past its
+    /// limit, before it is written, and [`SinkError::Write`] when it cannot be
+    /// written.
+    pub async fn write(&mut self, chunk: &[u8]) -> Result<(), SinkError> {
+        let bytes = self
+            .bytes
+            .saturating_add(u64::try_from(chunk.len()).unwrap_or(u64::MAX));
+        if bytes > self.limit {
+            return Err(SinkError::TooLarge { limit: self.limit });
+        }
+        self.bytes = bytes;
+        self.digest.update(chunk);
+        self.file
+            .write_all(chunk)
+            .await
+            .map_err(|source| SinkError::Write {
+                path: self.partial.clone(),
+                source,
+            })
+    }
+
+    /// Checks the digest and puts the file at its destination.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SinkError::ChecksumMismatch`] when the bytes do not carry the
+    /// expected digest and [`SinkError::Write`] when the file cannot be
+    /// flushed or moved; the partial file is removed either way.
+    pub async fn finish(mut self) -> Result<Fetched, SinkError> {
+        if let Err(source) = self.file.flush().await {
+            let path = self.partial.clone();
+            self.discard().await;
+            return Err(SinkError::Write { path, source });
+        }
+        let Self {
+            destination,
+            partial,
+            file,
+            digest,
+            expected,
+            bytes,
+            ..
+        } = self;
+        drop(file);
+        let computed = digest.finish();
+        let checksum = match expected {
+            Some(expected) if !expected.matches(&computed) => {
+                discard(&partial).await;
+                return Err(SinkError::ChecksumMismatch { expected, computed });
+            }
+            Some(expected) => expected,
+            None => Checksum::Sha256(computed),
+        };
+        if let Err(source) = tokio::fs::rename(&partial, &destination).await {
+            discard(&partial).await;
+            return Err(SinkError::Write {
+                path: destination,
+                source,
+            });
+        }
+        Ok(Fetched {
+            path: destination,
+            bytes,
+            checksum,
+        })
+    }
+
+    /// Removes the partial file.
+    pub async fn discard(self) {
+        let Self { partial, file, .. } = self;
+        drop(file);
+        discard(&partial).await;
+    }
+}
+
 /// Streams `request` to `destination`, verifying `expected` when the source
 /// advertises a digest and computing the SHA-256 of what arrived when it does
 /// not (a FHIR API that serves a resource by its identifier).
@@ -85,12 +266,7 @@ pub struct Fetched {
 ///
 /// At most `limit` bytes are taken: a response whose `Content-Length` passes
 /// it is refused before anything is written, and a body that passes it while
-/// it streams is cut off there.
-///
-/// The bytes go to `<destination>.part` while they arrive. On a digest match,
-/// or when nothing was expected, that file is renamed onto `destination`; on a
-/// mismatch it is removed, so a refused download leaves nothing behind for a
-/// later run to mistake for content.
+/// it streams is cut off there. The bytes arrive through a [`Sink`].
 ///
 /// # Errors
 ///
@@ -124,103 +300,35 @@ pub async fn to_file(
     {
         return Err(DownloadError::TooLarge { url, limit });
     }
-
-    let partial = partial_path(destination);
-    let mut digest =
-        expected.map_or_else(|| Digest::Sha256(sha2::Sha256::new()), Digest::for_checksum);
-    let mut file =
-        tokio::fs::File::create(&partial)
-            .await
-            .map_err(|source| DownloadError::Write {
-                path: partial.clone(),
-                source,
-            })?;
-    let target = Target {
-        url: &url,
-        partial: &partial,
-        limit,
-    };
-    let written = stream(&mut response, &mut file, &mut digest, &target).await;
-    let flushed = file.flush().await.map_err(|source| DownloadError::Write {
-        path: partial.clone(),
-        source,
-    });
-    drop(file);
-    let bytes = match written.and_then(|bytes| flushed.map(|()| bytes)) {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            discard(&partial).await;
-            return Err(error);
-        }
-    };
-
-    let computed = digest.finish();
-    let checksum = match expected {
-        Some(expected) if !expected.matches(&computed) => {
-            discard(&partial).await;
-            return Err(DownloadError::ChecksumMismatch {
-                url,
-                expected: expected.clone(),
-                computed,
-            });
-        }
-        Some(expected) => expected.clone(),
-        None => Checksum::Sha256(computed),
-    };
-    tokio::fs::rename(&partial, destination)
+    let mut sink = Sink::create(destination, expected, limit)
         .await
-        .map_err(|source| DownloadError::Write {
-            path: destination.to_path_buf(),
-            source,
-        })?;
-    Ok(Fetched {
-        path: destination.to_path_buf(),
-        bytes,
-        checksum,
-    })
+        .map_err(|error| error.download(url.clone()))?;
+    if let Err(error) = stream(&mut response, &mut sink, &url).await {
+        sink.discard().await;
+        return Err(error);
+    }
+    sink.finish().await.map_err(|error| error.download(url))
 }
 
-/// Where a download goes and how much of it is taken.
-struct Target<'a> {
-    /// The address the bytes come from.
-    url: &'a str,
-    /// The partial file they are written to.
-    partial: &'a Path,
-    /// The most bytes taken.
-    limit: u64,
-}
-
+/// Writes the body of `response` into `sink`.
 async fn stream(
     response: &mut reqwest::Response,
-    file: &mut tokio::fs::File,
-    digest: &mut Digest,
-    target: &Target<'_>,
-) -> Result<u64, DownloadError> {
-    let mut bytes: u64 = 0;
+    sink: &mut Sink,
+    url: &str,
+) -> Result<(), DownloadError> {
     while let Some(chunk) = response
         .chunk()
         .await
         .map_err(|source| DownloadError::Request {
-            url: target.url.to_owned(),
+            url: url.to_owned(),
             source,
         })?
     {
-        bytes = bytes.saturating_add(u64::try_from(chunk.len()).unwrap_or(u64::MAX));
-        if bytes > target.limit {
-            return Err(DownloadError::TooLarge {
-                url: target.url.to_owned(),
-                limit: target.limit,
-            });
-        }
-        digest.update(&chunk);
-        file.write_all(&chunk)
+        sink.write(&chunk)
             .await
-            .map_err(|source| DownloadError::Write {
-                path: target.partial.to_path_buf(),
-                source,
-            })?;
+            .map_err(|error| error.download(url.to_owned()))?;
     }
-    Ok(bytes)
+    Ok(())
 }
 
 /// Removes a partial file, reporting a removal that failed through `tracing`.

@@ -55,6 +55,20 @@ pub enum ReloadError {
     },
 }
 
+impl ReloadError {
+    /// What the server answered, when it answered with a refusal.
+    #[must_use]
+    pub fn reply(&self) -> Option<ReloadReply> {
+        match self {
+            Self::Refused { status, body, .. } => Some(ReloadReply {
+                status: *status,
+                body: body.clone(),
+            }),
+            _ => None,
+        }
+    }
+}
+
 /// The server's admin listener, as this service speaks to it.
 #[derive(Debug, Clone)]
 pub struct AdminClient {

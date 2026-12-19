@@ -203,6 +203,9 @@ impl AdminAuth {
                 "/run" => "run",
                 "/activate" => "activate",
                 "/metrics" => "metrics",
+                "/releases" => "releases",
+                _ if path.ends_with("/cancel") => "cancel",
+                _ if path.ends_with("/stop") => "stop-serving",
                 _ => "admin",
             };
             Some(
@@ -220,10 +223,22 @@ impl AdminAuth {
 
 /// The route template the audit line records for `path`.
 fn route_of(path: &str) -> String {
-    match path.strip_prefix("/runs/") {
-        Some(id) if !id.is_empty() && !id.contains('/') => String::from("/runs/{id}"),
-        _ => path.to_owned(),
-    }
+    let template = |rest: &str, base: &str| {
+        let (name, tail) = rest.split_once('/').unwrap_or((rest, ""));
+        match tail {
+            _ if name.is_empty() => None,
+            "" => Some(base.to_owned()),
+            "cancel" | "log" | "stop" => Some(format!("{base}/{tail}")),
+            _ => None,
+        }
+    };
+    path.strip_prefix("/runs/")
+        .and_then(|rest| template(rest, "/runs/{id}"))
+        .or_else(|| {
+            path.strip_prefix("/releases/")
+                .and_then(|rest| template(rest, "/releases/{name}"))
+        })
+        .unwrap_or_else(|| path.to_owned())
 }
 
 /// The text of a refusal, which names no claim and no scope.
@@ -275,5 +290,18 @@ mod tests {
         assert_eq!(route_of("/runs/2026-10-21T03-00-00Z"), "/runs/{id}");
         assert_eq!(route_of("/runs"), "/runs");
         assert_eq!(route_of("/run"), "/run");
+        assert_eq!(
+            route_of("/runs/20261001T030000Z-0001/cancel"),
+            "/runs/{id}/cancel"
+        );
+        assert_eq!(
+            route_of("/runs/20261001T030000Z-0001/log"),
+            "/runs/{id}/log"
+        );
+        assert_eq!(
+            route_of("/releases/snomed-1-20260930/stop"),
+            "/releases/{name}/stop"
+        );
+        assert_eq!(route_of("/releases"), "/releases");
     }
 }

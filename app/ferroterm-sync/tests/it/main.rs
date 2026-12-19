@@ -24,6 +24,7 @@ mod cli_reference;
 mod credentials;
 mod exit;
 mod failure;
+mod import;
 mod lanes;
 mod manual;
 mod post_quantum;

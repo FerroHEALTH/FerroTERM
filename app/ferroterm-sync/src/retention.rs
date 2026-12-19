@@ -12,29 +12,17 @@
 //!
 //! No FHIR or SNOMED CT specification governs this: our own design.
 
-#![expect(
-    clippy::disallowed_types,
-    reason = "the sync reads and keeps FHIR resources as JSON from its sources"
-)]
-
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::holdings::MANIFEST_FILE;
 use crate::record::Pruned;
+use crate::releases::ReleasesError;
 
 /// A retention pass that did not finish.
 #[derive(Debug, thiserror::Error)]
 pub enum RetentionError {
     /// The index root does not list.
-    #[error("cannot list the index root at {path}")]
-    List {
-        /// The directory that did not list.
-        path: PathBuf,
-        /// Why it did not list.
-        #[source]
-        source: std::io::Error,
-    },
+    #[error(transparent)]
+    List(#[from] ReleasesError),
     /// A release directory could not be removed.
     #[error("cannot remove the release at {path}")]
     Remove {
@@ -58,9 +46,10 @@ pub struct Report {
 /// Keeps the `keep` newest releases of each code system under `root`.
 ///
 /// A release is newer than another when its recorded release date sorts
-/// later, and its version identifier decides when two carry the same date. A
-/// count of zero keeps everything: a service asked to hold nothing would empty
-/// the index root, which is never what an operator means.
+/// later, and its version identifier decides when two carry the same date
+/// ([`crate::releases::served`]). A count of zero keeps everything: a service
+/// asked to hold nothing would empty the index root, which is never what an
+/// operator means.
 ///
 /// # Errors
 ///
@@ -69,10 +58,8 @@ pub struct Report {
 pub fn prune(root: &Path, keep: usize) -> Result<Report, RetentionError> {
     let mut report = Report::default();
     if keep > 0 {
-        for (_, mut releases) in releases(root)? {
-            releases.sort_by(|left, right| right.order.cmp(&left.order));
+        for (_, releases) in crate::releases::served(root)? {
             for release in releases.into_iter().skip(keep) {
-                let bytes = directory_bytes(&release.path);
                 std::fs::remove_dir_all(&release.path).map_err(|source| {
                     RetentionError::Remove {
                         path: release.path.clone(),
@@ -82,13 +69,13 @@ pub fn prune(root: &Path, keep: usize) -> Result<Report, RetentionError> {
                 tracing::info!(
                     system = %release.system,
                     path = %release.path.display(),
-                    bytes,
+                    bytes = release.bytes,
                     "a superseded release was removed"
                 );
                 report.pruned.push(Pruned {
                     system: release.system,
                     path: release.path,
-                    bytes,
+                    bytes: release.bytes,
                 });
             }
         }
@@ -96,78 +83,6 @@ pub fn prune(root: &Path, keep: usize) -> Result<Report, RetentionError> {
     report.bytes_used = directory_bytes(root);
     Ok(report)
 }
-
-/// One built release under the index root.
-#[derive(Debug)]
-struct Release {
-    system: String,
-    path: PathBuf,
-    /// What decides which release is newer: the release date, then the version.
-    order: (String, String),
-}
-
-/// Every built release under `root`, grouped by the code system it serves.
-fn releases(root: &Path) -> Result<BTreeMap<String, Vec<Release>>, RetentionError> {
-    let entries = match std::fs::read_dir(root) {
-        Ok(entries) => entries,
-        Err(source) if source.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-        Err(source) => {
-            return Err(RetentionError::List {
-                path: root.to_path_buf(),
-                source,
-            });
-        }
-    };
-    let mut out: BTreeMap<String, Vec<Release>> = BTreeMap::new();
-    for entry in entries {
-        let entry = entry.map_err(|source| RetentionError::List {
-            path: root.to_path_buf(),
-            source,
-        })?;
-        let path = entry.path();
-        let Some(manifest) = manifest(&path.join(MANIFEST_FILE)) else {
-            continue;
-        };
-        let system = manifest.edition.unwrap_or_else(|| manifest.system.clone());
-        out.entry(system.clone()).or_default().push(Release {
-            system,
-            path,
-            order: (
-                manifest.release_date.unwrap_or_default(),
-                manifest.version.unwrap_or_default(),
-            ),
-        });
-    }
-    Ok(out)
-}
-
-/// The fields of an artifact manifest retention reads.
-#[derive(Debug)]
-struct Manifest {
-    system: String,
-    edition: Option<String>,
-    version: Option<String>,
-    release_date: Option<String>,
-}
-
-/// Reads the manifest at `path`, answering `None` when there is none to read.
-fn manifest(path: &Path) -> Option<Manifest> {
-    let text = std::fs::read_to_string(path).ok()?;
-    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
-    let field = |name: &str| {
-        value
-            .get(name)
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_owned)
-    };
-    Some(Manifest {
-        system: field("system")?,
-        edition: field("edition"),
-        version: field("version"),
-        release_date: field("releaseDate"),
-    })
-}
-
 /// How many bytes the files under `path` hold.
 ///
 /// A file the walk cannot read counts as nothing: the number is a report, and
