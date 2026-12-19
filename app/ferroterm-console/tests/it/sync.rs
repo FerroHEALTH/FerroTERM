@@ -40,7 +40,7 @@ const ARCHIVE: &[u8] = b"an invented release archive";
     clippy::disallowed_types,
     reason = "the service's answers are JSON on the wire"
 )]
-fn problem(kind: &str, status: u16) -> Value {
+pub(crate) fn problem(kind: &str, status: u16) -> Value {
     json!({
         "type": format!("https://ferroterm.eu/docs/operate/problems.html#{kind}"),
         "title": "refused",

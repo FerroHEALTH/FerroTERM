@@ -23,6 +23,7 @@ pub(crate) mod overview;
 pub(crate) mod preferences;
 pub(crate) mod releases;
 pub(crate) mod server;
+pub(crate) mod settings;
 pub(crate) mod sync_runs;
 pub(crate) mod usage;
 pub(crate) mod value_set_editor;

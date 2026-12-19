@@ -18,7 +18,7 @@ import { Head } from '@inertiajs/react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
-import { OUTCOME_TONES, recordHref, subjectOf, type AuditRow } from '@/lib/audit';
+import { OUTCOME_TONES, pretty, recordHref, subjectOf, type AuditRow } from '@/lib/audit';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
@@ -142,7 +142,7 @@ export default function AuditEvent({ event, json, id }: Readonly<Props>) {
                         <Recorded event={event.value} />
                         <Delivery event={event.value} />
                     </div>
-                    {json === null ? null : <JsonBlock label={t.document} text={json} maxHeight="24rem" />}
+                    {json === null ? null : <JsonBlock label={t.document} text={pretty(json)} maxHeight="24rem" />}
                 </>
             )}
         </>

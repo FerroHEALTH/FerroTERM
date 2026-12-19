@@ -32,6 +32,7 @@ mod provider;
 mod refresh;
 mod service;
 mod sessions;
+mod settings;
 mod sign_in;
 mod sync;
 mod value_sets;
