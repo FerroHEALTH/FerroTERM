@@ -30,9 +30,23 @@ change code systems, a code system the server stores opens in an editor. A
 save names the version you opened; if someone saved a newer version first,
 the console keeps your draft and offers to reload theirs.
 
-The value set and concept map pages, the history, the operation runners,
-translate, the releases and sync runs, and the server, usage and audit pages
-are built next, in that order.
+**Value sets** lists every value set the server publishes, filtered by status,
+origin and publisher. A value set's page shows each include and exclude with
+what it selects, its expansion, and the resource as JSON. With the right to
+change value sets you compose a stored one from clauses: the preview shows
+the codes the unsaved draft selects, a clause that breaks a FHIR invariant
+says which, and a save someone overtook keeps your draft. A delete asks you
+to type the value set's name first. A concept's page starts a new value set
+from that concept.
+
+**History** lists every revision written to the code systems, value sets
+and concept maps the server stores. One resource's history compares a
+revision with the current version element by element, and restores it as a
+new version.
+
+The concept map pages, the operation runners, translate, the releases and
+sync runs, and the server, usage and audit pages are built next, in that
+order.
 
 ## Running it
 

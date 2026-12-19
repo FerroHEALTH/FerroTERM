@@ -33,6 +33,8 @@ pub(crate) struct StoredValueSet {
     title: Option<String>,
     /// `ValueSet.status`.
     status: Option<String>,
+    /// `ValueSet.publisher`.
+    publisher: Option<String>,
     /// `compose.inactive`.
     inactive: Option<bool>,
     /// The clauses of `compose`, includes before excludes.
@@ -87,6 +89,7 @@ impl StoredValueSet {
                 .status
                 .clone()
                 .unwrap_or_else(|| String::from(NEW_STATUS)),
+            publisher: self.publisher.clone().unwrap_or_default(),
             inactive: self.inactive,
             clauses: Vec::new(),
             next_key: 0,
@@ -188,6 +191,7 @@ macro_rules! reads_stored_value_set {
                     name: text(self.name.as_ref()),
                     title: text(self.title.as_ref()),
                     status: self.status.value.clone(),
+                    publisher: text(self.publisher.as_ref()),
                     inactive: compose
                         .and_then(|compose| compose.inactive.as_ref())
                         .and_then(|flag| flag.value),

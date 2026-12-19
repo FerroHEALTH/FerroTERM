@@ -35,7 +35,7 @@ import {
     TabsList,
     TabsTrigger,
 } from '@ferrohealth/ui';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronDownIcon, ChevronRightIcon, DotIcon, NetworkIcon, SearchIcon } from 'lucide-react';
 import { useId } from 'react';
 
@@ -217,6 +217,7 @@ function ConceptPage({
         concept.systemVersion ? { id: 'version', label: t.version, value: concept.systemVersion } : null,
         { id: 'children', label: t.children, value: String(concept.children.length) },
     ].filter((fact) => fact !== null);
+    const canCompose = usePage().props.reader?.abilities.editValueSets === true;
     return (
         <>
             <PageHeader
@@ -227,7 +228,24 @@ function ConceptPage({
                         <ConceptStatus inactive={concept.inactive} />
                     </span>
                 }
-                secondary={<CopyButton text={concept.code} label={t.copyCode} />}
+                secondary={
+                    <>
+                        <CopyButton text={concept.code} label={t.copyCode} />
+                        {canCompose ? (
+                            <Button
+                                variant="outline"
+                                render={
+                                    <AppLink
+                                        href={`/value-set/new?${new URLSearchParams({ system: concept.system, code: concept.code })}`}
+                                    />
+                                }
+                                nativeButton={false}
+                            >
+                                {t.addToValueSet}
+                            </Button>
+                        ) : null}
+                    </>
+                }
             >
                 {path.length > 0 ? (
                     <p className="order-first text-sm text-muted-foreground">

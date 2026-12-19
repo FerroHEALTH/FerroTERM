@@ -119,7 +119,7 @@ fn looked_up(display: &str, parent: Option<&str>, child: Option<&str>) -> Value 
     clippy::disallowed_types,
     reason = "the server's answers are JSON on the wire"
 )]
-fn outcome(code: &str) -> Value {
+pub(crate) fn outcome(code: &str) -> Value {
     json!({
         "resourceType": "OperationOutcome",
         "issue": [{ "severity": "error", "code": code, "diagnostics": "refused" }]
@@ -180,7 +180,7 @@ async fn reading(server: &MockServer) -> app::state::ConsoleState {
 }
 
 /// The settings that point the console at `server`.
-fn server_section(server: &MockServer) -> String {
+pub(crate) fn server_section(server: &MockServer) -> String {
     format!("[ferroterm.server]\nurl = \"{}/\"\n", server.uri())
 }
 
@@ -398,7 +398,7 @@ async fn the_hierarchy_of_a_system_the_root_does_not_declare_is_not_found() {
 }
 
 /// The console reading `server`, signed in at `provider` with `scopes`.
-async fn signed_in_with_scopes(
+pub(crate) async fn signed_in_with_scopes(
     server: &MockServer,
     provider: &Provider,
     scopes: &[&str],

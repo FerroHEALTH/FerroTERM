@@ -14,8 +14,11 @@ pub(crate) mod code_systems;
 pub(crate) mod concepts;
 pub(crate) mod help;
 pub(crate) mod hierarchy;
+pub(crate) mod history;
 pub(crate) mod overview;
 pub(crate) mod preferences;
+pub(crate) mod value_set_editor;
+pub(crate) mod value_sets;
 
 use ferrohealth_session::record::Held;
 

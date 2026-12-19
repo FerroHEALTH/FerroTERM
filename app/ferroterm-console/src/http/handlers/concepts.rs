@@ -287,7 +287,7 @@ pub(crate) async fn mappings(
 }
 
 /// The sheet of the concept `code` of `system`.
-async fn sheet(
+pub(crate) async fn sheet(
     fhir: &FhirClient,
     version: FhirVersion,
     (system, code): (&str, &str),

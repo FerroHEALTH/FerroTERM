@@ -39,6 +39,9 @@ export const nl: ConsoleMessages = {
         pageExpired: 'De pagina is verlopen. Probeer het opnieuw.',
         preferencesSaved: 'Uw voorkeuren zijn in deze browser bewaard.',
         codeSystemSaved: 'Het codestelsel is opgeslagen.',
+        valueSetSaved: 'De waardelijst is opgeslagen.',
+        valueSetDeleted: 'De waardelijst is verwijderd.',
+        restored: 'De revisie is teruggezet als de huidige versie.',
     },
     error: {
         forbidden: 'U hebt geen toegang tot deze pagina',
@@ -169,6 +172,7 @@ export const nl: ConsoleMessages = {
         version: 'Versie',
         defaultVersion: (version: string) => `${version} (standaard)`,
         copyCode: 'Code kopiëren',
+        addToValueSet: 'Aan een waardelijst toevoegen',
         tabs: {
             label: 'Weergaven van het concept',
             names: 'Namen',
@@ -248,6 +252,229 @@ export const nl: ConsoleMessages = {
         saveNew: 'Opslaan',
         cancel: 'Annuleren',
         required: 'Verplicht',
+    },
+    valueSets: {
+        title: 'Waardelijsten',
+        description:
+            'Elke waardelijst die de {version}-root publiceert. Opgeslagen waardelijsten zijn te bewerken; geladen waardelijsten zijn alleen te lezen.',
+        search: 'Waardelijsten zoeken',
+        caption: 'Waardelijsten',
+        name: 'Naam',
+        version: 'Versie',
+        status: 'Status',
+        publisher: 'Uitgever',
+        origin: 'Herkomst',
+        updated: 'Bijgewerkt',
+        clear: 'Filter wissen',
+        none: 'Deze server publiceert geen waardelijst.',
+        noneMatch: 'Geen waardelijst past bij de zoekopdracht.',
+        noneLine: 'Stel er hier een samen, of schrijf een ValueSet via de FHIR-API.',
+        origins: { stored: 'Hier opgeslagen', loaded: 'Bij de start geladen', index: 'Release' } as Record<
+            string,
+            string
+        >,
+        statuses: { draft: 'Concept', active: 'Actief', retired: 'Ingetrokken', unknown: 'Onbekend' } as Record<
+            string,
+            string
+        >,
+        create: 'Nieuwe waardelijst',
+        open: 'Openen',
+        edit: 'Definitie bewerken',
+        history: 'Geschiedenis',
+        delete: 'Verwijderen…',
+    },
+    valueSet: {
+        meta: (version: string | null) => (version ? `Versie ${version}` : 'Geen zakelijke versie'),
+        tabs: { label: 'Weergaven van de waardelijst', definition: 'Definitie', expansion: 'Expansie', json: 'JSON' },
+        include: 'Opnemen',
+        exclude: 'Uitsluiten',
+        fromSystem: (name: string, version: string | null) => (version ? `${name}, versie ${version}` : name),
+        fromValueSets: 'Waardelijsten',
+        allCodes: 'Elke code van het codestelsel.',
+        listed: (n: number) => (n === 1 ? 'Deze code zoals vermeld.' : `Deze ${n} codes zoals vermeld.`),
+        drawnIn: (n: number) =>
+            n === 1 ? 'Elke code van deze waardelijst.' : `De codes die in alle ${n} waardelijsten staan.`,
+        excluded: 'Haalt deze codes er weer uit.',
+        filter: (property: string, op: string, value: string) => {
+            const said: Record<string, string> = {
+                'is-a': `Elk concept onder ${value}, en ${value} zelf.`,
+                'descendent-of': `Elk concept onder ${value}.`,
+                'is-not-a': `Elk concept dat niet ${value} is en er niet onder valt.`,
+                regex: `Elk concept waarvan ${property} past bij ${value}.`,
+                in: `Elk concept waarvan ${property} een van ${value} is.`,
+                'not-in': `Elk concept waarvan ${property} geen van ${value} is.`,
+                generalizes: `${value} en elk concept erboven.`,
+                'child-of': `Elk direct kind van ${value}.`,
+                'descendent-leaf': `Elk blad onder ${value}.`,
+                exists: `Elk concept ${value === 'false' ? 'zonder' : 'met'} ${property}.`,
+            };
+            return (
+                said[op] ??
+                (property === 'constraint' && op === '='
+                    ? 'De concepten die deze expressie selecteert.'
+                    : `Elk concept waarvan ${property} ${op} ${value}.`)
+            );
+        },
+        noDefinition: 'Deze waardelijst heeft geen definitie: de server bewaart haar als een gebouwde selectie.',
+        inactiveIn: 'Inactieve codes horen bij de selectie.',
+        searchExpansion: 'De expansie doorzoeken',
+        caption: 'Codes in de expansie',
+        code: 'Code',
+        display: 'Weergave',
+        system: 'Codestelsel',
+        inactive: 'Inactief',
+        yes: 'Ja',
+        no: 'Nee',
+        activeOnly: 'Inactieve codes weglaten',
+        against: (systems: string) => `Geëxpandeerd tegen ${systems}`,
+        unclosed: 'De server meldt dat deze expansie codes weglaat.',
+        noCodes: 'De expansie bevat geen code.',
+        noCodesMatch: 'Geen code van de expansie past bij de zoekopdracht.',
+        noCanonical: 'Deze waardelijst heeft geen canonieke URL, dus de server kan haar niet expanderen.',
+        readOnly: 'Deze waardelijst is bij de start geladen en is hier niet te bewerken.',
+        copyCanonical: 'De canonieke URL kopiëren',
+        more: 'Meer acties',
+        deleteTitle: (name: string) => `${name} verwijderen?`,
+        deleteLine:
+            'De server levert haar niet meer onder haar canonieke URL. Een conceptmap of plan dat haar noemt, vindt haar dan niet meer. Haar revisies blijven in de geschiedenis.',
+        deleteConfirm: 'Waardelijst verwijderen',
+        deleteRefused: (status: string) =>
+            status === 'unreachable'
+                ? 'De server was niet bereikbaar. Er is niets verwijderd.'
+                : `De server weigerde het verwijderen (${status}). Er is niets verwijderd.`,
+    },
+    composer: {
+        newTitle: 'Nieuwe waardelijst',
+        title: (name: string) => `${name} bewerken`,
+        description: (version: string) =>
+            version
+                ? `Opslaan schrijft versie ${version}. Een wijziging die iemand sinds het openen maakte, wordt geweigerd.`
+                : 'Een waardelijst die op deze server is opgeslagen. Een wijziging die iemand sinds het openen maakte, wordt geweigerd.',
+        newDescription: 'Stel de codes die zij selecteert samen uit regels die opnemen en uitsluiten.',
+        details: 'Gegevens',
+        name: 'Naam',
+        computerName: 'Computernaam',
+        canonical: 'Canonieke URL',
+        businessVersion: 'Zakelijke versie',
+        status: 'Status',
+        publisher: 'Uitgever',
+        include: 'Opnemen',
+        includeLine: 'Een code hoort erbij als een regel die opneemt haar selecteert',
+        exclude: 'Uitsluiten',
+        excludeLine: 'Een code die een uitsluitende regel selecteert, hoort er nooit bij',
+        clause: (included: boolean, n: number) => `${included ? 'Opnemen' : 'Uitsluiten'} ${n}`,
+        fromSystem: 'uit een codestelsel',
+        fromValueSets: 'uit waardelijsten',
+        removeClause: (included: boolean, n: number) => `${included ? 'Opnemen' : 'Uitsluiten'} ${n} verwijderen`,
+        system: 'Codestelsel',
+        noSystem: 'Geen codestelsel',
+        version: 'Versie',
+        defaultVersion: 'De standaard van de server',
+        valueSets: 'Waardelijsten',
+        valueSet: (n: number) => `Waardelijst ${n}`,
+        removeValueSet: (n: number) => `Waardelijst ${n} verwijderen`,
+        codes: 'Codes',
+        code: (n: number) => `Code ${n}`,
+        display: (n: number) => `Weergave ${n}`,
+        displayHint: 'Weergave, optioneel',
+        removeCode: (code: string) => (code ? `Code ${code} verwijderen` : 'Deze code verwijderen'),
+        filters: 'Filters',
+        property: 'Eigenschap',
+        operator: 'Operator',
+        filterValue: 'Filterwaarde',
+        removeFilter: 'Dit filter verwijderen',
+        addCode: 'Een code toevoegen',
+        addFilter: 'Een filter toevoegen',
+        addValueSet: 'Een waardelijst toevoegen',
+        addInclude: 'Een opnameregel toevoegen',
+        addExclude: 'Een uitsluitingsregel toevoegen',
+        includeValueSet: 'Een waardelijst opnemen',
+        constraints: {
+            'vsd-1': 'vsd-1: een regel noemt een codestelsel of een waardelijst, anders selecteert zij niets.',
+            'vsd-2': 'vsd-2: codes en filters komen uit een codestelsel. Kies er een voor deze regel.',
+            'vsd-3': 'vsd-3: een opnameregel neemt codes of filters, niet beide. Zet de filters in een nieuwe regel.',
+        } as Record<string, string>,
+        needsInclude: 'Een waardelijst heeft minstens één opnameregel nodig.',
+        preview: 'Voorbeeld',
+        notSaved: (n: number | null) =>
+            n === null ? 'Niet opgeslagen' : n === 1 ? '1 code, niet opgeslagen' : `${n} codes, niet opgeslagen`,
+        run: 'Uitvoeren',
+        previewIdle: 'Voer het voorbeeld uit om de codes te zien die het concept selecteert.',
+        previewBroken: 'Herstel de gemarkeerde regels om de codes te zien.',
+        previewEmpty: 'Het concept selecteert geen code.',
+        previewFailed: 'De server kon het concept niet expanderen.',
+        previewPage: (page: number, pages: number) => `Pagina ${page} van ${pages}`,
+        previous: 'Vorige pagina',
+        next: 'Volgende pagina',
+        save: (version: string) => (version ? `Versie ${version} opslaan` : 'Opslaan'),
+        create: 'Waardelijst aanmaken',
+        cancel: 'Annuleren',
+        errors: (n: number) => (n === 1 ? '1 fout te herstellen' : `${n} fouten te herstellen`),
+        required: 'Verplicht',
+        conflict: (version: string) =>
+            version
+                ? `Iemand heeft versie ${version} opgeslagen terwijl u bewerkte`
+                : 'Iemand heeft een nieuwere versie opgeslagen terwijl u bewerkte',
+        conflictLine: 'De server weigerde uw opslag. Uw concept blijft bewaard; laad opnieuw om hun versie te zien.',
+        reload: (version: string) => (version ? `Versie ${version} laden` : 'Opnieuw laden'),
+        refused: (status: string) =>
+            status === 'unreachable'
+                ? 'De server was niet bereikbaar. Uw concept blijft bewaard.'
+                : `De server weigerde de opslag (${status}). Uw concept blijft bewaard.`,
+    },
+    history: {
+        title: 'Geschiedenis',
+        description: 'Elke revisie van de resources die op deze server zijn opgeslagen.',
+        search: 'Resources zoeken',
+        caption: 'Revisies',
+        resource: 'Resource',
+        type: 'Type',
+        revision: 'Revisie',
+        interaction: 'Interactie',
+        when: 'Wanneer',
+        clear: 'Filter wissen',
+        types: { CodeSystem: 'Codestelsel', ValueSet: 'Waardelijst', ConceptMap: 'Conceptmap' } as Record<
+            string,
+            string
+        >,
+        interactions: { create: 'Aanmaken', update: 'Bijwerken', delete: 'Verwijderen' } as Record<string, string>,
+        none: 'Geen resource op deze server heeft al een revisie.',
+        noneMatch: 'Geen revisie past bij de zoekopdracht.',
+        noneLine:
+            'Een codestelsel, waardelijst of conceptmap die via de FHIR-API is geschreven, bewaart hier haar revisies.',
+        resourceTitle: (name: string) => `Geschiedenis van ${name}`,
+        resourceLine: (truncated: boolean) =>
+            truncated
+                ? 'De 20 recentste revisies. Kies er een om met de huidige te vergelijken.'
+                : 'Elke revisie. Kies er een om met de huidige te vergelijken.',
+        open: (type: string) =>
+            ({ CodeSystem: 'Codestelsel openen', ValueSet: 'Waardelijst openen', ConceptMap: 'Conceptmap openen' })[
+                type
+            ] ?? 'Openen',
+        versions: 'Revisies',
+        current: 'huidig',
+        compared: (at: string, current: string) => `v${at} vergeleken met v${current}`,
+        differ: (n: number) =>
+            n === 0 ? 'Geen element verschilt' : n === 1 ? '1 element verschilt' : `${n} elementen verschillen`,
+        unasked: 'Deze resource heeft één revisie, dus er is niets te vergelijken.',
+        unread: 'Een van deze twee revisies bevat geen resource, dus er is niets te vergelijken.',
+        noSupport: 'De server geeft voor dit type geen geschiedenis op.',
+        path: 'Pad',
+        change: 'Wijziging',
+        before: 'Voor',
+        after: 'Na',
+        changes: { added: 'Toegevoegd', removed: 'Verwijderd', changed: 'Gewijzigd' } as Record<string, string>,
+        compare: (at: string) => `v${at} vergelijken`,
+        restore: (at: string) => `v${at} terugzetten`,
+        restoreTitle: (at: string) => `v${at} terugzetten?`,
+        restoreLine: (current: string) =>
+            `De server schrijft deze revisie als een nieuwe versie na v${current}. Elke revisie blijft in de geschiedenis.`,
+        conflict: 'Iemand heeft deze resource gewijzigd sinds u haar opende. Laad opnieuw en vergelijk nogmaals.',
+        refused: (status: string) =>
+            status === 'unreachable'
+                ? 'De server was niet bereikbaar. Er is niets teruggezet.'
+                : `De server weigerde het terugzetten (${status}). Er is niets teruggezet.`,
+        revisionActions: (at: string) => `Acties voor v${at}`,
     },
     overview: {
         title: 'Overzicht',

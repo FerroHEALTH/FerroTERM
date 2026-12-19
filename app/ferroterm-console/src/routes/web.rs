@@ -16,7 +16,8 @@ use laravel::prelude::*;
 use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
-    auth, code_system_editor, code_systems, concepts, help, hierarchy, overview, preferences,
+    auth, code_system_editor, code_systems, concepts, help, hierarchy, history, overview,
+    preferences, value_set_editor, value_sets,
 };
 use laravel::auth::Authenticate;
 
@@ -40,11 +41,22 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/code-system", code_systems::show);
     route.get("/concepts", concepts::index);
     route.get("/hierarchy", hierarchy::show);
+    route.get("/value-sets", value_sets::index);
+    route.get("/value-set", value_sets::show);
+    route.get("/history", history::index);
+    route.get("/history/resource", history::show);
     route
         .middleware(Authenticate::via::<ConsoleSession>())
         .group(|route| {
             route.get("/code-system/edit", code_system_editor::edit);
             route.put("/code-system", code_system_editor::update);
+            route.get("/value-set/new", value_set_editor::create);
+            route.get("/value-set/edit", value_set_editor::edit);
+            route.post("/value-set", value_set_editor::store);
+            route.put("/value-set", value_set_editor::update);
+            route.post("/value-set/preview", value_set_editor::preview);
+            route.delete("/value-set", value_sets::destroy);
+            route.post("/history/restore", history::store);
         });
 
     route.fallback(async || laravel::abort(404));
