@@ -49,7 +49,7 @@ test('the concept search by code', async ({ page }) => {
 
 test('the concept search by expression', async ({ page }) => {
     await page.goto(`/concepts?mode=ecl&system=${encodeURIComponent(TAXONOMY)}`);
-    await expect(page.getByRole('button', { name: 'ECL' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: 'ECL' })).toBeChecked();
     await capture(page, 'concepts-ecl');
 });
 
@@ -62,6 +62,7 @@ test('a concept in a sheet over the search', async ({ page }) => {
 test('a concept in its hierarchy', async ({ page }) => {
     await page.goto(`/hierarchy?system=${encodeURIComponent(TAXONOMY)}&code=ca-leaf`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('tree', { name: 'Concept hierarchy' })).toBeVisible();
     await capture(page, 'concept');
 });
 

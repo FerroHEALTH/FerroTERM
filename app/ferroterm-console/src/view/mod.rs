@@ -14,6 +14,7 @@ pub(crate) mod composer;
 pub(crate) mod concept;
 pub(crate) mod history;
 pub(crate) mod listing;
+pub(crate) mod operation;
 pub(crate) mod value_set;
 
 /// The product the shell names: FerroTERM and the version of this build.

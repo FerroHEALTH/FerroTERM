@@ -10,8 +10,7 @@ import {
     Input,
     PageHeader,
     StatusBadge,
-    ToggleGroup,
-    ToggleGroupItem,
+    SegmentedChoice,
     type DataTableColumn,
     type PageSize,
 } from '@ferrohealth/ui';
@@ -83,25 +82,16 @@ function SearchForm({ props, visit }: Readonly<{ props: Props; visit: ReturnType
     return (
         <form role="search" aria-label={t.label} onSubmit={submit} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-                <span id={`${id}-mode`} className="text-sm text-muted-foreground">
-                    {t.searchBy}
-                </span>
-                <ToggleGroup
-                    aria-labelledby={`${id}-mode`}
-                    variant="outline"
-                    spacing={0}
-                    value={[mode]}
-                    onValueChange={(next: unknown[]) => {
-                        const picked = next.find((value): value is Mode => MODES.includes(value as Mode));
+                <SegmentedChoice
+                    label={t.searchBy}
+                    name="mode"
+                    choices={MODES.map((value) => ({ value, label: t.modes[value] }))}
+                    value={mode}
+                    onChange={(next) => {
+                        const picked = MODES.find((value) => value === next);
                         if (picked) setMode(picked);
                     }}
-                >
-                    {MODES.map((value) => (
-                        <ToggleGroupItem key={value} value={value}>
-                            {t.modes[value]}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
+                />
             </div>
             <div className="flex gap-2">
                 <Input

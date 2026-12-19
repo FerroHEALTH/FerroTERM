@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AlertTitle,
+    Alert,
     AppLink,
     Badge,
     Button,
@@ -13,9 +15,6 @@ import {
     CardTitle,
     ConfirmDialog,
     EmptyState,
-    Item,
-    ItemContent,
-    ItemTitle,
     PageHeader,
     Table,
     TableBody,
@@ -207,20 +206,16 @@ function HistoryView({ history }: Readonly<{ history: ResourceHistory }>) {
                 }
             />
             {'conflict' in errors ? (
-                <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-                    <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-                    <ItemContent>
-                        <ItemTitle>{t.conflict}</ItemTitle>
-                    </ItemContent>
-                </Item>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.conflict}</AlertTitle>
+                </Alert>
             ) : null}
             {errors.restore ? (
-                <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-                    <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-                    <ItemContent>
-                        <ItemTitle>{t.refused(errors.restore)}</ItemTitle>
-                    </ItemContent>
-                </Item>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.refused(errors.restore)}</AlertTitle>
+                </Alert>
             ) : null}
             {history.support === 'Neither' ? (
                 <EmptyState icon={<HistoryIcon aria-hidden="true" />} title={t.noSupport} />

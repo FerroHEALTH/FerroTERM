@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AlertTitle,
+    Alert,
     AppLink,
     Badge,
     Button,
@@ -12,9 +14,6 @@ import {
     DataTable,
     DataTableFacet,
     EmptyState,
-    Item,
-    ItemContent,
-    ItemTitle,
     PageHeader,
     PageTabs,
     StatusBadge,
@@ -324,12 +323,10 @@ function ValueSetView({ props, valueSet }: Readonly<{ props: Props; valueSet: Va
                 more={more.length > 0 ? more : undefined}
             />
             {errors.delete ? (
-                <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-                    <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-                    <ItemContent>
-                        <ItemTitle>{t.deleteRefused(errors.delete)}</ItemTitle>
-                    </ItemContent>
-                </Item>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.deleteRefused(errors.delete)}</AlertTitle>
+                </Alert>
             ) : null}
             {valueSet.description ? (
                 <p className="max-w-3xl text-sm text-muted-foreground">{valueSet.description}</p>

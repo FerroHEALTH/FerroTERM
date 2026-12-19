@@ -15,6 +15,7 @@ pub(crate) mod concepts;
 pub(crate) mod help;
 pub(crate) mod hierarchy;
 pub(crate) mod history;
+pub(crate) mod operations;
 pub(crate) mod overview;
 pub(crate) mod preferences;
 pub(crate) mod value_set_editor;

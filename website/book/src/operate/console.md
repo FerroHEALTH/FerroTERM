@@ -44,9 +44,20 @@ and concept maps the server stores. One resource's history compares a
 revision with the current version element by element, and restores it as a
 new version.
 
-The concept map pages, the operation runners, translate, the releases and
-sync runs, and the server, usage and audit pages are built next, in that
-order.
+**Operations** runs `$lookup`, `$validate-code`, `$subsumes` and `$expand`
+with every parameter in the address, so a run can be linked and reloaded.
+The result lists each output parameter, the request to copy, and the
+answer as JSON. A refusal is drawn as the server's `OperationOutcome`.
+
+**Translate** runs `ConceptMap/$translate` from a code system and a code,
+optionally to one target system or through one concept map, and lists each
+match with its relationship and the map it came from.
+
+The command menu (`Ctrl K` or `⌘ K`) finds the code systems and value sets
+whose name or canonical holds what you type, beside the pages.
+
+The concept map pages, the releases and sync runs, and the server, usage
+and audit pages are built next, in that order.
 
 ## Running it
 

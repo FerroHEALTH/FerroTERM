@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AlertTitle,
+    AlertDescription,
+    Alert,
     AppLink,
     Button,
     Card,
@@ -14,11 +17,6 @@ import {
     FieldGroup,
     FieldLabel,
     Input,
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemTitle,
     PageHeader,
     Select,
     SelectContent,
@@ -111,18 +109,16 @@ function CodeSelect({
 function Conflict({ url, version }: Readonly<{ url: string; version: string }>) {
     const t = useConsoleMessages().editor;
     return (
-        <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-            <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-            <ItemContent>
-                <ItemTitle>{t.conflict(version)}</ItemTitle>
-                <ItemDescription>{t.conflictLine}</ItemDescription>
-            </ItemContent>
-            <ItemActions>
+        <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{t.conflict(version)}</AlertTitle>
+            <AlertDescription>{t.conflictLine}</AlertDescription>
+            <div className="col-start-2 mt-2 text-foreground">
                 <Button variant="outline" onClick={() => router.visit(codeSystemEditHref(url))}>
                     {t.reload(version)}
                 </Button>
-            </ItemActions>
-        </Item>
+            </div>
+        </Alert>
     );
 }
 
@@ -174,12 +170,10 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
         <form onSubmit={submit} className="flex flex-col gap-4">
             {conflict === null ? null : <Conflict url={draft.url} version={conflict} />}
             {errors.save ? (
-                <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
-                    <TriangleAlertIcon className="size-5 text-destructive" aria-hidden="true" />
-                    <ItemContent>
-                        <ItemTitle>{t.refused(errors.save)}</ItemTitle>
-                    </ItemContent>
-                </Item>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.refused(errors.save)}</AlertTitle>
+                </Alert>
             ) : null}
             <Card>
                 <CardHeader>
