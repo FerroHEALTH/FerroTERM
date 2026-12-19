@@ -43,14 +43,18 @@ test('the concept maps list', async ({ page }) => {
     await capture(page, 'concept-maps');
 });
 
-test('a loaded concept map, its mappings, graph and JSON', async ({ page }) => {
+test('a loaded concept map, its mappings, graph and JSON', async ({ page }, info) => {
     await page.goto('/concept-map?id=e2e-taxonomy-map');
     await expect(page.getByRole('heading', { level: 1, name: 'A shaped map out of the taxonomy' })).toBeVisible();
     await expect(page.getByRole('cell', { name: /ca-leaf/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try translate' })).toBeVisible();
     await capture(page, 'concept-map');
     await page.goto('/concept-map?id=e2e-taxonomy-map&tab=graph');
-    await expect(page.locator('.react-flow__node').first()).toBeVisible();
+    await expect(page.getByText('Mapped to', { exact: true })).toBeVisible();
+    // The phone draws the graph as its list; the canvas is the wider layout.
+    if (info.project.name !== 'phone') {
+        await expect(page.locator('.react-flow__node').first()).toBeVisible();
+    }
     await capture(page, 'concept-map-graph');
     await page.goto('/concept-map?id=e2e-taxonomy-map&tab=json');
     await expect(page.locator('pre')).toContainText('e2e-taxonomy-map');
