@@ -1,50 +1,136 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The synchronisation service's runs, as its admin listener answers them,
-//! and the two admin listeners' triggers.
+//! The sync service's run records and release listing, in the elements a
+//! screen draws.
 //!
-//! No FHIR specification governs these: they are FerroTERM's own. The sync
-//! service's listener answers `GET /runs` with the run summaries newest
-//! first, `GET /runs/{id}` with one whole record, and `POST /run` and
-//! `POST /activate` with the summary of the run they performed, once it has
-//! finished. The server's admin listener answers `POST /reload` with what
-//! the reload did. The console's server calls both with the signed-in
-//! reader's access token, at `[ferroterm.sync] url` and `[ferroterm.admin] url`; each
-//! listener admits a token carrying its product scope.
-//!
-//! Only the elements a screen draws are read. Every element of the record is
-//! optional here, so a record a newer service writes still draws, and the
-//! whole record is kept as the service sent it for the download.
+//! Every element is optional here, so a record a newer service writes still
+//! draws, and a closed set the service may grow keeps a value this console
+//! predates as `Other`. No specification governs these documents: they are
+//! FerroTERM's own.
 
 #![expect(
     clippy::disallowed_types,
-    reason = "the console reads and writes FHIR resources as JSON over the terminology server's REST API"
+    reason = "the sync service writes its run records as JSON"
 )]
 
-use http::StatusCode;
-use serde::Deserialize;
-
-use crate::fhir::FhirClient;
-use crate::fhir::error::FhirError;
-use crate::fhir::exchange::{Exchange, Method};
-use crate::url::RequestUrl;
-
-/// The media type every admin listener answers in.
-const JSON: &str = "application/json";
+use serde::{Deserialize, Serialize};
 
 /// How one run ended, as the service records it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum RunOutcome {
     /// Everything the run attempted worked.
     Ok,
     /// Something failed; what the server serves is unchanged.
     Failed,
+    /// The run is still going: an import builds after its request answered.
+    Running,
+    /// The run was cancelled before it changed what the server serves.
+    Cancelled,
     /// An outcome this console predates.
     #[default]
     #[serde(other)]
     Other,
+}
+
+/// What started a run, as the service records it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Trigger {
+    /// The schedule.
+    Schedule,
+    /// A run asked for on the admin listener.
+    Manual,
+    /// The `run-once` command.
+    RunOnce,
+    /// An activation of what was staged.
+    Activate,
+    /// An imported release.
+    Import,
+    /// A release taken out of the served set.
+    StopServing,
+    /// A trigger this console predates.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+/// The lane an imported file goes through.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum ImportLane {
+    /// A release archive, built by the offline build.
+    Rf2,
+    /// One FHIR `CodeSystem`, `ValueSet` or `ConceptMap` as JSON.
+    Fhir,
+    /// A lane this console predates.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+/// What happens to an import once it is built.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum When {
+    /// It waits in staging for an activation.
+    Stage,
+    /// It is put in front of the server at once.
+    Serve,
+    /// A choice this console predates.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+/// One step of an import, in the order an import takes them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Step {
+    /// The archive arrives.
+    Upload,
+    /// Its digest is checked against the publisher's.
+    Verify,
+    /// The offline build turns an archive into a release.
+    Build,
+    /// A FHIR resource is read for its identity.
+    Read,
+    /// The result waits in staging.
+    Stage,
+    /// The result is put in front of the server, which reloads.
+    Serve,
+    /// A step this console predates.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+/// An import, as its run record carries it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct ImportReport {
+    /// The file's own name.
+    pub(crate) file: String,
+    /// The lane it went through.
+    pub(crate) lane: ImportLane,
+    /// What happens once it is built.
+    pub(crate) when: When,
+    /// The SHA-256 the publisher gave, lowercase.
+    pub(crate) sha256: String,
+    /// How many bytes arrived.
+    pub(crate) bytes: u64,
+    /// The steps this import takes, in order.
+    pub(crate) steps: Vec<Step>,
+    /// The step it has reached: the one running, the one that failed or was
+    /// cancelled, or the last one once it succeeded.
+    pub(crate) step: Step,
+    /// The name the release or resource file is served under, once known.
+    pub(crate) release: Option<String>,
+    /// The canonical identifier of what was imported, once known.
+    pub(crate) canonical: Option<String>,
+    /// Its version identifier, once known.
+    pub(crate) version: Option<String>,
 }
 
 /// One run, as the run list and the triggers carry it.
@@ -53,8 +139,8 @@ pub(crate) enum RunOutcome {
 pub(crate) struct RunSummary {
     /// The run's identifier, which addresses its record.
     pub(crate) id: String,
-    /// What started the run: `schedule`, `manual`, `run-once` or `activate`.
-    pub(crate) trigger: String,
+    /// What started the run.
+    pub(crate) trigger: Trigger,
     /// How the run ended.
     pub(crate) outcome: RunOutcome,
     /// When the run started, an RFC 3339 timestamp.
@@ -75,8 +161,8 @@ pub(crate) struct RunSummary {
     pub(crate) activated: u64,
     /// How many local codes the activated release changed.
     pub(crate) revalidation_findings: u64,
-    /// What revalidating the deployment's own resources found, in a sentence.
-    pub(crate) revalidation: String,
+    /// The import the run performs, when it is one.
+    pub(crate) import: Option<ImportReport>,
     /// Everything that went wrong.
     pub(crate) errors: Vec<String>,
 }
@@ -87,10 +173,14 @@ pub(crate) struct RunSummary {
 pub(crate) struct Taken {
     /// The entry's title in the feed.
     pub(crate) title: String,
+    /// Where the run saw it: `feed` or `fhir-api`.
+    pub(crate) origin: String,
     /// The version the entry carries.
     pub(crate) version: String,
     /// How many bytes it downloaded.
     pub(crate) bytes: u64,
+    /// Whether the build left it in staging.
+    pub(crate) staged: Option<String>,
     /// How taking it ended.
     pub(crate) outcome: RunOutcome,
     /// Why taking it failed, when it did.
@@ -103,13 +193,9 @@ pub(crate) struct Taken {
 pub(crate) struct SourceRun {
     /// The source's name in the service's configuration.
     pub(crate) source: String,
-    /// The feed the source read.
-    pub(crate) feed_url: String,
     /// How many entries the feed offered.
     pub(crate) entries_seen: u64,
-    /// The FHIR API the source listed beside its feed, when it has one.
-    pub(crate) fhir_api_url: Option<String>,
-    /// How many resources that API listed.
+    /// How many resources the source's FHIR API listed.
     pub(crate) api_entries_seen: u64,
     /// The entries the run took.
     pub(crate) taken: Vec<Taken>,
@@ -143,7 +229,8 @@ pub(crate) struct ReloadReply {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct Activation {
-    /// Whether the service activates by itself or waits for an activate.
+    /// Whether the service activates by itself (`auto`) or waits for an
+    /// activation (`manual`).
     pub(crate) mode: String,
     /// What reached the server, one element each.
     pub(crate) activated: Vec<serde_json::Value>,
@@ -209,10 +296,20 @@ pub(crate) struct Revalidation {
     pub(crate) checked: u64,
     /// What it found, in the order it wrote them.
     pub(crate) findings: Vec<Finding>,
-    /// What it found, in a sentence.
-    pub(crate) statement: String,
     /// Why it did not run, when it did not.
     pub(crate) skipped: Option<String>,
+}
+
+/// A release a run took out of the served set.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Stopped {
+    /// The release's directory name.
+    pub(crate) name: String,
+    /// The code system it is counted under.
+    pub(crate) system: String,
+    /// Its version identifier.
+    pub(crate) version: Option<String>,
 }
 
 /// One whole run record, in the elements a screen draws.
@@ -222,7 +319,7 @@ pub(crate) struct RunRecord {
     /// The run's identifier.
     pub(crate) id: String,
     /// What started the run.
-    pub(crate) trigger: String,
+    pub(crate) trigger: Trigger,
     /// When the run started.
     pub(crate) started: String,
     /// When the run ended.
@@ -239,10 +336,12 @@ pub(crate) struct RunRecord {
     pub(crate) retention: Vec<serde_json::Value>,
     /// What revalidation found.
     pub(crate) revalidation: Revalidation,
-    /// How many bytes the run staged.
-    pub(crate) bytes_staged: u64,
     /// How many entries the run took.
     pub(crate) entries_taken: u64,
+    /// The import the run performs, when it is one.
+    pub(crate) import: Option<ImportReport>,
+    /// The release the run took out of the served set, when it stopped one.
+    pub(crate) stopped: Option<Stopped>,
     /// Everything that went wrong.
     pub(crate) errors: Vec<String>,
     /// The record as the service sent it, for the download.
@@ -250,132 +349,44 @@ pub(crate) struct RunRecord {
     pub(crate) text: String,
 }
 
-/// What the server's admin listener answered a reload.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Reloaded {
-    /// The status it answered.
-    pub(crate) status: StatusCode,
-    /// What it said, as it said it.
-    pub(crate) body: String,
+/// One release the server reads.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct ServedRelease {
+    /// Its directory name under the index root, which names it.
+    pub(crate) name: String,
+    /// The code system it is counted under: its edition, or its code system.
+    pub(crate) system: String,
+    /// Its version identifier.
+    pub(crate) version: Option<String>,
+    /// The release date the build recorded.
+    pub(crate) release_date: Option<String>,
+    /// How many bytes it holds.
+    pub(crate) bytes: u64,
 }
 
-impl FhirClient {
-    /// The address one admin route is disclosed at: the path below the
-    /// console's forwarding, which decides the listener it reaches.
-    fn admin_url(&self, segments: &[&str]) -> String {
-        segments
-            .iter()
-            .fold(RequestUrl::default(), |url, segment| url.segment(segment))
-            .render(self.root.as_str())
-    }
-
-    /// Sends one admin request of `method` to `url` and decodes a JSON answer.
-    async fn admin_json<T: serde::de::DeserializeOwned>(
-        &self,
-        method: Method,
-        url: &str,
-    ) -> Result<(T, String), FhirError> {
-        let answer = self.admin(method, url).await?;
-        let status = answered(answer.0, url)?;
-        if !status.is_success() {
-            return Err(FhirError::Status {
-                url: url.to_owned(),
-                status,
-                body: answer.1,
-            });
-        }
-        let value = serde_json::from_str(&answer.1).map_err(|error| FhirError::Decode {
-            url: url.to_owned(),
-            message: error.to_string(),
-        })?;
-        Ok((value, answer.1))
-    }
-
-    /// Sends one admin request with no body and answers its status and body.
-    async fn admin(&self, method: Method, url: &str) -> Result<(u16, String), FhirError> {
-        let path = url
-            .strip_prefix(self.root.as_str())
-            .filter(|path| path.starts_with('/'))
-            .unwrap_or(url)
-            .to_owned();
-        let answer = self
-            .exchange(Exchange::new(method, path, JSON))
-            .await
-            .map_err(|error| FhirError::Transport {
-                url: url.to_owned(),
-                message: error.to_string(),
-            })?;
-        Ok((answer.status, answer.body))
-    }
-
-    /// The runs the sync service performed, newest first.
-    ///
-    /// # Errors
-    ///
-    /// Returns the [`FhirError`] of a listener that could not be reached,
-    /// refused, or answered something that is no run list.
-    pub(crate) async fn runs(&self) -> Result<Vec<RunSummary>, FhirError> {
-        let url = self.admin_url(&[crate::fhir::exchange::RUNS]);
-        Ok(self.admin_json(Method::Get, &url).await?.0)
-    }
-
-    /// The whole record of the run `id`.
-    ///
-    /// # Errors
-    ///
-    /// Returns the [`FhirError`] of a listener that could not be reached,
-    /// refused (`404` for a run it holds no record of), or answered something
-    /// that is no record.
-    pub(crate) async fn run_record(&self, id: &str) -> Result<RunRecord, FhirError> {
-        let url = self.admin_url(&[crate::fhir::exchange::RUNS, id]);
-        let (mut record, text): (RunRecord, String) = self.admin_json(Method::Get, &url).await?;
-        record.text = text;
-        Ok(record)
-    }
-
-    /// Runs the synchronisation now, answered once the run has finished.
-    ///
-    /// # Errors
-    ///
-    /// Returns the [`FhirError`] of a listener that could not be reached or
-    /// refused.
-    pub(crate) async fn run_now(&self) -> Result<RunSummary, FhirError> {
-        let url = self.admin_url(&[crate::fhir::exchange::RUN]);
-        Ok(self.admin_json(Method::Post, &url).await?.0)
-    }
-
-    /// Activates what the sync service holds staged.
-    ///
-    /// # Errors
-    ///
-    /// Returns the [`FhirError`] of a listener that could not be reached or
-    /// refused.
-    pub(crate) async fn activate(&self) -> Result<RunSummary, FhirError> {
-        let url = self.admin_url(&[crate::fhir::exchange::ACTIVATE]);
-        Ok(self.admin_json(Method::Post, &url).await?.0)
-    }
-
-    /// Asks the server's admin listener to reload its served set, and
-    /// answers what it said, whatever the status.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`FhirError::Transport`] when no answer came.
-    pub(crate) async fn reload(&self) -> Result<Reloaded, FhirError> {
-        let url = self.admin_url(&[crate::fhir::exchange::RELOAD]);
-        let (status, body) = self.admin(Method::Post, &url).await?;
-        let status = answered(status, &url)?;
-        Ok(Reloaded { status, body })
-    }
+/// One staged item waiting for an activation.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Waiting {
+    /// Where it came from: a source's name, or `import`.
+    pub(crate) source: String,
+    /// The lane that produced it: `index` or `resource`.
+    pub(crate) lane: String,
+    /// The canonical identifier of the content item.
+    pub(crate) canonical: String,
+    /// Its version identifier.
+    pub(crate) version: String,
 }
 
-/// The status `status` as a [`StatusCode`]: a number outside 100 to 999 is
-/// no HTTP status (<https://www.rfc-editor.org/rfc/rfc9110#section-15>).
-fn answered(status: u16, url: &str) -> Result<StatusCode, FhirError> {
-    StatusCode::from_u16(status).map_err(|_invalid| FhirError::Transport {
-        url: url.to_owned(),
-        message: format!("the server answered a status of {status}"),
-    })
+/// What the server reads and what waits in staging.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Releases {
+    /// The releases under the index root, by code system, newest first.
+    pub(crate) served: Vec<ServedRelease>,
+    /// The items staged and waiting for an activation.
+    pub(crate) staged: Vec<Waiting>,
 }
 
 #[cfg(test)]
@@ -405,6 +416,7 @@ mod tests {
     fn a_record_reads_what_a_screen_draws_and_keeps_going_past_a_newer_element() {
         let record: RunRecord = serde_json::from_str(RECORD).expect("the record parses");
         assert_eq!(record.outcome, RunOutcome::Ok);
+        assert_eq!(record.trigger, Trigger::Schedule);
         assert_eq!(record.duration_ms, 252_000);
         assert_eq!(record.revalidation.findings.len(), 2);
         assert_eq!(
@@ -437,10 +449,12 @@ mod tests {
     }
 
     #[test]
-    fn an_outcome_this_console_predates_is_kept_as_other() {
+    fn an_outcome_or_trigger_this_console_predates_is_kept_as_other() {
         let summary: RunSummary =
-            serde_json::from_str(r#"{"id":"a","outcome":"partial"}"#).expect("parses");
+            serde_json::from_str(r#"{"id":"a","outcome":"partial","trigger":"webhook"}"#)
+                .expect("parses");
         assert_eq!(summary.outcome, RunOutcome::Other);
+        assert_eq!(summary.trigger, Trigger::Other);
         let summaries: Vec<RunSummary> = serde_json::from_str(
             r#"[{"id":"b","trigger":"manual","outcome":"failed","errors":["the feed refused"]}]"#,
         )
@@ -448,6 +462,46 @@ mod tests {
         assert_eq!(
             summaries.first().map(|summary| summary.outcome),
             Some(RunOutcome::Failed)
+        );
+    }
+
+    #[test]
+    fn a_running_import_reads_its_steps_and_the_step_it_reached() {
+        let summary: RunSummary = serde_json::from_str(
+            r#"{"id":"i","trigger":"import","outcome":"running","import":{"file":"x.zip",
+            "lane":"rf2","when":"stage","sha256":"ab","bytes":12,
+            "steps":["upload","verify","build","stage"],"step":"build","release":null,
+            "canonical":null,"version":null}}"#,
+        )
+        .expect("an import summary parses");
+        assert_eq!(summary.trigger, Trigger::Import);
+        assert_eq!(summary.outcome, RunOutcome::Running);
+        let import = summary.import.expect("the import");
+        assert_eq!(import.lane, ImportLane::Rf2);
+        assert_eq!(import.when, When::Stage);
+        assert_eq!(import.step, Step::Build);
+        assert_eq!(
+            import.steps,
+            [Step::Upload, Step::Verify, Step::Build, Step::Stage]
+        );
+    }
+
+    #[test]
+    fn the_release_listing_reads_the_served_and_the_staged() {
+        let releases: Releases = serde_json::from_str(
+            r#"{"served":[{"name":"findings-2026-10","system":"https://terminology.example/findings",
+            "version":"2026-10","release_date":"20261001","bytes":4096}],
+            "staged":[{"source":"import","lane":"resource","canonical":"https://x.example/cs",
+            "version":"1"}]}"#,
+        )
+        .expect("the listing parses");
+        assert_eq!(
+            releases.served.first().map(|served| served.bytes),
+            Some(4096)
+        );
+        assert_eq!(
+            releases.staged.first().map(|staged| staged.lane.as_str()),
+            Some("resource")
         );
     }
 }

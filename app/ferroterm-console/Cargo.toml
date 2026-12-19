@@ -71,9 +71,9 @@ base64.workspace = true
 tracing.workspace = true
 # The terminology server's FHIR API and the healthcheck command asking the
 # console beside it.
-reqwest.workspace = true
+reqwest = { workspace = true, features = ["stream"] }
 rustls.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "sync", "time"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs"] }
 
 [dev-dependencies]
 ferrohealth-session = { workspace = true, features = ["test-clock"] }

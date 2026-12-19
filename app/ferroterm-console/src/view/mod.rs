@@ -17,6 +17,7 @@ pub(crate) mod history;
 pub(crate) mod listing;
 pub(crate) mod map_editor;
 pub(crate) mod operation;
+pub(crate) mod sync;
 pub(crate) mod value_set;
 
 /// The product the shell names: FerroTERM and the version of this build.
@@ -81,6 +82,9 @@ pub(crate) struct Failure {
     pub(crate) status: Option<u16>,
     /// The server's `OperationOutcome` issues, in its order.
     pub(crate) issues: Vec<IssueLine>,
+    /// The kind of problem the refusal named, when it was an RFC 9457
+    /// problem document.
+    pub(crate) problem: Option<String>,
 }
 
 /// The kinds of failure a page words differently.
@@ -111,6 +115,7 @@ impl Failure {
             url: error.url().to_owned(),
             status: error.status().map(|status| status.as_u16()),
             issues: error.outcome().map_or_default(Outcome::lines),
+            problem: error.problem(),
         }
     }
 }

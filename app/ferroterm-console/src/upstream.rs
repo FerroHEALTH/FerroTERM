@@ -5,8 +5,9 @@
 //! [`Exchange`] leaves the console, server to server.
 //!
 //! A path below one of the FHIR roots (`/r4`, `/r4b`, `/r5`, `/r6`) or the
-//! health route goes to the configured FHIR server, `/runs`, `/run` and
-//! `/activate` to the configured sync service's admin listener, and
+//! health route goes to the configured FHIR server, `/runs`, `/run`,
+//! `/activate` and `/releases` to the configured sync service's admin
+//! listener, and
 //! `/reload` to the configured server's admin listener; any other path is
 //! refused before a request is sent. A signed-in reader's access token rides every
 //! request to either as a bearer credential (RFC 6750 §2.1), so a write is
@@ -14,17 +15,21 @@
 //! service admits the reader whose token carries its product scope; a
 //! visitor's request carries none, as the server's read surface asks for
 //! none. The token never leaves this process. An answer of any status is
-//! handed back as it came, never turned into an empty one. No specification
+//! handed back as it came, never turned into an empty one. An imported
+//! archive goes to the sync service from the file the console wrote it to,
+//! read as it is sent, so it is never held in memory whole. No specification
 //! governs this: our own design.
 
 use ferrohealth_session::record::{Credential, Held};
 use ferrohealth_smart::client::outbound::SendError;
 use http::header::{
-    ACCEPT, AUTHORIZATION, CONTENT_LOCATION, CONTENT_TYPE, ETAG, IF_MATCH, LOCATION,
+    ACCEPT, AUTHORIZATION, CONTENT_LENGTH, CONTENT_LOCATION, CONTENT_TYPE, ETAG, IF_MATCH, LOCATION,
 };
 use url::Url;
 
-use crate::fhir::exchange::{ACTIVATE, Answer, Exchange, ExchangeError, Method, RELOAD, RUN, RUNS};
+use crate::fhir::exchange::{
+    ACTIVATE, Answer, Exchange, ExchangeError, Method, RELEASES, RELOAD, RUN, RUNS,
+};
 use crate::state::ConsoleState;
 
 /// The FHIR roots the console forwards to, each a first path segment.
@@ -66,7 +71,7 @@ pub fn target(path: &str) -> Option<Target> {
     let first = route.split('/').next().unwrap_or_default();
     if FHIR_ROOTS.contains(&first) || route == HEALTH {
         Some(Target::Fhir)
-    } else if first == RUNS || route == RUN || route == ACTIVATE {
+    } else if first == RUNS || first == RELEASES || route == RUN || route == ACTIVATE {
         Some(Target::Sync)
     } else if route == RELOAD {
         Some(Target::Admin)
@@ -137,16 +142,46 @@ impl Upstream {
     /// with no admin listener, and [`ExchangeError::Unreachable`] when no
     /// answer came.
     pub async fn send(&self, exchange: Exchange) -> Result<Answer, ExchangeError> {
-        forward(&self.state, self.credential.as_ref(), exchange).await
+        forward(&self.state, self.credential.as_ref(), exchange, None).await
+    }
+
+    /// Posts `upload` as the body of `exchange`, a `POST`, and answers what
+    /// came back.
+    ///
+    /// # Errors
+    /// Returns the errors of [`Upstream::send`].
+    pub async fn upload(
+        &self,
+        exchange: Exchange,
+        upload: Upload,
+    ) -> Result<Answer, ExchangeError> {
+        forward(
+            &self.state,
+            self.credential.as_ref(),
+            exchange,
+            Some(upload),
+        )
+        .await
     }
 }
 
-/// Sends `exchange` through `state`'s client, carrying `credential`, and
-/// answers what came back.
+/// A file the console posts as a request body: read as it is sent, never
+/// held in memory whole.
+#[derive(Debug)]
+pub struct Upload {
+    /// The open file.
+    pub file: tokio::fs::File,
+    /// How many bytes it holds, which the request's `Content-Length` says.
+    pub length: u64,
+}
+
+/// Sends `exchange` through `state`'s client, carrying `credential` and,
+/// for a `POST`, `upload` as its body, and answers what came back.
 async fn forward(
     state: &ConsoleState,
     credential: Option<&Credential>,
     exchange: Exchange,
+    upload: Option<Upload>,
 ) -> Result<Answer, ExchangeError> {
     let target = target(&exchange.path).ok_or(ExchangeError::Forbidden)?;
     let ferroterm = &state.settings().ferroterm;
@@ -196,7 +231,13 @@ async fn forward(
     // NOTE: RFC 9110 §9.2.2: POST is not idempotent, so it is sent once and
     // only the other methods take the endpoint table's retry.
     let sent = if method == reqwest::Method::POST {
-        prepare(client.http().request(method, url))
+        let mut request = prepare(client.http().request(method, url));
+        if let Some(upload) = upload {
+            request = request
+                .header(CONTENT_LENGTH, upload.length)
+                .body(reqwest::Body::from(upload.file));
+        }
+        request
             .send()
             .await
             .map_err(|error| error.without_url().to_string())
@@ -260,6 +301,9 @@ mod tests {
         assert_eq!(Some(Target::Sync), target("/runs/abc"));
         assert_eq!(Some(Target::Sync), target("/run"));
         assert_eq!(Some(Target::Sync), target("/activate"));
+        assert_eq!(Some(Target::Sync), target("/releases"));
+        assert_eq!(Some(Target::Sync), target("/releases/snomed-2026/stop"));
+        assert_eq!(Some(Target::Sync), target("/runs/abc/log"));
         assert_eq!(Some(Target::Admin), target("/reload"));
         for path in [
             "",
@@ -274,6 +318,8 @@ mod tests {
             "/run/x",
             "/reload/x",
             "/activate/../reload",
+            "/releasesx",
+            "/releases/../reload",
         ] {
             assert_eq!(None, target(path), "{path}");
         }

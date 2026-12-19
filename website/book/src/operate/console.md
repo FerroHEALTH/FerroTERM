@@ -66,8 +66,25 @@ match with its relationship and the map it came from.
 The command menu (`Ctrl K` or `⌘ K`) finds the code systems, value sets and
 concept maps whose name or canonical holds what you type, beside the pages.
 
-The releases and sync runs, and the server, usage and audit pages are
-built next, in that order.
+**Releases** lists the code system releases the server reads and the items
+waiting in staging, led by the import being built with its steps. **Import a
+release**, on the code systems list and on Releases, sends an RF2 archive or
+one FHIR terminology resource to the sync service with the sha256 its
+publisher gives, to stage or to serve once built. The console streams the
+file through and never holds it whole. A release's page shows its details
+and the import that built it, with its build log. **Stop serving** asks
+first, and shows the sync service's refusal when the release is the last one
+of its code system.
+
+**Sync runs** lists every run of the sync service with its trigger, outcome
+and what it took, under the last run, what waits to be activated and the
+codes in your own resources the last release changed. A run's page shows
+what it took and where each item stands, the steps of an import, which it
+follows until the build ends, the findings and the errors. With the
+`__ferroterm.sync` scope you run the sync now, activate what is staged and
+cancel a build. A refusal of the sync service names its problem.
+
+The server, usage and audit pages are built next, in that order.
 
 ## Running it
 

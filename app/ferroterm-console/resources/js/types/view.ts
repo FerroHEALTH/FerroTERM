@@ -10,6 +10,7 @@ export type Failure = {
     url: string;
     status: number | null;
     issues: IssueLine[];
+    problem: string | null;
 };
 
 /** One read of a page: what the server answered, or why it did not (`view::Part`). */

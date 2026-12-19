@@ -94,6 +94,29 @@ impl FhirError {
         }
     }
 
+    /// The kind of problem a refusal written as an RFC 9457 problem document
+    /// names: the fragment of its `type`, as the sync service writes it
+    /// (`…/problems.html#run-in-progress`).
+    pub(crate) fn problem(&self) -> Option<String> {
+        /// The one member of a problem document the console reads.
+        #[derive(serde::Deserialize)]
+        struct Problem {
+            /// The problem type URI.
+            r#type: String,
+        }
+        let Self::Status { body, .. } = self else {
+            return None;
+        };
+        // NOTE: RFC 9457 §3.1.1: a body that is no problem document names no kind, and
+        // the status still names the refusal.
+        let problem: Problem = serde_json::from_str(body).ok()?;
+        problem
+            .r#type
+            .rsplit_once('#')
+            .map(|(_, kind)| kind.to_owned())
+            .filter(|kind| !kind.is_empty())
+    }
+
     /// The refusal the server wrote, when it wrote one.
     pub(crate) fn outcome(&self) -> Option<&Outcome> {
         match self {

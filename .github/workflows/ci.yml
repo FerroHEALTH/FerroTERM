@@ -738,7 +738,8 @@ jobs:
   # build, npm audit) and the Playwright screens, each page captured on a
   # desktop and a phone and held to WCAG 2.2 AA by axe, against the console
   # over a FerroTERM server that loads the invented code systems under
-  # e2e/fixtures/codesystems. The screens are an artifact a reviewer checks
+  # e2e/fixtures/codesystems and the sync service over the invented releases
+  # of e2e/fixtures/index. The screens are an artifact a reviewer checks
   # against the design.
   console:
     name: console
@@ -782,8 +783,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       # Built ahead so the 10-minute server timeout covers the start alone.
-      - name: Build the server and the console
-        run: cargo build --locked -p ferroterm-server -p ferroterm-console
+      - name: Build the server, the sync service and the console
+        run: cargo build --locked -p ferroterm-server -p ferroterm-sync -p ferroterm-console
       - name: The screens, with axe
         run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

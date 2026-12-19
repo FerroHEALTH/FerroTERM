@@ -79,6 +79,10 @@ issue: the code systems and concepts, the value sets and the history,
 the concept maps with their graph in React Flow, the operations and
 translate, the releases and sync runs, and the server, usage and audit pages.
 
+Releases (`/releases`, `/release`) and Sync runs (`/sync-runs`, `/sync-run`)
+read the sync service's `GET /releases`, `GET /runs` and `GET /runs/{id}`; an
+import streams the uploaded file from disk to its `POST /releases`.
+
 No code system is a special case: every page renders from
 `TerminologyCapabilities` and the operations.
 

@@ -22,6 +22,10 @@ pub const RUN: &str = "run";
 /// The sync service's activation of what is staged, on its admin listener.
 pub const ACTIVATE: &str = "activate";
 
+/// The sync service's releases: the served and staged ones, an import of
+/// one and the stop of one, on its admin listener.
+pub const RELEASES: &str = "releases";
+
 /// The terminology server's reload of its served set, on its admin listener.
 pub const RELOAD: &str = "reload";
 
@@ -92,6 +96,16 @@ impl Exchange {
         }
     }
 
+    /// The same request saying its body is of the media type `content_type`,
+    /// for a body sent from a file.
+    #[must_use]
+    pub fn with_content_type(self, content_type: &str) -> Self {
+        Self {
+            content_type: Some(content_type.to_owned()),
+            ..self
+        }
+    }
+
     /// The same request replacing the version `if_match` names.
     #[must_use]
     pub fn with_if_match(self, if_match: Option<String>) -> Self {
@@ -117,7 +131,7 @@ pub struct Answer {
 pub enum ExchangeError {
     /// The path is not one the console forwards: it names none of the
     /// server's FHIR roots, its health route, its reload, or the sync
-    /// service's runs.
+    /// service's runs and releases.
     #[error("the console forwards no request to this path")]
     Forbidden,
     /// The console has no sync service configured to forward the runs to.
