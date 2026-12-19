@@ -59,6 +59,9 @@ struct Inner {
     /// The usage report window the request log records into; it outlives
     /// every swap of the served set.
     usage: Arc<ferrohealth_usage_report::window::Window>,
+    /// The requests per client and operation the admin listener answers;
+    /// it outlives every swap of the served set.
+    client_usage: Arc<crate::client_usage::ClientUsage>,
     /// The indicators and the phase the health routes read.
     health: Health,
     /// The process's OpenTelemetry provider: the request histogram, the
@@ -214,6 +217,7 @@ impl Serving {
                 rebuilding: Mutex::new(()),
                 smart,
                 usage: Arc::new(usage_report::window()),
+                client_usage: Arc::default(),
                 health: Health::new(packages, lifecycle),
                 telemetry,
                 metrics,
@@ -257,6 +261,12 @@ impl Serving {
     #[must_use]
     pub fn usage_window(&self) -> Arc<ferrohealth_usage_report::window::Window> {
         Arc::clone(&self.inner.usage)
+    }
+
+    /// The requests per client and operation of this process.
+    #[must_use]
+    pub fn client_usage(&self) -> &Arc<crate::client_usage::ClientUsage> {
+        &self.inner.client_usage
     }
 
     /// Logs the usage report's boot line and, when the report runs, starts
@@ -399,14 +409,21 @@ impl FromRef<Serving> for Arc<ferroterm_audit::Trail> {
     }
 }
 
+impl FromRef<Serving> for Arc<crate::client_usage::ClientUsage> {
+    fn from_ref(serving: &Serving) -> Self {
+        Arc::clone(serving.client_usage())
+    }
+}
+
 impl FromRef<Serving> for Option<Arc<crate::smart::Smart>> {
     fn from_ref(serving: &Serving) -> Self {
         serving.smart()
     }
 }
 
-/// The admin application over `serving`: `POST /reload`, and `GET /audit` and
-/// `GET /audit/{id}` ([`ferroterm_audit::admin`]).
+/// The admin application over `serving`: `POST /reload`, `GET /usage`
+/// ([`crate::client_usage::read`]), and `GET /audit` and `GET /audit/{id}`
+/// ([`ferroterm_audit::admin`]).
 ///
 /// The FHIR listener never carries these routes, so a client of the
 /// terminology API cannot reach them. Every route here requires the admin
@@ -414,13 +431,14 @@ impl FromRef<Serving> for Option<Arc<crate::smart::Smart>> {
 pub fn router(serving: Serving) -> Router {
     let routes = Router::new()
         .route("/reload", post(reload))
+        .route("/usage", get(crate::client_usage::read))
         .route("/audit", get(ferroterm_audit::admin::list))
         .route("/audit/{id}", get(ferroterm_audit::admin::one))
         // Anything else on the admin listener.
         .fallback(|| async {
             ferroterm_problem::blank(
                 StatusCode::NOT_FOUND,
-                "the admin listener answers POST /reload, GET /audit, GET /audit/{id} and the health routes alone",
+                "the admin listener answers POST /reload, GET /usage, GET /audit, GET /audit/{id} and the health routes alone",
             )
         });
     let routes = match serving.smart() {

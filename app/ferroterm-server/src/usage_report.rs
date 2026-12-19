@@ -85,6 +85,17 @@ impl FhirVersion {
         Self::of_segment(path.split('/').find(|segment| !segment.is_empty())?)
     }
 
+    /// The path prefix segment of the version.
+    #[must_use]
+    pub const fn segment(self) -> &'static str {
+        match self {
+            Self::R4 => "r4",
+            Self::R4b => "r4b",
+            Self::R5 => "r5",
+            Self::R6 => "r6",
+        }
+    }
+
     /// The counter of the version's requests.
     #[must_use]
     pub const fn counter(self) -> &'static str {
@@ -133,10 +144,16 @@ impl RouteNamer for FhirBaseNamer {
 /// route matched.
 #[must_use]
 pub fn grouping(method: &Method, route: Option<&str>) -> Option<Key> {
+    Key::new(group(method, route)?)
+}
+
+/// The name of the request group [`grouping`] keys a request by.
+#[must_use]
+pub fn group(method: &Method, route: Option<&str>) -> Option<&'static str> {
     let segments: Vec<&str> = route?.split('/').filter(|s| !s.is_empty()).collect();
     let (prefix, rest) = segments.split_first()?;
     FhirVersion::of_segment(prefix)?;
-    Key::new(group_of(method, rest))
+    Some(group_of(method, rest))
 }
 
 /// The group of a request from its method and the route template segments

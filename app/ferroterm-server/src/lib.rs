@@ -21,6 +21,7 @@ pub mod artefact;
 pub mod audit;
 pub mod banner;
 pub mod cli;
+pub mod client_usage;
 pub mod config;
 pub mod elements;
 pub mod metrics;
@@ -81,7 +82,8 @@ pub fn router(serving: Serving) -> Router {
 /// that no route matches is an `OperationOutcome` `not-found`, and any other
 /// path, `/reload` among them, which only the admin listener serves, an
 /// RFC 9457 problem ([`problem`]). Every request gets the fields
-/// [`request_fields`] adds to its request line.
+/// [`request_fields`] adds to its request line, and every request under a
+/// FHIR base is counted per client in [`client_usage`].
 pub fn routes(serving: Serving) -> Router {
     // The gate sits inside each version's router, so the path it reads is the
     // one under the version prefix that `nest` leaves.
