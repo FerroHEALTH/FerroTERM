@@ -386,7 +386,10 @@ async fn the_command_menu_finds_records_whose_name_holds_the_words() {
     assert_eq!(StatusCode::OK, answer.status());
     let said: Value = serde_json::from_str(&answer.text()).expect("JSON");
     assert_eq!(
-        json!([{ "kind": "ValueSet", "title": "Pets", "href": "/value-set?id=pets" }]),
+        json!([
+            { "kind": "ValueSet", "title": "Pets", "href": "/value-set?id=pets" },
+            { "kind": "ConceptMap", "title": "Animals to pets", "href": "/concept-map?id=animals-to-pets" }
+        ]),
         said["records"]
     );
 }

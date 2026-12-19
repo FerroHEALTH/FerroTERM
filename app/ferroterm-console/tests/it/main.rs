@@ -17,6 +17,7 @@
 
 mod code_systems;
 mod command;
+mod concept_maps;
 mod concepts;
 mod exchange;
 mod history;

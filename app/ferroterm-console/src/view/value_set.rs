@@ -38,7 +38,7 @@ pub(crate) enum Status {
 
 impl Status {
     /// The status `code` names, `None` for a code outside the set.
-    fn of(code: &str) -> Option<Self> {
+    pub(crate) fn of(code: &str) -> Option<Self> {
         Some(match code {
             "draft" => Self::Draft,
             "active" => Self::Active,
@@ -49,7 +49,8 @@ impl Status {
     }
 }
 
-/// The filters of the value sets list: `?status=&source=&publisher=`.
+/// The filters of the value sets and concept maps lists:
+/// `?status=&source=&publisher=`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct Filters {
@@ -64,10 +65,10 @@ pub(crate) struct Filters {
     pub(crate) publisher: Vec<String>,
 }
 
-/// One value set as the list shows it.
+/// One published value set or concept map as its list shows it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ValueSetRow {
+pub(crate) struct ListRow {
     /// The logical id, the row's key and its link.
     pub(crate) id: String,
     /// The canonical.
@@ -87,7 +88,7 @@ pub(crate) struct ValueSetRow {
     pub(crate) updated: Option<String>,
 }
 
-impl ValueSetRow {
+impl ListRow {
     /// The rows of the published `listed`, each with an id the read
     /// addresses.
     pub(crate) fn rows(listed: Vec<Listed>) -> Vec<Self> {
@@ -118,6 +119,13 @@ impl ValueSetRow {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect()
+    }
+
+    /// Whether the row passes `filters` and every word of the search `ask`
+    /// is in its name, canonical or id.
+    pub(crate) fn kept(&self, filters: &Filters, ask: &Ask) -> bool {
+        self.passes(filters)
+            && ask.matches(&[self.name.as_str(), self.url.as_str(), self.id.as_str()])
     }
 
     /// Whether the row passes `filters`.
@@ -367,7 +375,7 @@ impl ExpansionView {
 
 #[cfg(test)]
 mod tests {
-    use super::{Filters, Source, Status, ValueSetRow};
+    use super::{Filters, ListRow, Source, Status};
     use crate::fhir::named::Listed;
 
     fn listed(id: &str, label: &str, status: &str, stored: bool) -> Listed {
@@ -384,7 +392,7 @@ mod tests {
 
     #[test]
     fn a_row_is_stored_when_the_server_holds_a_version_of_it() {
-        let rows = ValueSetRow::rows(vec![
+        let rows = ListRow::rows(vec![
             listed("a", "Alpha", "active", true),
             listed("b", "Beta", "draft", false),
         ]);
@@ -395,13 +403,13 @@ mod tests {
 
     #[test]
     fn a_resource_with_no_id_is_not_a_row_the_read_can_address() {
-        let rows = ValueSetRow::rows(vec![listed("", "Nameless", "active", false)]);
+        let rows = ListRow::rows(vec![listed("", "Nameless", "active", false)]);
         assert!(rows.is_empty());
     }
 
     #[test]
     fn the_filters_keep_the_rows_of_every_picked_value() {
-        let rows = ValueSetRow::rows(vec![
+        let rows = ListRow::rows(vec![
             listed("a", "Alpha", "active", true),
             listed("b", "Beta", "draft", false),
         ]);
@@ -419,7 +427,7 @@ mod tests {
         assert!(rows.iter().all(|row| !row.passes(&elsewhere)));
         assert_eq!(
             vec![String::from("Example Publisher")],
-            ValueSetRow::publishers(&rows)
+            ListRow::publishers(&rows)
         );
     }
 }

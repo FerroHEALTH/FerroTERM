@@ -27,14 +27,15 @@ use crate::fhir::error::FhirError;
 use crate::fhir::expansion::ExpandRequest;
 use crate::fhir::named::NamedSearch;
 use crate::fhir::{VALUE_SET, resources_text};
-use crate::http::handlers::client;
 use crate::http::handlers::concepts::{choices, sheet};
+use crate::http::handlers::{client, refusal, writer};
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
 use crate::view::Part;
 use crate::view::concept::SystemChoice;
+use crate::view::history::ResourceType;
 use crate::view::listing::{Ask, Window};
-use crate::view::value_set::{ExpansionView, Filters, ValueSetPage, ValueSetRow};
+use crate::view::value_set::{ExpansionView, Filters, ListRow, ValueSetPage};
 
 /// `GET /value-sets`: the list.
 pub(crate) async fn index(
@@ -48,18 +49,15 @@ pub(crate) async fn index(
     let version = Preferences::of(&request).fhir_version;
     let (rows, publishers) = match fhir.published_names(version, VALUE_SET).await {
         Ok(named) => {
-            let rows = ValueSetRow::rows(NamedSearch::listed(&named));
-            let publishers = ValueSetRow::publishers(&rows);
+            let rows = ListRow::rows(NamedSearch::listed(&named));
+            let publishers = ListRow::publishers(&rows);
             let rows = rows
                 .into_iter()
-                .filter(|row| {
-                    row.passes(&filters)
-                        && ask.matches(&[row.name.as_str(), row.url.as_str(), row.id.as_str()])
-                })
+                .filter(|row| row.kept(&filters, &ask))
                 .collect();
             (
                 Part::Ready {
-                    value: Window::of(rows, &ask, ValueSetRow::order),
+                    value: Window::of(rows, &ask, ListRow::order),
                 },
                 publishers,
             )
@@ -211,11 +209,7 @@ pub(crate) async fn destroy(
     Authenticated(operator): Authenticated<Operator>,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    if !operator.abilities().edit_value_sets {
-        return Err(laravel::abort(403));
-    }
-    let fhir = client(&state, &held);
-    let version = Preferences::of(&request).fhir_version;
+    let (fhir, version) = writer(&state, &held, &operator, ResourceType::ValueSet, &request)?;
     let input: DeleteInput = request.validate().await?;
     match fhir.delete(version, VALUE_SET, &input.id).await {
         Ok(()) => Ok(Redirect::to("/value-sets").with(STATUS, "valueSetDeleted")),
@@ -226,9 +220,6 @@ pub(crate) async fn destroy(
 /// The page again with a delete's refusal named by the status the server
 /// answered, or `unreachable` when it did not answer.
 fn refused(error: &FhirError) -> laravel::Result<Redirect> {
-    let said = error.status().map_or_else(
-        || String::from("unreachable"),
-        |status| status.as_u16().to_string(),
-    );
+    let said = refusal(error);
     invalid!(delete => said);
 }

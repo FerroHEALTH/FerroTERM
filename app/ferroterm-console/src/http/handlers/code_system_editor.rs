@@ -14,7 +14,6 @@
 
 use axum::extract::{Extension, Query};
 use ferrohealth_session::record::Held;
-use http::StatusCode;
 use laravel::container::Inject;
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
@@ -26,11 +25,10 @@ use crate::app::STATUS;
 use crate::auth::Operator;
 use crate::authoring::code_system::{Concept, Declared, Draft, Lifecycle};
 use crate::fhir::CODE_SYSTEM;
-use crate::fhir::error::FhirError;
-use crate::http::handlers::client;
-use crate::preferences::Preferences;
+use crate::http::handlers::{save_refused, update_refused, writer};
 use crate::state::ConsoleState;
 use crate::view::Part;
+use crate::view::history::ResourceType;
 
 /// `?url=`: the canonical of the system the editor opens.
 #[derive(Debug, Deserialize)]
@@ -142,11 +140,7 @@ pub(crate) async fn edit(
     Query(opened): Query<Opened>,
     request: Request,
 ) -> laravel::Result<Page> {
-    if !operator.abilities().edit_code_systems {
-        return Err(laravel::abort(403));
-    }
-    let fhir = client(&state, &held);
-    let version = Preferences::of(&request).fhir_version;
+    let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let draft = match fhir.authored(version, &opened.url).await {
         Ok(Some(draft)) => draft,
         Ok(None) => return Err(laravel::abort(404)),
@@ -255,18 +249,14 @@ pub(crate) async fn update(
     Authenticated(operator): Authenticated<Operator>,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    if !operator.abilities().edit_code_systems {
-        return Err(laravel::abort(403));
-    }
-    let fhir = client(&state, &held);
-    let version = Preferences::of(&request).fhir_version;
+    let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let input: CodeSystemInput = request.validate().await?;
     let opened = match fhir
         .authored_version(version, &input.id, &input.version_id)
         .await
     {
         Ok(opened) => opened,
-        Err(error) => return refused(&error),
+        Err(error) => return save_refused(&error),
     };
     let draft = apply(input, &opened, &laravel::time::today().to_string());
     let Ok(body) = draft.body(version) else {
@@ -289,34 +279,8 @@ pub(crate) async fn update(
                 .finish()
         ))
         .with(STATUS, "codeSystemSaved")),
-        Err(error) => {
-            if matches!(
-                error.status(),
-                Some(StatusCode::PRECONDITION_FAILED | StatusCode::CONFLICT)
-            ) {
-                // NOTE: the newer version only names what to reload; a read that fails leaves
-                // the conflict unnamed, and the server still refused the save.
-                let newer = fhir
-                    .resource(version, CODE_SYSTEM, &draft.id)
-                    .await
-                    .ok()
-                    .and_then(|stored| stored.stamp.version_id)
-                    .unwrap_or_default();
-                invalid!(conflict => newer);
-            }
-            refused(&error)
-        }
+        Err(error) => update_refused(&fhir, version, CODE_SYSTEM, &draft.id, &error).await,
     }
-}
-
-/// The form again with a save's refusal named by the status the server
-/// answered, or `unreachable` when it did not answer.
-fn refused(error: &FhirError) -> laravel::Result<Redirect> {
-    let said = error.status().map_or_else(
-        || String::from("unreachable"),
-        |status| status.as_u16().to_string(),
-    );
-    invalid!(save => said);
 }
 
 /// The draft `input` posts, written over `opened`: a concept or property the

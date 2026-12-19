@@ -16,8 +16,8 @@ use laravel::prelude::*;
 use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
-    auth, code_system_editor, code_systems, concepts, help, hierarchy, history, operations,
-    overview, preferences, value_set_editor, value_sets,
+    auth, code_system_editor, code_systems, concept_map_editor, concept_maps, concepts, help,
+    hierarchy, history, operations, overview, preferences, value_set_editor, value_sets,
 };
 use laravel::auth::Authenticate;
 
@@ -43,6 +43,8 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/hierarchy", hierarchy::show);
     route.get("/value-sets", value_sets::index);
     route.get("/value-set", value_sets::show);
+    route.get("/concept-maps", concept_maps::index);
+    route.get("/concept-map", concept_maps::show);
     route.get("/history", history::index);
     route.get("/history/resource", history::show);
     route.get("/operations", operations::index);
@@ -59,6 +61,11 @@ pub(crate) fn routes(route: &mut Router) {
             route.put("/value-set", value_set_editor::update);
             route.post("/value-set/preview", value_set_editor::preview);
             route.delete("/value-set", value_sets::destroy);
+            route.get("/concept-map/new", concept_map_editor::create);
+            route.get("/concept-map/edit", concept_map_editor::edit);
+            route.post("/concept-map", concept_map_editor::store);
+            route.put("/concept-map", concept_map_editor::update);
+            route.delete("/concept-map", concept_maps::destroy);
             route.post("/history/restore", history::store);
         });
 
