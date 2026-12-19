@@ -153,6 +153,7 @@ macro_rules! writes_value_set {
                     self.name = stated(draft.name.trim());
                     self.title = stated(draft.title.trim());
                     self.status = draft.status.as_str().into();
+                    self.publisher = stated(draft.publisher.trim());
                     // `ValueSet.compose` is 0..1, so a draft composing nothing
                     // sends no element rather than an empty one; the elements the
                     // composer does not draw, `lockedDate` among them, travel back.

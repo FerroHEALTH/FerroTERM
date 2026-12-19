@@ -162,6 +162,8 @@ pub(crate) struct Draft {
     pub(crate) version: String,
     /// `ValueSet.status`.
     pub(crate) status: String,
+    /// `ValueSet.publisher`, who published it.
+    pub(crate) publisher: String,
     /// `compose.inactive`, absent when the author states nothing.
     pub(crate) inactive: Option<bool>,
     /// The clauses, includes and excludes in one list in their own order.

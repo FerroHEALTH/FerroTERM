@@ -48,6 +48,8 @@ pub(crate) struct Stamp {
     pub(crate) title: Option<String>,
     /// The publication status.
     pub(crate) status: Option<String>,
+    /// Who published it.
+    pub(crate) publisher: Option<String>,
 }
 
 /// One stored resource as a release decoded it: its stamp, and the document
@@ -119,6 +121,7 @@ macro_rules! stamp {
             name: text($resource.name.as_ref()),
             title: text($resource.title.as_ref()),
             status: $resource.status.value.clone(),
+            publisher: text($resource.publisher.as_ref()),
         }
     }};
 }

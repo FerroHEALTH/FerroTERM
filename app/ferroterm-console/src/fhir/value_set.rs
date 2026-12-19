@@ -110,6 +110,21 @@ impl PublishedValueSet {
         named(self.status.as_deref())
     }
 
+    /// Who published it, when it says.
+    pub(crate) fn publisher(&self) -> Option<&str> {
+        named(self.publisher.as_deref())
+    }
+
+    /// The description, when it has one.
+    pub(crate) fn description(&self) -> Option<&str> {
+        named(self.description.as_deref())
+    }
+
+    /// Whether inactive codes are in the selection, when the definition says.
+    pub(crate) const fn inactive(&self) -> Option<bool> {
+        self.inactive
+    }
+
     /// The name a reader recognises: the title, else the name.
     ///
     /// `title` is "a short, descriptive, user-friendly title" and `name` is

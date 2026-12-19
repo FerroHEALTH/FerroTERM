@@ -37,6 +37,9 @@ export const en = {
         pageExpired: 'The page expired. Please try again.',
         preferencesSaved: 'Your preferences are saved in this browser.',
         codeSystemSaved: 'The code system is saved.',
+        valueSetSaved: 'The value set is saved.',
+        valueSetDeleted: 'The value set is deleted.',
+        restored: 'The revision is restored as the current version.',
     } as Record<string, string>,
     error: {
         forbidden: 'You do not have access to this page',
@@ -161,6 +164,7 @@ export const en = {
         version: 'Version',
         defaultVersion: (version: string) => `${version} (default)`,
         copyCode: 'Copy code',
+        addToValueSet: 'Add to a value set',
         tabs: {
             label: 'Concept views',
             names: 'Names',
@@ -242,6 +246,224 @@ export const en = {
         saveNew: 'Save',
         cancel: 'Cancel',
         required: 'Required',
+    },
+    valueSets: {
+        title: 'Value sets',
+        description:
+            'Every value set the {version} root publishes. Stored value sets can be edited; loaded ones are read only.',
+        search: 'Search value sets',
+        caption: 'Value sets',
+        name: 'Name',
+        version: 'Version',
+        status: 'Status',
+        publisher: 'Publisher',
+        origin: 'Origin',
+        updated: 'Updated',
+        clear: 'Clear the filter',
+        none: 'This server publishes no value set.',
+        noneMatch: 'No value set matches the search.',
+        noneLine: 'Compose one here, or write a ValueSet through the FHIR API.',
+        origins: { stored: 'Stored here', loaded: 'Loaded at start', index: 'Release' } as Record<string, string>,
+        statuses: { draft: 'Draft', active: 'Active', retired: 'Retired', unknown: 'Unknown' } as Record<
+            string,
+            string
+        >,
+        create: 'New value set',
+        open: 'Open',
+        edit: 'Edit definition',
+        history: 'History',
+        delete: 'Delete…',
+    },
+    valueSet: {
+        meta: (version: string | null) => (version ? `Version ${version}` : 'No business version'),
+        tabs: { label: 'Value set views', definition: 'Definition', expansion: 'Expansion', json: 'JSON' },
+        include: 'Include',
+        exclude: 'Exclude',
+        fromSystem: (name: string, version: string | null) => (version ? `${name}, version ${version}` : name),
+        fromValueSets: 'Value sets',
+        allCodes: 'Every code of the code system.',
+        listed: (n: number) => (n === 1 ? 'This code as listed.' : `These ${n} codes as listed.`),
+        drawnIn: (n: number) =>
+            n === 1 ? 'Every code of this value set.' : `The codes that are in all ${n} of these value sets.`,
+        excluded: 'Takes these codes back out.',
+        filter: (property: string, op: string, value: string) => {
+            const said: Record<string, string> = {
+                'is-a': `Every concept below ${value}, and ${value} itself.`,
+                'descendent-of': `Every concept below ${value}.`,
+                'is-not-a': `Every concept that is not ${value} or below it.`,
+                regex: `Every concept whose ${property} matches ${value}.`,
+                in: `Every concept whose ${property} is one of ${value}.`,
+                'not-in': `Every concept whose ${property} is none of ${value}.`,
+                generalizes: `${value} and every concept above it.`,
+                'child-of': `Every direct child of ${value}.`,
+                'descendent-leaf': `Every leaf below ${value}.`,
+                exists: `Every concept that ${value === 'false' ? 'has no' : 'has a'} ${property}.`,
+            };
+            return (
+                said[op] ??
+                (property === 'constraint' && op === '='
+                    ? 'The concepts this expression selects.'
+                    : `Every concept whose ${property} ${op} ${value}.`)
+            );
+        },
+        noDefinition: 'This value set carries no definition: the server holds it as a built selection.',
+        inactiveIn: 'Inactive codes are in the selection.',
+        searchExpansion: 'Search the expansion',
+        caption: 'Codes in the expansion',
+        code: 'Code',
+        display: 'Display',
+        system: 'Code system',
+        inactive: 'Inactive',
+        yes: 'Yes',
+        no: 'No',
+        activeOnly: 'Leave out inactive codes',
+        against: (systems: string) => `Expanded against ${systems}`,
+        unclosed: 'The server says this expansion leaves codes out.',
+        noCodes: 'The expansion holds no code.',
+        noCodesMatch: 'No code of the expansion matches the search.',
+        noCanonical: 'This value set has no canonical URL, so the server cannot expand it.',
+        readOnly: 'This value set is loaded at start, so it cannot be edited here.',
+        copyCanonical: 'Copy the canonical',
+        more: 'More actions',
+        deleteTitle: (name: string) => `Delete ${name}?`,
+        deleteLine:
+            'The server stops serving it at its canonical URL. A concept map or plan that names it no longer finds it. Its revisions stay in the history.',
+        deleteConfirm: 'Delete value set',
+        deleteRefused: (status: string) =>
+            status === 'unreachable'
+                ? 'The server could not be reached. Nothing was deleted.'
+                : `The server refused the delete (${status}). Nothing was deleted.`,
+    },
+    composer: {
+        newTitle: 'New value set',
+        title: (name: string) => `Edit ${name}`,
+        description: (version: string) =>
+            version
+                ? `Saving writes version ${version}. A change someone made since you opened it is refused.`
+                : 'A value set stored on this server. A change someone made since you opened it is refused.',
+        newDescription: 'Compose the codes it selects from include and exclude clauses.',
+        details: 'Details',
+        name: 'Name',
+        computerName: 'Computer name',
+        canonical: 'Canonical URL',
+        businessVersion: 'Business version',
+        status: 'Status',
+        publisher: 'Publisher',
+        include: 'Include',
+        includeLine: 'A code is in when any include selects it',
+        exclude: 'Exclude',
+        excludeLine: 'A code an exclude selects is never in',
+        clause: (included: boolean, n: number) => `${included ? 'Include' : 'Exclude'} ${n}`,
+        fromSystem: 'from a code system',
+        fromValueSets: 'from value sets',
+        removeClause: (included: boolean, n: number) => `Remove ${included ? 'include' : 'exclude'} ${n}`,
+        system: 'Code system',
+        noSystem: 'No code system',
+        version: 'Version',
+        defaultVersion: 'The server’s default',
+        valueSets: 'Value sets',
+        valueSet: (n: number) => `Value set ${n}`,
+        removeValueSet: (n: number) => `Remove value set ${n}`,
+        codes: 'Codes',
+        code: (n: number) => `Code ${n}`,
+        display: (n: number) => `Display ${n}`,
+        displayHint: 'Display, optional',
+        removeCode: (code: string) => (code ? `Remove code ${code}` : 'Remove this code'),
+        filters: 'Filters',
+        property: 'Property',
+        operator: 'Operator',
+        filterValue: 'Filter value',
+        removeFilter: 'Remove this filter',
+        addCode: 'Add a code',
+        addFilter: 'Add a filter',
+        addValueSet: 'Add a value set',
+        addInclude: 'Add an include',
+        addExclude: 'Add an exclude',
+        includeValueSet: 'Include a value set',
+        constraints: {
+            'vsd-1': 'vsd-1: a clause names a code system or a value set, or it selects nothing.',
+            'vsd-2': 'vsd-2: codes and filters are read from a code system. Pick one for this clause.',
+            'vsd-3': 'vsd-3: an include takes codes or filters, not both. Move the filters to a new include.',
+        } as Record<string, string>,
+        needsInclude: 'A value set needs at least one include.',
+        preview: 'Preview',
+        notSaved: (n: number | null) =>
+            n === null ? 'Not saved' : n === 1 ? '1 code, not saved' : `${n} codes, not saved`,
+        run: 'Run',
+        previewIdle: 'Run the preview to see the codes the draft selects.',
+        previewBroken: 'Fix the clauses marked above to preview the codes.',
+        previewEmpty: 'The draft selects no code.',
+        previewFailed: 'The server could not expand the draft.',
+        previewPage: (page: number, pages: number) => `Page ${page} of ${pages}`,
+        previous: 'Previous page',
+        next: 'Next page',
+        save: (version: string) => (version ? `Save version ${version}` : 'Save'),
+        create: 'Create value set',
+        cancel: 'Cancel',
+        errors: (n: number) => (n === 1 ? '1 error to fix' : `${n} errors to fix`),
+        required: 'Required',
+        conflict: (version: string) =>
+            version
+                ? `Someone saved version ${version} while you were editing`
+                : 'Someone saved a newer version while you were editing',
+        conflictLine: 'The server refused your save. Your draft is kept; reload to see their version.',
+        reload: (version: string) => (version ? `Reload version ${version}` : 'Reload'),
+        refused: (status: string) =>
+            status === 'unreachable'
+                ? 'The server could not be reached. Your draft is kept.'
+                : `The server refused the save (${status}). Your draft is kept.`,
+    },
+    history: {
+        title: 'History',
+        description: 'Every revision written to the resources stored on this server.',
+        search: 'Search resources',
+        caption: 'Revisions',
+        resource: 'Resource',
+        type: 'Type',
+        revision: 'Revision',
+        interaction: 'Interaction',
+        when: 'When',
+        clear: 'Clear the filter',
+        types: { CodeSystem: 'Code system', ValueSet: 'Value set', ConceptMap: 'Concept map' } as Record<
+            string,
+            string
+        >,
+        interactions: { create: 'Create', update: 'Update', delete: 'Delete' } as Record<string, string>,
+        none: 'No resource stored on this server has a revision yet.',
+        noneMatch: 'No revision matches the search.',
+        noneLine: 'A code system, value set or concept map written through the FHIR API keeps its revisions here.',
+        resourceTitle: (name: string) => `History of ${name}`,
+        resourceLine: (truncated: boolean): string =>
+            truncated
+                ? 'The 20 most recent revisions. Pick one to compare with the current.'
+                : 'Every revision. Pick one to compare with the current.',
+        open: (type: string) =>
+            ({ CodeSystem: 'Open code system', ValueSet: 'Open value set', ConceptMap: 'Open concept map' })[type] ??
+            'Open',
+        versions: 'Revisions',
+        current: 'current',
+        compared: (at: string, current: string) => `v${at} compared with v${current}`,
+        differ: (n: number) =>
+            n === 0 ? 'No element differs' : n === 1 ? '1 element differs' : `${n} elements differ`,
+        unasked: 'This resource has one revision, so there is nothing to compare.',
+        unread: 'One of these two revisions carries no resource, so there is nothing to compare.',
+        noSupport: 'The server declares no history for this type.',
+        path: 'Path',
+        change: 'Change',
+        before: 'Before',
+        after: 'After',
+        changes: { added: 'Added', removed: 'Removed', changed: 'Changed' } as Record<string, string>,
+        compare: (at: string) => `Compare v${at}`,
+        restore: (at: string) => `Restore v${at}`,
+        restoreTitle: (at: string) => `Restore v${at}?`,
+        restoreLine: (current: string) =>
+            `The server writes this revision as a new version after v${current}. Every revision stays in the history.`,
+        conflict: 'Someone changed this resource since you opened it. Reload and compare again.',
+        refused: (status: string) =>
+            status === 'unreachable'
+                ? 'The server could not be reached. Nothing was restored.'
+                : `The server refused the restore (${status}). Nothing was restored.`,
+        revisionActions: (at: string) => `Actions for v${at}`,
     },
     overview: {
         title: 'Overview',

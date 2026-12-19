@@ -250,7 +250,7 @@ impl FhirClient {
     /// The address the name of every published resource of one type is read
     /// from.
     ///
-    /// `_elements` narrows the answer to the four fields a picker needs. A
+    /// `_elements` narrows the answer to the fields a list and a picker need. A
     /// published resource may carry its whole content inline, so the whole
     /// search is a quarter of a megabyte where this is four kilobytes
     /// (<https://hl7.org/fhir/R5/search.html#elements>).
@@ -258,7 +258,7 @@ impl FhirClient {
         RequestUrl::default()
             .segment(version.segment())
             .segment(resource_type)
-            .query("_elements", "url,name,title,version,status,meta")
+            .query("_elements", "url,name,title,version,status,publisher,meta")
             .render(&self.root)
     }
 
