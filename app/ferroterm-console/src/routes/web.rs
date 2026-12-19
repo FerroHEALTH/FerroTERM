@@ -16,9 +16,9 @@ use laravel::prelude::*;
 use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
-    auth, code_system_editor, code_systems, concept_map_editor, concept_maps, concepts, help,
-    hierarchy, history, operations, overview, preferences, releases, sync_runs, value_set_editor,
-    value_sets,
+    audit, auth, code_system_editor, code_systems, concept_map_editor, concept_maps, concepts,
+    help, hierarchy, history, operations, overview, preferences, releases, server, sync_runs,
+    usage, value_set_editor, value_sets,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Timeout};
@@ -58,6 +58,12 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/sync-run", sync_runs::show);
     route.get("/sync-run/log", sync_runs::log);
     route.get("/sync-run/record", sync_runs::record);
+    route.get("/server", server::show);
+    route.get("/usage", usage::index);
+    route.get("/usage/client", usage::show);
+    route.get("/audit", audit::index);
+    route.get("/audit/event", audit::show);
+    route.get("/audit/event/record", audit::record);
     route
         .middleware(Authenticate::via::<ConsoleSession>())
         .group(|route| {
@@ -91,6 +97,9 @@ pub(crate) fn routes(route: &mut Router) {
                 .post("/activation", sync_runs::activate)
                 .middleware(Timeout::after(1.hours()));
             route.post("/sync-run/cancel", sync_runs::cancel);
+            route
+                .post("/server/reload", server::reload)
+                .middleware(Timeout::after(1.hours()));
         });
 
     route.fallback(async || laravel::abort(404));

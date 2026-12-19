@@ -13,7 +13,9 @@
 //! staged releases, `POST /releases` with the record of the import it
 //! started (`202`), and `POST /releases/{name}/stop` with the summary of
 //! the stop. A refusal is an RFC 9457 problem document. The server's admin
-//! listener answers `POST /reload` with what the reload did. The console's
+//! listener answers `POST /reload` with what the reload did and `GET /usage`
+//! with the calls per client (`usage`), and both listeners answer `GET /audit`
+//! with their trail (`audit`). The console's
 //! server calls both with the signed-in reader's access token, at
 //! `[ferroterm.sync] url` and `[ferroterm.admin] url`; each listener admits
 //! a token carrying its product scope.
@@ -22,11 +24,13 @@ use http::StatusCode;
 
 use crate::fhir::FhirClient;
 use crate::fhir::error::FhirError;
-use crate::fhir::exchange::{ACTIVATE, Exchange, Method, RELEASES, RELOAD, RUN, RUNS};
+use crate::fhir::exchange::{ACTIVATE, ADMIN, Exchange, Method, RELEASES, RELOAD, RUN, RUNS, SYNC};
 use crate::upstream::Upload;
 use crate::url::RequestUrl;
 
+pub(crate) mod audit;
 pub(crate) mod record;
+pub(crate) mod usage;
 
 use record::{ImportLane, Releases, RunRecord, RunSummary, When};
 
@@ -64,8 +68,8 @@ pub(crate) struct Import {
 impl FhirClient {
     /// The address one admin route is disclosed at: the path below the
     /// console's forwarding, which decides the listener it reaches.
-    fn admin_url(&self, segments: &[&str]) -> String {
-        admin_route(segments).render(self.root.as_str())
+    fn admin_url(&self, listener: &str, segments: &[&str]) -> String {
+        admin_route(listener, segments).render(self.root.as_str())
     }
 
     /// The path of `url` below the console's forwarding.
@@ -110,7 +114,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached,
     /// refused, or answered something that is no run list.
     pub(crate) async fn runs(&self) -> Result<Vec<RunSummary>, FhirError> {
-        let url = self.admin_url(&[RUNS]);
+        let url = self.admin_url(SYNC, &[RUNS]);
         Ok(self.admin_json(Method::Get, &url).await?.0)
     }
 
@@ -122,7 +126,7 @@ impl FhirClient {
     /// refused (`404` for a run it holds no record of), or answered something
     /// that is no record.
     pub(crate) async fn run_record(&self, id: &str) -> Result<RunRecord, FhirError> {
-        let url = self.admin_url(&[RUNS, id]);
+        let url = self.admin_url(SYNC, &[RUNS, id]);
         let (mut record, text): (RunRecord, String) = self.admin_json(Method::Get, &url).await?;
         record.text = text;
         Ok(record)
@@ -135,7 +139,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached or
     /// refused (`404` for a run it holds no record or no build log of).
     pub(crate) async fn run_log(&self, id: &str) -> Result<String, FhirError> {
-        let url = self.admin_url(&[RUNS, id, "log"]);
+        let url = self.admin_url(SYNC, &[RUNS, id, "log"]);
         let (status, body) = self.admin(Method::Get, &url, TEXT).await?;
         succeeded(&url, status, body)
     }
@@ -148,7 +152,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached or
     /// refused (`409` for a run that is not running, `404` for no such run).
     pub(crate) async fn cancel_run(&self, id: &str) -> Result<RunRecord, FhirError> {
-        let url = self.admin_url(&[RUNS, id, "cancel"]);
+        let url = self.admin_url(SYNC, &[RUNS, id, "cancel"]);
         Ok(self.admin_json(Method::Post, &url).await?.0)
     }
 
@@ -159,7 +163,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached or
     /// refused (`409` while another run holds it).
     pub(crate) async fn run_now(&self) -> Result<RunSummary, FhirError> {
-        let url = self.admin_url(&[RUN]);
+        let url = self.admin_url(SYNC, &[RUN]);
         Ok(self.admin_json(Method::Post, &url).await?.0)
     }
 
@@ -170,7 +174,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached or
     /// refused (`409` while another run holds it).
     pub(crate) async fn activate(&self) -> Result<RunSummary, FhirError> {
-        let url = self.admin_url(&[ACTIVATE]);
+        let url = self.admin_url(SYNC, &[ACTIVATE]);
         Ok(self.admin_json(Method::Post, &url).await?.0)
     }
 
@@ -181,7 +185,7 @@ impl FhirClient {
     /// Returns the [`FhirError`] of a listener that could not be reached,
     /// refused, or answered something that is no release listing.
     pub(crate) async fn releases(&self) -> Result<Releases, FhirError> {
-        let url = self.admin_url(&[RELEASES]);
+        let url = self.admin_url(SYNC, &[RELEASES]);
         Ok(self.admin_json(Method::Get, &url).await?.0)
     }
 
@@ -195,7 +199,7 @@ impl FhirClient {
     /// run holds it, `413` for an archive over its limit and `422` for a
     /// digest that does not match or a file that is no resource.
     pub(crate) async fn import(&self, import: Import) -> Result<RunRecord, FhirError> {
-        let url = admin_route(&[RELEASES])
+        let url = admin_route(SYNC, &[RELEASES])
             .query("lane", lane_name(import.lane))
             .query("when", when_name(import.when))
             .query("sha256", &import.sha256)
@@ -221,7 +225,7 @@ impl FhirClient {
     /// refused: `409` for the last release of its code system or while
     /// another run holds it, `404` for a release it does not serve.
     pub(crate) async fn stop_serving(&self, name: &str) -> Result<RunSummary, FhirError> {
-        let url = self.admin_url(&[RELEASES, name, "stop"]);
+        let url = self.admin_url(SYNC, &[RELEASES, name, "stop"]);
         Ok(self.admin_json(Method::Post, &url).await?.0)
     }
 
@@ -232,17 +236,20 @@ impl FhirClient {
     ///
     /// Returns [`FhirError::Transport`] when no answer came.
     pub(crate) async fn reload(&self) -> Result<Reloaded, FhirError> {
-        let url = self.admin_url(&[RELOAD]);
+        let url = self.admin_url(ADMIN, &[RELOAD]);
         let (status, body) = self.admin(Method::Post, &url, JSON).await?;
         Ok(Reloaded { status, body })
     }
 }
 
-/// The admin route `segments` name, to which a query may be added.
-fn admin_route(segments: &[&str]) -> RequestUrl {
+/// The route `segments` name on the admin listener `listener`, below the
+/// console's prefix for it, to which a query may be added.
+fn admin_route(listener: &str, segments: &[&str]) -> RequestUrl {
     segments
         .iter()
-        .fold(RequestUrl::default(), |url, segment| url.segment(segment))
+        .fold(RequestUrl::default().segment(listener), |url, segment| {
+            url.segment(segment)
+        })
 }
 
 /// The query value of `lane`, as the sync service reads it.

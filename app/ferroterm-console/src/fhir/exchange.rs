@@ -29,6 +29,21 @@ pub const RELEASES: &str = "releases";
 /// The terminology server's reload of its served set, on its admin listener.
 pub const RELOAD: &str = "reload";
 
+/// The sync service's runtime settings, on its admin listener.
+pub const SETTINGS: &str = "settings";
+
+/// The terminology server's API usage per client, on its admin listener.
+pub const USAGE: &str = "usage";
+
+/// The audit trail, on either admin listener.
+pub const AUDIT: &str = "audit";
+
+/// The console's first path segment for the sync service's admin listener.
+pub const SYNC: &str = "sync";
+
+/// The console's first path segment for the server's admin listener.
+pub const ADMIN: &str = "admin";
+
 /// The HTTP method of an exchange.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Method {
@@ -40,6 +55,8 @@ pub enum Method {
     Put,
     /// `DELETE`, a delete.
     Delete,
+    /// `PATCH`, a partial change.
+    Patch,
 }
 
 impl Method {
@@ -51,6 +68,7 @@ impl Method {
             Self::Post => "POST",
             Self::Put => "PUT",
             Self::Delete => "DELETE",
+            Self::Patch => "PATCH",
         }
     }
 }
@@ -130,15 +148,16 @@ pub struct Answer {
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error, Serialize, Deserialize)]
 pub enum ExchangeError {
     /// The path is not one the console forwards: it names none of the
-    /// server's FHIR roots, its health route, its reload, or the sync
-    /// service's runs and releases.
+    /// server's FHIR roots, its health route, or a route of either admin
+    /// listener.
     #[error("the console forwards no request to this path")]
     Forbidden,
-    /// The console has no sync service configured to forward the runs to.
+    /// The console has no sync service configured to forward its admin routes
+    /// to.
     #[error("the console reaches no sync service")]
     NoSync,
     /// The console has no admin listener of the server configured to forward
-    /// a reload to.
+    /// its admin routes to.
     #[error("the console reaches no admin listener of the server")]
     NoAdmin,
     /// The server could not be reached, or its answer could not be read.

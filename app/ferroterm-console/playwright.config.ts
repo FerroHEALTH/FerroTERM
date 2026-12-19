@@ -42,6 +42,7 @@ export default defineConfig({
             reuseExistingServer: false,
             env: {
                 FERROTERM__SERVER__LISTEN: '127.0.0.1:18080',
+                FERROTERM__ADMIN__LISTEN: '127.0.0.1:18081',
                 FERROTERM__AUTH__ENABLED: 'false',
                 FERROTERM__USAGE_REPORT__ENABLED: 'false',
                 FERROTERM__TERMINOLOGY__CODE_SYSTEMS: 'e2e/fixtures/codesystems',

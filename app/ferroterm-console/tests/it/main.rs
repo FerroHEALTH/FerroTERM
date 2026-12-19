@@ -23,6 +23,7 @@ mod exchange;
 mod history;
 mod id_token_ml_dsa;
 mod logout;
+mod monitoring;
 mod neutrality;
 mod operations;
 mod post_quantum;
