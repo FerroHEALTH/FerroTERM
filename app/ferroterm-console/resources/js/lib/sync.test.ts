@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { en } from '../lang/en';
 
-import { reached, refusalText, runHref } from './sync';
+import { reached, refusalText, releaseDay, runHref } from './sync';
 
 describe('reached', () => {
     it('names the first step that is not done', () => {
@@ -27,6 +27,13 @@ describe('refusalText', () => {
     it('words a problem the service names, and names the status of any other', () => {
         expect(refusalText(en.sync, 'last-served-release')).toContain('last release');
         expect(refusalText(en.sync, '502')).toBe('The sync service refused the request (502).');
+    });
+});
+
+describe('releaseDay', () => {
+    it('writes a recorded release date as an ISO date', () => {
+        expect(releaseDay('20261201')).toBe('2026-12-01');
+        expect(releaseDay('2026-12')).toBe('2026-12');
     });
 });
 

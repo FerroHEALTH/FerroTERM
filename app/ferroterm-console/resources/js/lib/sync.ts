@@ -74,3 +74,9 @@ export function reached(steps: readonly StepView[]): { index: number; count: num
     const index = at === -1 ? steps.length : at + 1;
     return { index, count: steps.length, step: steps[index - 1] };
 }
+
+/** A release date as the build records it (`YYYYMMDD`) in ISO 8601, or as written when it is no such date. */
+export function releaseDay(recorded: string): string {
+    const parts = /^(\d{4})(\d{2})(\d{2})$/.exec(recorded);
+    return parts ? `${parts[1]}-${parts[2]}-${parts[3]}` : recorded;
+}

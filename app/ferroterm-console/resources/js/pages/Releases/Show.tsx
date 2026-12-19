@@ -25,7 +25,7 @@ import { FailureNote } from '@/components/FailureNote';
 import { ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
 import { byteSize } from '@/lib/format';
-import { logHref, runHref, type ImportView } from '@/lib/sync';
+import { logHref, releaseDay, runHref, type ImportView } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
@@ -96,6 +96,7 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
     const canSync = reader?.abilities.sync === true;
     const [stopping, setStopping] = useState(false);
     const size = byteSize(locale, release.bytes);
+    const released = release.released ? format.date(releaseDay(release.released)) : null;
     const imported = release.imported;
     const more: MenuAction[] = canSync
         ? [{ id: 'stop', label: t.stop, destructive: true, onSelect: () => setStopping(true) }]
@@ -107,7 +108,7 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                 description={
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <StatusBadge tone="ok">{t.served}</StatusBadge>
-                        <span>{t.meta(release.released, size)}</span>
+                        <span>{t.meta(released, size)}</span>
                     </span>
                 }
                 secondary={
@@ -125,7 +126,11 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                 more={more.length > 0 ? more : undefined}
             />
             <SyncRefusals fields={['stop', 'log']} />
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div
+                className={
+                    imported ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]' : 'grid max-w-2xl gap-4'
+                }
+            >
                 {imported ? (
                     <Card>
                         <CardHeader>
@@ -163,9 +168,7 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                             />
                         </CardContent>
                     </Card>
-                ) : (
-                    <p className="text-sm text-muted-foreground">{t.notImported}</p>
-                )}
+                ) : null}
                 <Card>
                     <CardHeader>
                         <CardTitle>{t.details}</CardTitle>
@@ -188,10 +191,11 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                                     ),
                                 },
                                 { id: 'version', label: t.version, value: release.version ?? '–' },
-                                { id: 'released', label: t.released, value: release.released ?? '–' },
+                                { id: 'released', label: t.released, value: released ?? '–' },
                                 { id: 'name', label: t.name, value: <code className="text-xs">{release.name}</code> },
                                 { id: 'size', label: t.size, value: size },
                                 { id: 'others', label: t.others, value: format.number(release.others) },
+                                ...(imported ? [] : [{ id: 'imported', label: t.imported, value: t.notImported }]),
                             ]}
                         />
                     </CardContent>

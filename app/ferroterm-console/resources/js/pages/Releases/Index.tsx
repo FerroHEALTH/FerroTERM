@@ -29,7 +29,7 @@ import { CancelBuild, ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
 import { byteSize } from '@/lib/format';
 import { useListing } from '@/lib/listing';
-import { reached, releaseHref, runHref, type ImportView } from '@/lib/sync';
+import { reached, releaseDay, releaseHref, runHref, type ImportView } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
 import type { Part, Window } from '@/types/view';
 
@@ -100,6 +100,7 @@ function BuildingCard({ building, canSync }: Readonly<{ building: Building; canS
 function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] }>) {
     const t = useConsoleMessages().releases;
     const locale = useLocale();
+    const format = useFormat();
     const filters = { state: state.join(',') || undefined };
     const listing = useListing('/releases', window, filters, t.search);
     const filtered = window.q !== '' || state.length > 0;
@@ -143,7 +144,7 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
             id: 'released',
             accessorKey: 'released',
             header: t.released,
-            cell: ({ row }) => row.original.released ?? '–',
+            cell: ({ row }) => (row.original.released ? format.date(releaseDay(row.original.released)) : '–'),
         },
         {
             id: 'bytes',
@@ -178,7 +179,6 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
             onPageChange={listing.onPageChange}
             onSortingChange={listing.onSortingChange}
             search={listing.search}
-            optionalColumns={['released']}
             rowActions={(row) => (row.name ? [{ id: 'open', label: t.open, href: releaseHref(row.name) }] : [])}
             filters={
                 <DataTableFacet
