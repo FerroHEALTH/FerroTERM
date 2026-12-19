@@ -228,7 +228,9 @@ export default function Releases({ releases, building, state }: Readonly<Props>)
                 }
             />
             <SyncRefusals fields={['cancel']} />
-            {building.state === 'failed' ? <FailureNote failure={building.failure} /> : null}
+            {building.state === 'failed' && releases.state !== 'failed' ? (
+                <FailureNote failure={building.failure} />
+            ) : null}
             {building.state === 'ready' && building.value ? (
                 <BuildingCard building={building.value} canSync={canSync} />
             ) : null}

@@ -5,14 +5,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Saves the page as `screens/<project>/<name>.png` and holds it to WCAG 2.2 AA. An open menu is
- * captured in the viewport: a full-page capture resizes the page, which closes it.
+ * Saves the page as `screens/<project>/<name>.png` in the light theme and as `<name>-dark.png` in
+ * the dark theme, and holds each to WCAG 2.2 AA. The page follows the reader's system theme, so
+ * the dark capture is the same page under `prefers-color-scheme: dark`, an open menu or dialog
+ * still open. An open menu is captured in the viewport: a full-page capture resizes the page,
+ * which closes it.
  *
  * A full-page capture is taken from the top of the page, as a reader opens it: taken while a step
  * left the page scrolled, the sticky sidebar and top bar would be drawn part way down the image.
- *
- * The capture first waits for every finite animation and transition to end or be cancelled (a
- * spinner runs on), so a toast that fades in is drawn, and its contrast measured, at rest.
  */
 export async function capture(page: Page, name: string, { fullPage = true }: { fullPage?: boolean } = {}) {
     await page.waitForLoadState('networkidle');
@@ -20,6 +20,20 @@ export async function capture(page: Page, name: string, { fullPage = true }: { f
         await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     }
+    await shoot(page, name, fullPage);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html'), `${name} follows the dark theme`).toHaveClass(/\bdark\b/);
+    await shoot(page, `${name}-dark`, fullPage);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+}
+
+/**
+ * Saves one capture and runs axe over it. It first waits for every finite animation and
+ * transition to end or be cancelled (a spinner runs on), so a toast that fades in, or a colour
+ * that changes with the theme, is drawn and its contrast measured at rest.
+ */
+async function shoot(page: Page, name: string, fullPage: boolean) {
     await page.evaluate(() =>
         Promise.all(
             document
