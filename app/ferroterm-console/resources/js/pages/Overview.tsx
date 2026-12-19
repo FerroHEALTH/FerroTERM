@@ -177,7 +177,7 @@ function Changes({ changes }: Readonly<{ changes: Part<AuditRow[]> }>) {
                                     <TableCell>
                                         {event.actor.subject ?? event.actor.clientId ?? words.audit.noCredential}
                                     </TableCell>
-                                    <TableCell>{format.moment(event.recorded)}</TableCell>
+                                    <TableCell className="whitespace-nowrap">{format.moment(event.recorded)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -227,7 +227,7 @@ export default function Overview({
                     },
                 ]}
             />
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 2xl:grid-cols-2">
                 <ByWork today={today} />
                 <Changes changes={changes} />
             </div>
