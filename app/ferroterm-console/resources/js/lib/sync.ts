@@ -39,15 +39,6 @@ export const OUTCOME_TONES: Record<RunOutcome, Tone> = {
     other: 'neutral',
 };
 
-/** The badge tone of each step state. */
-export const STEP_TONES: Record<StepState, Tone> = {
-    done: 'ok',
-    now: 'info',
-    todo: 'neutral',
-    failed: 'bad',
-    cancelled: 'neutral',
-};
-
 /** The address of one run's page; the id rides in the query string. */
 export function runHref(id: string): string {
     return `/sync-run?${new URLSearchParams({ id })}`;

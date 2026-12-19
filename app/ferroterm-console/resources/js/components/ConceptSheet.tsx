@@ -95,7 +95,7 @@ export function ConceptSheet({ preview, onClose }: Readonly<{ preview: Part<Conc
     const t = useConsoleMessages().concept;
     return (
         <Sheet open onOpenChange={(open: boolean) => (open ? undefined : onClose())}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+            <SheetContent size="md" className="overflow-y-auto">
                 {preview.state === 'failed' ? (
                     <>
                         <SheetHeader>

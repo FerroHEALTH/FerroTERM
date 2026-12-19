@@ -788,13 +788,6 @@ export const en = {
             serve: 'Serve',
             other: 'Step',
         } as Record<string, string>,
-        stepStates: {
-            done: 'Done',
-            now: 'Running',
-            todo: 'To do',
-            failed: 'Failed',
-            cancelled: 'Cancelled',
-        } as Record<string, string>,
         stepsLabel: 'Steps of the import',
         stepOf: (index: number, count: number, step: string) => `Step ${index} of ${count}, ${step}`,
         lanes: { rf2: 'Release archive', fhir: 'FHIR resource', other: 'Other' } as Record<string, string>,
@@ -873,7 +866,7 @@ export const en = {
             sha256: 'Write the 64 hexadecimal digits the publisher gives.',
             file: 'Choose a file.',
         } as Record<string, string>,
-        uploading: (percent: number) => `Uploading, ${percent}%`,
+        uploading: (file: string) => `Uploading ${file}`,
     },
     release: {
         served: 'Served',
