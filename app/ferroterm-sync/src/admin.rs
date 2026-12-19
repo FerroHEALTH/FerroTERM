@@ -85,6 +85,7 @@ pub fn app(service: &Service, routes: Router) -> Router {
 /// The admin routes over `service`, without the health routes and the stack.
 #[must_use = "the router is the application the listener serves"]
 pub fn routes(service: Arc<Service>) -> Router {
+    let trail = Arc::clone(service.trail());
     Router::new()
         .route("/run", post(run))
         .route("/activate", post(activate))
@@ -99,11 +100,12 @@ pub fn routes(service: Arc<Service>) -> Router {
             ferrohealth_telemetry::telemetry::prometheus_route(Arc::clone(service.telemetry())),
         )
         .with_state(service)
+        .merge(ferroterm_audit::admin::router(trail))
         // Anything else on the admin listener.
         .fallback(|| async {
             ferroterm_problem::blank(
                 StatusCode::NOT_FOUND,
-                "the admin listener answers POST /run, POST /activate, GET /runs, GET /runs/{id}, POST /runs/{id}/cancel, GET /runs/{id}/log, GET and POST /releases, POST /releases/{name}/stop, GET /metrics and the health routes",
+                "the admin listener answers POST /run, POST /activate, GET /runs, GET /runs/{id}, POST /runs/{id}/cancel, GET /runs/{id}/log, GET and POST /releases, POST /releases/{name}/stop, GET /audit, GET /audit/{id}, GET /metrics and the health routes",
             )
         })
 }

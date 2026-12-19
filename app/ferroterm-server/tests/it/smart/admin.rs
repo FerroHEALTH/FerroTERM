@@ -112,3 +112,32 @@ async fn an_admin_scope_outside_the_extension_forms_refuses_the_start() {
         causes(&error)
     );
 }
+
+// The audit trail is an admin route: it needs the admin scope (#1893).
+#[tokio::test]
+async fn the_audit_trail_needs_the_admin_scope() {
+    let key = SigningKey::generate("k1");
+    let mock = issuer(&key).await;
+    let server = Server::start_persisting_with_smart(&mock.uri(), None, None).await;
+    let admin = server.admin_router();
+    let read = |token: Option<String>| {
+        let mut request = Request::get("/audit");
+        if let Some(token) = token {
+            request = request.header(http::header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        request.body(Body::empty()).expect("request")
+    };
+
+    let response = admin.clone().oneshot(read(None)).await.expect("response");
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let writer = key.sign(&claims(&mock.uri(), "system/CodeSystem.cud", 300));
+    let response = admin
+        .clone()
+        .oneshot(read(Some(writer)))
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let reader = key.sign(&claims(&mock.uri(), "__ferroterm.admin", 300));
+    let response = admin.oneshot(read(Some(reader))).await.expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+}

@@ -25,6 +25,7 @@ axum.workspace = true
 clap.workspace = true
 ferrohealth-config.workspace = true
 ferroterm-problem.workspace = true
+ferroterm-audit.workspace = true
 ferrohealth-health.workspace = true
 ferrohealth-server = { workspace = true, features = ["otlp"] }
 ferrohealth-smart.workspace = true

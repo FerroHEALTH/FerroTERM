@@ -148,6 +148,9 @@ pub struct Config {
     pub source: Vec<SourceConfig>,
     /// `[telemetry]`: the console log and the metrics export.
     pub telemetry: TelemetrySection,
+    /// `[audit]`: the Audit Record Repository every run is reported to
+    /// (`ferroterm_audit::config::AuditSection`).
+    pub audit: ferroterm_audit::config::AuditSection,
 }
 
 impl Default for Config {
@@ -193,6 +196,7 @@ impl Default for Config {
             auth: AuthSection::default(),
             basic_grants: BasicGrants::default(),
             telemetry: TelemetrySection::default(),
+            audit: ferroterm_audit::config::AuditSection::default(),
         }
     }
 }

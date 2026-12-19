@@ -159,6 +159,8 @@ async fn every_other_route_refuses_a_request_without_a_credential() {
         ("GET", "/runs"),
         ("GET", "/runs/2026-10-01T03-00-00Z"),
         ("GET", "/metrics"),
+        ("GET", "/audit"),
+        ("GET", "/audit/0190f1e2-aaaa"),
         ("GET", "/elsewhere"),
     ] {
         let (answered, challenge) = status(&router, method, path, None).await;
@@ -174,7 +176,12 @@ async fn every_other_route_refuses_a_request_without_a_credential() {
 async fn a_credential_without_the_product_scope_is_forbidden() {
     let router = guarded().await;
     let reader = basic("reader");
-    for (method, path) in [("GET", "/runs"), ("GET", "/metrics"), ("POST", "/activate")] {
+    for (method, path) in [
+        ("GET", "/runs"),
+        ("GET", "/metrics"),
+        ("GET", "/audit"),
+        ("POST", "/activate"),
+    ] {
         let (answered, _) = status(&router, method, path, Some(&reader)).await;
         assert_eq!(answered, StatusCode::FORBIDDEN, "{method} {path}");
     }

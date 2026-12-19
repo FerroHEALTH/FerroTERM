@@ -168,10 +168,10 @@ where
         Requirement::Refused
     };
     let classify = move |_: &Method, uri: &Uri, _: &Extensions| {
-        let interaction = if uri.path() == "/reload" {
-            "reload"
-        } else {
-            "admin"
+        let interaction = match uri.path() {
+            "/reload" => "reload",
+            path if path == "/audit" || path.starts_with("/audit/") => "audit",
+            _ => "admin",
         };
         Some(
             Target::new(interaction, requirement.clone())

@@ -70,6 +70,10 @@ server. Every crate carries its own `CLAUDE.md` with crate-local discipline.
   the sync service write outside the FHIR bases: the problem type base, the
   registry each service builds its own types into, the access refusals both
   share, and the responses. Unpublished, like `terminology-syndication`.
+- `crates/ferroterm-audit`: the audit trail both services keep: every write,
+  reload and sync run as an event, the last 1000 read on the admin listener,
+  and each sent to an Audit Record Repository as an IHE ITI-20 message
+  through the family's `ihe-atna` crate. Unpublished.
 - `addons/*`: the source add-ons the sync service compiles in, one per national
   terminology service (`addons/nts`, the Nictiz Nationale Terminologieserver,
   is the first). Each depends on `crates/terminology-syndication` and the

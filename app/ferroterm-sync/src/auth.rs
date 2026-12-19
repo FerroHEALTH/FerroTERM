@@ -204,6 +204,7 @@ impl AdminAuth {
                 "/activate" => "activate",
                 "/metrics" => "metrics",
                 "/releases" => "releases",
+                _ if path == "/audit" || path.starts_with("/audit/") => "audit",
                 _ if path.ends_with("/cancel") => "cancel",
                 _ if path.ends_with("/stop") => "stop-serving",
                 _ => "admin",
@@ -237,6 +238,11 @@ fn route_of(path: &str) -> String {
         .or_else(|| {
             path.strip_prefix("/releases/")
                 .and_then(|rest| template(rest, "/releases/{name}"))
+        })
+        .or_else(|| {
+            path.strip_prefix("/audit/")
+                .filter(|id| !id.is_empty() && !id.contains('/'))
+                .map(|_| "/audit/{id}".to_owned())
         })
         .unwrap_or_else(|| path.to_owned())
 }
@@ -303,5 +309,7 @@ mod tests {
             "/releases/{name}/stop"
         );
         assert_eq!(route_of("/releases"), "/releases");
+        assert_eq!(route_of("/audit/0190f1e2-aaaa"), "/audit/{id}");
+        assert_eq!(route_of("/audit"), "/audit");
     }
 }

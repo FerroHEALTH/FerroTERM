@@ -982,9 +982,9 @@ dependencies = [
 
 [[package]]
 name = "crc32fast"
-version = "1.5.2"
+version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
 dependencies = [
  "cfg-if",
 ]
@@ -1606,6 +1606,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroterm-audit"
+version = "0.20.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "ferrohealth-config",
+ "ferrohealth-server",
+ "ferroterm-problem",
+ "http",
+ "ihe-atna",
+ "jiff",
+ "rustls",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "ferroterm-bench"
 version = "0.6.1"
 dependencies = [
@@ -1715,6 +1739,7 @@ dependencies = [
  "ferrohealth-smart",
  "ferrohealth-telemetry",
  "ferrohealth-usage-report",
+ "ferroterm-audit",
  "ferroterm-problem",
  "ferroterm-testkit",
  "fhir-search",
@@ -1759,6 +1784,7 @@ dependencies = [
  "ferrohealth-server",
  "ferrohealth-smart",
  "ferrohealth-telemetry",
+ "ferroterm-audit",
  "ferroterm-problem",
  "ferroterm-testkit",
  "http-body-util",
@@ -2485,6 +2511,27 @@ checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
 dependencies = [
  "icu_normalizer",
  "icu_properties",
+]
+
+[[package]]
+name = "ihe-atna"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63f73821ea0ff05939373c63dbe832a36070c6914c2bed7a7336562995551f4e"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "crc32fast",
+ "ferrohealth-secret",
+ "jiff",
+ "quick-xml",
+ "rustls",
+ "secrecy",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "url",
 ]
 
 [[package]]
