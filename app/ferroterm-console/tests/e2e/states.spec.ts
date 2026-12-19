@@ -25,7 +25,7 @@ test('a page the reader may not open', async ({ page }) => {
     await signIn(page);
     const answer = await page.goto(`${READER}/value-set/new`);
     expect(answer?.status()).toBe(403);
-    await expect(page.getByText('You do not have access to this page')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'You do not have access to this page' })).toBeVisible();
     await capture(page, 'forbidden');
 });
 
