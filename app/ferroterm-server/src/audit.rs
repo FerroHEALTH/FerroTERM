@@ -15,6 +15,7 @@ use http::{Extensions, Method, StatusCode};
 
 use crate::reload::{ReloadError, Reloaded};
 use crate::smart::guard::needed;
+use crate::usage_report::FhirVersion;
 
 /// Who `access` names: the subject and the client of a verified credential,
 /// or no one.
@@ -71,19 +72,56 @@ pub fn reload(
     }
 }
 
-/// The event of the write `method` to `path` under a FHIR base, answered
-/// with `status`, or `None` when the request writes nothing.
-///
-/// `path` is the one under the version prefix; `actor` is who the guard
-/// admitted.
-#[must_use]
-pub fn write(
-    method: &Method,
-    path: &str,
-    status: StatusCode,
-    actor: Actor,
-    extensions: &Extensions,
-) -> Option<Happened> {
+/// Who the guard admitted to a write, which it puts on the response for
+/// [`crate::request_fields::record`] to take off.
+#[derive(Debug, Clone)]
+pub struct Admitted(Actor);
+
+impl Admitted {
+    /// Who `request` was admitted as, when it is a write under a FHIR base;
+    /// its path is the one under the version prefix.
+    #[must_use]
+    pub fn of(request: &http::Request<axum::body::Body>) -> Option<Self> {
+        needed(request.method(), request.uri().path())?;
+        Some(Self(actor(request.extensions().get::<Access>())))
+    }
+}
+
+/// A write under way: its event, waiting for the answer.
+#[derive(Debug)]
+pub struct Writing(Happened);
+
+impl Writing {
+    /// The write `request` is, or `None` when it writes nothing; its path is
+    /// the whole one, under a version prefix.
+    ///
+    /// Boxed, so the future of a read holds a pointer and not the event.
+    #[must_use]
+    pub fn of(request: &http::Request<axum::body::Body>) -> Option<Box<Self>> {
+        let path = request.uri().path();
+        let version = FhirVersion::of_path(path)?;
+        let under = path.strip_prefix('/')?.strip_prefix(version.segment())?;
+        write(request.method(), under, request.extensions()).map(|event| Box::new(Self(event)))
+    }
+
+    /// The event of the write, answered with `status`, by whom the guard
+    /// admitted when it put an [`Admitted`] on `response`.
+    #[must_use]
+    pub fn answered(self, response: &mut http::Response<axum::body::Body>) -> Happened {
+        let status = response.status();
+        let mut happened = self.0;
+        if let Some(Admitted(actor)) = response.extensions_mut().remove::<Admitted>() {
+            happened.actor = actor;
+        }
+        happened.outcome = Outcome::of_status(status);
+        happened.status = Some(status.as_u16());
+        happened
+    }
+}
+
+/// The event of the write `method` to `path` under a FHIR base, before its
+/// answer, or `None` when the request writes nothing.
+fn write(method: &Method, path: &str, extensions: &Extensions) -> Option<Happened> {
     let need = needed(method, path)?;
     let action = match need.interaction {
         "create" => Action::Create,
@@ -100,10 +138,10 @@ pub fn write(
     Some(Happened {
         kind: Kind::Write,
         action,
-        outcome: Outcome::of_status(status),
-        status: Some(status.as_u16()),
+        outcome: Outcome::Success,
+        status: None,
         description: None,
-        actor,
+        actor: Actor::default(),
         source: Source::Fhir,
         target: Target {
             resource_type: Some(need.resource.to_owned()),
@@ -116,56 +154,53 @@ pub fn write(
 
 #[cfg(test)]
 mod tests {
-    use ferroterm_audit::{Action, Actor, Kind, Outcome};
-    use http::{Extensions, Method, StatusCode};
+    use axum::body::Body;
+    use ferroterm_audit::{Action, Kind, Outcome};
+    use http::{Method, Request, StatusCode};
 
-    use super::write;
+    use super::Writing;
+
+    fn writing(method: Method, path: &str) -> Option<Box<Writing>> {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/r4b{path}"))
+            .body(Body::empty())
+            .expect("request");
+        Writing::of(&request)
+    }
+
+    fn answered(writing: Writing, status: StatusCode) -> ferroterm_audit::Happened {
+        let mut response = http::Response::new(Body::empty());
+        *response.status_mut() = status;
+        writing.answered(&mut response)
+    }
 
     #[test]
-    fn a_write_names_its_resource_and_a_read_is_no_event() {
-        let none = Extensions::new();
-        let updated = write(
-            &Method::PUT,
-            "/ValueSet/bp",
+    fn a_write_names_its_resource_and_its_answer() {
+        let updated = answered(
+            *writing(Method::PUT, "/ValueSet/bp").expect("an update is a write"),
             StatusCode::PRECONDITION_FAILED,
-            Actor::default(),
-            &none,
-        )
-        .expect("an update is a write");
+        );
         assert_eq!(updated.kind, Kind::Write);
         assert_eq!(updated.action, Action::Update);
         assert_eq!(updated.outcome, Outcome::Refused);
+        assert_eq!(updated.status, Some(412));
         assert_eq!(updated.target.resource_type.as_deref(), Some("ValueSet"));
         assert_eq!(updated.target.id.as_deref(), Some("bp"));
-        let created = write(
-            &Method::POST,
-            "/CodeSystem",
+        assert_eq!(updated.actor.subject, None, "no credential, no subject");
+
+        let created = answered(
+            *writing(Method::POST, "/CodeSystem").expect("a create is a write"),
             StatusCode::CREATED,
-            Actor::default(),
-            &none,
-        )
-        .expect("a create is a write");
+        );
         assert_eq!(created.action, Action::Create);
+        assert_eq!(created.outcome, Outcome::Success);
         assert_eq!(created.target.id, None);
-        assert!(
-            write(
-                &Method::GET,
-                "/ValueSet/bp",
-                StatusCode::OK,
-                Actor::default(),
-                &none
-            )
-            .is_none()
-        );
-        assert!(
-            write(
-                &Method::POST,
-                "/CodeSystem/$lookup",
-                StatusCode::OK,
-                Actor::default(),
-                &none
-            )
-            .is_none()
-        );
+    }
+
+    #[test]
+    fn a_read_and_a_read_operation_are_no_event() {
+        assert!(writing(Method::GET, "/ValueSet/bp").is_none());
+        assert!(writing(Method::POST, "/CodeSystem/$lookup").is_none());
     }
 }

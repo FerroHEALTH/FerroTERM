@@ -8,7 +8,7 @@ use ferroterm_server::smart::Smart;
 use http::{Request, StatusCode};
 use tower::ServiceExt;
 
-use super::{SigningKey, causes, challenge, claims, issuer, reload};
+use super::{SigningKey, causes, challenge, claims, issuer, put_colours, reload};
 use crate::fixture::{Server, SmartSetup};
 
 #[tokio::test]
@@ -140,4 +140,64 @@ async fn the_audit_trail_needs_the_admin_scope() {
     let reader = key.sign(&claims(&mock.uri(), "__ferroterm.admin", 300));
     let response = admin.oneshot(read(Some(reader))).await.expect("response");
     assert_eq!(response.status(), StatusCode::OK);
+}
+
+// A write and a refused write are events with the client the gate admitted;
+// a read is none (#1893).
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's wire assertions are JSON"
+)]
+async fn a_write_is_on_the_audit_trail_with_its_client() {
+    let key = SigningKey::generate("k1");
+    let mock = issuer(&key).await;
+    let server = Server::start_persisting_with_smart(&mock.uri(), None, None).await;
+    let writer = key.sign(&claims(&mock.uri(), "system/CodeSystem.cud", 300));
+    assert_eq!(
+        put_colours(&server, Some(&writer)).await.status(),
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        put_colours(&server, None).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    let read = Request::get("/r4b/CodeSystem/colours")
+        .body(Body::empty())
+        .expect("request");
+    assert_eq!(server.send(read).await.status(), StatusCode::OK);
+
+    let admin = key.sign(&claims(&mock.uri(), "__ferroterm.admin", 300));
+    let request = Request::get("/audit")
+        .header(http::header::AUTHORIZATION, format!("Bearer {admin}"))
+        .body(Body::empty())
+        .expect("request");
+    let response = server
+        .admin_router()
+        .oneshot(request)
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .expect("body");
+    let trail: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    let events = trail["events"].as_array().expect("events");
+    assert_eq!(events.len(), 2, "the two writes alone: {trail}");
+    let (refused, created) = (&events[0], &events[1]);
+    assert_eq!(created["kind"], "write");
+    assert_eq!(created["action"], "update");
+    assert_eq!(created["outcome"], "success");
+    assert_eq!(created["status"], 201);
+    assert_eq!(created["source"], "fhir");
+    assert_eq!(created["target"]["resource_type"], "CodeSystem");
+    assert_eq!(created["target"]["id"], "colours");
+    assert_eq!(created["actor"]["client_id"], "ferroterm-test-client");
+    assert_eq!(refused["outcome"], "refused");
+    assert_eq!(refused["status"], 401);
+    assert!(refused["actor"]["client_id"].is_null(), "{refused}");
+    assert!(
+        !trail.to_string().contains(&writer),
+        "no token on the trail"
+    );
 }

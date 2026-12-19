@@ -604,12 +604,17 @@ impl Pending {
     }
 }
 
-/// Puts the client the gate admitted on the response, for [`Pending::finish`].
+/// Puts the client the gate admitted on the response, for [`Pending::finish`],
+/// and who it admitted to a write, for [`crate::request_fields::record`].
 pub async fn credit(request: Request, next: Next) -> Response {
     let credited = request.extensions().get::<Access>().and_then(Credited::of);
+    let admitted = crate::audit::Admitted::of(&request);
     let mut response = next.run(request).await;
     if let Some(credited) = credited {
         response.extensions_mut().insert(credited);
+    }
+    if let Some(admitted) = admitted {
+        response.extensions_mut().insert(admitted);
     }
     response
 }
