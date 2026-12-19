@@ -4,7 +4,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The console over a FerroTERM server that loads the invented code systems under
-// `e2e/fixtures/codesystems`, signed in at the loopback provider of `tests/e2e/provider.ts`,
+// `e2e/fixtures/codesystems` and the sync service over the invented releases of `e2e/fixtures/index`,
+// signed in at the loopback provider of `tests/e2e/provider.ts`,
 // run in CI only: no browser runs on a shared machine. The
 // screenshots under `screens/` are the pages a reviewer checks against the design.
 const root = '../..';
@@ -45,6 +46,27 @@ export default defineConfig({
                 FERROTERM__USAGE_REPORT__ENABLED: 'false',
                 FERROTERM__TERMINOLOGY__CODE_SYSTEMS: 'e2e/fixtures/codesystems',
                 FERROTERM__TERMINOLOGY__RESOURCES: 'target/screens/resources.redb',
+            },
+        },
+        {
+            // The sync service over a copy of the invented release index, so an import or a stop
+            // never writes into the fixture.
+            command:
+                'rm -rf target/screens/sync && mkdir -p target/screens/sync/staging target/screens/sync/resources ' +
+                '&& cp -R e2e/fixtures/index target/screens/sync/index && cargo run --locked -p ferroterm-sync',
+            cwd: root,
+            url: 'http://127.0.0.1:18181/health',
+            timeout: 600_000,
+            reuseExistingServer: false,
+            env: {
+                FERROTERM_SYNC__LISTEN: '127.0.0.1:18181',
+                FERROTERM_SYNC__AUTH__ENABLED: 'false',
+                FERROTERM_SYNC__ACTIVATION: 'manual',
+                FERROTERM_SYNC__INDEX_ROOT: 'target/screens/sync/index',
+                FERROTERM_SYNC__RESOURCES: 'target/screens/sync/resources',
+                FERROTERM_SYNC__STAGING: 'target/screens/sync/staging',
+                FERROTERM_SYNC__RECORDS: 'target/screens/sync/records',
+                FERROTERM_SYNC__STATE: 'target/screens/sync/state',
             },
         },
         {

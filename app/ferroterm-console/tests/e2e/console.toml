@@ -16,6 +16,9 @@ products = [
 [ferroterm.server]
 url = "http://127.0.0.1:18080/"
 
+[ferroterm.sync]
+url = "http://127.0.0.1:18181/"
+
 [session]
 secure_cookie = false
 

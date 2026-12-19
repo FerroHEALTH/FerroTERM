@@ -3,6 +3,7 @@
 
 import {
     AppLink,
+    Button,
     DataTable,
     DataTableFacet,
     EmptyState,
@@ -145,10 +146,21 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
 /** The code systems list. */
 export default function CodeSystems({ version, codeSystems, source }: Readonly<Props>) {
     const t = useConsoleMessages().codeSystems;
+    const canSync = usePage().props.reader?.abilities.sync === true;
     return (
         <>
             <Head title={t.title} />
-            <PageHeader title={t.title} description={fill(t.description, { version })} />
+            <PageHeader
+                title={t.title}
+                description={fill(t.description, { version })}
+                primary={
+                    canSync ? (
+                        <Button render={<AppLink href="/releases?import=1" />} nativeButton={false}>
+                            {t.importRelease}
+                        </Button>
+                    ) : undefined
+                }
+            />
             {codeSystems.state === 'failed' ? (
                 <FailureNote failure={codeSystems.failure} />
             ) : (

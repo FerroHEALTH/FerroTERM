@@ -251,8 +251,8 @@ pub struct Ferroterm {
     /// `/r6`) and `/health`, with the timeout, retry and TLS of each call.
     pub server: Box<EndpointSection>,
     /// `[ferroterm.sync]`: the root of the sync service's admin listener,
-    /// whose runs the Synchronisation screens show and whose Run now and
-    /// Activate they post; none when unset. The reader's token must carry the
+    /// whose runs and releases the Releases and Sync runs pages show and
+    /// whose import, stop, Run now and Activate they post; none when unset. The reader's token must carry the
     /// listener's product scope (`__ferroterm.sync` by default).
     pub sync: Option<Box<EndpointSection>>,
     /// `[ferroterm.admin]`: the root of the terminology server's admin

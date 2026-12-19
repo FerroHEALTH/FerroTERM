@@ -128,6 +128,19 @@ impl FhirClient {
         }
     }
 
+    /// Posts `upload` as the body of `exchange` through the client's way to
+    /// the server.
+    pub(crate) async fn upload(
+        &self,
+        exchange: Exchange,
+        upload: crate::upstream::Upload,
+    ) -> Result<Answer, ExchangeError> {
+        match &self.upstream {
+            Some(upstream) => upstream.upload(exchange, upload).await,
+            None => Err(ExchangeError::Unavailable),
+        }
+    }
+
     /// The FHIR base of one served version, as a reader would type it.
     pub(crate) fn version_base(&self, version: FhirVersion) -> String {
         RequestUrl::default()

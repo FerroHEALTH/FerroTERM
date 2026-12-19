@@ -17,9 +17,11 @@ use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
     auth, code_system_editor, code_systems, concept_map_editor, concept_maps, concepts, help,
-    hierarchy, history, operations, overview, preferences, value_set_editor, value_sets,
+    hierarchy, history, operations, overview, preferences, releases, sync_runs, value_set_editor,
+    value_sets,
 };
 use laravel::auth::Authenticate;
+use laravel::http::middleware::{LimitUploads, Timeout};
 
 /// Registers every `web` route.
 pub(crate) fn routes(route: &mut Router) {
@@ -50,6 +52,12 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/operations", operations::index);
     route.get("/translate", operations::translate);
     route.get("/records", operations::records);
+    route.get("/releases", releases::index);
+    route.get("/release", releases::show);
+    route.get("/sync-runs", sync_runs::index);
+    route.get("/sync-run", sync_runs::show);
+    route.get("/sync-run/log", sync_runs::log);
+    route.get("/sync-run/record", sync_runs::record);
     route
         .middleware(Authenticate::via::<ConsoleSession>())
         .group(|route| {
@@ -67,6 +75,22 @@ pub(crate) fn routes(route: &mut Router) {
             route.put("/concept-map", concept_map_editor::update);
             route.delete("/concept-map", concept_maps::destroy);
             route.post("/history/restore", history::store);
+            // NOTE: the sync service holds an import, a run and a stop until they
+            // answer, and an archive runs to gigabytes, so these routes wait longer.
+            route
+                .post("/releases", releases::store)
+                .middleware(LimitUploads::bytes(releases::UPLOAD_LIMIT))
+                .middleware(Timeout::after(1.hours()));
+            route
+                .post("/release/stop", releases::stop)
+                .middleware(Timeout::after(1.hours()));
+            route
+                .post("/sync-runs", sync_runs::store)
+                .middleware(Timeout::after(1.hours()));
+            route
+                .post("/activation", sync_runs::activate)
+                .middleware(Timeout::after(1.hours()));
+            route.post("/sync-run/cancel", sync_runs::cancel);
         });
 
     route.fallback(async || laravel::abort(404));

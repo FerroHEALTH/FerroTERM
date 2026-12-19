@@ -32,5 +32,6 @@ mod refresh;
 mod service;
 mod sessions;
 mod sign_in;
+mod sync;
 mod value_sets;
 mod watch;
