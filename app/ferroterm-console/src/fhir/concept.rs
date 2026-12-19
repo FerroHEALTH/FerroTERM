@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use ferrobridge_term::concept::{Designation, Property, PropertyValue};
 use ferrobridge_term::outcome::{BatchOutcome, LookupOutcome};
 use ferrobridge_term::request::{
-    Expansion, Filter, Include, InlineValueSet, Request, ValueSetSource,
+    AuthoredValueSet, Expansion, Filter, Include, InlineValueSet, Request, ValueSetSource,
 };
 
 use crate::fhir::error::FhirError;
@@ -40,6 +40,9 @@ pub(crate) const PARENT_PROPERTY: &str = "parent";
 
 /// The concept property naming a direct child of a concept.
 pub(crate) const CHILD_PROPERTY: &str = "child";
+
+/// The concept property saying a concept is no longer to be used.
+const INACTIVE_PROPERTY: &str = "inactive";
 
 /// The filter operator that selects the direct children of one code.
 ///
@@ -180,38 +183,95 @@ impl LookupRequest {
     }
 }
 
+/// The filter property whose `=` takes an expression constraint.
+///
+/// "constraint" with the operator `=` selects the codes an expression
+/// constraint names
+/// (<https://hl7.org/fhir/R5/snomedct.html#filters>). The concept search
+/// offers its expression mode on exactly the versions that declare it, so
+/// reading the declaration is reading the specification, never a system.
+pub(crate) const EXPRESSION_PROPERTY: &str = "constraint";
+
+/// The filter operator an expression constraint is sent with.
+const EQUAL_OPERATOR: &str = "=";
+
+/// Whether `row` declares the expression filter.
+pub(crate) fn takes_expressions(row: &VersionRow) -> bool {
+    row.filters.iter().any(|filter| {
+        filter.code == EXPRESSION_PROPERTY
+            && filter
+                .operators
+                .iter()
+                .any(|operator| operator == EQUAL_OPERATOR)
+    })
+}
+
+/// The codes of `system` at `version` an include selects with no filter.
+pub(crate) fn whole(system: &str, version: Option<&str>) -> Include {
+    Include {
+        system: system.to_owned(),
+        version: version.map(str::to_owned),
+        filters: Vec::new(),
+    }
+}
+
+/// The direct children of `code`, as one include over `system` with the
+/// direct-child filter on the `property` the version declares it on.
+pub(crate) fn children_of(
+    system: &str,
+    version: Option<&str>,
+    property: &str,
+    code: &str,
+) -> Include {
+    Include {
+        filters: vec![Filter {
+            property: property.to_owned(),
+            op: CHILD_OF_OPERATOR.to_owned(),
+            value: code.to_owned(),
+        }],
+        ..whole(system, version)
+    }
+}
+
+/// The codes the expression constraint `expression` names in `system`.
+pub(crate) fn expression(system: &str, version: Option<&str>, expression: &str) -> Include {
+    Include {
+        filters: vec![Filter {
+            property: EXPRESSION_PROPERTY.to_owned(),
+            op: EQUAL_OPERATOR.to_owned(),
+            value: expression.to_owned(),
+        }],
+        ..whole(system, version)
+    }
+}
+
 /// The selection one inline `ValueSet/$expand` asks for.
 ///
-/// The same shape carries both selections the browser makes: a text search
-/// over the whole system, and one level of children below a code.
+/// The same shape carries every selection the browser makes: a text search
+/// over the systems a reader picked, an expression constraint, and one level
+/// of children below a code.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ConceptQuery {
-    /// The canonical of the code system to select from.
-    pub(crate) system: String,
-    /// The code system version, when the address names one.
-    pub(crate) system_version: Option<String>,
+    /// The includes of the value set, one per code system read.
+    pub(crate) includes: Vec<Include>,
     /// The text filter, when the reader typed one.
     pub(crate) filter: Option<String>,
-    /// The direct-child filter, when the selection is one level of a tree.
-    pub(crate) child_of: Option<ChildOf>,
     /// The BCP 47 tag displays are wanted in.
     pub(crate) display_language: Option<String>,
+    /// Whether inactive concepts are left out, absent for the server's
+    /// default.
+    pub(crate) active_only: Option<bool>,
+    /// Whether each concept carries its designations.
+    pub(crate) include_designations: Option<bool>,
+    /// Where the page starts, absent for the start of the result.
+    pub(crate) offset: Option<u32>,
     /// How many concepts one answer may hold.
     pub(crate) count: u32,
 }
 
-/// The direct children of one code, as a `compose.include.filter`.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(crate) struct ChildOf {
-    /// The filter property the version declares the operator on.
-    pub(crate) property: String,
-    /// The code whose children are wanted.
-    pub(crate) code: String,
-}
-
 impl ConceptQuery {
     /// The operation this selection asks for: an expansion of the value set
-    /// it describes, sent inline as one include over one system.
+    /// it describes, sent inline.
     ///
     /// The value set travels as the `valueSet` input, a resource, so the
     /// request is a `POST` (<https://hl7.org/fhir/R4B/operations.html#request>)
@@ -222,29 +282,58 @@ impl ConceptQuery {
     /// so a nested answer would hide a concept behind a parent the reader
     /// never opened.
     pub(crate) fn request(&self) -> Request {
-        let include = Include {
-            system: self.system.clone(),
-            version: self.system_version.clone(),
-            filters: self
-                .child_of
-                .iter()
-                .map(|child| Filter {
-                    property: child.property.clone(),
-                    op: CHILD_OF_OPERATOR.to_owned(),
-                    value: child.code.clone(),
-                })
-                .collect(),
-        };
         Request::Expand(Expansion {
             filter: self.filter.clone(),
+            offset: self.offset,
             count: Some(self.count),
             exclude_nested: Some(true),
+            active_only: self.active_only,
+            include_designations: self.include_designations,
             display_language: self.display_language.clone(),
             ..Expansion::of(ValueSetSource::Inline(InlineValueSet {
-                include: vec![include],
+                include: self.includes.clone(),
             }))
         })
     }
+}
+
+/// The expansion of the codes `codes` of `system` at `version`, enumerated,
+/// which answers the display of each one in a single request.
+///
+/// `compose.include.concept` lists codes one by one
+/// (<https://hl7.org/fhir/R4B/valueset-definitions.html#ValueSet.compose.include.concept>),
+/// which an inline include of `ferrobridge-term` cannot carry, so the value
+/// set travels whole as the `valueSet` input.
+#[must_use]
+#[expect(
+    clippy::disallowed_types,
+    reason = "an enumerated value set is written as FHIR JSON for the request"
+)]
+pub(crate) fn enumerated(
+    system: &str,
+    version: Option<&str>,
+    codes: &[String],
+    display_language: Option<&str>,
+) -> Request {
+    let mut include = serde_json::json!({
+        "system": system,
+        "concept": codes.iter().map(|code| serde_json::json!({ "code": code })).collect::<Vec<_>>(),
+    });
+    if let (Some(version), Some(object)) = (version, include.as_object_mut()) {
+        object.insert(String::from("version"), serde_json::json!(version));
+    }
+    let value_set = serde_json::json!({
+        "resourceType": "ValueSet",
+        "status": "active",
+        "compose": { "include": [include] },
+    });
+    Request::Expand(Expansion {
+        exclude_nested: Some(true),
+        display_language: display_language.map(str::to_owned),
+        ..Expansion::of(ValueSetSource::Authored(AuthoredValueSet::from_json(
+            value_set.to_string(),
+        )))
+    })
 }
 
 /// One concept, as the browser draws it.
@@ -303,6 +392,15 @@ impl Concept {
             }),
             _ => Err(mismatched(url, version)),
         }
+    }
+
+    /// Whether the concept is inactive, from the standard `inactive`
+    /// property (<http://hl7.org/fhir/concept-properties>), when the server
+    /// answered it.
+    pub(crate) fn inactive(&self) -> Option<bool> {
+        self.property_values(INACTIVE_PROPERTY)
+            .first()
+            .map(|value| value == "true")
     }
 
     /// Every value the server answered for the property `code`.

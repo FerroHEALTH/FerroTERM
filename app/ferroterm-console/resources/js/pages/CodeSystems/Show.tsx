@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AppLink,
     Badge,
+    Button,
     Card,
     CardContent,
     CardHeader,
     CardTitle,
     CopyButton,
+    DataTable,
     DefinitionList,
     EmptyState,
     PageHeader,
@@ -24,14 +27,15 @@ import {
     TabsList,
     TabsTrigger,
     useFormat,
+    type DataTableColumn,
     type Definition,
 } from '@ferrohealth/ui';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { BracesIcon, ListIcon } from 'lucide-react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
-import { SOURCE_TONES, codeSystemHref } from '@/lib/code-systems';
+import { SOURCE_TONES, codeSystemEditHref, codeSystemHref, hierarchyHref } from '@/lib/code-systems';
 import type { FrameProps } from '@/types/global';
 import type { Part, Source } from '@/types/view';
 
@@ -84,54 +88,74 @@ function listed(values: readonly string[]): string {
     return values.length > 0 ? values.join(', ') : '–';
 }
 
-/** The served versions, each with the index it was read from and what it answers. */
+/** The served versions, each with the index it was read from and what it answers; the rest behind the View menu. */
 function Editions({ editions }: Readonly<{ editions: Edition[] }>) {
     const t = useConsoleMessages().codeSystems;
+    const columns: DataTableColumn<Edition>[] = [
+        {
+            id: 'edition',
+            header: t.edition,
+            enableSorting: false,
+            cell: ({ row }) => (
+                <span className="flex flex-wrap items-center gap-2">
+                    <code className="text-xs">{row.original.code ?? '–'}</code>
+                    {row.original.isDefault ? <Badge variant="secondary">{t.defaultEdition}</Badge> : null}
+                </span>
+            ),
+        },
+        {
+            id: 'index',
+            header: t.index,
+            enableSorting: false,
+            cell: ({ row }) => (
+                <>
+                    {row.original.artifact ?? '–'}
+                    {row.original.release ? (
+                        <span className="block text-xs text-muted-foreground">{row.original.release}</span>
+                    ) : null}
+                </>
+            ),
+        },
+        {
+            id: 'languages',
+            header: t.languages,
+            enableSorting: false,
+            cell: ({ row }) => listed(row.original.languages),
+        },
+        {
+            id: 'filters',
+            header: t.filters,
+            enableSorting: false,
+            cell: ({ row }) =>
+                row.original.filters.length > 0
+                    ? row.original.filters.map((filter) => (
+                          <span key={filter.code} className="block">
+                              <code className="text-xs">{filter.code}</code>{' '}
+                              <span className="text-xs text-muted-foreground">{filter.operators.join(' ')}</span>
+                          </span>
+                      ))
+                    : '–',
+        },
+        {
+            id: 'lookup',
+            header: t.lookup,
+            enableSorting: false,
+            cell: ({ row }) => <span className="whitespace-normal">{listed(row.original.properties)}</span>,
+        },
+    ];
     return (
-        <Table>
-            <TableCaption className="sr-only">{t.editions}</TableCaption>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>{t.edition}</TableHead>
-                    <TableHead>{t.index}</TableHead>
-                    <TableHead>{t.languages}</TableHead>
-                    <TableHead>{t.filters}</TableHead>
-                    <TableHead>{t.lookup}</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {editions.map((edition, position) => (
-                    <TableRow key={edition.code ?? `unnamed-${position}`}>
-                        <TableCell>
-                            <span className="flex flex-wrap items-center gap-2">
-                                <code className="text-xs">{edition.code ?? '–'}</code>
-                                {edition.isDefault ? <Badge variant="secondary">{t.defaultEdition}</Badge> : null}
-                            </span>
-                        </TableCell>
-                        <TableCell>
-                            {edition.artifact ?? '–'}
-                            {edition.release ? (
-                                <span className="block text-xs text-muted-foreground">{edition.release}</span>
-                            ) : null}
-                        </TableCell>
-                        <TableCell>{listed(edition.languages)}</TableCell>
-                        <TableCell>
-                            {edition.filters.length > 0
-                                ? edition.filters.map((filter) => (
-                                      <span key={filter.code} className="block">
-                                          <code className="text-xs">{filter.code}</code>{' '}
-                                          <span className="text-xs text-muted-foreground">
-                                              {filter.operators.join(' ')}
-                                          </span>
-                                      </span>
-                                  ))
-                                : '–'}
-                        </TableCell>
-                        <TableCell>{listed(edition.properties)}</TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+        <DataTable<Edition>
+            caption={t.editions}
+            columns={columns}
+            rows={editions}
+            rowId={(edition) => edition.code ?? ''}
+            page={{ index: 0, size: 100, total: editions.length }}
+            sorting={[]}
+            onPageChange={() => undefined}
+            onSortingChange={() => undefined}
+            optionalColumns={['languages', 'filters', 'lookup']}
+            empty={<EmptyState icon={<ListIcon aria-hidden="true" />} title={t.editions} />}
+        />
     );
 }
 
@@ -209,6 +233,8 @@ function DetailsCard({ system }: Readonly<{ system: CodeSystem }>) {
 /** One code system: its served versions, its properties and its JSON beside its details. */
 function CodeSystemView({ system }: Readonly<{ system: CodeSystem }>) {
     const t = useConsoleMessages().codeSystems;
+    const { reader } = usePage().props;
+    const editable = system.source === 'stored' && reader?.abilities.editCodeSystems === true;
     return (
         <>
             <PageHeader
@@ -219,7 +245,25 @@ function CodeSystemView({ system }: Readonly<{ system: CodeSystem }>) {
                         {system.description ? <span>{system.description}</span> : null}
                     </span>
                 }
-                secondary={<CopyButton text={system.url} label={t.copyCanonical} />}
+                primary={
+                    <Button render={<AppLink href={hierarchyHref(system.url)} />} nativeButton={false}>
+                        {t.browse}
+                    </Button>
+                }
+                secondary={
+                    <>
+                        <CopyButton text={system.url} label={t.copyCanonical} />
+                        {editable ? (
+                            <Button
+                                variant="outline"
+                                render={<AppLink href={codeSystemEditHref(system.url)} />}
+                                nativeButton={false}
+                            >
+                                {t.edit}
+                            </Button>
+                        ) : null}
+                    </>
+                }
             />
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <Tabs defaultValue="versions">

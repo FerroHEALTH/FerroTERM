@@ -13,8 +13,12 @@ use ferrohealth_session::routes::{callback, launch, login, logout, watch};
 use http::Method;
 use laravel::prelude::*;
 
+use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
-use crate::http::handlers::{auth, code_systems, help, overview, preferences};
+use crate::http::handlers::{
+    auth, code_system_editor, code_systems, concepts, help, hierarchy, overview, preferences,
+};
+use laravel::auth::Authenticate;
 
 /// Registers every `web` route.
 pub(crate) fn routes(route: &mut Router) {
@@ -34,6 +38,14 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/", overview::show);
     route.get("/code-systems", code_systems::index);
     route.get("/code-system", code_systems::show);
+    route.get("/concepts", concepts::index);
+    route.get("/hierarchy", hierarchy::show);
+    route
+        .middleware(Authenticate::via::<ConsoleSession>())
+        .group(|route| {
+            route.get("/code-system/edit", code_system_editor::edit);
+            route.put("/code-system", code_system_editor::update);
+        });
 
     route.fallback(async || laravel::abort(404));
 }

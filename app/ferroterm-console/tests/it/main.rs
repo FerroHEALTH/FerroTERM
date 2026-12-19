@@ -17,6 +17,7 @@
 
 mod code_systems;
 mod command;
+mod concepts;
 mod exchange;
 mod id_token_ml_dsa;
 mod logout;

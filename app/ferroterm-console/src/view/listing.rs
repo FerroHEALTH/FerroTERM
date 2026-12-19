@@ -97,6 +97,16 @@ pub(crate) struct Ask {
 }
 
 impl Ask {
+    /// The offset of the first row of the page asked for.
+    pub(crate) const fn offset(&self) -> usize {
+        self.page.saturating_mul(self.size.rows())
+    }
+
+    /// How many rows the page asked for holds.
+    pub(crate) const fn rows(&self) -> usize {
+        self.size.rows()
+    }
+
     /// Whether `texts` holds every word of the search, case-folded.
     pub(crate) fn matches(&self, texts: &[&str]) -> bool {
         self.q.split_whitespace().all(|word| {
@@ -141,6 +151,21 @@ pub(crate) struct Window<T> {
 }
 
 impl<T> Window<T> {
+    /// The window of `rows` the server already paged for `ask`, of `total`
+    /// rows in all, in the server's own order.
+    pub(crate) fn paged(rows: Vec<T>, ask: &Ask, total: usize) -> Self {
+        Self {
+            rows,
+            page: Paged {
+                index: ask.page,
+                size: ask.size,
+                total,
+            },
+            sorting: Vec::new(),
+            q: ask.q.clone(),
+        }
+    }
+
     /// The window `ask` names of `rows`, already filtered, sorted by
     /// `order` on the column `ask.sort` names when `order` knows it. A page
     /// past the end shows the last page.

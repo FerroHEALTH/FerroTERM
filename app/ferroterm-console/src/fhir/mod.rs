@@ -43,7 +43,6 @@ use serde::{Deserialize, Serialize};
 use crate::fhir::capability::Capabilities;
 use crate::fhir::code_system::PublishedCodeSystem;
 use crate::fhir::concept::Concept;
-use crate::fhir::concept::ConceptQuery;
 use crate::fhir::concept::LookupRequest;
 use crate::fhir::concept_map::PublishedConceptMap;
 use crate::fhir::error::FhirError;
@@ -66,6 +65,7 @@ use crate::fhir::validation::ValidationAnswer;
 use crate::fhir::value_set::PublishedValueSet;
 use crate::fhir::version::FhirVersion;
 use crate::url::RequestUrl;
+use ferrobridge_term::request::Request;
 
 /// The media type a FHIR JSON request asks for.
 ///
@@ -460,7 +460,8 @@ impl FhirClient {
             .render(&self.root)
     }
 
-    /// Expands a value set the browser sends inline, and reads the answer.
+    /// Expands a value set the browser sends in the request, inline or
+    /// enumerated (`crate::fhir::concept`), and reads the answer.
     ///
     /// # Errors
     ///
@@ -468,9 +469,9 @@ impl FhirClient {
     pub(crate) async fn expand_inline(
         &self,
         version: FhirVersion,
-        query: &ConceptQuery,
+        request: Request,
     ) -> Result<ExpandedValueSet, FhirError> {
-        let operation = self.operation(version, query.request())?;
+        let operation = self.operation(version, request)?;
         let document = self.operate(version, &operation).await?;
         ExpandedValueSet::read(document.value, operation.url(), version)
     }

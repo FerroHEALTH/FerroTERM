@@ -11,12 +11,12 @@ import {
     useFormat,
     type DataTableColumn,
 } from '@ferrohealth/ui';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { DatabaseIcon } from 'lucide-react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
-import { SOURCE_TONES, codeSystemHref } from '@/lib/code-systems';
+import { SOURCE_TONES, codeSystemEditHref, codeSystemHref, hierarchyHref } from '@/lib/code-systems';
 import { fill } from '@/lib/format';
 import { useListing } from '@/lib/listing';
 import type { FrameProps } from '@/types/global';
@@ -39,6 +39,8 @@ type Props = { version: string; codeSystems: Part<Window<Row>>; source: Source[]
 function List({ window, source }: Readonly<{ window: Window<Row>; source: Source[] }>) {
     const t = useConsoleMessages().codeSystems;
     const format = useFormat();
+    const { reader } = usePage().props;
+    const canEdit = reader?.abilities.editCodeSystems === true;
     const listing = useListing('/code-systems', window, { source: source.join(',') || undefined }, t.search);
     const columns: DataTableColumn<Row>[] = [
         {
@@ -107,6 +109,16 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
             onSortingChange={listing.onSortingChange}
             search={listing.search}
             optionalColumns={['url', 'content', 'updated']}
+            rowActions={(row) => [
+                {
+                    id: 'browse',
+                    label: t.browse,
+                    href: hierarchyHref(row.url),
+                },
+                ...(canEdit && row.source === 'stored'
+                    ? [{ id: 'edit', label: t.edit, href: codeSystemEditHref(row.url) }]
+                    : []),
+            ]}
             filters={
                 <DataTableFacet
                     title={t.source}
