@@ -91,9 +91,18 @@ pub(crate) struct SettingsInput {
     cleared: Option<String>,
 }
 
+/// One text member of a merge patch (RFC 7396 section 2).
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+enum Member {
+    /// The value to set.
+    Set(String),
+    /// `null`: the operator's value is removed and the default stands again.
+    Removed,
+}
+
 /// A JSON Merge Patch of the sync settings: a member that is `None` is left
-/// out, and `Some(None)` is `null`, which removes the operator's value
-/// (RFC 7396 section 2).
+/// out.
 #[derive(Debug, Default, Serialize)]
 struct Change {
     /// The activation.
@@ -104,7 +113,7 @@ struct Change {
     schedule: Option<ScheduleChange>,
     /// The time zone.
     #[serde(skip_serializing_if = "Option::is_none")]
-    timezone: Option<Option<String>>,
+    timezone: Option<Member>,
     /// The retention.
     #[serde(skip_serializing_if = "Option::is_none")]
     retention: Option<u32>,
@@ -118,17 +127,17 @@ struct Change {
 struct ScheduleChange {
     /// The interval.
     #[serde(skip_serializing_if = "Option::is_none")]
-    every: Option<Option<String>>,
+    every: Option<Member>,
     /// The daily time.
     #[serde(skip_serializing_if = "Option::is_none")]
-    at: Option<Option<String>>,
+    at: Option<Member>,
 }
 
 /// The webhook's member of a [`Change`].
 #[derive(Debug, Serialize)]
 struct WebhookChange {
-    /// The URL, `null` to remove the webhook.
-    url: Option<String>,
+    /// The URL, or `null` to remove the webhook.
+    url: Member,
 }
 
 /// The fields `cleared` may name.
@@ -148,11 +157,11 @@ impl TryFrom<SettingsInput> for Change {
         }
         let member = |text: Option<String>, name: &str| {
             if cleared.contains(&name) {
-                Some(None)
+                Some(Member::Removed)
             } else {
                 text.map(|text| text.trim().to_owned())
                     .filter(|text| !text.is_empty())
-                    .map(Some)
+                    .map(Member::Set)
             }
         };
         let schedule = ScheduleChange {

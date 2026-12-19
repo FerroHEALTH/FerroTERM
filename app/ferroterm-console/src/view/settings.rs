@@ -9,20 +9,19 @@
 //! design.
 
 use ferrohealth_config::provenance::Source;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use url::Url;
 
 use crate::config::settings::Settings;
-use crate::fhir::sync::settings::Origin;
 
-impl From<Source> for Origin {
-    fn from(source: Source) -> Self {
-        match source {
-            Source::Default => Self::Default,
-            Source::File => Self::File,
-            Source::Environment => Self::Environment,
-            Source::Set => Self::Set,
-        }
+/// Where a value came from, written as the sync service writes an origin
+/// (`default`, `file`, `environment` or `set`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Sourced(Source);
+
+impl Serialize for Sourced {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(&self.0)
     }
 }
 
@@ -34,7 +33,7 @@ pub(crate) struct Fact {
     /// The value as the page writes it.
     pub(crate) value: String,
     /// Where it came from.
-    pub(crate) source: Origin,
+    pub(crate) source: Sourced,
 }
 
 /// The console's sign-in as the Settings page shows it.
@@ -46,13 +45,13 @@ pub(crate) struct SignIn {
     pub(crate) facts: Vec<Fact>,
     /// Where the client's secret or private key came from, when it has one;
     /// the value itself is never read here.
-    pub(crate) secret: Option<Origin>,
+    pub(crate) secret: Option<Sourced>,
 }
 
 impl SignIn {
     /// The sign-in of `settings`.
     pub(crate) fn of(settings: &Settings) -> Self {
-        let source = |key: &str| Origin::from(settings.source_of(key));
+        let source = |key: &str| Sourced(settings.source_of(key));
         let session = &settings.session;
         let timeouts = [
             Fact {
