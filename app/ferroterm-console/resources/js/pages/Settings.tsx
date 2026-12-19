@@ -41,14 +41,6 @@ type Props = {
     signIn: { facts: Fact[]; secret: Origin | null };
 };
 
-/** Where a value comes from; FerroUI's badge has no words yet for a `--set` argument or an operator. */
-function Source({ origin }: Readonly<{ origin: Origin }>) {
-    const t = useConsoleMessages().settings;
-    if (origin === 'set') return <Badge variant="outline">{t.set}</Badge>;
-    if (origin === 'runtime') return <Badge variant="outline">{t.runtime}</Badge>;
-    return <SettingSourceBadge source={origin} />;
-}
-
 /** One field of the Synchronisation tab, with its source and why it is fixed. */
 function SettingField({
     id,
@@ -63,7 +55,7 @@ function SettingField({
         <Field data-disabled={locked || undefined}>
             <div className="flex items-center justify-between gap-2">
                 <FieldLabel htmlFor={id}>{label}</FieldLabel>
-                <Source origin={origin} />
+                <SettingSourceBadge source={origin} />
             </div>
             {children}
             <FieldDescription>{fixed(origin) ? t.fixed : hint}</FieldDescription>
@@ -132,7 +124,7 @@ function SyncTab({ settings, canChange }: Readonly<{ settings: SyncSettings; can
             <section className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                     <h2 className="text-base font-semibold">{t.newReleases}</h2>
-                    <Source origin={origin('activation')} />
+                    <SettingSourceBadge source={origin('activation')} />
                 </div>
                 {locked('activation') ? (
                     <p className="text-sm">
@@ -199,7 +191,11 @@ function SyncTab({ settings, canChange }: Readonly<{ settings: SyncSettings; can
                                     </span>
                                 </span>
                             ),
-                            aside: <Source origin={settings.sources[`subscriptions.${name}.systems`] ?? 'default'} />,
+                            aside: (
+                                <SettingSourceBadge
+                                    source={settings.sources[`subscriptions.${name}.systems`] ?? 'default'}
+                                />
+                            ),
                         }))}
                     />
                 </CardContent>
@@ -253,7 +249,7 @@ function SignInTab({ signIn }: Readonly<{ signIn: Props['signIn'] }>) {
                                     {fact.value}
                                 </span>
                             ),
-                        aside: <Source origin={fact.source} />,
+                        aside: <SettingSourceBadge source={fact.source} />,
                     }))}
                 />
                 <p className="text-muted-foreground text-sm">

@@ -7,9 +7,9 @@
 //! value sets and concept maps from a `_summary=count` search of each, and
 //! the server's state from `/health`, the calls of the last day from the
 //! admin listener's `GET /usage`, the latest writes from its `GET /audit`, and
-//! the releases waiting to be activated from the sync service. Each read
-//! stands alone: one that fails is drawn as that part's failure while the
-//! others draw.
+//! the releases served and waiting to be activated from the sync service.
+//! Each read stands alone: one that fails is drawn as that part's failure
+//! while the others draw.
 
 use axum::extract::Extension;
 use ferrohealth_session::record::Held;
@@ -22,7 +22,7 @@ use crate::fhir::sync::audit::Service;
 use crate::http::handlers::client;
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
-use crate::view::overview::{DAY, Today, changes};
+use crate::view::overview::{DAY, ReleaseState, Today, changes};
 use crate::view::{CodeSystemRow, Part};
 
 /// `GET /`: the overview.
@@ -62,7 +62,7 @@ pub(crate) async fn show(
             health => health.map(|status| status.as_u16()),
             today => Part::of(usage.map(|usage| Today::of(&usage))),
             changes => Part::of(trail.map(changes)),
-            staged => Part::of(releases.map(|releases| releases.staged)),
+            releases => Part::of(releases.map(ReleaseState::from)),
         },
     )
 }
