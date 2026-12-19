@@ -102,10 +102,12 @@ table of `docs/VERSIONS.md` to the files that carry them.
 
 On a tag, `release-console.yml` (called by `release.yml`) builds the pages'
 bundle and the console's binary per architecture, attests the archive of
-both with the root view, merges the npm packages of `package-lock.json` into
-its SBOM, and publishes the multi-platform image from
+both with the root view, and publishes the multi-platform image from
 `docker/console/Dockerfile`, which copies what the lane staged and compiles
-nothing. The terminology server's image carries
+nothing. The archive's SBOM and each platform's image SBOM carry the crates
+cargo-auditable embedded in the binary and the npm packages of
+`package-lock.json` the bundle is built from, and the lane fails when either
+set is missing. The terminology server's image carries
 no user interface.
 
 ## The container image
