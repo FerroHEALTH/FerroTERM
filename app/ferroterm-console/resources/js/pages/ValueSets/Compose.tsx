@@ -210,6 +210,10 @@ function Composer({
     const [previewed, setPreviewed] = useState<Previewed | null | undefined>(undefined);
     const [running, setRunning] = useState(false);
     const [offset, setOffset] = useState(0);
+    // A form shows its errors once a field is left or the form is sent, never on the empty form it opens with.
+    const [sent, setSent] = useState(false);
+    const [urlLeft, setUrlLeft] = useState(false);
+    const [edited, setEdited] = useState<ReadonlySet<number>>(new Set());
     const asked = useRef(0);
     const run = useCallback(async (data: Form, at: number) => {
         const mine = ++asked.current;
@@ -226,13 +230,16 @@ function Composer({
         return () => clearTimeout(timer);
     }, [form.data, run]);
     const brokenAt = new Map<number, string>();
-    for (const found of previewed?.broken ?? []) brokenAt.set(found.clause, found.constraint);
+    for (const found of previewed?.broken ?? [])
+        if (sent || edited.has(found.clause)) brokenAt.set(found.clause, found.constraint);
     for (const [key, message] of Object.entries(errors)) {
         const match = /^clauses\.(\d+)$/.exec(key);
         if (match && message && !brokenAt.has(Number(match[1]))) brokenAt.set(Number(match[1]), message);
     }
     const includes = form.data.clauses.filter((clause) => clause.included).length;
-    const problems = brokenAt.size + (form.data.url.trim() === '' ? 1 : 0) + (includes === 0 ? 1 : 0);
+    const urlMissing = errors.url !== undefined || ((sent || urlLeft) && form.data.url.trim() === '');
+    const includeMissing = sent && includes === 0;
+    const problems = brokenAt.size + (urlMissing ? 1 : 0) + (includeMissing ? 1 : 0);
     const next = nextVersion(draft.versionId);
     const stored = draft.id !== '';
     const submit = (event: FormEvent) => {
@@ -240,16 +247,23 @@ function Composer({
         if (stored) form.put('/value-set', { preserveScroll: true });
         else form.post('/value-set', { preserveScroll: true });
     };
-    const setClause = (at: number, clause: ClauseForm) =>
+    const setClause = (at: number, clause: ClauseForm) => {
+        setEdited((held) => new Set(held).add(at));
         form.setData(
             'clauses',
             form.data.clauses.map((held, index) => (index === at ? clause : held)),
         );
-    const removeClause = (at: number) =>
+    };
+    const removeClause = (at: number) => {
+        setEdited(
+            (held) =>
+                new Set([...held].filter((index) => index !== at).map((index) => (index > at ? index - 1 : index))),
+        );
         form.setData(
             'clauses',
             form.data.clauses.filter((_, index) => index !== at),
         );
+    };
     const addClause = (included: boolean, change: Partial<ClauseForm> = {}) =>
         form.setData('clauses', [
             ...form.data.clauses,
@@ -300,16 +314,17 @@ function Composer({
                                         onChange={(event) => form.setData('title', event.target.value)}
                                     />
                                 </Field>
-                                <Field data-invalid={errors.url ? true : undefined}>
+                                <Field data-invalid={urlMissing ? true : undefined}>
                                     <FieldLabel htmlFor="url">{t.canonical}</FieldLabel>
                                     <Input
                                         id="url"
                                         required
-                                        aria-invalid={errors.url ? true : undefined}
+                                        aria-invalid={urlMissing ? true : undefined}
                                         value={form.data.url}
+                                        onBlur={() => setUrlLeft(true)}
                                         onChange={(event) => form.setData('url', event.target.value)}
                                     />
-                                    {errors.url ? <FieldError>{t.required}</FieldError> : null}
+                                    {urlMissing ? <FieldError>{t.required}</FieldError> : null}
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="status">{t.status}</FieldLabel>
@@ -367,7 +382,7 @@ function Composer({
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3">
                             {side(true)}
-                            {includes === 0 ? <p className="text-sm text-destructive">{t.needsInclude}</p> : null}
+                            {includeMissing ? <p className="text-sm text-destructive">{t.needsInclude}</p> : null}
                         </CardContent>
                     </Card>
                     {excludes.length > 0 ? (
@@ -407,7 +422,7 @@ function Composer({
                 />
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <Button type="submit" disabled={form.processing}>
+                <Button type="submit" disabled={form.processing} onClick={() => setSent(true)}>
                     {stored ? t.save(next) : t.create}
                 </Button>
                 <Button
