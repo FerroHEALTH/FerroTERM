@@ -91,6 +91,10 @@ function Changes({ changes }: Readonly<{ changes: Part<Change[]> }>) {
     const words = useConsoleMessages();
     const t = words.overview;
     const format = useFormat();
+    const byWhom = (change: Change) => {
+        const who = change.actor.clientId ?? change.actor.subject;
+        return who === null ? words.audit.noCredential : t.byLine(who);
+    };
     if (changes.state === 'failed') return <FailureNote failure={changes.failure} />;
     if (changes.value.length === 0) return <p className="text-sm text-muted-foreground">{t.noChanges}</p>;
     return (
@@ -100,7 +104,6 @@ function Changes({ changes }: Readonly<{ changes: Part<Change[]> }>) {
                 <TableRow>
                     <TableHead>{t.resource}</TableHead>
                     <TableHead>{t.change}</TableHead>
-                    <TableHead>{t.by}</TableHead>
                     <TableHead className="text-right">{t.when}</TableHead>
                 </TableRow>
             </TableHeader>
@@ -114,17 +117,15 @@ function Changes({ changes }: Readonly<{ changes: Part<Change[]> }>) {
                             >
                                 {subjectOf(change, words.audit.run) ?? '–'}
                             </AppLink>
+                            <div className="text-xs text-muted-foreground">{byWhom(change)}</div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                             {words.audit.actions[change.action] ?? change.action}
                             {change.count > 1 ? (
-                                <span className="text-muted-foreground">
-                                    {` · ${t.writes(change.count, format.number(change.count))}`}
-                                </span>
+                                <div className="text-xs text-muted-foreground">
+                                    {t.writes(change.count, format.number(change.count))}
+                                </div>
                             ) : null}
-                        </TableCell>
-                        <TableCell>
-                            {change.actor.clientId ?? change.actor.subject ?? words.audit.noCredential}
                         </TableCell>
                         <TableCell className="text-right whitespace-nowrap">{format.moment(change.recorded)}</TableCell>
                     </TableRow>
