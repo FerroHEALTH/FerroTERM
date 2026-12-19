@@ -2,18 +2,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    RunResult,
     AppLink,
     Button,
     Card,
-    CardAction,
     CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-    CopyButton,
     EmptyState,
     Field,
     FieldLabel,
@@ -33,7 +26,7 @@ import {
     TableRow,
 } from '@ferrohealth/ui';
 import { Head, router } from '@inertiajs/react';
-import { ChevronRightIcon, LanguagesIcon } from 'lucide-react';
+import { LanguagesIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -123,7 +116,6 @@ function Matches({
     maps,
 }: Readonly<{ asked: Asked; request: string; answer: Translated; maps: MapChoice[] }>) {
     const t = useConsoleMessages().translate;
-    const [open, setOpen] = useState(false);
     // A server names the map it used as a canonical, often with `|version` after it.
     const mapName = (canonical: string | null) => {
         if (!canonical) return '–';
@@ -132,83 +124,60 @@ function Matches({
     };
     const used = new Set([...answer.usedMaps, ...answer.matches.flatMap((found) => (found.map ? [found.map] : []))]);
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{answer.matches.length > 0 ? t.found(answer.matches.length, asked.code) : t.none}</CardTitle>
-                <CardDescription>
-                    {used.size > 0 ? `${t.fromMaps(used.size)} · ` : ''}
-                    <span className="break-all font-mono text-xs">{request}</span>
-                </CardDescription>
-                <CardAction>
-                    <CopyButton text={request} label={t.copyRequest} />
-                </CardAction>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                {answer.matches.length > 0 ? (
-                    <Table>
-                        <TableCaption className="sr-only">{t.caption}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t.code}</TableHead>
-                                <TableHead>{t.display}</TableHead>
-                                <TableHead>{t.system}</TableHead>
-                                <TableHead>{t.relationship}</TableHead>
-                                <TableHead>{t.map}</TableHead>
+        <RunResult
+            title={answer.matches.length > 0 ? t.found(answer.matches.length, asked.code) : t.none}
+            meta={used.size > 0 ? t.fromMaps(used.size) : undefined}
+            request={request}
+            copyLabel={t.copyRequest}
+            json={answer.json}
+            jsonLabel={t.json}
+        >
+            {answer.matches.length > 0 ? (
+                <Table>
+                    <TableCaption className="sr-only">{t.caption}</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>{t.code}</TableHead>
+                            <TableHead>{t.display}</TableHead>
+                            <TableHead>{t.system}</TableHead>
+                            <TableHead>{t.relationship}</TableHead>
+                            <TableHead>{t.map}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {answer.matches.map((found, index) => (
+                            <TableRow key={`${found.system}-${found.code}-${index}`}>
+                                <TableCell className="font-mono text-xs">
+                                    {found.code && found.system ? (
+                                        <AppLink
+                                            href={conceptHref(found.system, found.code)}
+                                            className="underline-offset-4 hover:underline"
+                                        >
+                                            {found.code}
+                                        </AppLink>
+                                    ) : (
+                                        (found.code ?? '–')
+                                    )}
+                                </TableCell>
+                                <TableCell className="min-w-48 whitespace-normal">
+                                    {found.noMap ? t.noMap : (found.display ?? '–')}
+                                </TableCell>
+                                <TableCell className="whitespace-normal break-all">
+                                    {found.systemName ?? found.system ?? '–'}
+                                </TableCell>
+                                <TableCell>
+                                    {found.relationship
+                                        ? (t.relationships[found.relationship] ?? found.relationship)
+                                        : '–'}
+                                </TableCell>
+                                <TableCell className="whitespace-normal break-all">{mapName(found.map)}</TableCell>
                             </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {answer.matches.map((found, index) => (
-                                <TableRow key={`${found.system}-${found.code}-${index}`}>
-                                    <TableCell className="font-mono text-xs">
-                                        {found.code && found.system ? (
-                                            <AppLink
-                                                href={conceptHref(found.system, found.code)}
-                                                className="underline-offset-4 hover:underline"
-                                            >
-                                                {found.code}
-                                            </AppLink>
-                                        ) : (
-                                            (found.code ?? '–')
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="min-w-48 whitespace-normal">
-                                        {found.noMap ? t.noMap : (found.display ?? '–')}
-                                    </TableCell>
-                                    <TableCell className="whitespace-normal break-all">
-                                        {found.systemName ?? found.system ?? '–'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {found.relationship
-                                            ? (t.relationships[found.relationship] ?? found.relationship)
-                                            : '–'}
-                                    </TableCell>
-                                    <TableCell className="whitespace-normal break-all">{mapName(found.map)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                ) : null}
-                {answer.message ? <p className="text-sm text-muted-foreground">{answer.message}</p> : null}
-                <Collapsible open={open} onOpenChange={setOpen}>
-                    <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
-                        <ChevronRightIcon
-                            aria-hidden="true"
-                            className={open ? 'rotate-90 transition-transform' : 'transition-transform'}
-                        />
-                        {t.json}
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <pre
-                            tabIndex={0}
-                            aria-label={t.json}
-                            className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs"
-                        >
-                            {answer.json}
-                        </pre>
-                    </CollapsibleContent>
-                </Collapsible>
-            </CardContent>
-        </Card>
+                        ))}
+                    </TableBody>
+                </Table>
+            ) : null}
+            {answer.message ? <p className="text-sm text-muted-foreground">{answer.message}</p> : null}
+        </RunResult>
     );
 }
 

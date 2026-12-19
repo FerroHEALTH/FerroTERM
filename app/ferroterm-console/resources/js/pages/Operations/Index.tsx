@@ -2,17 +2,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    RunResult,
     Button,
     Card,
-    CardAction,
     CardContent,
     CardDescription,
     CardHeader,
-    CardTitle,
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-    CopyButton,
     EmptyState,
     Field,
     FieldDescription,
@@ -25,18 +20,10 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
-    StatusBadge,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
     type Tone,
 } from '@ferrohealth/ui';
 import { Head, router } from '@inertiajs/react';
-import { ChevronRightIcon, PlayIcon } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -200,65 +187,23 @@ function useLineLabel() {
 function Result({ request, answered }: Readonly<{ request: string; answered: Answered }>) {
     const t = useConsoleMessages().operations;
     const label = useLineLabel();
-    const [open, setOpen] = useState(false);
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    {t.result}
-                    <StatusBadge tone={VERDICT_TONES[answered.verdict] ?? 'neutral'}>
-                        {t.verdicts[answered.verdict] ?? answered.verdict}
-                    </StatusBadge>
-                </CardTitle>
-                <CardDescription className="break-all font-mono text-xs">{request}</CardDescription>
-                <CardAction>
-                    <CopyButton text={request} label={t.copyRequest} />
-                </CardAction>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                {answered.lines.length > 0 ? (
-                    <Table>
-                        <TableCaption className="sr-only">{t.caption}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t.parameter}</TableHead>
-                                <TableHead>{t.value}</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {answered.lines.map((line, index) => (
-                                <TableRow key={`${line.kind}-${line.key}-${index}`}>
-                                    <TableCell
-                                        className={line.kind === 'concept' ? 'font-mono text-xs' : 'font-medium'}
-                                    >
-                                        {label(line)}
-                                    </TableCell>
-                                    <TableCell className="whitespace-normal break-words">{line.value || '–'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                ) : null}
-                <Collapsible open={open} onOpenChange={setOpen}>
-                    <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
-                        <ChevronRightIcon
-                            aria-hidden="true"
-                            className={open ? 'rotate-90 transition-transform' : 'transition-transform'}
-                        />
-                        {t.json}
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <pre
-                            tabIndex={0}
-                            aria-label={t.json}
-                            className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs"
-                        >
-                            {answered.json}
-                        </pre>
-                    </CollapsibleContent>
-                </Collapsible>
-            </CardContent>
-        </Card>
+        <RunResult
+            title={t.result}
+            verdict={{
+                tone: VERDICT_TONES[answered.verdict] ?? 'neutral',
+                label: t.verdicts[answered.verdict] ?? answered.verdict,
+            }}
+            rows={answered.lines.map((line, index) => ({
+                id: `${line.kind}-${line.key}-${index}`,
+                label: label(line),
+                value: line.value || '–',
+            }))}
+            request={request}
+            copyLabel={t.copyRequest}
+            json={answered.json}
+            jsonLabel={t.json}
+        />
     );
 }
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    JsonBlock,
     AlertTitle,
     Alert,
     AppLink,
@@ -356,21 +357,15 @@ function ValueSetView({ props, valueSet }: Readonly<{ props: Props; valueSet: Va
                 )
             ) : null}
             {props.tab === 'json' ? (
-                <Card>
-                    <CardContent>
-                        {valueSet.json ? (
-                            <pre
-                                tabIndex={0}
-                                aria-label={t.tabs.json}
-                                className="max-h-[36rem] overflow-auto rounded-md bg-muted p-3 text-xs"
-                            >
-                                {valueSet.json}
-                            </pre>
-                        ) : (
+                valueSet.json ? (
+                    <JsonBlock label={t.tabs.json} text={valueSet.json} />
+                ) : (
+                    <Card>
+                        <CardContent>
                             <EmptyState icon={<BracesIcon aria-hidden="true" />} title={t.noDefinition} />
-                        )}
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                    </Card>
+                )
             ) : null}
             {valueSet.source === 'stored' ? null : <p className="text-sm text-muted-foreground">{t.readOnly}</p>}
             {editable ? <DeleteDialog valueSet={valueSet} open={deleting} onOpenChange={setDeleting} /> : null}
