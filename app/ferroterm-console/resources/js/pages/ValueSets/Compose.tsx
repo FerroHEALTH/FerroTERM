@@ -129,7 +129,13 @@ function PreviewCard({
             </ul>
         );
     return (
-        <Card className="lg:sticky lg:top-4">
+        <Card
+            className="lg:sticky lg:top-4"
+            role="region"
+            aria-label={t.preview}
+            aria-busy={running}
+            data-state={previewed === undefined ? 'idle' : running ? 'running' : 'done'}
+        >
             <CardHeader>
                 <CardTitle>{t.preview}</CardTitle>
                 <CardDescription>{t.notSaved(page?.total ?? null)}</CardDescription>
