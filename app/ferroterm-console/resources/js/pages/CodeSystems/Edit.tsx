@@ -127,7 +127,7 @@ function Conflict({ url, version }: Readonly<{ url: string; version: string }>) 
 }
 
 /** The editor of a code system the server stores. */
-function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: string[] }>) {
+function Editor({ draft, lifecycles, name }: Readonly<{ draft: Draft; lifecycles: string[]; name: string }>) {
     const t = useConsoleMessages().editor;
     const contents = useConsoleMessages().codeSystems.contents;
     const form = useForm({
@@ -145,7 +145,8 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
     });
     const errors = form.errors as Record<string, string | undefined>;
     const conflict = 'conflict' in errors ? (errors.conflict ?? '') : null;
-    const next = nextVersion(draft.versionId);
+    // The version the draft was opened on stays the form's own: a refused save answers the page with the newer version.
+    const next = nextVersion(form.data.versionId);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((data) => ({
@@ -172,6 +173,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
         );
     return (
         <form onSubmit={submit} className="flex flex-col gap-4">
+            <PageHeader title={t.title(name)} description={t.description(form.data.versionId)} />
             {conflict === null ? null : <Conflict url={draft.url} version={conflict} />}
             {errors.save ? (
                 <Item role="alert" variant="outline" className="border-destructive/50 bg-destructive/5">
@@ -447,14 +449,13 @@ export default function CodeSystemEdit({ url, draft, lifecycles }: Readonly<Prop
     return (
         <>
             <Head title={t.title(name)} />
-            <PageHeader
-                title={t.title(name)}
-                description={draft.state === 'ready' ? t.description(draft.value.versionId) : undefined}
-            />
             {draft.state === 'failed' ? (
-                <FailureNote failure={draft.failure} />
+                <>
+                    <PageHeader title={t.title(name)} />
+                    <FailureNote failure={draft.failure} />
+                </>
             ) : (
-                <Editor draft={draft.value} lifecycles={lifecycles} />
+                <Editor draft={draft.value} lifecycles={lifecycles} name={name} />
             )}
         </>
     );

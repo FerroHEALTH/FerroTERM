@@ -107,11 +107,18 @@ pub(crate) async fn index(
     )
 }
 
-/// The systems a search reads: those picked, else every one.
+/// The systems a search reads: those picked, else every one an expansion
+/// can list, or for a code every one.
 fn picked<'a>(choices: &'a [SystemChoice], filters: &FindFilters) -> Vec<&'a SystemChoice> {
     choices
         .iter()
-        .filter(|choice| filters.system.is_empty() || filters.system.contains(&choice.url))
+        .filter(|choice| {
+            if filters.system.is_empty() {
+                filters.mode == Mode::Code || choice.enumerable
+            } else {
+                filters.system.contains(&choice.url)
+            }
+        })
         .collect()
 }
 

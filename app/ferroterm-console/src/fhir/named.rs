@@ -46,6 +46,8 @@ pub(crate) struct Listed {
     pub(crate) stored: Option<String>,
     /// `meta.lastUpdated`, when the server stamped one.
     pub(crate) updated: Option<String>,
+    /// `CodeSystem.content`, when the resource states one.
+    pub(crate) content: Option<String>,
 }
 
 /// One offer a picker makes: what a reader reads, and what the run carries.
@@ -147,6 +149,7 @@ impl NamedSearch {
                     status: named(published.status.as_deref()).map(str::to_owned),
                     stored: named(published.version_id.as_deref()).map(str::to_owned),
                     updated: named(published.last_updated.as_deref()).map(str::to_owned),
+                    content: named(published.content.as_deref()).map(str::to_owned),
                 }
             })
             .collect();
@@ -381,6 +384,7 @@ mod tests {
                 status: Some(String::from("draft")),
                 stored: None,
                 updated: None,
+                content: None,
             },
             listed[0]
         );

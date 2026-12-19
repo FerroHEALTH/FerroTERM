@@ -48,6 +48,8 @@ pub(crate) struct Stamp {
     pub(crate) title: Option<String>,
     /// The publication status.
     pub(crate) status: Option<String>,
+    /// `CodeSystem.content`; none for the other types.
+    pub(crate) content: Option<String>,
 }
 
 /// One stored resource as a release decoded it: its stamp, and the document
@@ -119,6 +121,7 @@ macro_rules! stamp {
             name: text($resource.name.as_ref()),
             title: text($resource.title.as_ref()),
             status: $resource.status.value.clone(),
+            content: None,
         }
     }};
 }
@@ -136,7 +139,10 @@ macro_rules! reads_stored {
             impl Reads<Stamp> for Resource {
                 fn read(&self) -> Stamp {
                     match self {
-                        Resource::CodeSystem(resource) => stamp!($module, resource, "CodeSystem"),
+                        Resource::CodeSystem(resource) => Stamp {
+                            content: resource.content.value.clone(),
+                            ..stamp!($module, resource, "CodeSystem")
+                        },
                         Resource::ValueSet(resource) => stamp!($module, resource, "ValueSet"),
                         Resource::ConceptMap(resource) => stamp!($module, resource, "ConceptMap"),
                         _ => Stamp::default(),

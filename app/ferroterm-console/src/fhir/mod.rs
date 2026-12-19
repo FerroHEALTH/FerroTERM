@@ -258,7 +258,7 @@ impl FhirClient {
         RequestUrl::default()
             .segment(version.segment())
             .segment(resource_type)
-            .query("_elements", "url,name,title,version,status,meta")
+            .query("_elements", "url,name,title,version,status,content,meta")
             .render(&self.root)
     }
 

@@ -39,6 +39,7 @@ export type VersionChoice = { code: string; isDefault: boolean };
 export type SystemChoice = {
     url: string;
     name: string;
+    enumerable: boolean;
     expressions: boolean;
     languages: string[];
     versions: VersionChoice[];

@@ -192,7 +192,7 @@ async fn the_published_names_are_read_narrowed_to_what_a_picker_shows() {
     .await
     .expect("an answer");
     assert_eq!(
-        Some("_elements=url%2Cname%2Ctitle%2Cversion%2Cstatus%2Cmeta"),
+        Some("_elements=url%2Cname%2Ctitle%2Cversion%2Cstatus%2Ccontent%2Cmeta"),
         the_request(&server).await.url.query()
     );
     assert_eq!(

@@ -133,7 +133,12 @@ function Results({
     visit,
 }: Readonly<{ props: Props; systems: SystemChoice[]; window: Window<FindRow>; visit: ReturnType<typeof useVisit> }>) {
     const t = useConsoleMessages().concepts;
-    const searched = props.system.length > 0 ? props.system.length : systems.length;
+    const searched =
+        props.system.length > 0
+            ? props.system.length
+            : props.mode === 'code'
+              ? systems.length
+              : systems.filter((choice) => choice.enumerable).length;
     const languages = [...new Set(systems.flatMap((choice) => choice.languages))].sort();
     const columns: DataTableColumn<FindRow>[] = [
         {

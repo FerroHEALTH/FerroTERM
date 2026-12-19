@@ -35,7 +35,7 @@ function editable(display: string) {
 }
 
 test('the concept search by words', async ({ page }) => {
-    await page.goto(`/concepts?q=leaf&system=${encodeURIComponent(TAXONOMY)}`);
+    await page.goto('/concepts?q=leaf');
     await expect(page.getByRole('heading', { level: 1, name: 'Concepts' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'cb-leaf' })).toBeVisible();
     await capture(page, 'concepts');

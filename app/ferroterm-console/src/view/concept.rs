@@ -20,6 +20,9 @@ use crate::fhir::translate::TranslationMatch;
 use crate::view::Part;
 use crate::view::listing::comma_list;
 
+/// The content mode of a system whose codes no expansion lists.
+const NOT_PRESENT: &str = "not-present";
+
 /// How the reader searches: by words, by code or by expression.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -89,6 +92,10 @@ pub(crate) struct SystemChoice {
     /// The name a reader reads: the published title or name, else the
     /// canonical.
     pub(crate) name: String,
+    /// Whether an expansion can list its codes: its published `CodeSystem`
+    /// states no `content` of `not-present`
+    /// (<https://hl7.org/fhir/R4B/valueset-codesystem-content-mode.html>).
+    pub(crate) enumerable: bool,
     /// Whether its default version declares the expression filter.
     pub(crate) expressions: bool,
     /// The designation languages its default version holds.
@@ -114,6 +121,7 @@ impl SystemChoice {
         let mut choices: Vec<Self> = cards
             .iter()
             .map(|card| {
+                let published = listed.iter().find(|resource| resource.url == card.url);
                 let default = card
                     .versions
                     .iter()
@@ -121,10 +129,10 @@ impl SystemChoice {
                     .or_else(|| card.versions.first());
                 Self {
                     url: card.url.clone(),
-                    name: listed
-                        .iter()
-                        .find(|resource| resource.url == card.url)
-                        .map_or_else(|| card.url.clone(), |found| found.label.clone()),
+                    name: published.map_or_else(|| card.url.clone(), |found| found.label.clone()),
+                    enumerable: published
+                        .and_then(|resource| resource.content.as_deref())
+                        .is_none_or(|content| content != NOT_PRESENT),
                     expressions: default.is_some_and(takes_expressions),
                     languages: default.map_or_else(Vec::new, |version| version.languages.clone()),
                     versions: card
@@ -427,8 +435,53 @@ pub(crate) enum Walk {
 #[cfg(test)]
 mod tests {
     use crate::fhir::expansion::{ConceptRow, DesignationRow};
+    use crate::fhir::named::Listed;
+    use crate::fhir::terminology::SystemCard;
 
-    use super::{FindFilters, Matched, Mode, Status};
+    use super::{FindFilters, Matched, Mode, Status, SystemChoice};
+
+    #[test]
+    fn a_system_whose_published_content_is_not_present_is_not_listable() {
+        let cards: Vec<SystemCard> = [
+            "https://example.org/grammar",
+            "https://example.org/listed",
+            "https://example.org/unpublished",
+        ]
+        .iter()
+        .map(|url| SystemCard {
+            url: (*url).to_owned(),
+            ..SystemCard::default()
+        })
+        .collect();
+        let listed = [
+            Listed {
+                url: String::from("https://example.org/grammar"),
+                label: String::from("Grammar"),
+                content: Some(String::from("not-present")),
+                ..Listed::default()
+            },
+            Listed {
+                url: String::from("https://example.org/listed"),
+                label: String::from("Listed"),
+                content: Some(String::from("complete")),
+                ..Listed::default()
+            },
+        ];
+        let choices = SystemChoice::of(&cards, &listed);
+        let listable: Vec<(&str, bool)> = choices
+            .iter()
+            .map(|choice| (choice.url.as_str(), choice.enumerable))
+            .collect();
+        assert_eq!(
+            vec![
+                ("https://example.org/grammar", false),
+                ("https://example.org/unpublished", true),
+                ("https://example.org/listed", true),
+            ],
+            listable,
+            "only a published not-present content keeps a system out"
+        );
+    }
 
     fn row(display: &str, designations: &[(&str, &str)]) -> ConceptRow {
         ConceptRow {
