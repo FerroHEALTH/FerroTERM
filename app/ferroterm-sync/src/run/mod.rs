@@ -19,6 +19,12 @@
 //!
 //! No FHIR or SNOMED CT specification governs a run: our own design.
 
+pub mod import;
+mod place;
+pub mod serving;
+
+use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -28,11 +34,8 @@ use terminology_syndication::select::{Holdings, SkipReason, Taken};
 use crate::clock::Clock;
 use crate::config::{Activation, Config};
 use crate::metrics::Metrics;
-use crate::record::{
-    Activated, Origin, RecordStore, ReloadReply, RunRecord, SkippedEntry, SourceRun, TakenEntry,
-    Trigger,
-};
-use crate::reload::{AdminClient, ReloadError};
+use crate::record::{Origin, RecordStore, RunRecord, SkippedEntry, SourceRun, TakenEntry, Trigger};
+use crate::reload::AdminClient;
 use crate::revalidate::FhirClient;
 use crate::schedule::{Plan, ScheduleError};
 use crate::source::ConfiguredSource;
@@ -76,7 +79,8 @@ pub struct Service {
     admin: AdminClient,
     webhook: Option<Webhook>,
     state: tokio::sync::Mutex<State>,
-    running: tokio::sync::Mutex<()>,
+    running: Arc<tokio::sync::Mutex<()>>,
+    imports: std::sync::Mutex<BTreeMap<String, import::Active>>,
     sequence: AtomicU64,
 }
 
@@ -113,6 +117,16 @@ impl Service {
             .transpose()
             .map_err(|source| ServiceError::Fhir(Box::new(source)))?;
         let records = RecordStore::new(config.records.clone());
+        match records.settle_interrupted(clock.now()) {
+            Ok(0) => {}
+            Ok(settled) => {
+                tracing::warn!(settled, "runs the service stopped during are marked failed");
+            }
+            Err(error) => tracing::error!(
+                error = reason(&error),
+                "the run records could not be settled"
+            ),
+        }
         // The configuration and the state file are read, so the service
         // serves from here.
         let lifecycle = Lifecycle::default();
@@ -130,7 +144,8 @@ impl Service {
             admin,
             webhook,
             state: tokio::sync::Mutex::new(state),
-            running: tokio::sync::Mutex::new(()),
+            running: Arc::new(tokio::sync::Mutex::new(())),
+            imports: std::sync::Mutex::new(BTreeMap::new()),
             sequence: AtomicU64::new(0),
         })
     }
@@ -227,27 +242,13 @@ impl Service {
     /// counted in the metrics, and posted to the webhook.
     pub async fn run(&self, trigger: Trigger) -> RunRecord {
         let running = self.running.lock().await;
-        let started = self.clock.now();
-        let sequence = self
-            .sequence
-            .fetch_add(1, Ordering::Relaxed)
-            .saturating_add(1);
-        let mut record = RunRecord::new(
-            crate::record::identifier(started, sequence),
-            trigger,
-            started,
-        );
+        let mut record = self.open_record(trigger);
         tracing::info!(run = %record.id, trigger = trigger.as_str(), "a run started");
         let mut state = self.state.lock().await;
         self.collect(&mut state, &mut record).await;
         if self.config.activation == Activation::Auto && !state.pending.is_empty() {
             self.place_pending(&mut state, &mut record).await;
         }
-        self.config
-            .activation
-            .as_str()
-            .clone_into(&mut record.activation.mode);
-        record.activation.staged = state.pending.len();
         self.close(&mut state, &mut record, trigger).await;
         drop(state);
         drop(running);
@@ -260,36 +261,50 @@ impl Service {
     /// that a run built reaches the server.
     pub async fn activate(&self) -> RunRecord {
         let running = self.running.lock().await;
-        let started = self.clock.now();
-        let sequence = self
-            .sequence
-            .fetch_add(1, Ordering::Relaxed)
-            .saturating_add(1);
-        let mut record = RunRecord::new(
-            crate::record::identifier(started, sequence),
-            Trigger::Activate,
-            started,
-        );
+        let mut record = self.open_record(Trigger::Activate);
         let mut state = self.state.lock().await;
         if state.pending.is_empty() {
             tracing::info!(run = %record.id, "nothing is staged");
         } else {
             self.place_pending(&mut state, &mut record).await;
         }
-        self.config
-            .activation
-            .as_str()
-            .clone_into(&mut record.activation.mode);
-        record.activation.staged = state.pending.len();
         self.close(&mut state, &mut record, Trigger::Activate).await;
         drop(state);
         drop(running);
         record
     }
 
+    /// A new record for a run `trigger` starts now.
+    fn open_record(&self, trigger: Trigger) -> RunRecord {
+        let started = self.clock.now();
+        let sequence = self
+            .sequence
+            .fetch_add(1, Ordering::Relaxed)
+            .saturating_add(1);
+        RunRecord::new(
+            crate::record::identifier(started, sequence),
+            trigger,
+            started,
+        )
+    }
+
+    /// Writes `record` as it stands, so a reader follows a run in progress.
+    fn save(&self, record: &RunRecord) {
+        if let Err(error) = self.records.write(record) {
+            tracing::error!(run = %record.id, error = reason(&error), "the run record was not written");
+        }
+    }
+
     /// Reads every source and stages what the deployment does not hold.
     async fn collect(&self, state: &mut State, record: &mut RunRecord) {
         let held = self.holdings(state).await;
+        let log = match self.records.log_path(&record.id) {
+            Ok(log) => log,
+            Err(error) => {
+                record.fail(reason(&error));
+                return;
+            }
+        };
         for source in &self.sources {
             let mut run = SourceRun::new(source.source().name(), source.source().feed_url());
             let mut listed = Vec::new();
@@ -310,8 +325,17 @@ impl Service {
                 }
                 Ok(feed) => {
                     run.entries_seen = feed.entries.len();
-                    self.stage_listed(source, &feed, Origin::Feed, &held, state, &mut run, record)
-                        .await;
+                    self.stage_listed(
+                        source,
+                        &feed,
+                        Origin::Feed,
+                        &held,
+                        state,
+                        &mut run,
+                        record,
+                        &log,
+                    )
+                    .await;
                     listed.push(feed);
                 }
             }
@@ -342,6 +366,7 @@ impl Service {
                             state,
                             &mut run,
                             record,
+                            &log,
                         )
                         .await;
                         listed.push(feed);
@@ -365,7 +390,7 @@ impl Service {
     /// Selects from one listing and stages what it takes.
     #[expect(
         clippy::too_many_arguments,
-        reason = "one listing, its origin, and the three things a run writes into"
+        reason = "one listing, its origin, the three things a run writes into, and its build log"
     )]
     async fn stage_listed(
         &self,
@@ -376,6 +401,7 @@ impl Service {
         state: &mut State,
         run: &mut SourceRun,
         record: &mut RunRecord,
+        log: &Path,
     ) {
         let selection = source.select(feed, held);
         for skipped in selection.skipped {
@@ -394,7 +420,7 @@ impl Service {
             });
         }
         for taken in selection.taken {
-            let entry = self.take(source, &taken, origin, state).await;
+            let entry = self.take(source, &taken, origin, state, log).await;
             if let Some(error) = entry.error.clone() {
                 record.fail(error);
             }
@@ -432,6 +458,7 @@ impl Service {
         taken: &Taken,
         origin: Origin,
         state: &mut State,
+        log: &Path,
     ) -> TakenEntry {
         let term = taken.entry.term();
         let lane = if term.is_rf2() {
@@ -502,7 +529,7 @@ impl Service {
 
         match lane {
             Some(Lane::Index) => {
-                self.stage_index(source, taken, &download, date, state, entry)
+                self.stage_index(source, taken, (&download, log), date, state, entry)
                     .await
             }
             Some(Lane::Resource) => {
@@ -523,14 +550,23 @@ impl Service {
         &self,
         source: &ConfiguredSource,
         taken: &Taken,
-        download: &std::path::Path,
+        (download, log): (&Path, &Path),
         date: jiff::Timestamp,
         state: &mut State,
         mut entry: TakenEntry,
     ) -> TakenEntry {
         let name = naming::artifact_name(&taken.entry);
         let staged = self.config.staging.join(&name);
-        let built = crate::build::build_rf2(&self.config.build_command, download, &staged).await;
+        let built = crate::build::build_rf2(
+            crate::build::Build {
+                command: &self.config.build_command,
+                archive: download,
+                out: &staged,
+                log,
+            },
+            None,
+        )
+        .await;
         match built {
             Ok(report) => {
                 entry.build_ms = Some(report.duration_ms);
@@ -555,7 +591,7 @@ impl Service {
     async fn stage_resource(
         &self,
         source: &ConfiguredSource,
-        download: &std::path::Path,
+        download: &Path,
         date: jiff::Timestamp,
         state: &mut State,
         mut entry: TakenEntry,
@@ -579,150 +615,66 @@ impl Service {
                 Err(error) => return failed(entry, reason(&error)),
             }
         }
-        let name = naming::resource_file_name(&entry.canonical, &entry.version);
+        match self
+            .stage_file(
+                &bytes,
+                source.source().name(),
+                &entry.canonical,
+                &entry.version,
+                date,
+            )
+            .await
+        {
+            Ok(staged) => {
+                entry.staged = Some(staged.path.clone());
+                state.pending.push(staged);
+                entry
+            }
+            Err(error) => failed(entry, error),
+        }
+    }
+
+    /// Writes the FHIR resource `bytes` from `source` as a staged file.
+    async fn stage_file(
+        &self,
+        bytes: &[u8],
+        source: &str,
+        canonical: &str,
+        version: &str,
+        date: jiff::Timestamp,
+    ) -> Result<Staged, String> {
+        let name = naming::resource_file_name(canonical, version);
         let staged = self.config.staged_resources().join(&name);
-        if let Err(error) = tokio::fs::create_dir_all(self.config.staged_resources()).await {
-            return failed(entry, format!("cannot use the staging directory: {error}"));
-        }
-        if let Err(error) = tokio::fs::write(&staged, &bytes).await {
-            return failed(entry, format!("cannot write {}: {error}", staged.display()));
-        }
-        entry.staged = Some(staged.clone());
-        state.pending.push(Staged {
-            source: source.source().name().to_owned(),
+        tokio::fs::create_dir_all(self.config.staged_resources())
+            .await
+            .map_err(|error| format!("cannot use the staging directory: {error}"))?;
+        tokio::fs::write(&staged, bytes)
+            .await
+            .map_err(|error| format!("cannot write {}: {error}", staged.display()))?;
+        Ok(Staged {
+            source: source.to_owned(),
             lane: Lane::Resource,
             path: staged,
             target: self.config.resources.join(&name),
             replaced: Some(self.config.replaced().join(&name)),
-            canonical: entry.canonical.clone(),
-            version: entry.version.clone(),
+            canonical: canonical.to_owned(),
+            version: version.to_owned(),
             date,
-        });
-        entry
-    }
-
-    /// Moves what is staged into place, reloads, and prunes what it replaced.
-    async fn place_pending(&self, state: &mut State, record: &mut RunRecord) {
-        let pending = core::mem::take(&mut state.pending);
-        let placed = match crate::activate::place(&pending).await {
-            Ok(placed) => placed,
-            Err(error) => {
-                let text = reason(&error);
-                record.activation.error = Some(text.clone());
-                record.fail(text);
-                state.pending = pending;
-                return;
-            }
-        };
-        match self.admin.reload().await {
-            Ok(reply) => record.activation.reloads.push(reply),
-            Err(error) => {
-                if let ReloadError::Refused { status, body, .. } = &error {
-                    record.activation.reloads.push(ReloadReply {
-                        status: *status,
-                        body: body.clone(),
-                    });
-                }
-                crate::activate::undo(&placed).await;
-                record.activation.rolled_back = true;
-                let text = reason(&error);
-                record.activation.error = Some(text.clone());
-                record.fail(text);
-                state.pending = pending;
-                return;
-            }
-        }
-        for one in &placed {
-            state.hold(&one.item.canonical, &one.item.version, one.item.date);
-            record.activation.activated.push(Activated {
-                lane: one.item.lane.as_str().to_owned(),
-                target: one.item.target.clone(),
-                canonical: one.item.canonical.clone(),
-                version: one.item.version.clone(),
-            });
-        }
-        self.revalidate(record).await;
-        self.prune(record).await;
-    }
-
-    /// Checks the deployment's own value sets and maps against the new set.
-    ///
-    /// The release is served by the time this runs, so a check that cannot be
-    /// performed is reported in the record rather than failing the run: the
-    /// finding list is a report for a terminologist, and the service never
-    /// edits local content.
-    async fn revalidate(&self, record: &mut RunRecord) {
-        let Some(client) = self.fhir.as_ref() else {
-            record.revalidation.skipped = Some(String::from(
-                "no [fhir] url is configured, so local resources were not revalidated",
-            ));
-            return;
-        };
-        let checked = crate::revalidate::revalidate(client, &record.activation.activated).await;
-        match checked {
-            Ok(report) => {
-                for finding in &report.findings {
-                    tracing::warn!(
-                        resource = finding.resource,
-                        system = finding.system,
-                        code = finding.code,
-                        kind = finding.kind.as_str(),
-                        "the activated release changed a local code"
-                    );
-                }
-                record.revalidation = report;
-            }
-            Err(error) => {
-                let text = reason(&error);
-                tracing::warn!(error = text, "the local resources were not revalidated");
-                record.revalidation.skipped = Some(text);
-            }
-        }
-    }
-
-    /// Keeps the configured number of releases and reloads when it removed any.
-    async fn prune(&self, record: &mut RunRecord) {
-        let root = self.config.index_root.clone();
-        let keep = self.config.retention;
-        let pruned =
-            tokio::task::spawn_blocking(move || crate::retention::prune(&root, keep)).await;
-        let report = match pruned {
-            Ok(Ok(report)) => report,
-            Ok(Err(error)) => {
-                let text = reason(&error);
-                record.fail(text);
-                return;
-            }
-            Err(error) => {
-                record.fail(format!("the retention task did not finish: {error}"));
-                return;
-            }
-        };
-        if report.pruned.is_empty() {
-            return;
-        }
-        record.retention = report.pruned;
-        match self.admin.reload().await {
-            Ok(reply) => record.activation.reloads.push(reply),
-            Err(error) => {
-                let text = reason(&error);
-                tracing::warn!(
-                    error = text,
-                    "the server was not told that a superseded release is gone"
-                );
-                record.fail(text);
-            }
-        }
+        })
     }
 
     /// Closes the run: the state, the record, the metrics, and the webhook.
     async fn close(&self, state: &mut State, record: &mut RunRecord, trigger: Trigger) {
         let finished = self.clock.now();
-        // NOTE: an activation is not a synchronisation run, so it never moves
-        // the schedule (no spec governs this: our own design).
-        if trigger != Trigger::Activate {
+        // NOTE: only a synchronisation run moves the schedule (no spec governs this: our own design).
+        if trigger.moves_schedule() {
             state.last_run = Some(finished);
         }
+        self.config
+            .activation
+            .as_str()
+            .clone_into(&mut record.activation.mode);
+        record.activation.staged = state.pending.len();
         if let Err(error) = state.write(&self.config.state_file()) {
             let text = reason(&error);
             tracing::error!(error = text, "the state was not written");

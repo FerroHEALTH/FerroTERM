@@ -19,6 +19,10 @@ pub enum Outcome {
     Ok,
     /// Something failed; what the server serves is unchanged.
     Failed,
+    /// The run is still going: an import builds after its request answered.
+    Running,
+    /// The run was cancelled before it changed what the server serves.
+    Cancelled,
 }
 
 impl Outcome {
@@ -28,6 +32,8 @@ impl Outcome {
         match self {
             Self::Ok => "ok",
             Self::Failed => "failed",
+            Self::Running => "running",
+            Self::Cancelled => "cancelled",
         }
     }
 }
@@ -44,6 +50,10 @@ pub enum Trigger {
     RunOnce,
     /// `POST /activate` on the service's admin listener.
     Activate,
+    /// `POST /releases` on the service's admin listener.
+    Import,
+    /// `POST /releases/{name}/stop` on the service's admin listener.
+    StopServing,
 }
 
 impl Trigger {
@@ -55,7 +65,16 @@ impl Trigger {
             Self::Manual => "manual",
             Self::RunOnce => "run-once",
             Self::Activate => "activate",
+            Self::Import => "import",
+            Self::StopServing => "stop-serving",
         }
+    }
+
+    /// Whether a run of this trigger moves the schedule: a synchronisation
+    /// does, and an activation, an import or a stop does not.
+    #[must_use]
+    pub const fn moves_schedule(self) -> bool {
+        matches!(self, Self::Schedule | Self::Manual | Self::RunOnce)
     }
 }
 
@@ -329,6 +348,19 @@ pub struct Pruned {
     pub bytes: u64,
 }
 
+/// A release a run took out of the served set.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct Stopped {
+    /// The name of its directory under the index root.
+    pub name: String,
+    /// The code system it was counted under.
+    pub system: String,
+    /// Its version identifier.
+    pub version: Option<String>,
+    /// Where it is kept now that the server no longer reads it.
+    pub kept: PathBuf,
+}
+
 /// Everything one run did.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub struct RunRecord {
@@ -358,6 +390,13 @@ pub struct RunRecord {
     pub bytes_staged: u64,
     /// How many entries the run took.
     pub entries_taken: usize,
+    /// The import this run performs, for a run `POST /releases` started.
+    #[serde(default)]
+    pub import: Option<crate::import::ImportReport>,
+    /// The release this run stopped serving, for a run
+    /// `POST /releases/{name}/stop` started.
+    #[serde(default)]
+    pub stopped: Option<Stopped>,
     /// Everything that went wrong, in the order it happened.
     pub errors: Vec<String>,
 }
@@ -380,8 +419,16 @@ impl RunRecord {
             bytes_used: 0,
             bytes_staged: 0,
             entries_taken: 0,
+            import: None,
+            stopped: None,
             errors: Vec::new(),
         }
+    }
+
+    /// Marks the run cancelled, with `reason` as what happened.
+    pub fn cancel(&mut self, reason: String) {
+        self.outcome = Outcome::Cancelled;
+        self.errors.push(reason);
     }
 
     /// Marks the run failed and records `error` as its reason.
@@ -392,6 +439,9 @@ impl RunRecord {
 
     /// Closes the record at `finished`, filling in the totals.
     pub fn close(&mut self, finished: jiff::Timestamp) {
+        if self.outcome == Outcome::Running {
+            self.outcome = Outcome::Ok;
+        }
         self.finished = finished;
         self.duration_ms = u64::try_from(
             finished
@@ -440,6 +490,7 @@ impl RunRecord {
             bytes_used: self.bytes_used,
             revalidation_findings: self.revalidation.findings.len(),
             revalidation: self.revalidation.statement.clone(),
+            import: self.import.clone(),
             errors: self.errors.clone(),
         }
     }
@@ -479,6 +530,9 @@ pub struct Summary {
     pub revalidation_findings: usize,
     /// What revalidating the deployment's own resources found, in one sentence.
     pub revalidation: String,
+    /// The import the run performs, for a run `POST /releases` started.
+    #[serde(default)]
+    pub import: Option<crate::import::ImportReport>,
     /// Everything that went wrong.
     pub errors: Vec<String>,
 }
@@ -584,6 +638,42 @@ impl RecordStore {
             source,
         })?;
         serde_json::from_str(&text).map_err(|source| RecordError::Parse { path, source })
+    }
+
+    /// The build log of the run `id`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RecordError::BadId`] when the identifier is not one this
+    /// service writes.
+    pub fn log_path(&self, id: &str) -> Result<PathBuf, RecordError> {
+        if !is_identifier(id) {
+            return Err(RecordError::BadId { id: id.to_owned() });
+        }
+        Ok(self.dir.join(format!("{id}.log")))
+    }
+
+    /// Marks every record still running as failed at `now`.
+    ///
+    /// A record says `running` only while its run is going; one the service
+    /// finds so at its start belongs to a process that stopped mid-run.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`RecordStore::read`] and [`RecordStore::write`].
+    pub fn settle_interrupted(&self, now: jiff::Timestamp) -> Result<usize, RecordError> {
+        let mut settled = 0_usize;
+        for id in self.ids()? {
+            let mut record = self.read(&id)?;
+            if record.outcome != Outcome::Running {
+                continue;
+            }
+            record.fail(String::from("the service stopped before the run finished"));
+            record.close(now);
+            self.write(&record)?;
+            settled = settled.saturating_add(1);
+        }
+        Ok(settled)
     }
 
     /// The identifiers of the records held.

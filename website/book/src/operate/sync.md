@@ -124,7 +124,8 @@ code 78 (`EX_CONFIG`, `sysexits(3)`), and `healthcheck` with `not up` and 1.
 | `timezone` | `UTC` | the zone a daily schedule is read in |
 | `build_command` | `ferroterm-build` | the offline build, on `PATH` or by path |
 | `listing_limit` | `64MiB` | the most bytes one listing answer takes, the feed or one page of a FHIR API search; a listing is read into memory to be parsed, so its bound sits far below `download_limit`, which bounds bytes streamed to disk |
-| `download_limit` | `4GiB` | the most bytes one download takes, a data size; a larger item is refused, its partial file removed, and the run record names it |
+| `download_limit` | `4GiB` | the most bytes one download or one imported archive takes, a data size; a larger item is refused, its partial file removed, and the run record names it |
+| `admin_timeout` | `1h` | how long one request to the admin listener may take: an upload to `POST /releases` and a `POST /run` that builds hold their request this long |
 | `[auth]` | on, no issuer | the credentials the admin listener admits (see [The admin listener](#the-admin-listener)); `[auth] post_quantum_only = true` holds every issuer to ML-DSA-44, ML-DSA-65 or ML-DSA-87 (RFC 9964), as on the server |
 | `[nts]` | `url = "https://terminologieserver.nl"`, `timeout = "1h"`, `tls.min_version = "1.2"` (and on the token calls), the realm's issuer, no client | the NTS the add-on calls and the client it authenticates as (see [Credentials](#credentials)) |
 | `[telemetry]` | `auto` format, no export | the console log's `format` and `filter` (`RUST_LOG` sets the filter too), and the OTLP export of the service's metrics, the same section the server reads (see [Telemetry](configuration.md#telemetry)) |
@@ -328,7 +329,7 @@ manifest names.
 
 ## The admin listener
 
-The service binds `listen` and serves six routes:
+The service binds `listen` and serves these routes:
 
 | Route | What it does |
 |---|---|
@@ -336,6 +337,11 @@ The service binds `listen` and serves six routes:
 | `POST /activate` | puts what is staged in front of the server |
 | `GET /runs` | the runs this service performed, newest first |
 | `GET /runs/{id}` | one whole run record |
+| `POST /runs/{id}/cancel` | ends the build of an import and answers its record (see [Importing a release](#importing-a-release)) |
+| `GET /runs/{id}/log` | the build log of a run, as a download |
+| `GET /releases` | the releases the server reads, by code system and newest first, and what waits in staging |
+| `POST /releases` | imports the archive in the body (see [Importing a release](#importing-a-release)) |
+| `POST /releases/{name}/stop` | takes a release out of the served set |
 | `GET /metrics` | the Prometheus exposition |
 | `GET /health`, `GET /health/liveness`, `GET /health/readiness` | the FerroHEALTH health routes ([Health](observability.md#health)) |
 
@@ -383,11 +389,45 @@ sees the findings when the identity provider grants them the product scope
 and lists the sync's audience in the token. A visitor, a reader without the
 scope, or a console with no `[ferroterm.sync]` sees no findings.
 
-`/metrics` carries `ferroterm_sync_runs_total{outcome="ok"|"failed"}`,
+`/metrics` carries `ferroterm_sync_runs_total{outcome="ok"|"failed"|"cancelled"}`,
 `ferroterm_sync_last_run_timestamp_seconds`,
 `ferroterm_sync_entries_taken_total`, `ferroterm_sync_bytes_staged_total`,
 `ferroterm_sync_index_bytes`, and `ferroterm_sync_revalidation_findings` per
 locally authored resource.
+
+## Importing a release
+
+An operator imports a release from a file with `POST /releases`, the archive
+as the request body and four query parameters:
+
+| Parameter | Values |
+|---|---|
+| `lane` | `rf2` for a SNOMED CT RF2 archive, which the offline build turns into a release; `fhir` for one `CodeSystem`, `ValueSet` or `ConceptMap` in JSON |
+| `when` | `stage` to wait for `POST /activate`, `serve` to put it in front of the server at once |
+| `sha256` | the digest the publisher gives, 64 hexadecimal digits |
+| `file` | the file's own name, which the run record carries |
+
+The service streams the body to its `staging` directory and checks the
+digest before anything reads the file: a mismatch answers `422` and nothing
+is built. It then answers `202` with the run record and a `Location` of
+`/runs/{id}`, and the build goes on without the request. The record names
+the steps the import takes (`upload`, `verify`, `build` or `read`, `stage`,
+and `serve` when asked) and the one it has reached, so `GET /runs/{id}`
+follows it. Its outcome reads `running` until it ends `ok`, `failed` or
+`cancelled`. `POST /runs/{id}/cancel` ends the build and removes what it
+wrote; a cancel after the build has finished lets the import run to its end.
+`GET /runs/{id}/log` serves what the offline build wrote.
+
+One run or import holds the service at a time: an import or a stop that
+arrives while another runs is refused with `409`, and a scheduled run waits
+for the import to end. A service that stops during an import marks that
+record failed when it starts again.
+
+`POST /releases/{name}/stop` moves the release `name` out of the index root
+to `retired/` under `staging`, never deleting it, and asks the server to
+reload. The last release of a code system is refused with `409`, so a stop
+never leaves a code system unserved, and a refused reload puts the release
+back. The [problem types](problems.md) list every refusal.
 
 ## What a run record contains
 
@@ -412,6 +452,8 @@ by time. It carries:
   codes were checked, one sentence saying what it found, and a line per local
   code the release made inactive, removed, or left outside its value set;
 - what retention removed and how many bytes the index root uses;
+- for an import, the file, its lane, its size and sha256, the steps it takes and the one it reached, and the release it became;
+- for a stop, the release and where it is kept;
 - every error, in the order it happened.
 
 The summary that `/runs` lists and the webhook receives counts the two kinds

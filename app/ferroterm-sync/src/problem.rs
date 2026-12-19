@@ -19,13 +19,52 @@ pub enum Kind {
     RunNotFound,
     /// `500`: the run records could not be read.
     RecordsUnreadable,
+    /// `409`: another run or import holds the service.
+    RunInProgress,
+    /// `400`: the query of an import is missing or malformed.
+    ImportInvalid,
+    /// `413`: the archive passes `download_limit`.
+    ImportTooLarge,
+    /// `400`: the request body ended before the archive arrived.
+    ImportInterrupted,
+    /// `422`: the archive does not carry the sha256 the request gave.
+    DigestMismatch,
+    /// `422`: the FHIR lane was given no terminology resource with a url and a version.
+    NotAResource,
+    /// `500`: the archive could not be written to staging.
+    UploadUnwritable,
+    /// `409`: the run has ended, so there is nothing to cancel.
+    RunNotRunning,
+    /// `404`: the run built nothing, so it wrote no build log.
+    BuildLogNotFound,
+    /// `404`: no release of that name is under the index root.
+    ReleaseNotFound,
+    /// `409`: stopping the release would leave its code system unserved.
+    LastServedRelease,
+    /// `500`: the index root could not be listed.
+    ReleasesUnreadable,
 }
 
 /// The registry of [`Kind`].
 static REGISTRY: LazyLock<Registry<Kind>> = LazyLock::new(Registry::new);
 
 impl ferroterm_problem::Kind for Kind {
-    const ALL: &[Self] = &[Self::RunNotFound, Self::RecordsUnreadable];
+    const ALL: &[Self] = &[
+        Self::RunNotFound,
+        Self::RecordsUnreadable,
+        Self::RunInProgress,
+        Self::ImportInvalid,
+        Self::ImportTooLarge,
+        Self::ImportInterrupted,
+        Self::DigestMismatch,
+        Self::NotAResource,
+        Self::UploadUnwritable,
+        Self::RunNotRunning,
+        Self::BuildLogNotFound,
+        Self::ReleaseNotFound,
+        Self::LastServedRelease,
+        Self::ReleasesUnreadable,
+    ];
 
     fn definition(self) -> (&'static str, &'static str, StatusCode) {
         match self {
@@ -37,6 +76,66 @@ impl ferroterm_problem::Kind for Kind {
             Self::RecordsUnreadable => (
                 "records-unreadable",
                 "The sync service could not read its run records",
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+            Self::RunInProgress => (
+                "run-in-progress",
+                "Another run or import is in progress",
+                StatusCode::CONFLICT,
+            ),
+            Self::ImportInvalid => (
+                "import-invalid",
+                "The import request is not one the service takes",
+                StatusCode::BAD_REQUEST,
+            ),
+            Self::ImportTooLarge => (
+                "import-too-large",
+                "The archive is larger than the service takes",
+                StatusCode::PAYLOAD_TOO_LARGE,
+            ),
+            Self::ImportInterrupted => (
+                "import-interrupted",
+                "The archive did not arrive whole",
+                StatusCode::BAD_REQUEST,
+            ),
+            Self::DigestMismatch => (
+                "digest-mismatch",
+                "The archive does not carry the given sha256",
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            Self::NotAResource => (
+                "not-a-resource",
+                "The file is not a resource the FHIR lane takes",
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            Self::UploadUnwritable => (
+                "upload-unwritable",
+                "The sync service could not write the archive",
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+            Self::RunNotRunning => (
+                "run-not-running",
+                "The run is not in progress",
+                StatusCode::CONFLICT,
+            ),
+            Self::BuildLogNotFound => (
+                "build-log-not-found",
+                "The run has no build log",
+                StatusCode::NOT_FOUND,
+            ),
+            Self::ReleaseNotFound => (
+                "release-not-found",
+                "The server reads no such release",
+                StatusCode::NOT_FOUND,
+            ),
+            Self::LastServedRelease => (
+                "last-served-release",
+                "The release is the last of its code system",
+                StatusCode::CONFLICT,
+            ),
+            Self::ReleasesUnreadable => (
+                "releases-unreadable",
+                "The sync service could not read the index root",
                 StatusCode::INTERNAL_SERVER_ERROR,
             ),
         }

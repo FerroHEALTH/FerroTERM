@@ -36,7 +36,7 @@ pub struct Metrics {
 }
 
 impl Metrics {
-    /// The instruments on `meter`, empty of samples but the two run outcomes.
+    /// The instruments on `meter`, empty of samples but the run outcomes.
     #[must_use]
     pub fn new(meter: &Meter) -> Self {
         let runs = meter
@@ -60,10 +60,10 @@ impl Metrics {
             .u64_gauge("ferroterm_sync.index_bytes")
             .with_description("The bytes the index root holds after the last run")
             .build();
-        // Both series start at zero, so a dashboard reads a rate from the first
+        // Every outcome series starts at zero, so a dashboard reads a rate from the first
         // scrape instead of waiting for a run to create the series
         // (<https://prometheus.io/docs/practices/instrumentation/#avoid-missing-metrics>).
-        for outcome in [Outcome::Ok, Outcome::Failed] {
+        for outcome in [Outcome::Ok, Outcome::Failed, Outcome::Cancelled] {
             runs.add(0, &[KeyValue::new("outcome", outcome.as_str())]);
         }
         let findings: Arc<Mutex<BTreeMap<String, u64>>> = Arc::default();
