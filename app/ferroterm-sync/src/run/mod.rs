@@ -120,7 +120,7 @@ impl Service {
         match records.settle_interrupted(clock.now()) {
             Ok(0) => {}
             Ok(settled) => {
-                tracing::warn!(settled, "runs the service stopped during are marked failed")
+                tracing::warn!(settled, "runs the service stopped during are marked failed");
             }
             Err(error) => tracing::error!(
                 error = reason(&error),
