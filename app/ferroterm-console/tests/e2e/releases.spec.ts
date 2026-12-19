@@ -60,7 +60,7 @@ test.describe('the releases and the sync runs', () => {
     test('the sync runs list counts what waits to be activated', async ({ page }) => {
         await page.goto('/sync-runs');
         await expect(page.getByRole('heading', { level: 1, name: 'Sync runs' })).toBeVisible();
-        await expect(page.getByText('Waiting to activate').first()).toBeVisible();
+        await expect(page.getByText('Waiting to activate').filter({ visible: true })).toBeVisible();
         await capture(page, 'sync-runs');
     });
 
