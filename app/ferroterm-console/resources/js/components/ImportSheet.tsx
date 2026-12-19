@@ -10,7 +10,11 @@ import {
     FieldDescription,
     FieldError,
     FieldLabel,
+    FileDropzone,
     Input,
+    Progress,
+    ProgressLabel,
+    ProgressValue,
     Sheet,
     SheetContent,
     SheetDescription,
@@ -52,7 +56,7 @@ export function ImportSheet({
     const shaError = said('sha256', errors.sha256);
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+            <SheetContent size="xl" className="overflow-y-auto">
                 <form onSubmit={submit} className="flex min-h-full flex-col" noValidate>
                     <SheetHeader>
                         <SheetTitle>{t.title}</SheetTitle>
@@ -76,18 +80,15 @@ export function ImportSheet({
                                 description: t.lanes[lane].description,
                             }))}
                         />
-                        <Field data-invalid={fileError ? true : undefined}>
-                            <FieldLabel htmlFor="import-file">{t.file}</FieldLabel>
-                            <Input
-                                id="import-file"
-                                type="file"
-                                accept={form.data.lane === 'fhir' ? '.json,application/json' : '.zip,application/zip'}
-                                aria-invalid={fileError ? true : undefined}
-                                onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
-                            />
-                            <FieldDescription>{t.fileLine}</FieldDescription>
-                            {fileError ? <FieldError>{fileError}</FieldError> : null}
-                        </Field>
+                        <FileDropzone
+                            label={t.file}
+                            description={t.fileLine}
+                            accept={form.data.lane === 'fhir' ? '.json,application/json' : '.zip,application/zip'}
+                            name="file"
+                            file={form.data.file}
+                            onChange={(file) => form.setData('file', file)}
+                            error={fileError}
+                        />
                         <Field data-invalid={shaError ? true : undefined}>
                             <FieldLabel htmlFor="import-sha256">{t.sha256}</FieldLabel>
                             <Input
@@ -114,15 +115,21 @@ export function ImportSheet({
                             }))}
                         />
                     </div>
-                    <SheetFooter className="mt-auto flex-row items-center gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.progress?.percentage !== undefined && form.processing
-                                ? t.uploading(form.progress.percentage)
-                                : t.start}
-                        </Button>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                            {t.cancel}
-                        </Button>
+                    <SheetFooter className="mt-auto gap-3">
+                        {form.processing ? (
+                            <Progress value={form.progress?.percentage ?? null}>
+                                <ProgressLabel>{t.uploading(form.data.file?.name ?? '')}</ProgressLabel>
+                                <ProgressValue />
+                            </Progress>
+                        ) : null}
+                        <div className="flex flex-row items-center gap-2">
+                            <Button type="submit" disabled={form.processing}>
+                                {t.start}
+                            </Button>
+                            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                                {t.cancel}
+                            </Button>
+                        </div>
                     </SheetFooter>
                 </form>
             </SheetContent>

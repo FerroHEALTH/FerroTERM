@@ -129,6 +129,7 @@ code 78 (`EX_CONFIG`, `sysexits(3)`), and `healthcheck` with `not up` and 1.
 | `[auth]` | on, no issuer | the credentials the admin listener admits (see [The admin listener](#the-admin-listener)); `[auth] post_quantum_only = true` holds every issuer to ML-DSA-44, ML-DSA-65 or ML-DSA-87 (RFC 9964), as on the server |
 | `[nts]` | `url = "https://terminologieserver.nl"`, `timeout = "1h"`, `tls.min_version = "1.2"` (and on the token calls), the realm's issuer, no client | the NTS the add-on calls and the client it authenticates as (see [Credentials](#credentials)) |
 | `[telemetry]` | `auto` format, no export | the console log's `format` and `filter` (`RUST_LOG` sets the filter too), and the OTLP export of the service's metrics, the same section the server reads (see [Telemetry](configuration.md#telemetry)) |
+| `[audit]` | none (kept in memory alone) | the Audit Record Repository every run is sent to, the same table the server reads (see [The audit trail](audit.md)) |
 
 A `[[source]]` entry names the add-on that reads a service and carries that
 add-on's own block:
@@ -342,6 +343,8 @@ The service binds `listen` and serves these routes:
 | `GET /releases` | the releases the server reads, by code system and newest first, and what waits in staging |
 | `POST /releases` | imports the archive in the body (see [Importing a release](#importing-a-release)) |
 | `POST /releases/{name}/stop` | takes a release out of the served set |
+| `GET /audit` | the last 1000 events of the audit trail, newest first, each with its delivery ([The audit trail](audit.md)) |
+| `GET /audit/{id}` | one event of the audit trail |
 | `GET /metrics` | the Prometheus exposition |
 | `GET /health`, `GET /health/liveness`, `GET /health/readiness` | the FerroHEALTH health routes ([Health](observability.md#health)) |
 

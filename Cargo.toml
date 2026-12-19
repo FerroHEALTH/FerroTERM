@@ -132,6 +132,15 @@ ferrohealth-telemetry = { version = "=0.6.5" }
 # alone to the collector unless `[usage_report] min_version` lowers it.
 # 0.9.1 requires rustls 0.23.48. Verified against crates.io on 2026-12-10.
 ferrohealth-usage-report = { version = "=0.10.0" }
+# The IHE audit trail: the DICOM PS3.15 audit message of ITI-20 over syslog
+# with TLS, its spool and its forwarder, the family crate every product
+# audits through. Pinned exactly, as across the family; the trail wraps
+# the spool in an outbox of its own to learn each delivery. Verified against
+# crates.io on 2026-12-19.
+ihe-atna = { version = "=0.50.0", default-features = false }
+# The `Outbox` trait of ihe-atna is an async trait. Verified against
+# crates.io on 2026-12-19.
+async-trait = "0.1.92"
 # The Argon2id hashes of the Basic users the SMART tests configure, the
 # version and features ferrohealth-smart verifies them with. Verified against
 # crates.io on 2026-10-20.
@@ -239,6 +248,7 @@ sct-scg = { path = "crates/sct-scg", version = "0.20.0" }
 fhir-terminology = { path = "crates/fhir-terminology", version = "0.20.0" }
 terminology-syndication = { path = "crates/terminology-syndication", version = "0.20.0" }
 ferroterm-problem = { path = "crates/ferroterm-problem", version = "0.20.0" }
+ferroterm-audit = { path = "crates/ferroterm-audit", version = "0.20.0" }
 # The source add-ons. Path-only and never published; only app/ferroterm-sync
 # may take one (scripts/checks/addon-boundary.sh).
 addon-nts = { path = "addons/nts" }

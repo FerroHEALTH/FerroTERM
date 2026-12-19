@@ -164,7 +164,9 @@ async fn run(config: Config, telemetry: Arc<Telemetry>, started: Instant) -> any
         }
         None => None,
     };
-    let serving = Serving::with_smart(config, Arc::new(state), smart, telemetry);
+    let trail = ferroterm_audit::Trail::start(&config.audit, reload::SERVICE)
+        .context("starting the audit trail (see [audit])")?;
+    let serving = Serving::with_trail(config, Arc::new(state), smart, telemetry, trail);
     // NOTE: dropping the handle detaches the task, which then runs until the
     // process ends (<https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html>).
     let _hangup = tokio::spawn(reload::on_hangup(serving.clone()));
@@ -175,9 +177,11 @@ async fn run(config: Config, telemetry: Arc<Telemetry>, started: Instant) -> any
     )]
     let ci = ferrohealth_usage_report::section::ci_of(|name| std::env::var(name).ok());
     let _usage = serving.start_usage_report(started, ci).await;
+    let serving_trail = Arc::clone(serving.trail());
     let drained = ferroterm_server::serve(listener, admin, serving)
         .await
         .context("serving HTTP")?;
+    serving_trail.stop();
     tracing::info!(?drained, "ferroterm stopped");
     Ok(())
 }

@@ -173,6 +173,7 @@ where
         let interaction = match uri.path() {
             "/reload" => "reload",
             "/usage" => "usage",
+            path if path == "/audit" || path.starts_with("/audit/") => "audit",
             _ => "admin",
         };
         Some(

@@ -14,6 +14,7 @@
     reason = "test assertions"
 )]
 
+mod audit;
 mod batch;
 mod batch_validate;
 mod book_tutorial;

@@ -47,9 +47,10 @@ the process reads once at start, so that still takes a restart. Adding or
 removing a release inside an index root does not, because a reload lists every
 root again.
 
-The admin listener carries `POST /reload` and `GET /usage` (see
-[API usage per client](observability.md#api-usage-per-client)) and answers
-`404` to anything else. Every route on it requires a credential carrying the admin
+The admin listener carries `POST /reload`, `GET /usage` (see
+[API usage per client](observability.md#api-usage-per-client)), and `GET /audit`
+and `GET /audit/{id}` (see [The audit trail](audit.md)), and answers `404` to
+anything else. Every route on it requires a credential carrying the admin
 scope, `[auth] product_scope` (`__ferroterm.admin` when unset), unless `[auth]`
 turns authentication off. Bind it to a loopback or internal
 address (`127.0.0.1:8081`), keep it off the address your clients reach, and

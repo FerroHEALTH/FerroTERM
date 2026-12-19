@@ -42,6 +42,9 @@ use crate::source::ConfiguredSource;
 use crate::state::{Lane, Staged, State};
 use crate::webhook::Webhook;
 use crate::{naming, reason};
+
+/// The service name the audit trail records under.
+const SERVICE: &str = "ferroterm-sync";
 use ferrohealth_health::lifecycle::Lifecycle;
 use ferrohealth_health::registry::Registry;
 use ferrohealth_server::health::Health;
@@ -62,6 +65,9 @@ pub enum ServiceError {
     /// The `[fhir]` endpoint cannot carry the revalidation.
     #[error("the [fhir] endpoint is refused")]
     Fhir(#[source] Box<crate::revalidate::RevalidateError>),
+    /// `[audit]` is refused.
+    #[error("the [audit] table is refused")]
+    Audit(#[from] ferroterm_audit::atna::StartError),
 }
 
 /// One running synchronisation service.
@@ -80,6 +86,8 @@ pub struct Service {
     webhook: Option<Webhook>,
     state: tokio::sync::Mutex<State>,
     running: Arc<tokio::sync::Mutex<()>>,
+    /// The audit trail every run is recorded in.
+    trail: Arc<ferroterm_audit::Trail>,
     imports: std::sync::Mutex<BTreeMap<String, import::Active>>,
     sequence: AtomicU64,
 }
@@ -116,6 +124,7 @@ impl Service {
             .map(FhirClient::new)
             .transpose()
             .map_err(|source| ServiceError::Fhir(Box::new(source)))?;
+        let trail = ferroterm_audit::Trail::start(&config.audit, SERVICE)?;
         let records = RecordStore::new(config.records.clone());
         match records.settle_interrupted(clock.now()) {
             Ok(0) => {}
@@ -145,6 +154,7 @@ impl Service {
             webhook,
             state: tokio::sync::Mutex::new(state),
             running: Arc::new(tokio::sync::Mutex::new(())),
+            trail,
             imports: std::sync::Mutex::new(BTreeMap::new()),
             sequence: AtomicU64::new(0),
         })
@@ -154,6 +164,12 @@ impl Service {
     #[must_use]
     pub const fn config(&self) -> &Config {
         &self.config
+    }
+
+    /// The audit trail every run is recorded in.
+    #[must_use]
+    pub const fn trail(&self) -> &Arc<ferroterm_audit::Trail> {
+        &self.trail
     }
 
     /// The service's own instruments.
@@ -695,6 +711,7 @@ impl Service {
                 "the run record was not written"
             ),
         }
+        self.trail.record(audited(record, trigger)).await;
         self.metrics.recorded(record);
         if let Some(webhook) = self.webhook.as_ref() {
             webhook.deliver(&record.summary()).await;
@@ -710,6 +727,43 @@ impl Service {
                 tracing::warn!(%error, "the index size could not be read");
                 0
             })
+    }
+}
+
+/// The audit event of the closed run `record`, started by `trigger`.
+///
+/// The description names the trigger and the outcome alone: the run record,
+/// which `GET /runs/{id}` answers, carries the reasons.
+fn audited(record: &RunRecord, trigger: Trigger) -> ferroterm_audit::Happened {
+    use ferroterm_audit::{Action, Actor, Happened, Kind, Outcome, Source, Target};
+    let outcome = match record.outcome {
+        crate::record::Outcome::Ok | crate::record::Outcome::Running => Outcome::Success,
+        crate::record::Outcome::Failed | crate::record::Outcome::Cancelled => Outcome::Failed,
+    };
+    let source = match trigger {
+        Trigger::Schedule => Source::Schedule,
+        Trigger::RunOnce => Source::Command,
+        Trigger::Manual | Trigger::Activate | Trigger::Import | Trigger::StopServing => {
+            Source::Admin
+        }
+    };
+    Happened {
+        kind: Kind::SyncRun,
+        action: Action::Execute,
+        outcome,
+        status: None,
+        description: Some(format!(
+            "a {} run that ended {}",
+            trigger.as_str(),
+            record.outcome.as_str()
+        )),
+        actor: Actor::default(),
+        source,
+        target: Target {
+            run: Some(record.id.clone()),
+            ..Target::default()
+        },
+        request_id: None,
     }
 }
 

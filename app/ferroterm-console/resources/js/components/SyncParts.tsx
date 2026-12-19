@@ -1,58 +1,26 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import {
-    Alert,
-    AlertTitle,
-    Button,
-    ConfirmDialog,
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemGroup,
-    ItemMedia,
-    ItemTitle,
-    StatusBadge,
-} from '@ferrohealth/ui';
+import { Alert, AlertTitle, Button, ConfirmDialog, Stepper } from '@ferrohealth/ui';
 import { router, usePage } from '@inertiajs/react';
-import { CheckIcon, CircleDashedIcon, LoaderCircleIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
+import { TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { useConsoleMessages } from '@/lang';
-import { STEP_TONES, refusalText, type StepState, type StepView } from '@/lib/sync';
-
-/** The mark of a step in each state. */
-function StepMark({ state }: Readonly<{ state: StepState }>) {
-    if (state === 'done') return <CheckIcon aria-hidden="true" />;
-    if (state === 'now') return <LoaderCircleIcon aria-hidden="true" className="motion-safe:animate-spin" />;
-    if (state === 'failed') return <XIcon aria-hidden="true" />;
-    return <CircleDashedIcon aria-hidden="true" />;
-}
+import { refusalText, type StepView } from '@/lib/sync';
 
 /** The steps of an import in order, each with where it stands. */
 export function ImportSteps({ steps }: Readonly<{ steps: readonly StepView[] }>) {
     const t = useConsoleMessages().sync;
     return (
-        <ItemGroup role="list" aria-label={t.stepsLabel} className="gap-1">
-            {steps.map((step, index) => (
-                <Item key={step.step} role="listitem" size="sm" variant={step.state === 'now' ? 'outline' : 'default'}>
-                    <ItemMedia variant="icon">
-                        <StepMark state={step.state} />
-                    </ItemMedia>
-                    <ItemContent>
-                        <ItemTitle>
-                            <span className="text-muted-foreground tabular-nums">{index + 1}.</span>
-                            {t.steps[step.step] ?? t.steps.other}
-                        </ItemTitle>
-                    </ItemContent>
-                    <ItemActions>
-                        <StatusBadge tone={STEP_TONES[step.state]}>
-                            {t.stepStates[step.state] ?? step.state}
-                        </StatusBadge>
-                    </ItemActions>
-                </Item>
-            ))}
-        </ItemGroup>
+        <Stepper
+            label={t.stepsLabel}
+            steps={steps.map((step, index) => ({
+                id: `${index}-${step.step}`,
+                title: t.steps[step.step] ?? t.steps.other ?? step.step,
+                state: step.state === 'now' ? 'current' : step.state,
+            }))}
+        />
     );
 }
 

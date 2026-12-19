@@ -31,6 +31,9 @@ use crate::state::refused::{Refused, chain};
 use crate::state::{AppState, LoadError};
 use crate::usage_report;
 
+/// The service name the audit trail records under.
+pub const SERVICE: &str = "ferroterm";
+
 /// The state every request resolves, and the configuration a reload reads
 /// again.
 ///
@@ -66,6 +69,8 @@ struct Inner {
     telemetry: Arc<Telemetry>,
     /// The server's own instruments; they outlive every swap of the served set.
     metrics: Metrics,
+    /// The audit trail; it outlives every swap of the served set.
+    trail: Arc<ferroterm_audit::Trail>,
 }
 
 /// One code system version the served set carries.
@@ -177,6 +182,26 @@ impl Serving {
         smart: Option<Arc<crate::smart::Smart>>,
         telemetry: Arc<Telemetry>,
     ) -> Self {
+        Self::with_trail(
+            config,
+            state,
+            smart,
+            telemetry,
+            ferroterm_audit::Trail::in_memory(SERVICE),
+        )
+    }
+
+    /// The set `state`, guarded by `smart` when the deployment authenticates
+    /// its callers, measured on `telemetry`, recording its writes and
+    /// reloads on `trail`.
+    #[must_use]
+    pub fn with_trail(
+        config: Config,
+        state: Arc<AppState>,
+        smart: Option<Arc<crate::smart::Smart>>,
+        telemetry: Arc<Telemetry>,
+        trail: Arc<ferroterm_audit::Trail>,
+    ) -> Self {
         // A served set exists only once its artifacts are open, so the
         // process serves from here.
         let lifecycle = Lifecycle::default();
@@ -196,8 +221,15 @@ impl Serving {
                 health: Health::new(packages, lifecycle),
                 telemetry,
                 metrics,
+                trail,
             }),
         }
+    }
+
+    /// The audit trail every write and reload is recorded on.
+    #[must_use]
+    pub fn trail(&self) -> &Arc<ferroterm_audit::Trail> {
+        &self.inner.trail
     }
 
     /// The process's OpenTelemetry provider.
@@ -371,6 +403,12 @@ impl FromRef<Serving> for Arc<ferrohealth_usage_report::window::Window> {
     }
 }
 
+impl FromRef<Serving> for Arc<ferroterm_audit::Trail> {
+    fn from_ref(serving: &Serving) -> Self {
+        Arc::clone(serving.trail())
+    }
+}
+
 impl FromRef<Serving> for Arc<crate::client_usage::ClientUsage> {
     fn from_ref(serving: &Serving) -> Self {
         Arc::clone(serving.client_usage())
@@ -383,8 +421,9 @@ impl FromRef<Serving> for Option<Arc<crate::smart::Smart>> {
     }
 }
 
-/// The admin application over `serving`: `POST /reload` and `GET /usage`
-/// ([`crate::client_usage::read`]).
+/// The admin application over `serving`: `POST /reload`, `GET /usage`
+/// ([`crate::client_usage::read`]), and `GET /audit` and `GET /audit/{id}`
+/// ([`ferroterm_audit::admin`]).
 ///
 /// The FHIR listener never carries these routes, so a client of the
 /// terminology API cannot reach them. Every route here requires the admin
@@ -393,11 +432,13 @@ pub fn router(serving: Serving) -> Router {
     let routes = Router::new()
         .route("/reload", post(reload))
         .route("/usage", get(crate::client_usage::read))
+        .route("/audit", get(ferroterm_audit::admin::list))
+        .route("/audit/{id}", get(ferroterm_audit::admin::one))
         // Anything else on the admin listener.
         .fallback(|| async {
             ferroterm_problem::blank(
                 StatusCode::NOT_FOUND,
-                "the admin listener answers POST /reload, GET /usage and the health routes alone",
+                "the admin listener answers POST /reload, GET /usage, GET /audit, GET /audit/{id} and the health routes alone",
             )
         });
     let routes = match serving.smart() {
@@ -413,8 +454,14 @@ pub fn router(serving: Serving) -> Router {
     clippy::disallowed_types,
     reason = "the reload answer is a small JSON document"
 )]
-async fn reload(State(serving): State<Serving>) -> Response {
+async fn reload(State(serving): State<Serving>, extensions: http::Extensions) -> Response {
+    let trail = Arc::clone(serving.trail());
     let rebuilt = tokio::task::spawn_blocking(move || serving.reload()).await;
+    if let Ok(outcome) = &rebuilt {
+        let event =
+            crate::audit::reload(outcome, ferroterm_audit::Source::Admin, Some(&extensions));
+        trail.record(event).await;
+    }
     match rebuilt {
         Ok(Ok(Reloaded { systems, refused })) => (
             StatusCode::OK,
@@ -457,9 +504,13 @@ pub async fn on_hangup(serving: Serving) {
     };
     while signal.recv().await.is_some() {
         tracing::info!("SIGHUP received, reloading the served set");
-        let serving = serving.clone();
-        if let Err(error) = tokio::task::spawn_blocking(move || serving.reload()).await {
-            tracing::error!(%error, "the reload task did not finish");
+        let rebuilding = serving.clone();
+        match tokio::task::spawn_blocking(move || rebuilding.reload()).await {
+            Ok(outcome) => {
+                let event = crate::audit::reload(&outcome, ferroterm_audit::Source::Signal, None);
+                serving.trail().record(event).await;
+            }
+            Err(error) => tracing::error!(%error, "the reload task did not finish"),
         }
     }
 }

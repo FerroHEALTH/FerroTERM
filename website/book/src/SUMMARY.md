@@ -40,6 +40,7 @@
 - [FerroTERM's FHIR extensions](reference/fhir-extensions.md)
 - [Code systems served](evaluate/code-systems.md)
 - [Health, metrics, and request identifiers](operate/observability.md)
+- [The audit trail](operate/audit.md)
 - [Problem types](operate/problems.md)
 - [Usage report](operate/usage-report.md)
 - [What stable means](evaluate/what-stable-means.md)

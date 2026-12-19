@@ -6,7 +6,8 @@
 //!
 //! The same pass counts the request under its FHIR version in the usage
 //! report window, where the request log records its latency, and records it
-//! per client in [`crate::client_usage`]. Only parameters that name a system
+//! per client in [`crate::client_usage`], and records a write on the audit
+//! trail ([`crate::audit`]). Only parameters that name a system
 //! or a code reach the line; free text never does. No specification governs
 //! the line: our own design.
 
@@ -38,9 +39,14 @@ pub async fn record(State(serving): State<Serving>, request: Request, next: Next
     crate::usage_report::count_version(&serving.usage_window(), request.uri().path());
     let fields = named_fields(request.uri().query().unwrap_or(""));
     let pending = Pending::of(&request);
+    let writing = crate::audit::Writing::of(&request);
     let mut response = next.run(request).await;
     if let Some(pending) = pending {
         pending.finish(serving.client_usage(), &mut response);
+    }
+    if let Some(writing) = writing {
+        // Boxed, so the future of a read does not carry the space of a record.
+        Box::pin(serving.trail().record((*writing).answered(&mut response))).await;
     }
     if !fields.is_empty() {
         response.extensions_mut().insert(fields);

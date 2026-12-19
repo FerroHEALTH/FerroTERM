@@ -800,13 +800,6 @@ export const nl: ConsoleMessages = {
             serve: 'Aanbieden',
             other: 'Stap',
         } as Record<string, string>,
-        stepStates: {
-            done: 'Klaar',
-            now: 'Bezig',
-            todo: 'Nog te doen',
-            failed: 'Mislukt',
-            cancelled: 'Afgebroken',
-        } as Record<string, string>,
         stepsLabel: 'Stappen van de import',
         stepOf: (index: number, count: number, step: string) => `Stap ${index} van ${count}, ${step}`,
         lanes: { rf2: 'Release-archief', fhir: 'FHIR-resource', other: 'Anders' } as Record<string, string>,
@@ -890,7 +883,7 @@ export const nl: ConsoleMessages = {
             sha256: 'Schrijf de 64 hexadecimale tekens die de uitgever geeft.',
             file: 'Kies een bestand.',
         } as Record<string, string>,
-        uploading: (percent: number) => `Uploaden, ${percent}%`,
+        uploading: (file: string) => `${file} uploaden`,
     },
     release: {
         served: 'Aangeboden',

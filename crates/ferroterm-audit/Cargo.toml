@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+[package]
+name = "ferroterm-audit"
+description = "The audit trail of FerroTERM's services: IHE ATNA events sent to an Audit Record Repository and the recent ones read on the admin listener"
+version = "0.20.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "README.md"
+# NOTE: unpublished: the trail belongs to the server and the sync service of
+# this workspace and no other project reads it as a crate
+# (.claude/rules/crates-publishing.md). `include` still names the packaged
+# content the lockstep bump rule watches.
+publish = false
+include = ["src/**", "README.md", "LICENSE"]
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+ferrohealth-config.workspace = true
+ferrohealth-server = { workspace = true, features = ["platform-verifier"] }
+ferroterm-problem.workspace = true
+http.workspace = true
+ihe-atna = { workspace = true, features = ["atna"] }
+jiff.workspace = true
+rustls.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "time"] }
+
+[lints]
+workspace = true

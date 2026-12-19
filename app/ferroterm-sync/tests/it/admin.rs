@@ -333,3 +333,70 @@ async fn a_run_identifier_that_is_a_path_is_refused() {
         "a record is read by identifier, never by path: {body}"
     );
 }
+
+// A run is recorded on the audit trail, listed by `GET /audit` and read by
+// id; an id the trail does not keep is a `404` problem (#1893).
+#[tokio::test]
+async fn a_run_is_on_the_audit_trail_and_read_back_by_id() {
+    let harness = Harness::new().await;
+    harness
+        .publish(&[Entry::rf2(
+            "11000146104",
+            "20260930",
+            "2026-09-30T09:00:00Z",
+        )])
+        .await;
+    harness.reloads_with(200).await;
+    harness.accepts_webhooks().await;
+    let service = harness.service(
+        vec![harness.source()],
+        TestClock::new("2026-10-01T03:00:00Z", 0),
+    );
+    let router = ferroterm_sync::admin::router(service);
+    let (status, run) = json(
+        &router,
+        Request::post("/run")
+            .body(Body::empty())
+            .expect("a request"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, trail) = json(
+        &router,
+        Request::get("/audit")
+            .body(Body::empty())
+            .expect("a request"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let events = trail["events"].as_array().expect("events");
+    assert_eq!(events.len(), 1);
+    let event = events.first().expect("the run");
+    assert_eq!(event["kind"], "sync_run");
+    assert_eq!(event["service"], "ferroterm-sync");
+    assert_eq!(event["source"], "admin");
+    assert_eq!(event["target"]["run"], run["id"]);
+    assert_eq!(event["delivery"]["state"], "not_configured");
+
+    let id = event["id"].as_str().expect("an id");
+    let (status, one) = json(
+        &router,
+        Request::get(format!("/audit/{id}"))
+            .body(Body::empty())
+            .expect("a request"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(one["id"], id);
+
+    let (status, missing) = json(
+        &router,
+        Request::get("/audit/no-such-event")
+            .body(Body::empty())
+            .expect("a request"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(missing["status"], 404);
+}

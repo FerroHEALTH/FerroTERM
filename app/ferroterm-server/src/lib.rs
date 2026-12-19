@@ -18,6 +18,7 @@
 #![doc(test(attr(deny(warnings))))]
 
 pub mod artefact;
+pub mod audit;
 pub mod banner;
 pub mod cli;
 pub mod client_usage;

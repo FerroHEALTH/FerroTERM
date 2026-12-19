@@ -108,6 +108,9 @@ pub struct Config {
     pub basic_grants: BasicGrants,
     /// `[usage_report]`: the usage report to `FerroPULSE`.
     pub usage_report: UsageReportSection,
+    /// `[audit]`: the Audit Record Repository every write and reload is
+    /// reported to (`ferroterm_audit::config::AuditSection`).
+    pub audit: ferroterm_audit::config::AuditSection,
 }
 
 /// `[admin]`.
