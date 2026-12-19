@@ -77,7 +77,10 @@ async fn the_overview_reads_the_day_s_calls_the_latest_writes_and_the_waiting_re
     let props = overview(200, 200).await;
     assert_eq!(json!("ready"), props["today"]["state"], "{props}");
     assert_eq!(json!(40), props["today"]["value"]["requests"]);
-    assert_eq!(json!(40), props["today"]["value"]["hourly"][0]["answer"]);
+    assert_eq!(
+        json!({"operation": "lookup", "answered": 36, "refused": 3, "failed": 1}),
+        props["today"]["value"]["operations"][0]
+    );
     let changes = &props["changes"]["value"];
     assert_eq!(
         1,
@@ -85,10 +88,12 @@ async fn the_overview_reads_the_day_s_calls_the_latest_writes_and_the_waiting_re
         "the reload is no change: {props}"
     );
     assert_eq!(json!("shapes"), changes[0]["target"]["id"]);
+    assert_eq!(json!(1), changes[0]["count"]);
     assert_eq!(
         json!("https://terminology.example/CodeSystem/shapes"),
-        props["staged"]["value"][0]["canonical"]
+        props["releases"]["value"]["staged"][0]["canonical"]
     );
+    assert_eq!(json!(2), props["releases"]["value"]["served"]);
 }
 
 #[tokio::test]
@@ -96,12 +101,12 @@ async fn a_usage_read_the_listener_refuses_is_that_part_s_failure_beside_the_oth
     let props = overview(503, 200).await;
     assert_eq!(json!("failed"), props["today"]["state"], "{props}");
     assert_eq!(json!("ready"), props["changes"]["state"]);
-    assert_eq!(json!("ready"), props["staged"]["state"]);
+    assert_eq!(json!("ready"), props["releases"]["state"]);
 }
 
 #[tokio::test]
 async fn a_releases_read_the_sync_service_refuses_is_a_failure_never_an_empty_list() {
     let props = overview(200, 503).await;
-    assert_eq!(json!("failed"), props["staged"]["state"], "{props}");
+    assert_eq!(json!("failed"), props["releases"]["state"], "{props}");
     assert_eq!(json!("ready"), props["today"]["state"]);
 }

@@ -8,6 +8,9 @@ import { capture } from './capture';
 test('the overview reads the server', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+    for (const part of ['Needs attention', 'Requests by operation', 'Services', 'Recent changes']) {
+        await expect(page.getByText(part, { exact: true }).first()).toBeVisible();
+    }
     await capture(page, 'overview');
 });
 

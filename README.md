@@ -79,7 +79,7 @@ that need SNOMED CT, LOINC or ICD in their products without a heavy
 terminology stack, and for terminology teams that edit and publish value
 sets.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/book/src/images/console/overview-dark.png"><img src="website/book/src/images/console/overview.png" alt="The FerroTERM console's Overview: how many code systems, value sets and concept maps the server serves, whether it is up, and each code system it serves with its versions"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="website/book/src/images/console/overview-dark.png"><img src="website/book/src/images/console/overview.png" alt="The FerroTERM console's Overview: four figures for code systems, value sets, concept maps and requests, what needs attention, the day's requests by operation, the server and sync service, and the latest changes"></picture>
 
 ## What it implements
 

@@ -70,7 +70,7 @@ Audit trail), with Settings and Help at the foot of the sidebar.
 
 | Page | Address | What it reads |
 |---|---|---|
-| Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, `/health`, the usage of the last day, the latest writes and what waits to be activated |
+| Overview | `/` | `TerminologyCapabilities`, the counts of value sets and concept maps, `/health`, the usage of the last day by operation, the latest writes and the releases served and waiting |
 | Code systems | `/code-systems`, `/code-system?url=` | `TerminologyCapabilities` and the published `CodeSystem` resources (`_summary=true` where an index serves the system) |
 | Code system editor | `/code-system/edit?url=` | the stored `CodeSystem`, written back with `If-Match` |
 | Concepts | `/concepts`, `/hierarchy` | an inline `ValueSet/$expand` for words and expressions, `CodeSystem/$lookup` for a code, and for a concept its `$lookup` with the `parent` property and its children through `$expand` where the version declares the filter |
