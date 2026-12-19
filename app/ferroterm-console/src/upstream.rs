@@ -5,11 +5,11 @@
 //! [`Exchange`] leaves the console, server to server.
 //!
 //! A path below one of the FHIR roots (`/r4`, `/r4b`, `/r5`, `/r6`) or the
-//! health route goes to the configured FHIR server, `/runs`, `/run`,
-//! `/activate` and `/releases` to the configured sync service's admin
-//! listener, and
-//! `/reload` to the configured server's admin listener; any other path is
-//! refused before a request is sent. A signed-in reader's access token rides every
+//! health route goes to the configured FHIR server, a path below `/sync` (its
+//! runs, releases, settings and audit trail) to the configured sync service's
+//! admin listener, and a path below `/admin` (the reload, the API usage and
+//! the audit trail) to the configured server's admin listener, each without
+//! its prefix; any other path is refused before a request is sent. A signed-in reader's access token rides every
 //! request to either as a bearer credential (RFC 6750 §2.1), so a write is
 //! the reader's own and the server decides what it allows, and the sync
 //! service admits the reader whose token carries its product scope; a
@@ -28,7 +28,8 @@ use http::header::{
 use url::Url;
 
 use crate::fhir::exchange::{
-    ACTIVATE, Answer, Exchange, ExchangeError, Method, RELEASES, RELOAD, RUN, RUNS,
+    ACTIVATE, ADMIN, AUDIT, Answer, Exchange, ExchangeError, Method, RELEASES, RELOAD, RUN, RUNS,
+    SETTINGS, SYNC, USAGE,
 };
 use crate::state::ConsoleState;
 
@@ -46,19 +47,45 @@ pub const BODY_LIMIT: usize = 32 * 1024 * 1024;
 pub enum Target {
     /// The FHIR server: a FHIR root or the health route.
     Fhir,
-    /// The sync service's admin listener.
+    /// The sync service's admin listener, below `/sync`.
     Sync,
-    /// The terminology server's admin listener.
+    /// The terminology server's admin listener, below `/admin`.
     Admin,
 }
 
-/// Where `path` goes, or `None` for a path the console forwards nowhere.
+impl Target {
+    /// The first path segment that names an admin listener's routes.
+    const fn prefix(self) -> Option<&'static str> {
+        match self {
+            Self::Fhir => None,
+            Self::Sync => Some(SYNC),
+            Self::Admin => Some(ADMIN),
+        }
+    }
+
+    /// Whether the listener answers `route`, a path below it with no query.
+    fn answers(self, route: &str) -> bool {
+        let first = route.split('/').next().unwrap_or_default();
+        match self {
+            Self::Fhir => FHIR_ROOTS.contains(&first) || route == HEALTH,
+            Self::Sync => {
+                [RUNS, RELEASES, AUDIT].contains(&first)
+                    || [RUN, ACTIVATE, SETTINGS].contains(&route)
+            }
+            Self::Admin => [RELOAD, USAGE].contains(&route) || first == AUDIT,
+        }
+    }
+}
+
+/// Where `path` goes and the path below that listener's root, or `None` for
+/// a path the console forwards nowhere.
 ///
-/// The path must start with `/`, name a known first segment, and hold no
-/// `..` or `.` segment and no backslash, so a forwarded request never leaves
-/// the root it names.
+/// The path must start with `/`, name a route the listener answers, and hold
+/// no `..` or `.` segment and no backslash, so a forwarded request never
+/// leaves the root it names. A FHIR path goes as it is; `/sync/...` and
+/// `/admin/...` go below their listener's root without the prefix.
 #[must_use]
-pub fn target(path: &str) -> Option<Target> {
+pub fn target(path: &str) -> Option<(Target, &str)> {
     let rest = path.strip_prefix('/')?;
     let (route, _query) = rest.split_once('?').unwrap_or((rest, ""));
     if route.contains('\\')
@@ -68,24 +95,37 @@ pub fn target(path: &str) -> Option<Target> {
     {
         return None;
     }
-    let first = route.split('/').next().unwrap_or_default();
-    if FHIR_ROOTS.contains(&first) || route == HEALTH {
-        Some(Target::Fhir)
-    } else if first == RUNS || first == RELEASES || route == RUN || route == ACTIVATE {
-        Some(Target::Sync)
-    } else if route == RELOAD {
-        Some(Target::Admin)
-    } else {
-        None
+    for listener in [Target::Sync, Target::Admin] {
+        let below = listener
+            .prefix()
+            .and_then(|prefix| rest.strip_prefix(prefix))
+            .and_then(|below| below.strip_prefix('/'));
+        if let Some(below) = below {
+            let (route, _query) = below.split_once('?').unwrap_or((below, ""));
+            return listener.answers(route).then(|| {
+                (
+                    listener,
+                    path.get(listener_start(listener)..).unwrap_or(path),
+                )
+            });
+        }
     }
+    Target::Fhir.answers(route).then_some((Target::Fhir, path))
 }
 
-/// The URL `path` names below `base`, whose path ends in `/`.
+/// Where the path below an admin listener starts in a path naming it: after
+/// `/`, the prefix and its `/`, keeping that last `/`.
+fn listener_start(listener: Target) -> usize {
+    listener.prefix().map_or(0, |prefix| prefix.len() + 1)
+}
+
+/// The URL `path`, which goes to `expected`, names below `base`, whose path
+/// ends in `/`.
 ///
 /// The joined URL is read back: a segment the URL parser resolves as a dot
 /// segment (`%2e%2e` among them, WHATWG URL, path state) could otherwise
 /// climb out of the root `path` named, so the path below `base` must still
-/// name the same target.
+/// name a route of the same listener.
 fn joined(base: &Url, path: &str, expected: Target) -> Result<Url, ExchangeError> {
     let url = base
         .join(path.trim_start_matches('/'))
@@ -94,7 +134,7 @@ fn joined(base: &Url, path: &str, expected: Target) -> Result<Url, ExchangeError
         .path()
         .strip_prefix(base.path())
         .ok_or(ExchangeError::Forbidden)?;
-    if url.origin() != base.origin() || target(&format!("/{below}")) != Some(expected) {
+    if url.origin() != base.origin() || !expected.answers(below) {
         return Err(ExchangeError::Forbidden);
     }
     Ok(url)
@@ -183,7 +223,7 @@ async fn forward(
     exchange: Exchange,
     upload: Option<Upload>,
 ) -> Result<Answer, ExchangeError> {
-    let target = target(&exchange.path).ok_or(ExchangeError::Forbidden)?;
+    let (target, below) = target(&exchange.path).ok_or(ExchangeError::Forbidden)?;
     let ferroterm = &state.settings().ferroterm;
     let upstream = state.upstream();
     let (base, client) = match target {
@@ -199,12 +239,13 @@ async fn forward(
             .zip(upstream.admin.as_ref())
             .ok_or(ExchangeError::NoAdmin)?,
     };
-    let url = joined(base, &exchange.path, target)?;
+    let url = joined(base, below, target)?;
     let method = match exchange.method {
         Method::Get => reqwest::Method::GET,
         Method::Post => reqwest::Method::POST,
         Method::Put => reqwest::Method::PUT,
         Method::Delete => reqwest::Method::DELETE,
+        Method::Patch => reqwest::Method::PATCH,
     };
     let prepare = |mut request: reqwest::RequestBuilder| {
         request = request.header(ACCEPT, exchange.accept.as_str());
@@ -288,7 +329,7 @@ mod tests {
     use super::{Target, target};
 
     #[test]
-    fn only_the_fhir_roots_the_health_route_and_the_runs_are_forwarded() {
+    fn only_the_fhir_roots_the_health_route_and_the_admin_routes_are_forwarded() {
         for path in [
             "/r4/metadata",
             "/r4b/ValueSet?url=http%3A%2F%2Fx",
@@ -296,30 +337,57 @@ mod tests {
             "/r6",
             "/health",
         ] {
-            assert_eq!(Some(Target::Fhir), target(path), "{path}");
+            assert_eq!(Some((Target::Fhir, path)), target(path), "{path}");
         }
-        assert_eq!(Some(Target::Sync), target("/runs/abc"));
-        assert_eq!(Some(Target::Sync), target("/run"));
-        assert_eq!(Some(Target::Sync), target("/activate"));
-        assert_eq!(Some(Target::Sync), target("/releases"));
-        assert_eq!(Some(Target::Sync), target("/releases/snomed-2026/stop"));
-        assert_eq!(Some(Target::Sync), target("/runs/abc/log"));
-        assert_eq!(Some(Target::Admin), target("/reload"));
+        for (path, below) in [
+            ("/sync/runs/abc", "/runs/abc"),
+            ("/sync/run", "/run"),
+            ("/sync/activate", "/activate"),
+            ("/sync/releases", "/releases"),
+            (
+                "/sync/releases/snomed-2026/stop",
+                "/releases/snomed-2026/stop",
+            ),
+            ("/sync/runs/abc/log", "/runs/abc/log"),
+            ("/sync/settings", "/settings"),
+            ("/sync/audit?x=1", "/audit?x=1"),
+            ("/sync/audit/abc", "/audit/abc"),
+        ] {
+            assert_eq!(Some((Target::Sync, below)), target(path), "{path}");
+        }
+        for (path, below) in [
+            ("/admin/reload", "/reload"),
+            ("/admin/usage?hours=168", "/usage?hours=168"),
+            ("/admin/audit", "/audit"),
+            ("/admin/audit/abc", "/audit/abc"),
+        ] {
+            assert_eq!(Some((Target::Admin, below)), target(path), "{path}");
+        }
         for path in [
             "",
             "r4/metadata",
             "/admin",
+            "/sync",
             "/healthz",
+            "/runs",
+            "/reload",
             "/r4/../reload",
             "/r4/./x",
             "/r4\\x",
             "//attacker.example/r4",
             "/metrics",
-            "/run/x",
-            "/reload/x",
-            "/activate/../reload",
-            "/releasesx",
-            "/releases/../reload",
+            "/sync/metrics",
+            "/admin/metrics",
+            "/sync/run/x",
+            "/admin/reload/x",
+            "/sync/activate/../reload",
+            "/sync/releasesx",
+            "/sync/releases/../reload",
+            "/sync/reload",
+            "/admin/runs",
+            "/admin/settings",
+            "/sync/usage",
+            "/syncx/runs",
         ] {
             assert_eq!(None, target(path), "{path}");
         }

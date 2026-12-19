@@ -210,12 +210,21 @@ async fn signed_in_as(
     sync: &MockServer,
     scopes: &[&str],
 ) -> (app::state::ConsoleState, String, Provider) {
+    signed_in_over(&sections(server, sync), scopes).await
+}
+
+/// The console under `settings`, signed in at a fresh provider with
+/// `scopes`.
+pub(crate) async fn signed_in_over(
+    settings: &str,
+    scopes: &[&str],
+) -> (app::state::ConsoleState, String, Provider) {
     let provider = Provider::start().await;
     let oidc = OidcSection {
         scopes: scopes.iter().map(|scope| (*scope).to_owned()).collect(),
         ..provider.oidc()
     };
-    let state = console(Some(oidc), &sections(server, sync)).await;
+    let state = console(Some(oidc), settings).await;
     let session = signed_in(&state, &provider).await;
     (state, session, provider)
 }
@@ -246,7 +255,7 @@ fn post(
     clippy::disallowed_types,
     reason = "the bodies the page sends are JSON on the wire"
 )]
-fn visit(uri: &str, referer: &str, body: &Value, cookies: &[String]) -> Request<Body> {
+pub(crate) fn visit(uri: &str, referer: &str, body: &Value, cookies: &[String]) -> Request<Body> {
     post(
         uri,
         referer,

@@ -9,6 +9,7 @@ use crate::fhir::error::FhirError;
 use crate::fhir::outcome::{IssueLine, Outcome};
 use crate::fhir::terminology::SystemCard;
 
+pub(crate) mod audit;
 pub(crate) mod code_system;
 pub(crate) mod composer;
 pub(crate) mod concept;
@@ -17,7 +18,9 @@ pub(crate) mod history;
 pub(crate) mod listing;
 pub(crate) mod map_editor;
 pub(crate) mod operation;
+pub(crate) mod server;
 pub(crate) mod sync;
+pub(crate) mod usage;
 pub(crate) mod value_set;
 
 /// The product the shell names: FerroTERM and the version of this build.

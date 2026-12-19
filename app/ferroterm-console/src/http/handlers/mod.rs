@@ -8,6 +8,7 @@
 //! are the typed view models of [`crate::view`]. A read that fails becomes
 //! that part's failure, never an empty value.
 
+pub(crate) mod audit;
 pub(crate) mod auth;
 pub(crate) mod code_system_editor;
 pub(crate) mod code_systems;
@@ -21,7 +22,9 @@ pub(crate) mod operations;
 pub(crate) mod overview;
 pub(crate) mod preferences;
 pub(crate) mod releases;
+pub(crate) mod server;
 pub(crate) mod sync_runs;
+pub(crate) mod usage;
 pub(crate) mod value_set_editor;
 pub(crate) mod value_sets;
 

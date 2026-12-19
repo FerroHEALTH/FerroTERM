@@ -259,8 +259,21 @@ pub(crate) async fn record(
     Extension(held): Extension<Held>,
     Query(named): Query<Named>,
 ) -> laravel::Result<Download> {
-    match client(&state, &held).run_record(&named.id).await {
-        Ok(record) => Ok(Download::new(format!("{}.json", named.id), record.text)),
+    let read = client(&state, &held).run_record(&named.id).await;
+    json_download(&named.id, read.map(|record| record.text))
+}
+
+/// The JSON document `read` answered, as the download `{id}.json`.
+///
+/// # Errors
+///
+/// A read the service refused goes back with the problem named as `record`.
+pub(crate) fn json_download(
+    id: &str,
+    read: Result<String, FhirError>,
+) -> laravel::Result<Download> {
+    match read {
+        Ok(text) => Ok(Download::new(format!("{id}.json"), text)),
         Err(error) => {
             let said = sync_refusal(&error);
             invalid!(record => said);
