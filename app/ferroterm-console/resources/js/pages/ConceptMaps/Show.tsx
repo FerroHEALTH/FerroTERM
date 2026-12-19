@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    JsonBlock,
     Alert,
     AlertTitle,
     AppLink,
@@ -378,27 +379,15 @@ function JsonTab({ map }: Readonly<{ map: ConceptMap }>) {
         URL.revokeObjectURL(href);
     };
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t.tabs.json}</CardTitle>
-                <div className="col-start-2 row-span-2 row-start-1 flex gap-2 self-start justify-self-end">
-                    <CopyButton text={map.json} label={t.copy} />
-                    <Button variant="outline" size="sm" onClick={download}>
-                        <DownloadIcon aria-hidden="true" />
-                        {t.download}
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent>
-                <pre
-                    tabIndex={0}
-                    aria-label={t.tabs.json}
-                    className="max-h-[36rem] overflow-auto rounded-md bg-muted p-3 text-xs"
-                >
-                    {map.json}
-                </pre>
-            </CardContent>
-        </Card>
+        <div className="flex flex-col gap-2">
+            <div className="flex justify-end">
+                <Button variant="outline" size="sm" onClick={download}>
+                    <DownloadIcon aria-hidden="true" />
+                    {t.download}
+                </Button>
+            </div>
+            <JsonBlock label={t.tabs.json} text={map.json} />
+        </div>
     );
 }
 
