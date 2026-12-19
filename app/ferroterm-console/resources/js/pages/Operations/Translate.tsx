@@ -124,7 +124,12 @@ function Matches({
 }: Readonly<{ asked: Asked; request: string; answer: Translated; maps: MapChoice[] }>) {
     const t = useConsoleMessages().translate;
     const [open, setOpen] = useState(false);
-    const mapName = (url: string | null) => (url ? (maps.find((map) => map.url === url)?.name ?? url) : '–');
+    // A server names the map it used as a canonical, often with `|version` after it.
+    const mapName = (canonical: string | null) => {
+        if (!canonical) return '–';
+        const url = canonical.split('|')[0];
+        return maps.find((map) => map.url === url)?.name ?? canonical;
+    };
     const used = new Set([...answer.usedMaps, ...answer.matches.flatMap((found) => (found.map ? [found.map] : []))]);
     return (
         <Card>
@@ -166,16 +171,18 @@ function Matches({
                                             (found.code ?? '–')
                                         )}
                                     </TableCell>
-                                    <TableCell className="whitespace-normal">
+                                    <TableCell className="min-w-48 whitespace-normal">
                                         {found.noMap ? t.noMap : (found.display ?? '–')}
                                     </TableCell>
-                                    <TableCell>{found.systemName ?? found.system ?? '–'}</TableCell>
+                                    <TableCell className="whitespace-normal break-all">
+                                        {found.systemName ?? found.system ?? '–'}
+                                    </TableCell>
                                     <TableCell>
                                         {found.relationship
                                             ? (t.relationships[found.relationship] ?? found.relationship)
                                             : '–'}
                                     </TableCell>
-                                    <TableCell>{mapName(found.map)}</TableCell>
+                                    <TableCell className="whitespace-normal break-all">{mapName(found.map)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

@@ -118,6 +118,18 @@ function VersionPicker({ choice, props }: Readonly<{ choice: SystemChoice; props
     );
 }
 
+/**
+ * Whether row `index` is open: an ancestor is, the current concept is when a child row follows it and is a leaf
+ * (`undefined`, no toggle) when none does, and a child row is closed, since its own children are not read.
+ */
+function opened(rows: TreeRow[], index: number): boolean | undefined {
+    const row = rows[index];
+    if (!row) return undefined;
+    if (row.open) return true;
+    if (!row.current) return false;
+    return (rows[index + 1]?.depth ?? -1) > row.depth ? true : undefined;
+}
+
 /** The hierarchy around the concept: its path, its siblings where the server lists them, its children. */
 function Tree({
     rows,
@@ -135,7 +147,7 @@ function Tree({
                     label: row.display ?? row.code,
                     href: conceptHref(system, row.code, version),
                     depth: row.depth,
-                    open: row.open || (row.current && (rows[index + 1]?.depth ?? -1) > row.depth),
+                    open: opened(rows, index),
                     current: row.current,
                 }))}
                 onToggle={(code) => router.visit(conceptHref(system, code, version), { preserveScroll: true })}
