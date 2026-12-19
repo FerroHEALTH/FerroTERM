@@ -12,8 +12,10 @@ use crate::fhir::terminology::SystemCard;
 pub(crate) mod code_system;
 pub(crate) mod composer;
 pub(crate) mod concept;
+pub(crate) mod concept_map;
 pub(crate) mod history;
 pub(crate) mod listing;
+pub(crate) mod map_editor;
 pub(crate) mod operation;
 pub(crate) mod value_set;
 

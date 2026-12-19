@@ -244,14 +244,34 @@ pub(crate) struct Record {
 /// What `GET /records` answers.
 #[derive(Debug, Serialize)]
 pub(crate) struct Records {
-    /// The records whose name holds the words, code systems first.
+    /// The records whose name holds the words: code systems, then value
+    /// sets, then concept maps.
     records: Vec<Record>,
+}
+
+/// What a record's page is addressed by.
+#[derive(Debug, Clone, Copy)]
+enum Key {
+    /// The canonical, as a code system's page takes it.
+    Url,
+    /// The logical id, as a value set's and a concept map's page take it.
+    Id,
+}
+
+impl Key {
+    /// The query parameter it rides in.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Url => "url",
+            Self::Id => "id",
+        }
+    }
 }
 
 /// How many records of each type the command menu lists.
 const RECORDS_PER_TYPE: usize = 5;
 
-/// `GET /records?q=`: the code systems and value sets whose name or
+/// `GET /records?q=`: the code systems, value sets and concept maps whose name or
 /// canonical holds the words, for the command menu.
 ///
 /// # Errors
@@ -272,44 +292,43 @@ pub(crate) async fn records(
     }
     let fhir = client(&state, &held);
     let version = Preferences::of(&request).fhir_version;
-    let (systems, value_sets) = tokio::join!(
+    let (systems, value_sets, concept_maps) = tokio::join!(
         fhir.published_names(version, CODE_SYSTEM),
-        fhir.published_names(version, VALUE_SET)
+        fhir.published_names(version, VALUE_SET),
+        fhir.published_names(version, CONCEPT_MAP)
     );
     let refused = |_error: FhirError| laravel::abort(502);
-    let holds = |text: &str| text.to_lowercase().contains(&words);
     let mut records = Vec::new();
-    for listed in NamedSearch::listed(&systems.map_err(refused)?)
-        .into_iter()
-        .filter(|listed| holds(&listed.label) || holds(&listed.url))
-        .take(RECORDS_PER_TYPE)
-    {
-        records.push(Record {
-            kind: CODE_SYSTEM,
-            title: listed.label,
-            href: format!(
-                "/code-system?{}",
-                url::form_urlencoded::Serializer::new(String::new())
-                    .append_pair("url", &listed.url)
-                    .finish()
-            ),
-        });
-    }
-    for listed in NamedSearch::listed(&value_sets.map_err(refused)?)
-        .into_iter()
-        .filter(|listed| holds(&listed.label) || holds(&listed.url))
-        .take(RECORDS_PER_TYPE)
-    {
-        records.push(Record {
-            kind: VALUE_SET,
-            title: listed.label,
-            href: format!(
-                "/value-set?{}",
-                url::form_urlencoded::Serializer::new(String::new())
-                    .append_pair("id", &listed.id)
-                    .finish()
-            ),
-        });
+    for (named, kind, page, key) in [
+        (systems, CODE_SYSTEM, "/code-system", Key::Url),
+        (value_sets, VALUE_SET, "/value-set", Key::Id),
+        (concept_maps, CONCEPT_MAP, "/concept-map", Key::Id),
+    ] {
+        records.extend(
+            NamedSearch::listed(&named.map_err(refused)?)
+                .into_iter()
+                .filter(|listed| {
+                    listed.label.to_lowercase().contains(&words)
+                        || listed.url.to_lowercase().contains(&words)
+                })
+                .take(RECORDS_PER_TYPE)
+                .map(|listed| Record {
+                    kind,
+                    href: format!(
+                        "{page}?{}",
+                        url::form_urlencoded::Serializer::new(String::new())
+                            .append_pair(
+                                key.name(),
+                                match key {
+                                    Key::Url => &listed.url,
+                                    Key::Id => &listed.id,
+                                }
+                            )
+                            .finish()
+                    ),
+                    title: listed.label,
+                }),
+        );
     }
     Ok(Json(Records { records }))
 }

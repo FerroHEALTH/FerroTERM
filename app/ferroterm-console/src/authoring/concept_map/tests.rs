@@ -63,6 +63,7 @@ fn a_target_without_a_relationship_is_refused() {
     assert_eq!(
         draft.problems(FhirVersion::R4B),
         vec![Problem::RelationshipMissing {
+            group: 0,
             element: String::from("red"),
             code: String::from("vermilion"),
         }],
@@ -115,7 +116,7 @@ fn a_group_that_names_only_one_system_is_refused() {
     assert!(
         draft
             .problems(FhirVersion::R4B)
-            .contains(&Problem::GrouplessSystems),
+            .contains(&Problem::GrouplessSystems { group: 0 }),
         "a group maps between two systems, so one of them is not enough"
     );
 }
@@ -134,6 +135,7 @@ fn no_map_and_a_target_are_exclusive_on_a_version_that_defines_no_map() {
     assert_eq!(
         draft.problems(FhirVersion::R5),
         vec![Problem::MappedAndUnmapped {
+            group: 0,
             element: String::from("red"),
         }],
         "a code cannot both map to nothing and map to something"
@@ -320,6 +322,7 @@ fn a_relationship_the_version_requires_a_comment_on_is_refused_uncommented() {
     assert_eq!(
         draft.problems(FhirVersion::R4B),
         vec![Problem::CommentRequired {
+            group: 0,
             element: String::from("red"),
             code: String::from("vermilion"),
             relationship: String::from("narrower"),
@@ -385,7 +388,7 @@ fn a_group_with_no_code_is_refused() {
     assert!(
         draft
             .problems(FhirVersion::R5)
-            .contains(&Problem::GroupWithoutCodes),
+            .contains(&Problem::GroupWithoutCodes { group: 0 }),
         "`ConceptMap.group.element` is 1..* in every served version"
     );
 }
@@ -395,18 +398,21 @@ fn every_problem_reads_as_a_sentence() {
     for problem in [
         Problem::NoCanonical,
         Problem::NoStatus,
-        Problem::GrouplessSystems,
-        Problem::GroupWithoutCodes,
+        Problem::GrouplessSystems { group: 0 },
+        Problem::GroupWithoutCodes { group: 0 },
         Problem::CommentRequired {
+            group: 0,
             element: String::from("red"),
             code: String::from("vermilion"),
             relationship: String::from("narrower"),
         },
         Problem::RelationshipMissing {
+            group: 0,
             element: String::from("red"),
             code: String::from("vermilion"),
         },
         Problem::MappedAndUnmapped {
+            group: 0,
             element: String::from("red"),
         },
     ] {

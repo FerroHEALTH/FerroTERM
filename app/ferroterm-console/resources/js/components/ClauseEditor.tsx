@@ -1,20 +1,11 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import {
-    Button,
-    Field,
-    FieldLabel,
-    Input,
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@ferrohealth/ui';
-import { PlusIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
+import { Button, Field, FieldLabel, Input } from '@ferrohealth/ui';
+import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId } from 'react';
 
+import { Picker, Remove } from '@/components/FormControls';
 import { useConsoleMessages } from '@/lang';
 
 /** One code a clause names (`view::composer::ConceptForm`). */
@@ -42,57 +33,6 @@ export type ComposeSystem = {
 
 /** One published value set a clause can draw in. */
 export type Offered = { url: string; name: string };
-
-/** The value a select holds for "none", which a Select item cannot carry as an empty string. */
-const NONE = '\u0000';
-
-/** A select over `items`, with "none" as its first item when `none` names it. */
-function Picker({
-    id,
-    value,
-    items,
-    none,
-    label,
-    onChange,
-}: Readonly<{
-    id?: string;
-    value: string;
-    items: { value: string; label: string }[];
-    none?: string;
-    label?: string;
-    onChange: (value: string) => void;
-}>) {
-    const all = none === undefined ? items : [{ value: NONE, label: none }, ...items];
-    const known = all.some((item) => item.value === (value || NONE));
-    const shown = known ? all : [...all, { value, label: value }];
-    return (
-        <Select
-            items={shown}
-            value={value || NONE}
-            onValueChange={(next: string | null) => next !== null && onChange(next === NONE ? '' : next)}
-        >
-            <SelectTrigger id={id} aria-label={label} className="w-full">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {shown.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-/** A small button that removes one row, named for a screen reader. */
-function Remove({ label, onClick }: Readonly<{ label: string; onClick: () => void }>) {
-    return (
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={label} onClick={onClick}>
-            <XIcon aria-hidden="true" />
-        </Button>
-    );
-}
 
 /**
  * One include or exclude of the composer: the code system and version it reads, the value sets it

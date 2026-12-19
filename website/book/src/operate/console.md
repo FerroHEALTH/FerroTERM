@@ -49,15 +49,25 @@ with every parameter in the address, so a run can be linked and reloaded.
 The result lists each output parameter, the request to copy, and the
 answer as JSON. A refusal is drawn as the server's `OperationOutcome`.
 
+**Concept maps** lists every `ConceptMap` the server serves with the code
+systems it maps between and how many mappings it holds. A concept map's
+page lists its mappings by source code and relationship, draws them as a
+graph from source codes to target codes, and shows the resource as JSON.
+With the `user/ConceptMap.cud` scope you edit a stored one group by group:
+a target with no relationship, or a relationship that needs a comment in
+the FHIR version you read, is named on its row before the save, and a save
+someone overtook keeps your draft. A delete asks you to type the map's
+name first.
+
 **Translate** runs `ConceptMap/$translate` from a code system and a code,
 optionally to one target system or through one concept map, and lists each
 match with its relationship and the map it came from.
 
-The command menu (`Ctrl K` or `⌘ K`) finds the code systems and value sets
-whose name or canonical holds what you type, beside the pages.
+The command menu (`Ctrl K` or `⌘ K`) finds the code systems, value sets and
+concept maps whose name or canonical holds what you type, beside the pages.
 
-The concept map pages, the releases and sync runs, and the server, usage
-and audit pages are built next, in that order.
+The releases and sync runs, and the server, usage and audit pages are
+built next, in that order.
 
 ## Running it
 
