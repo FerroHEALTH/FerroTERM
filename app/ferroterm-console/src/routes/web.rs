@@ -20,8 +20,8 @@ use crate::http::handlers::{
     hierarchy, history, operations, overview, preferences, releases, sync_runs, value_set_editor,
     value_sets,
 };
-use laravel::http::middleware::{LimitUploads, Timeout};
 use laravel::auth::Authenticate;
+use laravel::http::middleware::{LimitUploads, Timeout};
 
 /// Registers every `web` route.
 pub(crate) fn routes(route: &mut Router) {
