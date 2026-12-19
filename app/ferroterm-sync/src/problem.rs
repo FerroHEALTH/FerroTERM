@@ -84,6 +84,10 @@ impl ferroterm_problem::Kind for Kind {
         Self::SettingsUnwritable,
     ];
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per problem type, the registry as one table"
+    )]
     fn definition(self) -> (&'static str, &'static str, StatusCode) {
         match self {
             Self::RunNotFound => (
