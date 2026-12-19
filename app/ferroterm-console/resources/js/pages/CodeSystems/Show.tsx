@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    JsonBlock,
     AppLink,
     Badge,
     Button,
@@ -287,21 +288,15 @@ function CodeSystemView({ system }: Readonly<{ system: CodeSystem }>) {
                         </Card>
                     </TabsContent>
                     <TabsContent value="json">
-                        <Card>
-                            <CardContent>
-                                {system.json ? (
-                                    <pre
-                                        tabIndex={0}
-                                        aria-label={t.tabs.json}
-                                        className="max-h-[36rem] overflow-auto rounded-md bg-muted p-3 text-xs"
-                                    >
-                                        {system.json}
-                                    </pre>
-                                ) : (
+                        {system.json ? (
+                            <JsonBlock label={t.tabs.json} text={system.json} />
+                        ) : (
+                            <Card>
+                                <CardContent>
                                     <EmptyState icon={<BracesIcon aria-hidden="true" />} title={t.noJson} />
-                                )}
-                            </CardContent>
-                        </Card>
+                                </CardContent>
+                            </Card>
+                        )}
                     </TabsContent>
                 </Tabs>
                 <DetailsCard system={system} />

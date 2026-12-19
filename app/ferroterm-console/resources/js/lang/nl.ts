@@ -510,7 +510,6 @@ export const nl: ConsoleMessages = {
         unmappedCount: (n: number) => (n === 1 ? '1 broncode' : `${n} broncodes`),
         updated: 'Bijgewerkt',
         none: 'Geen',
-        copy: 'Kopiëren',
         download: 'Downloaden',
         relationships: {
             relatedto: 'Gerelateerd aan',

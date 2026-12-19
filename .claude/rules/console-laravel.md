@@ -218,7 +218,7 @@ build --ssr`), `ssr` (`node bootstrap/ssr/app.js`), `types:check` (`tsc
 `test:e2e` (`playwright test`). No queue script in a console. Every
 dependency is an exact version, read from the registry the day it is added,
 `@ferrohealth/ui` included; the lockfile and `npm ci --ignore-scripts`
-install it (the kit's `versions_guard.sh` holds the pins).
+install it (the kit's `console_pins_guard.sh` holds the pins).
 
 **`laravel dev`** starts the server, a queue worker and Vite; Rust, Cargo or
 `.env` edits rebuild and restart, the browser reloads once the server is

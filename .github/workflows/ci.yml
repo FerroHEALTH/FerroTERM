@@ -377,7 +377,7 @@ jobs:
       # (FerroUI's agent kit).
       - name: console-pins
         if: ${{ !cancelled() }}
-        run: bash .claude/hooks/versions_guard.sh --all
+        run: bash .claude/hooks/console_pins_guard.sh --all
       # fuzz-pins: the fuzz crate is its own workspace, so the root pins never
       # reach it; this keeps every pin it shares with the root table, and the
       # one locked copy of each, on the workspace's version.

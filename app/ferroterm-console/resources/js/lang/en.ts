@@ -500,7 +500,6 @@ export const en = {
         unmappedCount: (n: number) => (n === 1 ? '1 source code' : `${n} source codes`),
         updated: 'Updated',
         none: 'None',
-        copy: 'Copy',
         download: 'Download',
         relationships: {
             relatedto: 'Related to',
