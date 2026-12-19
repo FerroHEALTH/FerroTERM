@@ -233,7 +233,7 @@ impl Entry {
 }
 
 /// The lowercase hexadecimal form of a digest.
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     use core::fmt::Write as _;
 
     let mut out = String::with_capacity(bytes.len() * 2);

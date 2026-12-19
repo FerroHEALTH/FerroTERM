@@ -51,6 +51,18 @@ admin listeners carries `Cache-Control: no-store`.
 | [`reload-failed`](#reload-failed) | `500` | The server could not rebuild its served set. |
 | [`run-not-found`](#run-not-found) | `404` | The sync service holds no such run. |
 | [`records-unreadable`](#records-unreadable) | `500` | The sync service could not read its run records. |
+| [`run-in-progress`](#run-in-progress) | `409` | Another run or import is in progress. |
+| [`import-invalid`](#import-invalid) | `400` | The import request is not one the service takes. |
+| [`import-too-large`](#import-too-large) | `413` | The archive is larger than the service takes. |
+| [`import-interrupted`](#import-interrupted) | `400` | The archive did not arrive whole. |
+| [`digest-mismatch`](#digest-mismatch) | `422` | The archive does not carry the given sha256. |
+| [`not-a-resource`](#not-a-resource) | `422` | The file is not a resource the FHIR lane takes. |
+| [`upload-unwritable`](#upload-unwritable) | `500` | The sync service could not write the archive. |
+| [`run-not-running`](#run-not-running) | `409` | The run is not in progress. |
+| [`build-log-not-found`](#build-log-not-found) | `404` | The run has no build log. |
+| [`release-not-found`](#release-not-found) | `404` | The server reads no such release. |
+| [`last-served-release`](#last-served-release) | `409` | The release is the last of its code system. |
+| [`releases-unreadable`](#releases-unreadable) | `500` | The sync service could not read the index root. |
 
 ## `unauthenticated`
 
@@ -94,3 +106,75 @@ The sync service could not read its run records from its `records`
 directory. Title: "The sync service could not read its run records". The
 service log names the file and the reason; check the directory's
 permissions and free space.
+
+## `run-in-progress`
+
+`POST /releases` or `POST /releases/{name}/stop` arrived while another run
+or import holds the sync service. Title: "Another run or import is in
+progress". `GET /runs` shows the run that is going; send the request again
+once it has ended.
+
+## `import-invalid`
+
+`POST /releases` carries no `lane`, `when`, `sha256` or `file`, or one of
+them is not a value the service takes: `lane` is `rf2` or `fhir`, `when` is
+`stage` or `serve`, `sha256` is 64 hexadecimal digits and `file` is a name
+with no path. Title: "The import request is not one the service takes".
+
+## `import-too-large`
+
+The archive passes `download_limit`. Title: "The archive is larger than the
+service takes". The partial file is removed and the run record says so.
+Raise `download_limit` if the release is genuine.
+
+## `import-interrupted`
+
+The request body ended before the whole archive arrived. Title: "The
+archive did not arrive whole". The partial file is removed; send the
+archive again.
+
+## `digest-mismatch`
+
+The archive does not carry the sha256 the request gave. Title: "The archive
+does not carry the given sha256". Nothing is built and the file is removed.
+Check the digest the publisher gives against the file you sent.
+
+## `not-a-resource`
+
+The FHIR lane was given a file that is not a `CodeSystem`, `ValueSet` or
+`ConceptMap` in JSON carrying a `url` and a `version`. Title: "The file is
+not a resource the FHIR lane takes".
+
+## `upload-unwritable`
+
+The sync service could not write the archive under its `staging`
+directory. Title: "The sync service could not write the archive". The run
+record and the service log name the cause; check the volume's free space.
+
+## `run-not-running`
+
+`POST /runs/{id}/cancel` names a run that has ended. Title: "The run is not
+in progress". Only an import that is still building can be cancelled.
+
+## `build-log-not-found`
+
+`GET /runs/{id}/log` names a run that built nothing, so it wrote no build
+log. Title: "The run has no build log".
+
+## `release-not-found`
+
+`POST /releases/{name}/stop` names no release under the index root. Title:
+"The server reads no such release". `GET /releases` lists the releases it
+reads.
+
+## `last-served-release`
+
+`POST /releases/{name}/stop` names the only release of its code system the
+server reads. Title: "The release is the last of its code system". Import
+or activate another release of the code system first.
+
+## `releases-unreadable`
+
+The sync service could not list its `index_root`. Title: "The sync service
+could not read the index root". The service log names the cause; check the
+directory's permissions.

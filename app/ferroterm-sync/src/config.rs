@@ -119,8 +119,13 @@ pub struct Config {
     /// The offline build binary, found on `PATH` when it is a bare name.
     pub build_command: PathBuf,
     /// The most bytes one download takes, a data size such as `4GiB`: a
-    /// larger item is refused, its partial file removed.
+    /// larger item is refused, its partial file removed. It bounds an archive
+    /// uploaded to `POST /releases` too.
     pub download_limit: ByteSize,
+    /// How long one request to the admin listener may take, a duration such
+    /// as `1h`: an upload to `POST /releases` and a `POST /run` that builds
+    /// both hold their request this long.
+    pub admin_timeout: Duration,
     /// The most bytes one listing answer takes: the feed, or one page of a
     /// FHIR API search. A listing is parsed in memory, so this bound is far
     /// below `download_limit`, which bounds bytes streamed to disk.
@@ -176,6 +181,9 @@ impl Default for Config {
             // leave room for growth and stop a runaway body well before a
             // staging volume fills.
             download_limit: ByteSize::from_gib(4),
+            // An archive of a few gigabytes over a slow link, or a build of a
+            // national edition, takes the better part of an hour.
+            admin_timeout: Duration::from_hours(1),
             // A national feed or a page of 500 search summaries runs to a few
             // megabytes; 64 MiB leaves room and bounds the memory a listing holds.
             listing_limit: ByteSize::from_mib(64),

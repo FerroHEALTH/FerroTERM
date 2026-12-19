@@ -101,7 +101,7 @@ async fn run_once(config: Config, telemetry: Arc<Telemetry>) -> ExitCode {
             }
             match record.outcome {
                 Outcome::Ok => ExitCode::SUCCESS,
-                Outcome::Failed => ExitCode::FAILURE,
+                Outcome::Failed | Outcome::Running | Outcome::Cancelled => ExitCode::FAILURE,
             }
         }
         Err(error) => {

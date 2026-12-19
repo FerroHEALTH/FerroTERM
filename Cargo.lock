@@ -1761,6 +1761,7 @@ dependencies = [
  "ferrohealth-telemetry",
  "ferroterm-problem",
  "ferroterm-testkit",
+ "http-body-util",
  "jiff",
  "opentelemetry",
  "reqwest",
@@ -2222,6 +2223,7 @@ dependencies = [
  "http",
  "http-body",
  "pin-project-lite",
+ "tokio",
 ]
 
 [[package]]
