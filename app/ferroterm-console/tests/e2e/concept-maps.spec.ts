@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import { expect, test } from '@playwright/test';
+
+import { capture } from './capture';
+import { OPERATOR } from './operator';
+
+/** The invented taxonomy the server loads from `e2e/fixtures/codesystems`. */
+const TAXONOMY = 'https://ferroterm.eu/fhir/CodeSystem/e2e-taxonomy';
+
+/** The invented target system the loaded map maps to. */
+const TARGET = 'https://ferroterm.eu/fhir/CodeSystem/e2e-taxonomy-target';
+
+/** An invented concept map the screens store through the server's REST API, so the editor has one to open. */
+const SERVER = 'http://127.0.0.1:18080/r4b/ConceptMap/e2e-editable-map';
+
+/** The editable concept map, as a page of the server's own REST API stores it. */
+const editable = {
+    resourceType: 'ConceptMap',
+    id: 'e2e-editable-map',
+    url: 'https://ferroterm.eu/fhir/ConceptMap/e2e-editable-map',
+    name: 'E2eEditableMap',
+    title: 'Editable map',
+    status: 'draft',
+    publisher: 'Example Hospital',
+    group: [
+        {
+            source: TAXONOMY,
+            target: TARGET,
+            element: [
+                { code: 'ba-branch', target: [{ code: 'ta-branch', equivalence: 'equivalent' }] },
+                { code: 'cb-leaf', target: [{ code: 'ta-second', equivalence: 'wider' }] },
+            ],
+        },
+    ],
+};
+
+test('the concept maps list', async ({ page }) => {
+    await page.goto('/concept-maps');
+    await expect(page.getByRole('heading', { level: 1, name: 'Concept maps' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /A shaped map out of the taxonomy/ })).toBeVisible();
+    await capture(page, 'concept-maps');
+});
+
+test('a loaded concept map, its mappings, graph and JSON', async ({ page }, info) => {
+    await page.goto('/concept-map?id=e2e-taxonomy-map');
+    await expect(page.getByRole('heading', { level: 1, name: 'A shaped map out of the taxonomy' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /ca-leaf/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try translate' })).toBeVisible();
+    await capture(page, 'concept-map');
+    await page.goto('/concept-map?id=e2e-taxonomy-map&tab=graph');
+    await expect(page.getByText('Mapped to', { exact: true })).toBeVisible();
+    // The phone draws the graph as its list; the canvas is the wider layout.
+    if (info.project.name !== 'phone') {
+        await expect(page.locator('.react-flow__node').first()).toBeVisible();
+    }
+    await capture(page, 'concept-map-graph');
+    await page.goto('/concept-map?id=e2e-taxonomy-map&tab=json');
+    await expect(page.locator('pre')).toContainText('e2e-taxonomy-map');
+    await capture(page, 'concept-map-json');
+});
+
+test.describe('signed in', () => {
+    test.use({ storageState: OPERATOR });
+
+    test.beforeEach(async ({ request }) => {
+        const stored = await request.put(SERVER, {
+            headers: { 'content-type': 'application/fhir+json' },
+            data: editable,
+        });
+        expect(stored.ok()).toBe(true);
+    });
+
+    test('a stored concept map offers its edits', async ({ page }) => {
+        await page.goto('/concept-map?id=e2e-editable-map');
+        await expect(page.getByRole('heading', { level: 1, name: 'Editable map' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Edit mappings' })).toBeVisible();
+        await capture(page, 'concept-map-stored');
+    });
+
+    test('the editor opens the stored map one row per target', async ({ page }) => {
+        await page.goto('/concept-map/edit?id=e2e-editable-map');
+        await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable map' })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Target code, row 2' })).toHaveValue('ta-second');
+        await expect(page.getByText(/errors? to fix/)).toHaveCount(0);
+        await capture(page, 'concept-map-editor');
+    });
+
+    test('a target without a relationship is named on its row', async ({ page }) => {
+        await page.goto('/concept-map/edit?id=e2e-editable-map');
+        await page.getByRole('button', { name: 'Add a mapping' }).click();
+        await page.getByRole('textbox', { name: 'Source code, row 3' }).fill('ca-leaf');
+        await page.getByRole('textbox', { name: 'Target code, row 3' }).fill('ta-first');
+        await page.getByRole('button', { name: /^Save/ }).click();
+        await expect(page.getByRole('alert').filter({ hasText: 'This target has no relationship' })).toBeVisible();
+        // The capture shows the form at rest, not the Save button under the pointer.
+        await page.mouse.move(0, 0);
+        await capture(page, 'concept-map-editor-invalid');
+    });
+
+    test('a new concept map opens with no error before any input', async ({ page }) => {
+        await page.goto('/concept-map/new');
+        await expect(page.getByRole('heading', { level: 1, name: 'New concept map' })).toBeVisible();
+        await expect(page.getByText(/errors? to fix/)).toHaveCount(0);
+        await capture(page, 'concept-map-new');
+    });
+
+    test('the delete asks for the name first', async ({ page }) => {
+        await page.goto('/concept-map?id=e2e-editable-map');
+        await page.getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Delete…' }).click();
+        const dialog = page.getByRole('alertdialog');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('button', { name: 'Delete concept map' })).toBeDisabled();
+        await capture(page, 'concept-map-delete', { fullPage: false });
+    });
+});

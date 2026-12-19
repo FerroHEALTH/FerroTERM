@@ -19,7 +19,7 @@ use crate::fhir::compose::{Draft, Preview};
 use crate::fhir::error::FhirError;
 use crate::fhir::exchange::{Exchange, Method};
 use crate::fhir::expansion::ExpandedValueSet;
-use crate::fhir::searchset::{Found, SearchFilter};
+use crate::fhir::searchset::Found;
 use crate::fhir::version::FhirVersion;
 use crate::fhir::write::{History, Stored, Written, if_match};
 use crate::url::RequestUrl;
@@ -312,31 +312,42 @@ impl FhirClient {
         self.get_answer(version, &url).await
     }
 
-    /// Reads the `ConceptMap` one root holds for a canonical, for authoring.
+    /// Reads one stored `ConceptMap` by its id, for authoring.
     ///
-    /// The resource comes back as the server sent it, for the reason
-    /// [`FhirClient::authored`] records: an update replaces the whole resource
-    /// (<https://hl7.org/fhir/R4B/http.html#update>), so an element the editor
-    /// does not draw still has to reach the server again.
+    /// The resource comes back whole, as the draft's base: an update
+    /// replaces the whole resource (<https://hl7.org/fhir/R4B/http.html#update>),
+    /// so an element the editor does not draw still has to reach the server
+    /// again.
     ///
     /// # Errors
     ///
-    /// Returns the variant of [`FhirError`] describing what went wrong. A root
-    /// that holds no such concept map answers `Ok(None)`, which is a different
-    /// answer from a read that failed.
-    pub(crate) async fn authored_map(
+    /// Returns the variant of [`FhirError`] describing what went wrong. An id
+    /// this root does not hold arrives as [`FhirError::Refused`] carrying the
+    /// server's own `OperationOutcome`.
+    pub(crate) async fn map_draft(
         &self,
         version: FhirVersion,
-        canonical: &str,
-    ) -> Result<Option<crate::authoring::concept_map::MapDraft>, FhirError> {
-        let filter = SearchFilter {
-            url: canonical.to_owned(),
-            version: String::new(),
-        };
-        let url = self.search_url(version, CONCEPT_MAP, &filter);
-        let found: Found<crate::authoring::concept_map::MapDraft> =
-            self.get_answer(version, &url).await?;
-        Ok(found.found().into_iter().next().cloned())
+        id: &str,
+    ) -> Result<crate::authoring::concept_map::MapDraft, FhirError> {
+        self.get_answer(version, &self.resource_url(version, CONCEPT_MAP, id))
+            .await
+    }
+
+    /// Reads one version of a stored `ConceptMap`, for authoring: the
+    /// version a draft was opened on, which a save writes its fields over
+    /// (<https://hl7.org/fhir/R4B/http.html#vread>).
+    ///
+    /// # Errors
+    ///
+    /// Returns the variant of [`FhirError`] describing what went wrong.
+    pub(crate) async fn map_draft_version(
+        &self,
+        version: FhirVersion,
+        id: &str,
+        version_id: &str,
+    ) -> Result<crate::authoring::concept_map::MapDraft, FhirError> {
+        let url = self.version_read_url(version, CONCEPT_MAP, id, version_id);
+        self.get_answer(version, &url).await
     }
 
     /// The address one version of one resource is read from.

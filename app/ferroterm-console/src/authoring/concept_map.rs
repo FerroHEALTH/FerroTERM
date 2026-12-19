@@ -40,11 +40,13 @@ use crate::said::{Msg, Said};
 /// <https://hl7.org/fhir/R5/conceptmap.html>).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Dialect {
-    /// The value set whose codes that element admits.
-    ///
-    /// The control offers what the served root expands this to, so a root that
-    /// admits another code offers it without a new build.
+    /// The value set that element is bound to, `required` in every version.
     pub(crate) relationship_value_set: &'static str,
+    /// The codes of that value set as the version publishes it, which the
+    /// editor offers
+    /// (<https://hl7.org/fhir/R4B/valueset-concept-map-equivalence.html>,
+    /// <https://hl7.org/fhir/R5/valueset-concept-map-relationship.html>).
+    pub(crate) relationships: &'static [&'static str],
     /// Whether the version defines `element.noMap`.
     pub(crate) no_map: bool,
     /// The relationship codes whose target the version requires a comment on.
@@ -74,6 +76,29 @@ const EQUIVALENCE_VALUE_SET: &str = "http://hl7.org/fhir/ValueSet/concept-map-eq
 /// The value set `ConceptMap.group.element.target.relationship` is bound to.
 const RELATIONSHIP_VALUE_SET: &str = "http://hl7.org/fhir/ValueSet/concept-map-relationship";
 
+/// The codes of `concept-map-equivalence` in R4 and R4B.
+const EQUIVALENCES: &[&str] = &[
+    "relatedto",
+    "equivalent",
+    "equal",
+    "wider",
+    "subsumes",
+    "narrower",
+    "specializes",
+    "inexact",
+    "unmatched",
+    "disjoint",
+];
+
+/// The codes of `concept-map-relationship` in R5 and the R6 ballot.
+const RELATIONSHIPS: &[&str] = &[
+    "related-to",
+    "equivalent",
+    "source-is-narrower-than-target",
+    "source-is-broader-than-target",
+    "not-related-to",
+];
+
 /// How `version` spells a concept map.
 pub(crate) fn dialect(version: FhirVersion) -> Dialect {
     match version {
@@ -82,6 +107,7 @@ pub(crate) fn dialect(version: FhirVersion) -> Dialect {
         // (<https://hl7.org/fhir/R4B/conceptmap.html>).
         FhirVersion::R4 | FhirVersion::R4B => Dialect {
             relationship_value_set: EQUIVALENCE_VALUE_SET,
+            relationships: EQUIVALENCES,
             no_map: false,
             comment_required: &["narrower", "inexact"],
             draft_excuses_comment: false,
@@ -93,12 +119,14 @@ pub(crate) fn dialect(version: FhirVersion) -> Dialect {
         // (<https://hl7.org/fhir/6.0.0-snapshot1/conceptmap.html>).
         FhirVersion::R5 => Dialect {
             relationship_value_set: RELATIONSHIP_VALUE_SET,
+            relationships: RELATIONSHIPS,
             no_map: true,
             comment_required: &["source-is-broader-than-target", "not-related-to"],
             draft_excuses_comment: true,
         },
         FhirVersion::R6 => Dialect {
             relationship_value_set: RELATIONSHIP_VALUE_SET,
+            relationships: RELATIONSHIPS,
             no_map: true,
             comment_required: &[],
             draft_excuses_comment: true,
@@ -209,15 +237,23 @@ pub(crate) enum Problem {
     /// `ConceptMap.status` is mandatory.
     NoStatus,
     /// A group states no source or no target system.
-    GrouplessSystems,
+    GrouplessSystems {
+        /// The group, by its place in the map.
+        group: usize,
+    },
     /// A group carries no code, which every version makes 1..* mandatory.
-    GroupWithoutCodes,
+    GroupWithoutCodes {
+        /// The group, by its place in the map.
+        group: usize,
+    },
     /// A target carries no relationship, which every version makes mandatory.
     ///
     /// R4 and R4B make `target.equivalence` 1..1 and R5 and R6 make
     /// `target.relationship` 1..1, so a target without one is refused whichever
     /// root it is sent to.
     RelationshipMissing {
+        /// The group, by its place in the map.
+        group: usize,
         /// The source code whose target is unstated.
         element: String,
         /// The target code that carries no relationship.
@@ -228,6 +264,8 @@ pub(crate) enum Problem {
     /// `cmd-1` is an error on R4, R4B and R5, and the R6 ballot demoted it to
     /// a warning, so this is never raised there.
     CommentRequired {
+        /// The group, by its place in the map.
+        group: usize,
         /// The source code whose target is uncommented.
         element: String,
         /// The target code that carries no comment.
@@ -241,6 +279,8 @@ pub(crate) enum Problem {
     /// carries one is saying both things at once
     /// (<https://hl7.org/fhir/R5/conceptmap.html>).
     MappedAndUnmapped {
+        /// The group, by its place in the map.
+        group: usize,
         /// The source code that says both.
         element: String,
     },
@@ -274,12 +314,13 @@ impl Problem {
         match self {
             Self::NoCanonical => Said::of(Msg::ConceptMapNeedsCanonicalBeforeCan),
             Self::NoStatus => Said::of(Msg::ConceptMapNeedsPublicationStatus),
-            Self::GrouplessSystems => Said::of(Msg::EveryGroupNamesSystemMapsFrom),
-            Self::GroupWithoutCodes => Said::of(Msg::EveryGroupCarriesLeastOneCode),
+            Self::GrouplessSystems { .. } => Said::of(Msg::EveryGroupNamesSystemMapsFrom),
+            Self::GroupWithoutCodes { .. } => Said::of(Msg::EveryGroupCarriesLeastOneCode),
             Self::CommentRequired {
                 element,
                 code,
                 relationship,
+                ..
             } => Said::with(
                 Msg::TargetFhirVersionRequiresCommentTarget,
                 [
@@ -288,11 +329,11 @@ impl Problem {
                     ("relationship", relationship.clone()),
                 ],
             ),
-            Self::RelationshipMissing { element, code } => Said::with(
+            Self::RelationshipMissing { element, code, .. } => Said::with(
                 Msg::TargetStatesNoRelationshipSourceWhich,
                 [("code", code.clone()), ("element", element.clone())],
             ),
-            Self::MappedAndUnmapped { element } => Said::with(
+            Self::MappedAndUnmapped { element, .. } => Said::with(
                 Msg::MarkedMappingNothingCarriesTargetWell,
                 [("element", element.clone())],
             ),
@@ -348,9 +389,9 @@ impl MapDraft {
         // `cmd-1` excuses a draft map on R5 and R6
         // (<https://hl7.org/fhir/R5/conceptmap.html>).
         let excused = dialect.draft_excuses_comment && self.status.trim() == DRAFT;
-        for group in &self.groups {
+        for (at, group) in self.groups.iter().enumerate() {
             if group.source.trim().is_empty() || group.target.trim().is_empty() {
-                found.push(Problem::GrouplessSystems);
+                found.push(Problem::GrouplessSystems { group: at });
             }
             let coded: Vec<&MapElement> = group
                 .elements
@@ -359,7 +400,7 @@ impl MapDraft {
                 .collect();
             // `ConceptMap.group.element` is 1..* in every served version.
             if coded.is_empty() {
-                found.push(Problem::GroupWithoutCodes);
+                found.push(Problem::GroupWithoutCodes { group: at });
             }
             for element in coded {
                 let mapped: Vec<&MapTarget> = element
@@ -369,6 +410,7 @@ impl MapDraft {
                     .collect();
                 if dialect.no_map && element.no_map && !mapped.is_empty() {
                     found.push(Problem::MappedAndUnmapped {
+                        group: at,
                         element: element.code.clone(),
                     });
                 }
@@ -376,6 +418,7 @@ impl MapDraft {
                     let relationship = target.relationship.trim();
                     if relationship.is_empty() {
                         found.push(Problem::RelationshipMissing {
+                            group: at,
                             element: element.code.clone(),
                             code: target.code.clone(),
                         });
@@ -384,6 +427,7 @@ impl MapDraft {
                         && dialect.comment_required.contains(&relationship)
                     {
                         found.push(Problem::CommentRequired {
+                            group: at,
                             element: element.code.clone(),
                             code: target.code.clone(),
                             relationship: relationship.to_owned(),

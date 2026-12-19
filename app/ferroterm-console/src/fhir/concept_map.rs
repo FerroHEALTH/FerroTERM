@@ -28,6 +28,8 @@ pub(crate) struct PublishedConceptMap {
     id: Option<String>,
     /// `meta.versionId`, which a resource written through the API carries.
     version_id: Option<String>,
+    /// `meta.lastUpdated`, when the server stamped one.
+    last_updated: Option<String>,
     /// `ConceptMap.url`.
     url: Option<String>,
     /// `ConceptMap.version`.
@@ -112,6 +114,21 @@ impl PublishedConceptMap {
     /// `None` for one the deployment loaded, which has no write path.
     pub(crate) fn stored(&self) -> Option<&str> {
         named(self.version_id.as_deref())
+    }
+
+    /// Who published it, when it says.
+    pub(crate) fn publisher(&self) -> Option<&str> {
+        named(self.publisher.as_deref())
+    }
+
+    /// The description, when it carries one.
+    pub(crate) fn description(&self) -> Option<&str> {
+        named(self.description.as_deref())
+    }
+
+    /// When the server last wrote it, when it stamped the time.
+    pub(crate) fn updated(&self) -> Option<&str> {
+        named(self.last_updated.as_deref())
     }
 
     /// The publication status, when it declared one.
@@ -304,6 +321,11 @@ macro_rules! reads_concept_map {
                         .as_ref()
                         .and_then(|meta| meta.version_id.as_ref())
                         .and_then(|id| id.value.clone()),
+                    last_updated: self
+                        .meta
+                        .as_ref()
+                        .and_then(|meta| meta.last_updated.as_ref())
+                        .and_then(|at| at.value.clone()),
                     url: self.url.as_ref().and_then(|url| url.value.clone()),
                     version: text(self.version.as_ref()),
                     name: text(self.name.as_ref()),

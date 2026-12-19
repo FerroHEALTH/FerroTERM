@@ -24,10 +24,10 @@ use laravel::validation::invalid;
 use serde::Deserialize;
 
 use crate::app::STATUS;
-use crate::auth::{Abilities, Operator};
+use crate::auth::Operator;
 use crate::authoring::history::{Subject, Support, open, restore};
 use crate::fhir::error::FhirError;
-use crate::http::handlers::client;
+use crate::http::handlers::{client, may_change, refusal};
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
 use crate::view::Part;
@@ -88,15 +88,6 @@ pub(crate) struct Shown {
     /// The version compared with the current one.
     #[serde(default)]
     at: Option<String>,
-}
-
-/// Whether `abilities` may change a resource of `resource_type`.
-const fn may_change(abilities: Abilities, resource_type: ResourceType) -> bool {
-    match resource_type {
-        ResourceType::CodeSystem => abilities.edit_code_systems,
-        ResourceType::ValueSet => abilities.edit_value_sets,
-        ResourceType::ConceptMap => abilities.edit_concept_maps,
-    }
 }
 
 /// `GET /history/resource?type=&id=&at=`: one resource's versions.
@@ -210,9 +201,6 @@ pub(crate) async fn store(
 /// The page again with a restore's refusal named by the status the server
 /// answered, or `unreachable` when it did not answer.
 fn refused(error: &FhirError) -> laravel::Result<Redirect> {
-    let said = error.status().map_or_else(
-        || String::from("unreachable"),
-        |status| status.as_u16().to_string(),
-    );
+    let said = refusal(error);
     invalid!(restore => said);
 }
