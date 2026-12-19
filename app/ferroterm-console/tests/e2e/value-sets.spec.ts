@@ -24,7 +24,7 @@ function editable(title: string) {
         publisher: 'Example Hospital',
         compose: {
             include: [
-                { system: TAXONOMY, filter: [{ property: 'concept', op: 'is-a', value: 'ca' }] },
+                { system: TAXONOMY, filter: [{ property: 'concept', op: 'is-a', value: 'ba-branch' }] },
                 { system: TAXONOMY, concept: [{ code: 'cb-leaf' }] },
             ],
             exclude: [{ system: TAXONOMY, concept: [{ code: 'ca-leaf' }] }],
@@ -66,15 +66,17 @@ test.describe('signed in', () => {
     test('a stored value set offers its edits', async ({ page }) => {
         await page.goto('/value-set?id=e2e-editable-vs');
         await expect(page.getByRole('heading', { level: 1, name: 'Editable example' })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Edit definition' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Edit definition' })).toBeVisible();
         await capture(page, 'value-set-stored');
     });
 
     test('the composer and its preview', async ({ page }) => {
         await page.goto('/value-set/edit?id=e2e-editable-vs');
         await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
-        await expect(page.getByText(/codes?, not saved/)).toBeVisible();
+        const preview = page.getByRole('region', { name: 'Preview' });
+        await expect(preview).toHaveAttribute('data-state', 'done');
         await capture(page, 'value-set-composer');
+        await expect(preview.getByText('cb-leaf')).toBeVisible();
     });
 
     test('a clause that breaks vsd-3 is named on the clause', async ({ page }) => {
@@ -88,7 +90,7 @@ test.describe('signed in', () => {
 
     test('a new value set from a concept', async ({ page }) => {
         await page.goto(`/hierarchy?system=${encodeURIComponent(TAXONOMY)}&code=ca-leaf`);
-        await page.getByRole('link', { name: 'Add to a value set' }).click();
+        await page.getByRole('button', { name: 'Add to a value set' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'New value set' })).toBeVisible();
         await expect(page.getByRole('textbox', { name: 'Code 1' })).toHaveValue('ca-leaf');
         await capture(page, 'value-set-new');
