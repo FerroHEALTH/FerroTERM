@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { eventHref, recordHref, subjectOf, type AuditRow } from './audit';
+import { eventHref, pretty, recordHref, subjectOf, type AuditRow } from './audit';
 
 const row: AuditRow = {
     id: '0193-a',
@@ -41,5 +41,15 @@ describe('subjectOf', () => {
 
     it('names nothing for a reload', () => {
         expect(subjectOf({ ...row, target: { resourceType: null, id: null, run: null } }, (id) => id)).toBeNull();
+    });
+});
+
+describe('the event document', () => {
+    it('is laid out two spaces deep', () => {
+        expect(pretty('{"id":"e1","target":{}}')).toBe('{\n  "id": "e1",\n  "target": {}\n}');
+    });
+
+    it('stays as it came when it is no JSON', () => {
+        expect(pretty('not json')).toBe('not json');
     });
 });

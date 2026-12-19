@@ -17,8 +17,8 @@ use crate::auth::ConsoleSession;
 use crate::auth::{ConsolePages, SIGN_IN_PAGE, SIGNED_OUT_PAGE};
 use crate::http::handlers::{
     audit, auth, code_system_editor, code_systems, concept_map_editor, concept_maps, concepts,
-    help, hierarchy, history, operations, overview, preferences, releases, server, sync_runs,
-    usage, value_set_editor, value_sets,
+    help, hierarchy, history, operations, overview, preferences, releases, server, settings,
+    sync_runs, usage, value_set_editor, value_sets,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Timeout};
@@ -59,6 +59,7 @@ pub(crate) fn routes(route: &mut Router) {
     route.get("/sync-run/log", sync_runs::log);
     route.get("/sync-run/record", sync_runs::record);
     route.get("/server", server::show);
+    route.get("/settings", settings::show);
     route.get("/usage", usage::index);
     route.get("/usage/client", usage::show);
     route.get("/audit", audit::index);
@@ -100,6 +101,7 @@ pub(crate) fn routes(route: &mut Router) {
             route
                 .post("/server/reload", server::reload)
                 .middleware(Timeout::after(1.hours()));
+            route.put("/settings", settings::update);
         });
 
     route.fallback(async || laravel::abort(404));
