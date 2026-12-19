@@ -93,7 +93,16 @@ test.describe('signed in', () => {
         await page.getByRole('button', { name: 'Add to a value set' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'New value set' })).toBeVisible();
         await expect(page.getByRole('textbox', { name: 'Code 1' })).toHaveValue('ca-leaf');
+        await expect(page.getByText(/errors? to fix/)).toHaveCount(0);
         await capture(page, 'value-set-new');
+    });
+
+    test('a new value set names its errors only once it is sent', async ({ page }) => {
+        await page.goto('/value-set/new');
+        await expect(page.getByRole('heading', { level: 1, name: 'New value set' })).toBeVisible();
+        await expect(page.getByText(/errors? to fix/)).toHaveCount(0);
+        await page.getByRole('button', { name: 'Create value set' }).click();
+        await expect(page.getByText('2 errors to fix')).toBeVisible();
     });
 
     test('the delete asks for the name first', async ({ page }) => {
