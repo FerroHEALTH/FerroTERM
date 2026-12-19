@@ -5,8 +5,11 @@
 //!
 //! The code systems come from `TerminologyCapabilities`, the counts of
 //! value sets and concept maps from a `_summary=count` search of each, and
-//! the server's state from `/health`. Each read stands alone: one that fails
-//! is drawn as that card's failure while the others draw.
+//! the server's state from `/health`, the calls of the last day from the
+//! admin listener's `GET /usage`, the latest writes from its `GET /audit`, and
+//! the releases waiting to be activated from the sync service. Each read
+//! stands alone: one that fails is drawn as that part's failure while the
+//! others draw.
 
 use axum::extract::Extension;
 use ferrohealth_session::record::Held;
@@ -15,9 +18,11 @@ use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 
 use crate::fhir::searchset::SearchFilter;
+use crate::fhir::sync::audit::Service;
 use crate::http::handlers::client;
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
+use crate::view::overview::{DAY, Today, changes};
 use crate::view::{CodeSystemRow, Part};
 
 /// `GET /`: the overview.
@@ -35,6 +40,11 @@ pub(crate) async fn show(
         fhir.concept_map_search(version, &filter),
         fhir.probe(),
     );
+    let (usage, trail, releases) = tokio::join!(
+        fhir.usage(DAY),
+        fhir.audit(Service::Server),
+        fhir.releases(),
+    );
     let code_systems = Part::of(capabilities.map(|capabilities| {
         capabilities
             .cards()
@@ -50,6 +60,9 @@ pub(crate) async fn show(
             valueSets => Part::of(value_sets.map(|found| found.total)),
             conceptMaps => Part::of(concept_maps.map(|found| found.total)),
             health => health.map(|status| status.as_u16()),
+            today => Part::of(usage.map(|usage| Today::of(&usage))),
+            changes => Part::of(trail.map(changes)),
+            staged => Part::of(releases.map(|releases| releases.staged)),
         },
     )
 }

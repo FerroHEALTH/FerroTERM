@@ -27,7 +27,7 @@ const ADMIN: &[&str] = &["openid", "__ferroterm.admin"];
 const RELOAD_EVENT: &str = "0193e0a1-0000-7000-8000-000000000001";
 
 /// The settings that point the console at `server`, `admin` and `sync`.
-fn sections(server: &MockServer, admin: &MockServer, sync: &MockServer) -> String {
+pub(crate) fn sections(server: &MockServer, admin: &MockServer, sync: &MockServer) -> String {
     format!(
         "{}[ferroterm.sync]\nurl = \"{}/\"\n[ferroterm.admin]\nurl = \"{}/\"\n",
         server_section(server),
@@ -38,7 +38,7 @@ fn sections(server: &MockServer, admin: &MockServer, sync: &MockServer) -> Strin
 
 /// The admin listener's answer to `GET /usage`: one token client and the
 /// anonymous row.
-fn usage() -> Value {
+pub(crate) fn usage() -> Value {
     json!({
         "from": "2026-12-12T10:00:00Z", "to": "2026-12-19T10:00:00Z", "hours": 168,
         "totals": {"requests": 40, "refused": 3, "failed": 1, "p95_ms": 7},
@@ -57,7 +57,7 @@ fn usage() -> Value {
 }
 
 /// The server's reload event.
-fn reload_event() -> Value {
+pub(crate) fn reload_event() -> Value {
     json!({
         "id": RELOAD_EVENT, "recorded": "2026-12-19T08:00:00Z", "service": "ferroterm",
         "kind": "reload", "action": "execute", "outcome": "success", "status": 200,
@@ -77,7 +77,7 @@ fn run_event() -> Value {
 }
 
 /// A problem document of `status`.
-fn problem(status: u16) -> Value {
+pub(crate) fn problem(status: u16) -> Value {
     json!({ "type": "about:blank", "title": "refused", "status": status })
 }
 

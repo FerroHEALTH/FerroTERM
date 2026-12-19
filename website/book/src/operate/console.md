@@ -15,10 +15,14 @@ client can do. The terminology server serves no user interface itself.
 
 ## What it shows
 
-The console opens on the **Overview**: the code systems the server serves,
-with each one's versions and its default, the number of value sets and
-concept maps it holds, and whether it answers. Pages that cannot reach the
-server say so with the address they asked and the server's own words.
+The console opens on the **Overview**. It leads with what needs attention: a
+server that does not answer its health route, and releases that wait to be
+activated. Below are the number of code systems, value sets and concept maps
+the server holds, the requests of the last 24 hours with their p95 latency,
+a chart of those requests by kind of work, the latest writes from the audit
+trail and the code systems served with their versions. Each part reads on
+its own, and a part that cannot be read says so with the address it asked
+and the server's own words.
 
 **Code systems** lists every code system the server declares, and a code
 system's page shows its details, its served versions and the properties it

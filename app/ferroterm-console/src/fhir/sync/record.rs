@@ -366,7 +366,7 @@ pub(crate) struct ServedRelease {
 }
 
 /// One staged item waiting for an activation.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(default)]
 pub(crate) struct Waiting {
     /// Where it came from: a source's name, or `import`.
