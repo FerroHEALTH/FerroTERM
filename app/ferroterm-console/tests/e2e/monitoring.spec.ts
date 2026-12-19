@@ -1,10 +1,19 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { capture } from './capture';
 import { OPERATOR } from './operator';
+
+/** Reloads the served set from the server page, which the audit trail then records. */
+async function reload(page: Page) {
+    await page.getByRole('button', { name: 'Reload the served set' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByText('The server reloaded its served set.')).toBeVisible();
+}
 
 test.describe('the server, its usage and the audit trail', () => {
     test.use({ storageState: OPERATOR });
@@ -12,13 +21,11 @@ test.describe('the server, its usage and the audit trail', () => {
     test('the server page lists the roots and reloads the served set', async ({ page }) => {
         await page.goto('/server');
         await expect(page.getByRole('heading', { level: 1, name: 'Server' })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Open the CapabilityStatement of /r4' })).toBeVisible();
+        await expect(
+            page.getByRole('link', { name: 'Open the CapabilityStatement of /r4', exact: true }),
+        ).toBeVisible();
         await capture(page, 'server');
-        await page.getByRole('button', { name: 'Reload the served set' }).click();
-        const dialog = page.getByRole('alertdialog');
-        await expect(dialog).toBeVisible();
-        await dialog.getByRole('button', { name: 'Reload' }).click();
-        await expect(page.getByText('The server reloaded its served set.')).toBeVisible();
+        await reload(page);
     });
 
     test('the API usage counts the calls and opens a client', async ({ page }) => {
@@ -32,6 +39,8 @@ test.describe('the server, its usage and the audit trail', () => {
     });
 
     test('the audit trail holds the reload and opens it', async ({ page }) => {
+        await page.goto('/server');
+        await reload(page);
         await page.goto('/audit');
         await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();
         await capture(page, 'audit');
