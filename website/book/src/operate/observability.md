@@ -109,6 +109,33 @@ safe to expose to a monitoring network. It is not authenticated: keep it on an
 internal listener or behind the same reverse proxy rules as the rest of the
 server (see [Configuration](configuration.md)).
 
+## API usage per client
+
+`GET /usage` on the admin listener answers who called the FHIR bases, per
+token client and per operation, over the last `hours` hours (1 to 336, 24
+when the query names none). The console's API usage and overview pages read
+it. It needs the admin scope, as every admin route does.
+
+```console
+$ curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" \
+    'http://127.0.0.1:8081/usage?hours=168'
+```
+
+The answer carries the totals, the figures per operation, one row per client
+and one entry per hour. Each set of figures counts the requests, the ones
+answered with a `4xx` (`refused`) and with a `5xx` (`failed`), and
+`p95_ms`, the upper bound of the latency bucket the 95th percentile falls in.
+A client row adds its `top_operation`, `first_seen`, `last_call`, the FHIR
+`versions` it called and the `scopes` its last credential granted.
+
+A client is the `client_id` of a credential the server verified, which it
+does on the routes that change something. Every other request, and every
+request while `[auth]` is off, counts under one `anonymous` row. The record
+keeps no token, no subject and nothing a request named. It lives in memory,
+holds 14 days by the hour and at most 256 named clients (a further client
+counts as `unlisted`), and starts empty after a restart. A query outside 1 to
+336 hours, or with any other parameter, is a `400` problem.
+
 ## Request identifiers
 
 Every response carries `X-Request-Id`, and every request's log line carries

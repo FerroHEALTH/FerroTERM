@@ -100,7 +100,8 @@ pub fn needed(method: &Method, path: &str) -> Option<Need> {
 /// The crate's layer admits a credential whose SMART scope grants the
 /// permission on the type; the `compartment` middleware refuses a grant that
 /// reaches only one patient's compartment; [`Challenge`] writes the body
-/// of a refusal in the format the request asked for.
+/// of a refusal in the format the request asked for; and the client of an
+/// admitted credential goes on the response for [`crate::client_usage`].
 pub fn fhir<S>(router: Router<S>, smart: &Smart, base: &'static str) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -119,6 +120,7 @@ where
         )
     };
     router
+        .layer(axum::middleware::from_fn(crate::client_usage::credit))
         .layer(axum::middleware::from_fn_with_state(
             Arc::new(render.clone()),
             compartment,
@@ -168,10 +170,10 @@ where
         Requirement::Refused
     };
     let classify = move |_: &Method, uri: &Uri, _: &Extensions| {
-        let interaction = if uri.path() == "/reload" {
-            "reload"
-        } else {
-            "admin"
+        let interaction = match uri.path() {
+            "/reload" => "reload",
+            "/usage" => "usage",
+            _ => "admin",
         };
         Some(
             Target::new(interaction, requirement.clone())
