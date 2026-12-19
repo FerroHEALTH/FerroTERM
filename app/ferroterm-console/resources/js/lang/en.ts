@@ -966,7 +966,7 @@ export const en = {
         sha256: 'sha256',
         lane: 'Kind of file',
         when: 'Once built',
-        served: 'Served as',
+        served: 'Built as',
         stopped: (name: string) => `Took ${name} out of the served set.`,
         activationFailed: 'The activation failed, and the server serves what it served before.',
         rolledBack: 'The activation was rolled back.',

@@ -991,7 +991,7 @@ export const nl: ConsoleMessages = {
         sha256: 'sha256',
         lane: 'Soort bestand',
         when: 'Na het bouwen',
-        served: 'Aangeboden als',
+        served: 'Gebouwd als',
         stopped: (name: string) => `Bood ${name} niet langer aan.`,
         activationFailed: 'Het activeren mislukte, en de server biedt aan wat hij eerder aanbood.',
         rolledBack: 'Het activeren is teruggedraaid.',
