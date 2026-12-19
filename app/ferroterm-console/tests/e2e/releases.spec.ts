@@ -38,7 +38,7 @@ test.describe('the releases and the sync runs', () => {
     test('an import from the code systems list stages the file and follows its run', async ({ page }, info) => {
         const file = imported(`e2e-${info.project.name}`);
         await page.goto('/code-systems');
-        await page.getByRole('link', { name: 'Import a release' }).click();
+        await page.getByRole('button', { name: 'Import a release' }).click();
         const sheet = page.getByRole('dialog', { name: 'Import a release' });
         await expect(sheet).toBeVisible();
         await sheet.getByRole('radio', { name: /FHIR resource/ }).check();
@@ -60,7 +60,7 @@ test.describe('the releases and the sync runs', () => {
     test('the sync runs list counts what waits to be activated', async ({ page }) => {
         await page.goto('/sync-runs');
         await expect(page.getByRole('heading', { level: 1, name: 'Sync runs' })).toBeVisible();
-        await expect(page.getByText('Waiting to activate')).toBeVisible();
+        await expect(page.getByText('Waiting to activate').first()).toBeVisible();
         await capture(page, 'sync-runs');
     });
 
