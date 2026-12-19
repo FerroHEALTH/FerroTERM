@@ -441,9 +441,10 @@ next run. The service refuses a key the deployment sets (`409`
 [`setting-fixed`](problems.md#setting-fixed)), a change that leaves settings
 it cannot run under (`422` [`settings-invalid`](problems.md#settings-invalid)),
 a body that is no merge patch of these members (`400`
-[`settings-malformed`](problems.md#settings-malformed)) and another media type
-(`415` [`settings-media-type`](problems.md#settings-media-type)). A refused
-change changes nothing, and every change, made or refused, is an event on
+[`settings-malformed`](problems.md#settings-malformed)), another media type
+(`415` [`settings-media-type`](problems.md#settings-media-type)), and a body
+over 64 KiB (`413` [`settings-too-large`](problems.md#settings-too-large)).
+A refused change changes nothing, and every change, made or refused, is an event on
 the [audit trail](audit.md).
 
 ```sh

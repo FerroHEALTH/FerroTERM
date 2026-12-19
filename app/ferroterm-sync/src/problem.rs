@@ -51,6 +51,8 @@ pub enum Kind {
     SettingsMalformed,
     /// `415`: a settings change is not sent as a JSON Merge Patch.
     SettingsMediaType,
+    /// `413`: a settings change passes the 64 KiB a change is read under.
+    SettingsTooLarge,
     /// `500`: the settings file could not be written.
     SettingsUnwritable,
 }
@@ -78,6 +80,7 @@ impl ferroterm_problem::Kind for Kind {
         Self::SettingsInvalid,
         Self::SettingsMalformed,
         Self::SettingsMediaType,
+        Self::SettingsTooLarge,
         Self::SettingsUnwritable,
     ];
 
@@ -172,6 +175,11 @@ impl ferroterm_problem::Kind for Kind {
                 "settings-media-type",
                 "A settings change is a JSON Merge Patch",
                 StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            ),
+            Self::SettingsTooLarge => (
+                "settings-too-large",
+                "A settings change is larger than the service reads",
+                StatusCode::PAYLOAD_TOO_LARGE,
             ),
             Self::SettingsUnwritable => (
                 "settings-unwritable",
