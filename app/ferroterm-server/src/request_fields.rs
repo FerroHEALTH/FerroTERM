@@ -5,17 +5,18 @@
 //! system and code a request named, as the crate's product fields.
 //!
 //! The same pass counts the request under its FHIR version in the usage
-//! report window; the request log records its latency there. Only parameters that name a system or a code reach the line; free text
-//! never does. No specification governs the line: our own design.
-
-use std::sync::Arc;
+//! report window, where the request log records its latency, and records it
+//! per client in [`crate::client_usage`]. Only parameters that name a system
+//! or a code reach the line; free text never does. No specification governs
+//! the line: our own design.
 
 use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
 use ferrohealth_telemetry::request_log::fields::{LineFields, Token};
 
-use ferrohealth_usage_report::window::Window;
+use crate::client_usage::Pending;
+use crate::reload::Serving;
 
 /// The query parameters that reach the line, and the field each becomes.
 const LOGGED: [(&str, &str); 6] = [
@@ -30,12 +31,17 @@ const LOGGED: [(&str, &str); 6] = [
 /// The longest value a field carries, in characters.
 const MAX_VALUE: usize = 64;
 
-/// Adds the named system and code to the response's line fields, and counts
-/// the request under its FHIR version in the usage window.
-pub async fn record(State(usage): State<Arc<Window>>, request: Request, next: Next) -> Response {
-    crate::usage_report::count_version(&usage, request.uri().path());
+/// Adds the named system and code to the response's line fields, counts the
+/// request under its FHIR version in the usage window, and records it per
+/// client in [`crate::client_usage`].
+pub async fn record(State(serving): State<Serving>, request: Request, next: Next) -> Response {
+    crate::usage_report::count_version(&serving.usage_window(), request.uri().path());
     let fields = named_fields(request.uri().query().unwrap_or(""));
+    let pending = Pending::of(&request);
     let mut response = next.run(request).await;
+    if let Some(pending) = pending {
+        pending.finish(serving.client_usage(), &mut response);
+    }
     if !fields.is_empty() {
         response.extensions_mut().insert(fields);
     }

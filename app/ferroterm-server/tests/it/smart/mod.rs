@@ -38,6 +38,7 @@ mod post_quantum;
 mod scopes;
 mod shape;
 mod tokens;
+mod usage;
 
 pub(super) const COLOURS: &str = "http://ferroterm.test/CodeSystem/colours";
 
