@@ -23,6 +23,7 @@ async-trait.workspace = true
 axum.workspace = true
 ferrohealth-config.workspace = true
 ferrohealth-server = { workspace = true, features = ["platform-verifier"] }
+ferrohealth-smart.workspace = true
 ferroterm-problem.workspace = true
 http.workspace = true
 ihe-atna = { workspace = true, features = ["atna"] }

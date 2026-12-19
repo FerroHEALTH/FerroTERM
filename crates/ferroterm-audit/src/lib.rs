@@ -40,6 +40,8 @@ pub enum Kind {
     Reload,
     /// A run of the sync service.
     SyncRun,
+    /// A change to the sync service's runtime settings.
+    Settings,
 }
 
 /// What the event did to its object, as DICOM PS3.15 A.5.1
@@ -132,6 +134,21 @@ pub struct Actor {
     /// The `client_id` of that credential.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
+}
+
+impl Actor {
+    /// Who `access` names: the subject and the client of a verified
+    /// credential, or no one.
+    #[must_use]
+    pub fn of(access: Option<&ferrohealth_smart::resource::Access>) -> Self {
+        match access {
+            Some(ferrohealth_smart::resource::Access::Caller(caller)) => Self {
+                subject: Some(caller.subject().to_owned()),
+                client_id: caller.client_id().map(str::to_owned),
+            },
+            Some(ferrohealth_smart::resource::Access::Open) | None => Self::default(),
+        }
+    }
 }
 
 impl std::fmt::Debug for Actor {

@@ -204,6 +204,7 @@ impl AdminAuth {
                 "/activate" => "activate",
                 "/metrics" => "metrics",
                 "/releases" => "releases",
+                "/settings" => "settings",
                 _ if path == "/audit" || path.starts_with("/audit/") => "audit",
                 _ if path.ends_with("/cancel") => "cancel",
                 _ if path.ends_with("/stop") => "stop-serving",

@@ -343,6 +343,8 @@ The service binds `listen` and serves these routes:
 | `GET /releases` | the releases the server reads, by code system and newest first, and what waits in staging |
 | `POST /releases` | imports the archive in the body (see [Importing a release](#importing-a-release)) |
 | `POST /releases/{name}/stop` | takes a release out of the served set |
+| `GET /settings` | the runtime settings in force and where each value comes from (see [Runtime settings](#runtime-settings)) |
+| `PATCH /settings` | changes the runtime settings with a JSON Merge Patch |
 | `GET /audit` | the last 1000 events of the audit trail, newest first, each with its delivery ([The audit trail](audit.md)) |
 | `GET /audit/{id}` | one event of the audit trail |
 | `GET /metrics` | the Prometheus exposition |
@@ -397,6 +399,59 @@ scope, or a console with no `[ferroterm.sync]` sees no findings.
 `ferroterm_sync_entries_taken_total`, `ferroterm_sync_bytes_staged_total`,
 `ferroterm_sync_index_bytes`, and `ferroterm_sync_revalidation_findings` per
 locally authored resource.
+
+## Runtime settings
+
+Seven keys are runtime data as well as configuration: `activation`,
+`schedule.every`, `schedule.at`, `timezone`, `retention`, `webhook.url` and
+each source's `systems` and `categories`. A key the deployment sets, in the
+file, a variable or a `--set` argument, stays fixed. A key it leaves at its
+default takes the value an operator gives, and the service keeps that value
+in `settings.json` in its `state` directory, so a restart keeps it.
+
+`GET /settings` answers the values in force and, under `sources`, where each
+one comes from: `default`, `file`, `environment`, `set` or `runtime`. The
+webhook is answered by its scheme, host and port alone, since its path or
+query may carry a secret. A subscription is answered by source name, with
+an empty `systems` list for a source that takes every system.
+
+```json
+{
+  "activation": "manual",
+  "schedule": { "every": null, "at": "02:00" },
+  "timezone": "Europe/Amsterdam",
+  "retention": 2,
+  "webhook": { "url": "https://hooks.example.org" },
+  "subscriptions": {
+    "nts": {
+      "systems": ["http://snomed.info/sct/11000146104"],
+      "categories": ["SCT_RF2_SNAPSHOT", "FHIR_ValueSet"]
+    }
+  },
+  "sources": { "activation": "runtime", "timezone": "file", "...": "default" }
+}
+```
+
+`PATCH /settings` takes a JSON Merge Patch (RFC 7396) sent as
+`application/merge-patch+json`. A member you leave out keeps its value, a
+value sets it, and `null` removes the operator's value so the default
+stands again. The service answers the settings the change leaves in force.
+A new schedule plans the next run at once; the other values apply from the
+next run. The service refuses a key the deployment sets (`409`
+[`setting-fixed`](problems.md#setting-fixed)), a change that leaves settings
+it cannot run under (`422` [`settings-invalid`](problems.md#settings-invalid)),
+a body that is no merge patch of these members (`400`
+[`settings-malformed`](problems.md#settings-malformed)) and another media type
+(`415` [`settings-media-type`](problems.md#settings-media-type)). A refused
+change changes nothing, and every change, made or refused, is an event on
+the [audit trail](audit.md).
+
+```sh
+curl -X PATCH http://127.0.0.1:8181/settings \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/merge-patch+json" \
+  -d '{"activation": "manual", "schedule": {"at": "02:00"}}'
+```
 
 ## Importing a release
 

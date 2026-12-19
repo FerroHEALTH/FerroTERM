@@ -1613,6 +1613,7 @@ dependencies = [
  "axum",
  "ferrohealth-config",
  "ferrohealth-server",
+ "ferrohealth-smart",
  "ferroterm-problem",
  "http",
  "ihe-atna",

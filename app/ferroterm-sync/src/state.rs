@@ -95,7 +95,7 @@ pub enum StateError {
         source: std::io::Error,
     },
     /// The file is not the JSON this service writes.
-    #[error("{path} is not a ferroterm-sync state file")]
+    #[error("{path} is not a file ferroterm-sync wrote")]
     Parse {
         /// The file that did not parse.
         path: PathBuf,
@@ -112,61 +112,62 @@ pub enum StateError {
     },
 }
 
-impl State {
-    /// Reads the state at `path`, answering the empty state when there is none.
-    ///
-    /// A missing file is a service that has never run, which is not a failure.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`StateError::Io`] when the file exists and does not read, and
-    /// [`StateError::Parse`] when it is not the JSON this service writes.
-    pub fn read(path: &Path) -> Result<Self, StateError> {
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(Self::default());
-            }
-            Err(source) => {
-                return Err(StateError::Io {
-                    path: path.to_path_buf(),
-                    source,
-                });
-            }
-        };
-        serde_json::from_str(&text).map_err(|source| StateError::Parse {
-            path: path.to_path_buf(),
-            source,
-        })
-    }
-
-    /// Writes the state to `path`, through a temporary file beside it.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`StateError::Serialize`] when the state does not serialize and
-    /// [`StateError::Io`] when the directory, the temporary file, or the
-    /// rename does not work.
-    pub fn write(&self, path: &Path) -> Result<(), StateError> {
-        let text = serde_json::to_string_pretty(self)
-            .map_err(|source| StateError::Serialize { source })?;
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|source| StateError::Io {
-                path: parent.to_path_buf(),
-                source,
-            })?;
+/// Reads the JSON file at `path`, answering the default when there is none.
+///
+/// A missing state file is a service that has never run, and a missing
+/// settings file one no operator has changed: neither is a failure.
+///
+/// # Errors
+///
+/// Returns [`StateError::Io`] when the file exists and does not read, and
+/// [`StateError::Parse`] when it is not the JSON this service writes.
+pub fn read_json<T: serde::de::DeserializeOwned + Default>(path: &Path) -> Result<T, StateError> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(T::default());
         }
-        let partial = partial_path(path);
-        std::fs::write(&partial, text).map_err(|source| StateError::Io {
-            path: partial.clone(),
+        Err(source) => {
+            return Err(StateError::Io {
+                path: path.to_path_buf(),
+                source,
+            });
+        }
+    };
+    serde_json::from_str(&text).map_err(|source| StateError::Parse {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// Writes `value` as JSON to `path`, through a temporary file beside it.
+///
+/// # Errors
+///
+/// Returns [`StateError::Serialize`] when the value does not serialize and
+/// [`StateError::Io`] when the directory, the temporary file, or the
+/// rename does not work.
+pub fn write_json<T: serde::Serialize>(value: &T, path: &Path) -> Result<(), StateError> {
+    let text =
+        serde_json::to_string_pretty(value).map_err(|source| StateError::Serialize { source })?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|source| StateError::Io {
+            path: parent.to_path_buf(),
             source,
         })?;
-        std::fs::rename(&partial, path).map_err(|source| StateError::Io {
-            path: path.to_path_buf(),
-            source,
-        })
     }
+    let partial = partial_path(path);
+    std::fs::write(&partial, text).map_err(|source| StateError::Io {
+        path: partial.clone(),
+        source,
+    })?;
+    std::fs::rename(&partial, path).map_err(|source| StateError::Io {
+        path: path.to_path_buf(),
+        source,
+    })
+}
 
+impl State {
     /// Records that `canonical` at `version` is held as of `date`.
     ///
     /// A held item is never forgotten when the release directory it came from
@@ -204,7 +205,7 @@ mod tests {
     #[test]
     fn a_missing_file_is_a_service_that_has_never_run() -> Result<(), Box<dyn core::error::Error>> {
         let dir = tempfile::tempdir()?;
-        let state = State::read(&dir.path().join("state.json"))?;
+        let state = super::read_json::<State>(&dir.path().join("state.json"))?;
         assert_eq!(state, State::default(), "nothing has happened yet");
         Ok(())
     }
@@ -222,8 +223,12 @@ mod tests {
             "http://snomed.info/sct/11000146104/version/20260930",
             "2026-09-30T00:00:00Z".parse()?,
         );
-        state.write(&path)?;
-        assert_eq!(State::read(&path)?, state, "the file round trips");
+        super::write_json(&state, &path)?;
+        assert_eq!(
+            super::read_json::<State>(&path)?,
+            state,
+            "the file round trips"
+        );
         Ok(())
     }
 

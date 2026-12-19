@@ -43,6 +43,16 @@ pub enum Kind {
     LastServedRelease,
     /// `500`: the index root could not be listed.
     ReleasesUnreadable,
+    /// `409`: the deployment's configuration sets the setting.
+    SettingFixed,
+    /// `422`: the settings a change leaves do not read.
+    SettingsInvalid,
+    /// `400`: the body is no merge patch of the settings.
+    SettingsMalformed,
+    /// `415`: a settings change is not sent as a JSON Merge Patch.
+    SettingsMediaType,
+    /// `500`: the settings file could not be written.
+    SettingsUnwritable,
 }
 
 /// The registry of [`Kind`].
@@ -64,6 +74,11 @@ impl ferroterm_problem::Kind for Kind {
         Self::ReleaseNotFound,
         Self::LastServedRelease,
         Self::ReleasesUnreadable,
+        Self::SettingFixed,
+        Self::SettingsInvalid,
+        Self::SettingsMalformed,
+        Self::SettingsMediaType,
+        Self::SettingsUnwritable,
     ];
 
     fn definition(self) -> (&'static str, &'static str, StatusCode) {
@@ -136,6 +151,31 @@ impl ferroterm_problem::Kind for Kind {
             Self::ReleasesUnreadable => (
                 "releases-unreadable",
                 "The sync service could not read the index root",
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+            Self::SettingFixed => (
+                "setting-fixed",
+                "The deployment's configuration sets the setting",
+                StatusCode::CONFLICT,
+            ),
+            Self::SettingsInvalid => (
+                "settings-invalid",
+                "The change leaves settings the service cannot run under",
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            Self::SettingsMalformed => (
+                "settings-malformed",
+                "The body is no merge patch of the settings",
+                StatusCode::BAD_REQUEST,
+            ),
+            Self::SettingsMediaType => (
+                "settings-media-type",
+                "A settings change is a JSON Merge Patch",
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            ),
+            Self::SettingsUnwritable => (
+                "settings-unwritable",
+                "The sync service could not write its settings",
                 StatusCode::INTERNAL_SERVER_ERROR,
             ),
         }

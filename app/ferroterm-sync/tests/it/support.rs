@@ -256,6 +256,8 @@ pub(crate) struct Harness {
     pub(crate) webhook: MockServer,
     /// The configuration the service runs under.
     pub(crate) config: Config,
+    /// Which source of the deployment set each key of `config`.
+    pub(crate) provenance: ferrohealth_config::provenance::Provenance,
 }
 
 impl Harness {
@@ -291,6 +293,7 @@ impl Harness {
             server,
             webhook,
             config,
+            provenance: ferrohealth_config::provenance::Provenance::default(),
         }
     }
 
@@ -442,8 +445,14 @@ impl Harness {
         clock: Arc<TestClock>,
     ) -> Arc<Service> {
         Arc::new(
-            Service::new(self.config.clone(), sources, clock, telemetry())
-                .expect("the service is configured"),
+            Service::new(
+                self.config.clone(),
+                &self.provenance,
+                sources,
+                clock,
+                telemetry(),
+            )
+            .expect("the service is configured"),
         )
     }
 

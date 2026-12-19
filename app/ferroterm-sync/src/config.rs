@@ -370,6 +370,12 @@ impl Config {
     pub fn state_file(&self) -> PathBuf {
         self.state.join("state.json")
     }
+
+    /// The file holding the settings an operator changed at runtime.
+    #[must_use]
+    pub fn settings_file(&self) -> PathBuf {
+        self.state.join("settings.json")
+    }
 }
 
 /// Checks the issuer and the token endpoint of the client credentials grant
@@ -394,7 +400,7 @@ fn secure_grant(table: &str, endpoint: &EndpointSection) -> Result<(), ConfigErr
 /// The rule is `ferrohealth_smart::metadata::secure`, applied to the URL's
 /// scheme, host and port alone, so a refusal never repeats a credential, a
 /// path or a query the URL carries.
-fn secure_endpoint(key: &str, url: &str) -> Result<(), ConfigError> {
+pub(crate) fn secure_endpoint(key: &str, url: &str) -> Result<(), ConfigError> {
     if url.is_empty() {
         return Ok(());
     }

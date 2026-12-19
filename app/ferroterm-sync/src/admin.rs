@@ -4,7 +4,8 @@
 //! The service's own admin listener.
 //!
 //! `POST /run` and `POST /activate` are the manual triggers, `GET /runs` and
-//! `GET /runs/{id}` are the run records with `GET /runs/{id}/log` the build
+//! `GET /runs/{id}` are the run records, `GET /settings` and `PATCH /settings`
+//! the runtime settings ([`crate::settings`]), with `GET /runs/{id}/log` the build
 //! log of one, `GET /releases` lists what the server reads, `POST /releases`
 //! imports an archive, `POST /runs/{id}/cancel` ends its build,
 //! `POST /releases/{name}/stop` takes a release out of the served set, and
@@ -24,11 +25,11 @@
 use std::sync::Arc;
 
 use axum::Router;
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
 use axum::http::header;
+use axum::http::{Extensions, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ferrohealth_config::units::ByteSize;
@@ -45,6 +46,7 @@ use crate::releases::ReleasesError;
 use crate::run::Service;
 use crate::run::import::ImportError;
 use crate::run::serving::StopError;
+use crate::settings::patch::{ChangeError, SettingsPatch};
 
 /// The admin application over `service`: [`routes`] under the stack, with no
 /// credential required.
@@ -95,6 +97,7 @@ pub fn routes(service: Arc<Service>) -> Router {
         .route("/runs/{id}/log", get(log))
         .route("/releases", get(releases).post(import))
         .route("/releases/{name}/stop", post(stop))
+        .route("/settings", get(settings).patch(change_settings))
         .route(
             "/metrics",
             ferrohealth_telemetry::telemetry::prometheus_route(Arc::clone(service.telemetry())),
@@ -105,7 +108,7 @@ pub fn routes(service: Arc<Service>) -> Router {
         .fallback(|| async {
             ferroterm_problem::blank(
                 StatusCode::NOT_FOUND,
-                "the admin listener answers POST /run, POST /activate, GET /runs, GET /runs/{id}, POST /runs/{id}/cancel, GET /runs/{id}/log, GET and POST /releases, POST /releases/{name}/stop, GET /audit, GET /audit/{id}, GET /metrics and the health routes",
+                "the admin listener answers POST /run, POST /activate, GET /runs, GET /runs/{id}, POST /runs/{id}/cancel, GET /runs/{id}/log, GET and POST /releases, POST /releases/{name}/stop, GET and PATCH /settings, GET /audit, GET /audit/{id}, GET /metrics and the health routes",
             )
         })
 }
@@ -277,6 +280,110 @@ async fn stop(State(service): State<Arc<Service>>, Path(name): Path<String>) -> 
             None,
         ),
         Err(StopError::Releases(error)) => unreadable_releases(&error),
+    }
+}
+
+/// `GET /settings`: the runtime settings in force and the source of each.
+async fn settings(State(service): State<Arc<Service>>) -> Response {
+    (StatusCode::OK, axum::Json(service.settings())).into_response()
+}
+
+/// The media type of a settings change, a JSON Merge Patch (RFC 7396 §4).
+const MERGE_PATCH: &str = "application/merge-patch+json";
+
+/// `PATCH /settings`: a JSON Merge Patch of the runtime settings, answered
+/// with the settings it leaves in force and recorded on the audit trail
+/// whatever its outcome.
+async fn change_settings(
+    State(service): State<Arc<Service>>,
+    headers: HeaderMap,
+    extensions: Extensions,
+    body: Bytes,
+) -> Response {
+    let response = settings_changed(&service, &headers, &body);
+    service
+        .trail()
+        .record(settings_event(response.status(), &extensions))
+        .await;
+    response
+}
+
+/// The answer to a settings change carrying `headers` and `body`.
+fn settings_changed(service: &Service, headers: &HeaderMap, body: &[u8]) -> Response {
+    let media_type = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .map(str::trim);
+    if !media_type.is_some_and(|media_type| media_type.eq_ignore_ascii_case(MERGE_PATCH)) {
+        return ferroterm_problem::respond(
+            Kind::SettingsMediaType.problem(
+                "a settings change is a JSON Merge Patch sent as application/merge-patch+json",
+            ),
+            None,
+        );
+    }
+    let Ok(patch) = serde_json::from_slice::<SettingsPatch>(body) else {
+        return ferroterm_problem::respond(
+            Kind::SettingsMalformed.problem(
+                "the body is no merge patch of the settings; GET /settings shows the members a change may name",
+            ),
+            None,
+        );
+    };
+    match service.change(patch) {
+        Ok(answer) => (StatusCode::OK, axum::Json(answer)).into_response(),
+        Err(ChangeError::Fixed { key }) => ferroterm_problem::respond(
+            Kind::SettingFixed.problem(format!(
+                "`{key}` is set by the deployment's configuration; change it there"
+            )),
+            None,
+        ),
+        Err(
+            refused @ (ChangeError::UnknownSource { .. }
+            | ChangeError::UnknownCategory { .. }
+            | ChangeError::Invalid(_)),
+        ) => {
+            ferroterm_problem::respond(Kind::SettingsInvalid.problem(crate::reason(&refused)), None)
+        }
+        Err(ChangeError::Unwritable(error)) => {
+            tracing::error!(
+                error = crate::reason(&error),
+                "the settings file could not be written"
+            );
+            ferroterm_problem::respond(
+                Kind::SettingsUnwritable
+                    .problem("the settings could not be written, so nothing changed; the service log names the cause"),
+                None,
+            )
+        }
+    }
+}
+
+/// The audit event of a settings change answered `status`, asked for by the
+/// request whose `extensions` these are.
+fn settings_event(status: StatusCode, extensions: &Extensions) -> ferroterm_audit::Happened {
+    use ferroterm_audit::{Action, Actor, Happened, Outcome, Source, Target};
+    let outcome = Outcome::of_status(status);
+    Happened {
+        kind: ferroterm_audit::Kind::Settings,
+        action: Action::Update,
+        outcome,
+        status: Some(status.as_u16()),
+        description: Some(
+            if outcome == Outcome::Success {
+                "the runtime settings were changed"
+            } else {
+                "a change to the runtime settings was not made"
+            }
+            .to_owned(),
+        ),
+        actor: Actor::of(extensions.get::<ferrohealth_smart::resource::Access>()),
+        source: Source::Admin,
+        target: Target::default(),
+        request_id: extensions
+            .get::<ferrohealth_telemetry::request_log::RequestId>()
+            .map(|id| id.id().to_owned()),
     }
 }
 

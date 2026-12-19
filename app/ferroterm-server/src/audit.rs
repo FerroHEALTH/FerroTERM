@@ -17,19 +17,6 @@ use crate::reload::{ReloadError, Reloaded};
 use crate::smart::guard::needed;
 use crate::usage_report::FhirVersion;
 
-/// Who `access` names: the subject and the client of a verified credential,
-/// or no one.
-#[must_use]
-pub fn actor(access: Option<&Access>) -> Actor {
-    match access {
-        Some(Access::Caller(caller)) => Actor {
-            subject: Some(caller.subject().to_owned()),
-            client_id: caller.client_id().map(str::to_owned),
-        },
-        Some(Access::Open) | None => Actor::default(),
-    }
-}
-
 /// The request id the stack gave the request whose `extensions` these are.
 fn request_id(extensions: &Extensions) -> Option<String> {
     extensions.get::<RequestId>().map(|id| id.id().to_owned())
@@ -65,7 +52,7 @@ pub fn reload(
         outcome,
         status: Some(status.as_u16()),
         description: Some(description),
-        actor: actor(extensions.and_then(|extensions| extensions.get::<Access>())),
+        actor: Actor::of(extensions.and_then(|extensions| extensions.get::<Access>())),
         source,
         target: Target::default(),
         request_id: extensions.and_then(request_id),
@@ -83,7 +70,7 @@ impl Admitted {
     #[must_use]
     pub fn of(request: &http::Request<axum::body::Body>) -> Option<Self> {
         needed(request.method(), request.uri().path())?;
-        Some(Self(actor(request.extensions().get::<Access>())))
+        Some(Self(Actor::of(request.extensions().get::<Access>())))
     }
 }
 

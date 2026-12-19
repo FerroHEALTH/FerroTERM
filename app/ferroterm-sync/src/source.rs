@@ -12,6 +12,7 @@
 //! No FHIR or SNOMED CT specification governs this: our own design.
 
 use core::fmt;
+use std::sync::{PoisonError, RwLock};
 
 use ferrohealth_smart::config::endpoint::EndpointSection;
 use terminology_syndication::select::{Holdings, Selection, Subscription};
@@ -63,7 +64,8 @@ pub trait Fixups: fmt::Debug + Send + Sync {
 #[derive(Debug)]
 pub struct ConfiguredSource {
     source: Box<dyn Source>,
-    subscription: Subscription,
+    configured: Subscription,
+    current: RwLock<Subscription>,
     fixups: Option<Box<dyn Fixups>>,
 }
 
@@ -73,7 +75,8 @@ impl ConfiguredSource {
     pub fn new(source: Box<dyn Source>, subscription: Subscription) -> Self {
         Self {
             source,
-            subscription,
+            current: RwLock::new(subscription.clone()),
+            configured: subscription,
             fixups: None,
         }
     }
@@ -97,10 +100,22 @@ impl ConfiguredSource {
         self.fixups.as_deref()
     }
 
+    /// The subscription the configuration gives the source.
+    #[must_use]
+    pub const fn configured(&self) -> &Subscription {
+        &self.configured
+    }
+
+    /// Puts `subscription` in force for the runs that start from now on.
+    pub fn subscribe(&self, subscription: Subscription) {
+        *self.current.write().unwrap_or_else(PoisonError::into_inner) = subscription;
+    }
+
     /// The subscribed canonicals none of `feeds` lists.
     #[must_use]
     pub fn unseen(&self, feeds: &[&terminology_syndication::model::Feed]) -> Vec<String> {
-        terminology_syndication::select::unseen(&self.subscription, feeds)
+        let current = self.current.read().unwrap_or_else(PoisonError::into_inner);
+        terminology_syndication::select::unseen(&current, feeds)
     }
 
     /// What a run takes from `feed`, and what it leaves behind with a reason.
@@ -110,7 +125,8 @@ impl ConfiguredSource {
         feed: &terminology_syndication::model::Feed,
         held: &Holdings,
     ) -> Selection {
-        terminology_syndication::select::select(feed, &self.subscription, held)
+        let current = self.current.read().unwrap_or_else(PoisonError::into_inner);
+        terminology_syndication::select::select(feed, &current, held)
     }
 }
 
