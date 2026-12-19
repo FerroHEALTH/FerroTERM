@@ -152,7 +152,7 @@ fn scheduled_record() -> Value {
     clippy::disallowed_types,
     reason = "the service's answers are JSON on the wire"
 )]
-fn releases() -> Value {
+pub(crate) fn releases() -> Value {
     json!({
         "served": [
             { "name": "findings-2026-12", "system": FINDINGS, "version": "2026-12",

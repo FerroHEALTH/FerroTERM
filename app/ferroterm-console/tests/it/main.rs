@@ -26,6 +26,7 @@ mod logout;
 mod monitoring;
 mod neutrality;
 mod operations;
+mod overview;
 mod post_quantum;
 mod preferences;
 mod provider;

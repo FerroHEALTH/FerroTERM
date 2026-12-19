@@ -18,6 +18,7 @@ pub(crate) mod history;
 pub(crate) mod listing;
 pub(crate) mod map_editor;
 pub(crate) mod operation;
+pub(crate) mod overview;
 pub(crate) mod server;
 pub(crate) mod sync;
 pub(crate) mod usage;

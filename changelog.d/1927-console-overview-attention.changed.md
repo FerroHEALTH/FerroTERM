@@ -1,0 +1,1 @@
+- The console's Overview leads with a server that does not answer and the releases waiting to be activated, and shows the requests of the last day by kind of work and the latest writes from the audit trail.
