@@ -18,6 +18,281 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+This release ships the new FerroTERM Console, its own image beside the
+server and the sync service: a Laravel for Rust app drawn with FerroUI's
+`@ferrohealth/ui` 0.21.0, with the Overview, code systems, concepts, value
+sets, concept maps, history, operations, releases, sync runs, server, API
+usage, audit trail and settings pages, and the console's server-drawn pages
+removed. The sync service imports a release from a file and answers its
+runtime settings, the server and the sync service keep an audit trail, and
+`$validate-code` and `$expand` answer more of the HL7 terminology ecosystem
+suite. A `[site] products` entry of the console configuration names its
+product by `id` alone.
+
+### Added
+
+- `ValueSet/$validate-code` answers the membership cases the ecosystem suite
+  added at `c624672`. A filter on a code the system lacks selects nothing, and
+  the value set is reported invalid. An exclude that names one of several
+  included versions leaves the code in the others. An include of a version
+  the server does not hold decides nothing while another include can, and
+  where none holds the code the answer is caused by that version. A
+  versionless code is judged in the version an imported value set names (#1867).
+- A supplement a value set asks for, with `valueset-supplement` or a
+  `useSupplement` expansion parameter on its compose, applies to that value
+  set and the value sets it imports, and not to a value set that imports it.
+  `$expand` reports it as `used-supplement` (#1867).
+- Where a value set gives its own display for an enumerated code, `$expand`
+  keeps the code system's display as a designation with the use SNOMED CT
+  `900000000000003001` (#1867).
+- A request whose `Parameters`, or a value set, code system, supplement or
+  concept map it uses, has `implicitRules` the server does not understand is
+  refused with a `422` and a `business-rule` issue at
+  `<Resource>.implicitRules`, as for an unknown modifier extension. The
+  ecosystem's `omitted-mandatory-interversion-code` rules are understood. The
+  eight `implicit-rules` cases of the ecosystem suite pass (#1867).
+- `[server] compression_level`, the level gzip and Brotli compress a
+  response at, 1 (fastest) to 9 (smallest), 3 by default
+  (`ferrohealth-server` 0.17.0). Responses were compressed at gzip 6 and
+  Brotli 4 before; a level outside 1 to 9 is refused at startup (#1874).
+- The console has Preferences and Help. Preferences keeps the language,
+  density, date format, time zone, single-key shortcuts and the default FHIR
+  version in one sealed cookie of this browser, and the Overview reads the
+  chosen version. Help links the book, states what is new in this release,
+  and its About names the console's version, commit, build date, licence and
+  components beside what each FHIR root of the server names itself. Report a
+  problem copies those versions and the request ids of your last five pages,
+  and nothing else. `G` then a letter opens Code systems, Value sets,
+  Concept maps, Operations or Releases (#1884).
+- The console lists every code system a FHIR root declares, with its
+  versions, content, source and last update, searchable, sortable, paged
+  and filtered by source. A code system's page shows its details, its
+  editions with their filters and properties, the properties it defines
+  and the resource as JSON. The Overview links each system to its page (#1885).
+- The console searches concepts by words, by code or with an expression
+  constraint on the code systems that declare one, filtered by code system,
+  status and language and paged by the server, and opens a concept in a
+  side sheet with its names, parents and mappings. A concept's page shows
+  it in its hierarchy with its names, properties, mappings and children,
+  and on a phone leads with its parent. A code system the server stores
+  opens in an editor that saves over the version it was opened on with
+  `If-Match`; a save someone overtook keeps the draft and names the newer
+  version. The code systems list offers Browse concepts and Edit per row,
+  and a code system's editions keep their optional columns in the View
+  menu (#1885).
+- The console lists every value set a FHIR root publishes, filtered by
+  status, origin and publisher. A value set's page shows its clauses with
+  what each selects, its expansion paged and searched, and the resource as
+  JSON. A composer writes a stored value set from include and exclude
+  clauses, previews the codes the unsaved draft selects, names the
+  invariant a clause breaks, and refuses a save someone overtook. A stored
+  value set can be deleted after typing its name. A concept's page starts a
+  new value set from that concept (#1886).
+- The console's History page lists every revision written to the stored
+  code systems, value sets and concept maps. One resource's history
+  compares a revision with the current version, element by element, and
+  restores it as a new version (#1886).
+- The console lists the concept maps the server serves, with the code
+  systems each maps between and its mapping count. A concept map's page
+  shows its mappings by source code and relationship, a graph from source
+  codes to target codes, and its JSON. With the `user/ConceptMap.cud`
+  scope you edit a stored concept map group by group, create a new one and
+  delete one; a target with no relationship, or a relationship that needs a
+  comment in the FHIR version you read, is named on its row. The command
+  menu finds concept maps too (#1887).
+- The console's Operations page runs `$lookup`, `$validate-code`,
+  `$subsumes` and `$expand` with every parameter in the address, and lists
+  each output parameter, the request and the answer as JSON. The Translate
+  page runs `ConceptMap/$translate` and lists each match with its
+  relationship and concept map. A refusal shows the server's
+  `OperationOutcome`. The command menu finds code systems and value sets by
+  name (#1888).
+- The console's Releases and Sync runs pages. Releases lists what the server
+  reads and what waits in staging, led by the import being built, and a
+  release's page offers its build log and Stop serving, which asks first and
+  shows the sync service's refusal of the last release of a code system.
+  Import a release, on the code systems list and on Releases, streams an RF2
+  archive or one FHIR resource with its sha256 to the sync service without
+  holding it in memory. Sync runs lists every run under the last run, what
+  waits to be activated and the last run's findings; a run's page shows what
+  it took, the steps of an import, which it follows until the build ends,
+  with cancel, its findings, its errors and the downloads of its record and
+  build log (#1889).
+- The console has a Server page (each FHIR root's statement, the health route, the served and staged releases, and the reload of the served set), API usage per token client with a client's page, and the audit trail of the server and the sync service with an event's page (#1890).
+- The console has a Settings page: the sync service's runtime settings, each marked with where its value comes from and saved where the deployment leaves it open, and the console's sign-in, which shows no secret (#1890).
+- The sync service imports a release from a file: `POST /releases` takes an RF2
+  archive or one FHIR terminology resource with the publisher's sha256, checks
+  the digest first, and builds it to stage or serve. The run record carries
+  the import's steps and the one it reached, `POST /runs/{id}/cancel` ends a
+  build, `GET /runs/{id}/log` downloads the build log, `GET /releases` lists
+  what the server reads, and `POST /releases/{name}/stop` takes a release out
+  of the served set, refusing the last release of a code system. The new
+  `admin_timeout` setting bounds a request to the admin listener, one hour by
+  default (#1891).
+- The admin listener answers `GET /usage`: the requests to the FHIR bases per
+  token client and per operation over the last 1 to 336 hours, with refusals,
+  failures, the 95th percentile latency and the last call, kept in memory by
+  the hour. Requests without a verified credential count as one anonymous
+  row, and no token or subject is kept (#1892).
+- The server and the sync service keep an audit trail: every write through
+  the FHIR API, every reload and every sync run is an event, the last 1000
+  read at `GET /audit` and `GET /audit/{id}` on each admin listener, and each
+  sent to an Audit Record Repository named in `[audit]` as an IHE ITI-20
+  message over TLS syslog, spooled until the repository takes it (#1893).
+- The sync service answers its runtime settings on `GET /settings`: the
+  activation, the schedule and its time zone, the retention, the webhook
+  (its scheme, host and port alone) and each source's subscription, each
+  with where its value comes from (`default`, `file`, `environment`, `set`
+  or `runtime`). `PATCH /settings` changes them with a JSON Merge Patch
+  (`application/merge-patch+json`, RFC 7396) without a restart: a new
+  schedule plans the next run at once, and the next run reads the rest. A
+  key the deployment's file, a variable or `--set` sets is refused
+  (`setting-fixed`), and the changed values survive a restart in
+  `settings.json` beside the state file. Each change is an event on the
+  audit trail (#1894).
+
+### Changed
+
+- The conformance runs use the HL7 terminology ecosystem test cases at
+  `c624672`. The `general` mode counts 1167 cases: `/r4` passes 1061, `/r4b`
+  1052 and `/r5` 1072. Fourteen new cases pass. `translate-6b`, and in the
+  `icd-11` mode `translate-ciel2b`, now expect an `issues` output on
+  `$translate` (#1866), and 24 new cases are missing
+  behaviour (#1867). In the `loinc` mode the three LOINC to SNOMED CT
+  translations pass now that the suite makes their `note` optional (#1798). In
+  `snomed`, `snomed-expand-property` and two new cases pass. In the
+  `tx.fhir.org` mode, four UCUM `$validate-code` cases expect UCUM version 2.2,
+  where the server serves 2.3 (#1690).
+- The open-format reader crates `rf2`, `sct-ecl`, `sct-scg`, `loinc`,
+  `rxnorm-rrf`, `icd11`, `classification`, `gstandaard`, `labcodeset` and
+  `dhd-thesaurus` are licensed under MIT OR Apache-2.0 from 0.19.2 on, each
+  shipping `LICENSE-MIT` and `LICENSE-APACHE`; versions published earlier
+  keep their licence. The terminology engine, the server and the tools stay
+  under the Business Source License 1.1, and `scripts/checks/licences.sh`
+  holds the split (#1853).
+- The UCUM code system serves UCUM 2.3, which adds the units `D` (debye),
+  `[Shore_A_scale]`, `[Shore_D_scale]`, `[Shore_OO_scale]`, `[Torr]`, `[UA]`,
+  `[acr_ft]` and `[acr_i]` and corrects the values of the astronomical unit,
+  the phot, the unified atomic mass unit and the electric and magnetic
+  constants; `$lookup` and `$validate-code` answer version 2.3. The
+  terminology ecosystem suite runs on the FHIR Validator 7.0.10 (#1855).
+- FerroTERM and its published crates build with Rust 1.100.1 and declare
+  Rust 1.99 as their minimum supported version; it was 1.98. The bench image
+  builds on `rust:1.100.1-bookworm` (#1857).
+- A resource created through the version store takes a version 7 UUID as
+  its id, so its id sorts by creation time (#1858).
+- The build takes `fhir-types` 0.9.1 and `ferrobridge-term` 0.35.1, in the
+  server, the console and the fuzz targets alike. No configuration or behaviour
+  changes (#1863).
+- `ConceptMap/$translate` says why a map the request names gives no
+  translation, in an `issues` OperationOutcome with one `error` per reason:
+  a map the server does not know (`not-found`), a code outside the map's
+  source scope or targets outside the requested target scope (`not-in-vs`),
+  and no group to the target or no mapping for the code (`code-rule`). Each
+  issue names the map and the code. A request that names no map gets, for
+  each map with a group to the target, the source-scope issue of a code the
+  map's scope leaves out and the `code-rule` issue of a code it has no
+  mapping for. A named map the server does not know now answers HTTP 200
+  with `result = false`, where it answered 404 before, as the terminology
+  ecosystem IG requires; a named map the server cannot use (a modifier
+  extension or implicit rules it does not understand) is still refused. The
+  build takes `fhir-types` 0.10.0, which declares the output, and
+  `ferrobridge-term` 0.37 (#1866).
+- The console builds on `ferrohealth-session` 0.43.0 and
+  `ferrohealth-smart` 0.45.0. A code exchange the provider refuses with
+  `invalid_grant` now ends the sign-in as refused (401) and offers a fresh
+  sign-in, where it named the provider as failing (502) (RFC 6749 §5.2,
+  RFC 7636 §4.6); the console still lands on the refused sign-in page.
+  The console also answers `GET /launch`, the SMART App Launch 2.2.0 EHR
+  launch, and refuses every launch, since it configures no `[oidc.launch]` (#1880).
+- The console is a Laravel for Rust app with Inertia and React pages drawn
+  with FerroUI's `@ferrohealth/ui` 0.21.0, signed in through
+  `ferrohealth-session` 0.45.0. Every answer carries `Cache-Control: no-store` and a nonce-based
+  Content-Security-Policy, and no token reaches the browser. The listener,
+  the cookie key and the log are Laravel's environment variables
+  (`SERVER_HOST`, `SERVER_PORT`, `APP_URL`, `APP_KEY`, `LOG_LEVEL`); the
+  console's own file is the one `FERROTERM_CONSOLE_CONFIG` names, and its
+  new `[site]` section names the organisation, the reader's profile page and
+  the site's other FerroHEALTH consoles. The image serves the pages' bundle
+  from `/app` and takes `APP_KEY` from the environment (#1883).
+- A new `[site] time_zone` in the console, an IANA name checked at start and `UTC` when unset, is the zone dates are
+  shown in for a reader who chose none; Preferences offers it in place of
+  the browser's own, and refuses a zone the IANA database does not hold.
+  Dates follow the reader's time zone and date format, lists follow their
+  density, and Preferences keeps the default FHIR version under
+  Terminology. Help's search reaches the book, and Report a problem lists
+  the tab's last requests. `G` then a letter is answered by the shell and
+  listed under Go to. A visitor's user menu ends in Sign in, Preferences
+  says the choices stay in this browser, and the Overview's copy buttons
+  are icons named by what they copy (#1884).
+- Breaking: a `[site] products` entry names its product by `id` alone, one
+  of `ferrobridge`, `ferroehr`, `ferrofed`, `ferropix`, `ferrosmart` and
+  `ferrotask`, and the console refuses any other id at start; `name` is
+  gone. The product switcher draws each product with its own mark and
+  name. A stopped sign-in
+  is the library's page with one reason per stop, and Log out posts a
+  real form, so the browser follows the session to the provider's
+  end-session endpoint. Help's About shows each FHIR root's software above
+  its address, and Report a problem names the request of the page you
+  opened first as well (#1884).
+- The console's concept search mode
+  is a radio group, a concept's hierarchy is a tree with expandable rows,
+  and every conflict or refusal banner is an alert (#1888).
+- In the console, an import's
+  steps read as a stepper that says where the build stands, the release file
+  is a drop area that shows the chosen file's name and size, and an upload
+  shows its progress as a bar (#1893).
+- The console's
+  operation runner and translate show their answer with its run result
+  (the verdict, the answer, Copy request and a Parameters JSON disclosure),
+  every JSON view uses its JSON block with a copy action, and a list of one
+  page shows no pager (#1911).
+- The console's root
+  element names the FerroTERM brand, so buttons and badges take the teal
+  palette and its hover colour, and a concept map's graph names each
+  relationship once, as the edge's drawn and accessible label (#1915).
+- In the console, a read the server did not answer, or answered with a 5xx,
+  offers Retry, and the Releases page shows one note when the sync service
+  answers neither of its reads (#1929).
+- The console image's SBOM attestations, one per platform, name the npm
+  packages the console's pages are built from beside the Rust crates, as the
+  SBOM of the console's release archive already did (#1932).
+- The console's Overview takes the shape every FerroHEALTH console's first
+  page shares: four figures with a context line
+  each, one Needs attention list that also names every part that could not be
+  read, the day's requests by operation, the state of the server and the sync
+  service, and the latest changes with repeated writes folded into one. The
+  code systems table moves to the Code systems page alone, and Settings shows
+  where each value comes from with the library's own badges (#1927, #1937).
+- In the console, a long
+  setting name on the Server and Settings pages wraps inside its column, and
+  on a phone a setting's source sits under its value (#1939).
+
+### Removed
+
+- The console's server-drawn pages, its `[server]` and `[telemetry]`
+  sections and its `--config` and `--set` flags. A configuration that names
+  `[server]` or `[telemetry]` is refused at start (#1883).
+
+### Fixed
+
+- An R4 or R4B `ConceptMap/$translate` with `reverse=true` answers the
+  translated code in `match.concept`, the "translation outcome" R4 defines,
+  and the sent Coding in `sourceConcept`. From 0.4.9 it answered the sent
+  code as `concept`, so a client that reads `concept` got its own code back.
+  The R5 `target*` inputs and the R4 `targetcode` form keep their shape; the
+  ecosystem case `translate-reverse-r4`, which expects the earlier answer, is
+  held on `/r4` under an upstream report (#1860).
+- The console's value set composer no longer opens a new value set with an
+  error count and a missing include warning. A field shows its error once
+  you leave it, and the form counts what is missing once you send it (#1908).
+- The sync service reads a `PATCH /settings` body to 64 KiB and refuses a
+  larger one as `413 settings-too-large`. It read the body under the admin
+  listener's archive limit (4 GiB by default), so a caller with the admin
+  scope could make it buffer gigabytes before the patch was parsed (#1931).
+
 ## [0.6.1] - 2026-12-12
 
 This release takes `serde_json` 1.0.157 for RUSTSEC-2026-0649 and
@@ -3723,7 +3998,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.4.9...v0.5.0

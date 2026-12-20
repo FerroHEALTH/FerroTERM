@@ -1,1 +1,0 @@
-- The console has a Server page (each FHIR root's statement, the health route, the served and staged releases, and the reload of the served set), API usage per token client with a client's page, and the audit trail of the server and the sync service with an event's page.
