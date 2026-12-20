@@ -37,6 +37,7 @@ export function useListing<T>(path: string, window: Window<T>, filters: Query, p
     };
     useEffect(() => () => clearTimeout(timer.current), []);
     const search: DataTableSearch = {
+        kind: 'live',
         value: typed,
         placeholder,
         onChange: (value) => {

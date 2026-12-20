@@ -1,6 +1,6 @@
 ---
 name: console-components
-description: Builds a FerroHEALTH console page from @ferrohealth/ui and the shadcn v4 registry (Base UI), in that order, and adds our own code only for what is FerroHEALTH's. Use when creating or changing a page, layout or component under app/*-console/resources/js/, or when choosing where a piece of UI comes from.
+description: Builds a FerroHEALTH console page from @ferrohealth/ui and the shadcn v4 registry (Base UI), in that order, and adds our own code only for what is FerroHEALTH's. Use when creating or changing a page, layout or component under a console's resources/js/, or when choosing where a piece of UI comes from.
 ---
 
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
@@ -27,7 +27,7 @@ and stop at the first that has it.
 3. **shadcn**, the v4 registry on Base UI (`shadcn-ui/ui`,
    `apps/v4/registry/`): the blocks `sidebar-07`, `dashboard-01`,
    `login-03`, the data-table and tasks examples, `command`, `sheet`,
-   `dialog`, `alert-dialog`, `dropdown-menu`, `tabs`, `sonner`, `empty`,
+   `dialog`, `alert`, `alert-dialog`, `dropdown-menu`, `tabs`, `sonner`, `empty`,
    `skeleton`, `chart`. Add with `npx shadcn@<pinned> add <name>`, never by
    hand. A generated file changes only for the tokens, the words and
    accessibility.
@@ -37,6 +37,10 @@ and stop at the first that has it.
 
 ## The page
 
+- The first page is `OverviewPage`, the same shape in every console: the
+  title "Overview", one line and one primary action, four stat cards each
+  with a context line, Needs attention, one or two charts, and at most a
+  status card and a table card. Everything else is its own page.
 - One `h1` (from `PageHeader`), one primary button; the rest in a More
   menu, a destructive action last, in red, after a separator.
 - A page shows its title, its controls and at most one short line.
