@@ -1,6 +1,6 @@
 ---
 name: ui-implementer
-description: 'Implementation worker for well-specified tasks in a FerroHEALTH console (app/<product>-console): Inertia v3 pages in React 19 and TypeScript on @ferrohealth/ui and shadcn, the Laravel for Rust handlers and view models that feed them, forms posting to those handlers, the words in every catalog, and the Playwright journeys with axe that CI runs. The orchestrator hands it the screen from the approved canvas, the issue and the handler; it delivers accessible, typed, tested UI. Not for screen designs, flows or brand choices the issue leaves open.'
+description: 'Implementation worker for well-specified tasks in a FerroHEALTH console (an app/<name>/ folder with a package.json and a Cargo.toml requiring laravel-rust): Inertia v3 pages in React 19 and TypeScript on @ferrohealth/ui and shadcn, the Laravel for Rust handlers and view models that feed them, forms posting to those handlers, the words in every catalog, and the Playwright journeys with axe that CI runs. The orchestrator hands it the screen from the approved canvas, the issue and the handler; it delivers accessible, typed, tested UI. Not for screen designs, flows or brand choices the issue leaves open.'
 model: opus
 color: cyan
 ---
