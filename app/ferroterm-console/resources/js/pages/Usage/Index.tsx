@@ -85,24 +85,28 @@ function Clients({ usage }: Readonly<{ usage: UsageView }>) {
         },
         {
             id: 'scopes',
+            meta: { phone: 'hide' },
             header: t.scopes,
             enableSorting: false,
             cell: ({ row }) => <code className="text-xs">{row.original.scopes.join(' ') || t.noScopes}</code>,
         },
         {
             id: 'requests',
+            meta: { phone: 'under' },
             header: t.requests,
             enableSorting: false,
             cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.requests)}</span>,
         },
         {
             id: 'refused',
+            meta: { phone: 'under' },
             header: t.refused,
             enableSorting: false,
             cell: ({ row }) => share(row.original.refused, row.original.requests),
         },
         {
             id: 'topOperation',
+            meta: { phone: 'hide' },
             header: t.topOperation,
             enableSorting: false,
             cell: ({ row }) =>
@@ -112,6 +116,7 @@ function Clients({ usage }: Readonly<{ usage: UsageView }>) {
         },
         {
             id: 'lastCall',
+            meta: { phone: 'hide' },
             header: t.lastCall,
             enableSorting: false,
             cell: ({ row }) => (row.original.lastCall ? format.moment(row.original.lastCall) : '–'),

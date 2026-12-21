@@ -106,12 +106,14 @@ function List({
         },
         {
             id: 'trigger',
+            meta: { phone: 'hide' },
             header: t.trigger,
             enableSorting: false,
             cell: ({ row }) => words.triggers[row.original.trigger] ?? row.original.trigger,
         },
         {
             id: 'outcome',
+            meta: { phone: 'under' },
             header: t.outcome,
             enableSorting: false,
             cell: ({ row }) => (
@@ -122,14 +124,28 @@ function List({
         },
         {
             id: 'duration',
+            meta: { phone: 'hide' },
             accessorKey: 'durationMs',
             header: t.duration,
             cell: ({ row }) => format.duration(Math.round(row.original.durationMs / 1000)),
         },
-        { id: 'taken', accessorKey: 'taken', header: t.taken, cell: ({ row }) => count(row.original.taken) },
-        { id: 'skipped', accessorKey: 'skipped', header: t.skipped, cell: ({ row }) => count(row.original.skipped) },
+        {
+            id: 'taken',
+            meta: { phone: 'hide' },
+            accessorKey: 'taken',
+            header: t.taken,
+            cell: ({ row }) => count(row.original.taken),
+        },
+        {
+            id: 'skipped',
+            meta: { phone: 'hide' },
+            accessorKey: 'skipped',
+            header: t.skipped,
+            cell: ({ row }) => count(row.original.skipped),
+        },
         {
             id: 'findings',
+            meta: { phone: 'hide' },
             accessorKey: 'findings',
             header: t.findingsColumn,
             cell: ({ row }) => count(row.original.findings),

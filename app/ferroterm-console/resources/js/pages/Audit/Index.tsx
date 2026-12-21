@@ -57,6 +57,7 @@ function List({ events, outcome, service, kind }: Readonly<Omit<Props, 'unread'>
         },
         {
             id: 'event',
+            meta: { phone: 'under' },
             header: t.event,
             enableSorting: false,
             cell: ({ row }) =>
@@ -64,18 +65,21 @@ function List({ events, outcome, service, kind }: Readonly<Omit<Props, 'unread'>
         },
         {
             id: 'actor',
+            meta: { phone: 'hide' },
             header: t.actor,
             enableSorting: false,
             cell: ({ row }) => row.original.actor.subject ?? row.original.actor.clientId ?? t.noCredential,
         },
         {
             id: 'what',
+            meta: { phone: 'hide' },
             header: t.what,
             enableSorting: false,
             cell: ({ row }) => <code className="text-xs">{subjectOf(row.original, t.run) ?? '–'}</code>,
         },
         {
             id: 'outcome',
+            meta: { phone: 'under' },
             header: t.outcome,
             enableSorting: false,
             cell: ({ row }) => (
@@ -88,12 +92,14 @@ function List({ events, outcome, service, kind }: Readonly<Omit<Props, 'unread'>
         },
         {
             id: 'source',
+            meta: { phone: 'hide' },
             header: t.source,
             enableSorting: false,
             cell: ({ row }) => t.sources[row.original.source] ?? row.original.source,
         },
         {
             id: 'service',
+            meta: { phone: 'hide' },
             header: t.service,
             enableSorting: false,
             cell: ({ row }) => t.services[row.original.service] ?? row.original.service,

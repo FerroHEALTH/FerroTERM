@@ -171,6 +171,7 @@ function ExpansionTable({ id, expansion, active }: Readonly<{ id: string; expans
         },
         {
             id: 'display',
+            meta: { phone: 'under' },
             header: t.display,
             enableSorting: false,
             cell: ({ row }) => (
@@ -181,12 +182,14 @@ function ExpansionTable({ id, expansion, active }: Readonly<{ id: string; expans
         },
         {
             id: 'system',
+            meta: { phone: 'hide' },
             header: t.system,
             enableSorting: false,
             cell: ({ row }) => row.original.systemName,
         },
         {
             id: 'inactive',
+            meta: { phone: 'under' },
             header: t.inactive,
             enableSorting: false,
             cell: ({ row }) => (row.original.inactive ? t.yes : t.no),

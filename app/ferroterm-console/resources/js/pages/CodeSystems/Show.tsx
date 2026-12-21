@@ -106,6 +106,7 @@ function Editions({ editions }: Readonly<{ editions: Edition[] }>) {
         },
         {
             id: 'index',
+            meta: { phone: 'under' },
             header: t.index,
             enableSorting: false,
             cell: ({ row }) => (
@@ -119,12 +120,14 @@ function Editions({ editions }: Readonly<{ editions: Edition[] }>) {
         },
         {
             id: 'languages',
+            meta: { phone: 'hide' },
             header: t.languages,
             enableSorting: false,
             cell: ({ row }) => listed(row.original.languages),
         },
         {
             id: 'filters',
+            meta: { phone: 'hide' },
             header: t.filters,
             enableSorting: false,
             cell: ({ row }) =>
@@ -139,6 +142,7 @@ function Editions({ editions }: Readonly<{ editions: Edition[] }>) {
         },
         {
             id: 'lookup',
+            meta: { phone: 'hide' },
             header: t.lookup,
             enableSorting: false,
             cell: ({ row }) => <span className="whitespace-normal">{listed(row.original.properties)}</span>,

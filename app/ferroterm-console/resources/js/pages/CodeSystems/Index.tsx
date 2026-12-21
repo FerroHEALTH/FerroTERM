@@ -59,12 +59,14 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'url',
+            meta: { phone: 'hide' },
             accessorKey: 'url',
             header: t.canonical,
             cell: ({ row }) => <code className="text-xs text-muted-foreground">{row.original.url}</code>,
         },
         {
             id: 'versions',
+            meta: { phone: 'under' },
             accessorKey: 'versions',
             header: t.versions,
             cell: ({ row }) => (
@@ -78,6 +80,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'content',
+            meta: { phone: 'hide' },
             accessorKey: 'content',
             header: t.content,
             cell: ({ row }) =>
@@ -85,6 +88,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'source',
+            meta: { phone: 'under' },
             accessorKey: 'source',
             header: t.source,
             cell: ({ row }) => (
@@ -93,6 +97,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'updated',
+            meta: { phone: 'hide' },
             accessorKey: 'updated',
             header: t.updated,
             cell: ({ row }) => (row.original.updated ? format.date(row.original.updated) : '–'),

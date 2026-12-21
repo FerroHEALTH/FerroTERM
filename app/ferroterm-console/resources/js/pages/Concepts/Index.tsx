@@ -151,12 +151,14 @@ function Results({
         },
         {
             id: 'code',
+            meta: { phone: 'under' },
             header: t.code,
             enableSorting: false,
             cell: ({ row }) => <code className="text-xs">{row.original.code}</code>,
         },
         {
             id: 'system',
+            meta: { phone: 'hide' },
             header: t.system,
             enableSorting: false,
             cell: ({ row }) => (
@@ -167,12 +169,14 @@ function Results({
         },
         {
             id: 'matched',
+            meta: { phone: 'hide' },
             header: t.matched,
             enableSorting: false,
             cell: ({ row }) => <span className="text-muted-foreground">{matchedOn(row.original.matched, t)}</span>,
         },
         {
             id: 'status',
+            meta: { phone: 'under' },
             header: t.status,
             enableSorting: false,
             cell: ({ row }) =>

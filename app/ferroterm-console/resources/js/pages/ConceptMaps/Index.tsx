@@ -79,24 +79,28 @@ function List({ window, status, source }: Readonly<Omit<Props, 'version' | 'conc
         },
         {
             id: 'from',
+            meta: { phone: 'hide' },
             header: t.from,
             enableSorting: false,
             cell: ({ row }) => row.original.from.join(', ') || '–',
         },
         {
             id: 'to',
+            meta: { phone: 'hide' },
             header: t.to,
             enableSorting: false,
             cell: ({ row }) => row.original.to.join(', ') || '–',
         },
         {
             id: 'mappings',
+            meta: { phone: 'under' },
             accessorKey: 'mappings',
             header: t.mappings,
             cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.mappings)}</span>,
         },
         {
             id: 'status',
+            meta: { phone: 'under' },
             accessorKey: 'status',
             header: t.status,
             cell: ({ row }) =>
@@ -110,6 +114,7 @@ function List({ window, status, source }: Readonly<Omit<Props, 'version' | 'conc
         },
         {
             id: 'source',
+            meta: { phone: 'hide' },
             accessorKey: 'source',
             header: t.origin,
             cell: ({ row }) => (
@@ -120,6 +125,7 @@ function List({ window, status, source }: Readonly<Omit<Props, 'version' | 'conc
         },
         {
             id: 'updated',
+            meta: { phone: 'hide' },
             accessorKey: 'updated',
             header: t.updated,
             cell: ({ row }) => (row.original.updated ? format.date(row.original.updated) : '–'),
