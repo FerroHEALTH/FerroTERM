@@ -129,6 +129,7 @@ function Clients({ usage }: Readonly<{ usage: UsageView }>) {
             onSortingChange={listing.onSortingChange}
             search={listing.search}
             optionalColumns={['scopes']}
+            hiddenColumns={[]}
             rowActions={(row) => [{ id: 'open', label: t.open, href: clientHref(row.key, usage.hours) }]}
             empty={
                 <EmptyState

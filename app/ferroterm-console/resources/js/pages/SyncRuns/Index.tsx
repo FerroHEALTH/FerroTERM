@@ -147,6 +147,7 @@ function List({
             onSortingChange={listing.onSortingChange}
             search={listing.search}
             optionalColumns={['skipped']}
+            hiddenColumns={[]}
             rowActions={(row) => [{ id: 'open', label: t.open, href: runHref(row.id) }]}
             filters={
                 <>

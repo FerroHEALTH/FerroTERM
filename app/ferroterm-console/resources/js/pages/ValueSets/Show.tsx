@@ -209,6 +209,7 @@ function ExpansionTable({ id, expansion, active }: Readonly<{ id: string; expans
                 onSortingChange={() => undefined}
                 search={listing.search}
                 optionalColumns={['inactive']}
+                hiddenColumns={[]}
                 filters={
                     <DataTableFacet
                         title={t.inactive}
