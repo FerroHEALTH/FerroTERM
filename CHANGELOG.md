@@ -18,6 +18,18 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-21
+
+### Added
+
+- `ferroterm-build --rf2 ... --report FILE` writes an account of the build as JSON Lines: each stage as it starts, each release file it took with its rows and sha256, and the share of the build done (#1955).
+- An import's run record carries the files the offline build read, each with its rows and sha256, and the stage and share of the build, read from the build's account while it runs and kept once it ends (#1956).
+- The release page lists the files the build of its import read, each with its rows and sha256 (on a phone on one line under the file), and the releases list shows the stage and share of the build it is running (#1957).
+
+### Fixed
+
+- `ferroterm-build` refuses an option of one source given beside another source (`--loinc ... --rf2-refset ...`, `--rf2 ... --loinc-version ...`), naming the option and the source it needs, where it accepted the option and then ignored it (#1959).
+
 ## [0.7.2] - 2026-12-21
 
 ### Changed
@@ -4031,7 +4043,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...v0.7.0
