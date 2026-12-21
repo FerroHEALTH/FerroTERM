@@ -18,6 +18,23 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-21
+
+### Changed
+
+- The console is drawn with FerroUI's `@ferrohealth/ui` 0.25.0. English dates
+  read day, month, year on a 24-hour clock, a size under a kilobyte reads
+  "512 bytes", and each list starts with the optional columns its design
+  shows (the canonical, content and last update of a code system, a sync
+  run's skipped entries, a client's scopes, a concept's inactive flag and the
+  matched term of a search), the rest still behind the View menu (#1943).
+
+### Fixed
+
+- On a phone the concept map, the value set composer, a concept, a client's
+  usage and an audit event no longer scroll sideways: a wide table scrolls
+  inside its own frame (#1946).
+
 ## [0.7.0] - 2026-12-20
 
 This release ships the new FerroTERM Console, its own image beside the
@@ -3998,7 +4015,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.5.0...v0.6.0
