@@ -125,6 +125,7 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
         },
         {
             id: 'system',
+            meta: { phone: 'hide' },
             accessorKey: 'system',
             header: t.system,
             cell: ({ row }) => (
@@ -138,12 +139,14 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
         },
         {
             id: 'released',
+            meta: { phone: 'hide' },
             accessorKey: 'released',
             header: t.released,
             cell: ({ row }) => (row.original.released ? format.date(releaseDay(row.original.released)) : '–'),
         },
         {
             id: 'bytes',
+            meta: { phone: 'hide' },
             accessorKey: 'bytes',
             header: t.size,
             cell: ({ row }) =>
@@ -155,6 +158,7 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
         },
         {
             id: 'state',
+            meta: { phone: 'under' },
             accessorKey: 'state',
             header: t.state,
             cell: ({ row }) => (

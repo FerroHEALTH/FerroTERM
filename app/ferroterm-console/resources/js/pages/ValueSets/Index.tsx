@@ -85,12 +85,14 @@ function List({
         },
         {
             id: 'version',
+            meta: { phone: 'under' },
             accessorKey: 'version',
             header: t.version,
             cell: ({ row }) => row.original.version ?? '–',
         },
         {
             id: 'status',
+            meta: { phone: 'under' },
             accessorKey: 'status',
             header: t.status,
             cell: ({ row }) =>
@@ -104,12 +106,14 @@ function List({
         },
         {
             id: 'publisher',
+            meta: { phone: 'hide' },
             accessorKey: 'publisher',
             header: t.publisher,
             cell: ({ row }) => row.original.publisher ?? '–',
         },
         {
             id: 'source',
+            meta: { phone: 'hide' },
             accessorKey: 'source',
             header: t.origin,
             cell: ({ row }) => (
@@ -120,6 +124,7 @@ function List({
         },
         {
             id: 'updated',
+            meta: { phone: 'hide' },
             accessorKey: 'updated',
             header: t.updated,
             cell: ({ row }) => (row.original.updated ? format.date(row.original.updated) : '–'),

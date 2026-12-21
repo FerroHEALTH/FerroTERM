@@ -151,6 +151,7 @@ function MappingsTable({
         },
         {
             id: 'relationship',
+            meta: { phone: 'under' },
             header: t.relationship,
             enableSorting: false,
             cell: ({ row }) =>
@@ -162,6 +163,7 @@ function MappingsTable({
         },
         {
             id: 'target',
+            meta: { phone: 'under' },
             header: t.target,
             enableSorting: false,
             cell: ({ row }) => {
@@ -187,6 +189,7 @@ function MappingsTable({
         },
         {
             id: 'comment',
+            meta: { phone: 'hide' },
             header: t.comment,
             enableSorting: false,
             cell: ({ row }) => row.original.comment ?? '–',

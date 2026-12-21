@@ -64,12 +64,14 @@ function List({ window, resourceType, interaction }: Readonly<Omit<Props, 'revis
         },
         {
             id: 'type',
+            meta: { phone: 'hide' },
             accessorKey: 'resourceType',
             header: t.type,
             cell: ({ row }) => t.types[row.original.resourceType] ?? row.original.resourceType,
         },
         {
             id: 'revision',
+            meta: { phone: 'hide' },
             accessorKey: 'revision',
             header: t.revision,
             enableSorting: false,
@@ -77,12 +79,14 @@ function List({ window, resourceType, interaction }: Readonly<Omit<Props, 'revis
         },
         {
             id: 'interaction',
+            meta: { phone: 'under' },
             accessorKey: 'interaction',
             header: t.interaction,
             cell: ({ row }) => (row.original.interaction ? t.interactions[row.original.interaction] : '–'),
         },
         {
             id: 'when',
+            meta: { phone: 'under' },
             accessorKey: 'when',
             header: t.when,
             cell: ({ row }) => (row.original.when ? format.moment(row.original.when) : '–'),
