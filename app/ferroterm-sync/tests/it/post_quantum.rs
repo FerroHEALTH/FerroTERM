@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The key exchange of the outbound clients the sync service builds: each
-//! prefers X25519MLKEM768 (RFC 10024) and agrees on X25519 with a peer that
-//! lacks it. The peer's certificate is trusted by no root, so each call ends
-//! after the key exchange. Over material whose every key is ML-DSA-65 (RFC
-//! 9881), the clients verify an ML-DSA chain to their trust roots, and on
-//! Linux to a platform root, and present an ML-DSA client certificate.
+//! offers X25519MLKEM768 (RFC 10024) first, then X25519 ahead of P-384, agrees
+//! on X25519MLKEM768 with a peer that has it, and on the classical group a
+//! peer without it picks. The peer's certificate is trusted by no root, so
+//! each call ends after the key exchange. Over material whose every key is
+//! ML-DSA-65 (RFC 9881), the clients verify an ML-DSA chain to their trust
+//! roots, and on Linux to a platform root, and present an ML-DSA client
+//! certificate.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +17,7 @@ use ferrohealth_smart::config::endpoint::EndpointSection;
 use ferroterm_sync::record::{Outcome, Summary};
 use ferroterm_sync::reload::AdminClient;
 use ferroterm_sync::webhook::Webhook;
-use ferroterm_testkit::kx::KxPeer;
+use ferroterm_testkit::kx::{FAMILY_OFFER, KxPeer};
 use ferroterm_testkit::pki::MlDsaPki;
 use rustls::NamedGroup;
 use rustls::crypto::SupportedKxGroup;
@@ -45,9 +47,11 @@ fn summary() -> Summary {
     }
 }
 
-/// The groups the admin client and the webhook agree on with a peer that
-/// offers `groups`.
-async fn agreed(groups: Vec<&'static dyn SupportedKxGroup>) -> [Option<NamedGroup>; 2] {
+/// What the admin client and the webhook offered to a peer that offers
+/// `groups`, and the group each agreed on.
+async fn agreed(
+    groups: Vec<&'static dyn SupportedKxGroup>,
+) -> [(Vec<NamedGroup>, Option<NamedGroup>); 2] {
     let admin_peer = KxPeer::start(groups.clone()).expect("the peer starts");
     let admin = AdminClient::new(&endpoint(&admin_peer.url())).expect("the client builds");
     assert!(
@@ -60,10 +64,18 @@ async fn agreed(groups: Vec<&'static dyn SupportedKxGroup>) -> [Option<NamedGrou
         .deliver(&summary())
         .await;
     [
-        admin_peer.agreed(0).expect("the admin call is recorded"),
-        webhook_peer
-            .agreed(0)
-            .expect("the webhook call is recorded"),
+        (
+            admin_peer.offered(0).expect("the admin call is recorded"),
+            admin_peer.agreed(0).expect("the admin call is recorded"),
+        ),
+        (
+            webhook_peer
+                .offered(0)
+                .expect("the webhook call is recorded"),
+            webhook_peer
+                .agreed(0)
+                .expect("the webhook call is recorded"),
+        ),
     ]
 }
 
@@ -71,18 +83,16 @@ async fn agreed(groups: Vec<&'static dyn SupportedKxGroup>) -> [Option<NamedGrou
 #[derive(Debug, clap::Parser)]
 struct Cli {}
 
-// NOTE: rustls `server/hs.rs`; the peer takes the first group of the client's list it supports,
-// so a client over rustls 0.23.48's default order would agree on P-384 here.
+// NOTE: rustls 0.23.49 `NamedGroup::rank`; the peer picks the group it ranks highest, P-384
+// ahead of X25519, so the run path's order shows in what the clients offered.
 #[test]
-fn the_sync_clients_over_the_run_path_fall_back_to_x25519_ahead_of_p384() {
+fn the_sync_clients_over_the_run_path_fall_back_to_a_classical_group() {
     let code = ferrohealth_server::run::Run::new("ferroterm-sync").run(
         ["ferroterm-sync"],
         |_: Cli| async {
             let groups = vec![kx_group::SECP384R1, kx_group::X25519, kx_group::SECP256R1];
-            assert_eq!(
-                [Some(NamedGroup::X25519), Some(NamedGroup::X25519)],
-                agreed(groups).await
-            );
+            let want = (FAMILY_OFFER.to_vec(), Some(NamedGroup::secp384r1));
+            assert_eq!([want.clone(), want], agreed(groups).await);
             Ok(std::process::ExitCode::SUCCESS)
         },
     );
@@ -91,18 +101,17 @@ fn the_sync_clients_over_the_run_path_fall_back_to_x25519_ahead_of_p384() {
 
 #[tokio::test]
 async fn the_sync_clients_prefer_x25519mlkem768() {
+    let want = (FAMILY_OFFER.to_vec(), Some(NamedGroup::X25519MLKEM768));
     assert_eq!(
-        [Some(NamedGroup::X25519MLKEM768); 2],
+        [want.clone(), want],
         agreed(vec![kx_group::X25519, kx_group::X25519MLKEM768]).await
     );
 }
 
 #[tokio::test]
 async fn the_sync_clients_agree_on_x25519_with_a_classical_only_peer() {
-    assert_eq!(
-        [Some(NamedGroup::X25519); 2],
-        agreed(vec![kx_group::X25519]).await
-    );
+    let want = (FAMILY_OFFER.to_vec(), Some(NamedGroup::X25519));
+    assert_eq!([want.clone(), want], agreed(vec![kx_group::X25519]).await);
 }
 
 /// Writes `pem` to `name` under `dir`.
