@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "ferroterm-build"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -537,7 +537,7 @@ dependencies = [
 
 [[package]]
 name = "ferroterm-testkit"
-version = "0.7.3"
+version = "0.7.4"
 dependencies = [
  "classification",
  "concept-graph",
