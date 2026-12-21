@@ -1,0 +1,1 @@
+- `ferroterm-build` refuses an option of one source given beside another source (`--loinc ... --rf2-refset ...`, `--rf2 ... --loinc-version ...`), naming the option and the source it needs, where it accepted the option and then ignored it.
