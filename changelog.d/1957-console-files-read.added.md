@@ -1,0 +1,1 @@
+- The release page lists the files the build of its import read, each with its rows and sha256, and the releases list shows the stage and share of the build it is running.

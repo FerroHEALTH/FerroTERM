@@ -13,8 +13,8 @@ use std::cmp::Ordering;
 use serde::{Deserialize, Serialize};
 
 use crate::fhir::sync::record::{
-    ImportLane, ImportReport, Releases, RunOutcome, RunRecord, RunSummary, ServedRelease, Step,
-    Trigger, When,
+    BuildProgress, FileRead, ImportLane, ImportReport, Releases, RunOutcome, RunRecord, RunSummary,
+    ServedRelease, Step, Trigger, When,
 };
 use crate::view::concept::SystemChoice;
 use crate::view::listing::Ask;
@@ -196,6 +196,10 @@ pub(crate) struct ImportView {
     pub(crate) canonical: Option<String>,
     /// Its version, once known.
     pub(crate) version: Option<String>,
+    /// The release files the build read, sorted by path.
+    pub(crate) files: Vec<FileRead>,
+    /// How far the build is, once it has said.
+    pub(crate) build: Option<BuildProgress>,
 }
 
 impl ImportView {
@@ -211,6 +215,8 @@ impl ImportView {
             release: import.release.clone(),
             canonical: import.canonical.clone(),
             version: import.version.clone(),
+            files: import.files.clone(),
+            build: import.build,
         }
     }
 }

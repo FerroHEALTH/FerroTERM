@@ -10,11 +10,14 @@ import {
     CardTitle,
     ConfirmDialog,
     CopyButton,
+    DataTable,
     DefinitionList,
     PageHeader,
     StatusBadge,
     useFormat,
+    type DataTableColumn,
     type MenuAction,
+    type PageSize,
 } from '@ferrohealth/ui';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DownloadIcon } from 'lucide-react';
@@ -23,7 +26,7 @@ import { useState } from 'react';
 import { FailureNote } from '@/components/FailureNote';
 import { ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
-import { logHref, releaseDay, runHref, type ImportView } from '@/lib/sync';
+import { logHref, releaseDay, runHref, type FileRead, type ImportView } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
@@ -47,6 +50,69 @@ type Props = { name: string; release: Part<Release> };
 /** The title of a release: its code system's name and its version. */
 function titleOf(release: Release): string {
     return [release.systemName ?? release.system, release.version].filter(Boolean).join(' ');
+}
+
+/** The digest shortened to its first and last four digits, as a table cell reads it. */
+function shortDigest(sha256: string): string {
+    return sha256.length > 8 ? `${sha256.slice(0, 4)}…${sha256.slice(-4)}` : sha256;
+}
+
+/** The release files the import's build read, each with its rows and sha256. */
+function FilesRead({ files }: Readonly<{ files: FileRead[] }>) {
+    const t = useConsoleMessages().release;
+    const format = useFormat();
+    const [page, setPage] = useState<{ index: number; size: PageSize }>({ index: 0, size: 25 });
+    const columns: DataTableColumn<FileRead>[] = [
+        {
+            id: 'file',
+            header: t.file,
+            enableSorting: false,
+            cell: ({ row }) => <code className="text-xs break-all whitespace-normal">{row.original.path}</code>,
+        },
+        {
+            id: 'rows',
+            header: () => <span className="block text-right">{t.rows}</span>,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => (
+                <span className="block text-right tabular-nums">{format.number(row.original.rows)}</span>
+            ),
+        },
+        {
+            id: 'sha256',
+            header: t.sha256,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => (
+                <span className="flex items-center gap-1">
+                    <code className="text-xs" title={row.original.sha256}>
+                        {shortDigest(row.original.sha256)}
+                    </code>
+                    <CopyButton text={row.original.sha256} label={t.sha256} iconOnly />
+                </span>
+            ),
+        },
+    ];
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t.filesRead}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <DataTable<FileRead>
+                    caption={t.filesRead}
+                    columns={columns}
+                    rows={files.slice(page.index * page.size, (page.index + 1) * page.size)}
+                    rowId={(file) => file.path}
+                    page={{ ...page, total: files.length }}
+                    sorting={[]}
+                    onPageChange={setPage}
+                    onSortingChange={() => undefined}
+                    empty={null}
+                />
+            </CardContent>
+        </Card>
+    );
 }
 
 /** The stop of a release, after a confirmation that names what it does. */
@@ -129,42 +195,47 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                 }
             >
                 {imported ? (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t.steps}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-4">
-                            <ImportSteps steps={imported.import.steps} />
-                            <DefinitionList
-                                items={[
-                                    { id: 'file', label: t.file, value: imported.import.file },
-                                    {
-                                        id: 'sha256',
-                                        label: t.sha256,
-                                        value: <code className="text-xs break-all">{imported.import.sha256}</code>,
-                                        aside: <CopyButton text={imported.import.sha256} label={t.sha256} iconOnly />,
-                                    },
-                                    {
-                                        id: 'lane',
-                                        label: t.lane,
-                                        value: messages.sync.lanes[imported.import.lane] ?? imported.import.lane,
-                                    },
-                                    {
-                                        id: 'run',
-                                        label: t.imported,
-                                        value: (
-                                            <AppLink
-                                                href={runHref(imported.run)}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {format.moment(imported.started)}
-                                            </AppLink>
-                                        ),
-                                    },
-                                ]}
-                            />
-                        </CardContent>
-                    </Card>
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{t.steps}</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-4">
+                                <ImportSteps steps={imported.import.steps} />
+                                <DefinitionList
+                                    items={[
+                                        { id: 'file', label: t.file, value: imported.import.file },
+                                        {
+                                            id: 'sha256',
+                                            label: t.sha256,
+                                            value: <code className="text-xs break-all">{imported.import.sha256}</code>,
+                                            aside: (
+                                                <CopyButton text={imported.import.sha256} label={t.sha256} iconOnly />
+                                            ),
+                                        },
+                                        {
+                                            id: 'lane',
+                                            label: t.lane,
+                                            value: messages.sync.lanes[imported.import.lane] ?? imported.import.lane,
+                                        },
+                                        {
+                                            id: 'run',
+                                            label: t.imported,
+                                            value: (
+                                                <AppLink
+                                                    href={runHref(imported.run)}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    {format.moment(imported.started)}
+                                                </AppLink>
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            </CardContent>
+                        </Card>
+                        {imported.import.files.length > 0 ? <FilesRead files={imported.import.files} /> : null}
+                    </div>
                 ) : null}
                 <Card>
                     <CardHeader>
