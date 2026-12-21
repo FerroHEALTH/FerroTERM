@@ -66,6 +66,12 @@ function BuildingCard({ building, canSync }: Readonly<{ building: Building; canS
     const t = messages.releases;
     const format = useFormat();
     const { index, count, step } = reached(building.import.steps);
+    const progress = building.import.build;
+    // The build step names the build's own stage and share, once the build has said.
+    const now =
+        step?.step === 'build' && progress
+            ? messages.sync.buildAt(messages.sync.buildStages[progress.stage] ?? '', progress.percent)
+            : (messages.sync.steps[step?.step ?? 'other'] ?? '');
     return (
         <Card>
             <CardHeader>
@@ -84,9 +90,7 @@ function BuildingCard({ building, canSync }: Readonly<{ building: Building; canS
                 </CardAction>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-                <p className="text-sm font-medium">
-                    {messages.sync.stepOf(index, count, messages.sync.steps[step?.step ?? 'other'] ?? '')}
-                </p>
+                <p className="text-sm font-medium">{messages.sync.stepOf(index, count, now)}</p>
                 <ImportSteps steps={building.import.steps} />
             </CardContent>
         </Card>

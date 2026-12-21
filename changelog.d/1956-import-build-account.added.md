@@ -1,0 +1,1 @@
+- An import's run record carries the files the offline build read, each with its rows and sha256, and the stage and share of the build, read from the build's account while it runs and kept once it ends.

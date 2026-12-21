@@ -17,6 +17,15 @@ export type StepState = 'done' | 'now' | 'todo' | 'failed' | 'cancelled';
 /** One step of an import (`view::sync::StepView`). */
 export type StepView = { step: string; state: StepState };
 
+/** A release file the offline build read (`fhir::sync::record::FileRead`). */
+export type FileRead = { path: string; rows: number; sha256: string };
+
+/** How far the offline build is (`fhir::sync::record::BuildProgress`). */
+export type BuildProgress = {
+    stage: 'files' | 'read' | 'index' | 'manifest' | 'done' | 'other';
+    percent: number;
+};
+
 /** An import (`view::sync::ImportView`). */
 export type ImportView = {
     file: string;
@@ -28,6 +37,8 @@ export type ImportView = {
     release: string | null;
     canonical: string | null;
     version: string | null;
+    files: FileRead[];
+    build: BuildProgress | null;
 };
 
 /** The badge tone of each run outcome. */

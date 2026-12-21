@@ -106,6 +106,48 @@ pub(crate) enum Step {
     Other,
 }
 
+/// A stage of the offline build, as its account names it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum BuildStage {
+    /// The release files are taken from the archive.
+    Files,
+    /// The rows are read and numbered.
+    Read,
+    /// The index is written.
+    Index,
+    /// The manifest naming the edition is written.
+    Manifest,
+    /// The build ended with its artifact written.
+    Done,
+    /// A stage this console predates.
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+/// How far the offline build of an import is, as its account says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub(crate) struct BuildProgress {
+    /// The stage it is in.
+    pub(crate) stage: BuildStage,
+    /// The share of the build done, in percent: work done, never time.
+    pub(crate) percent: u8,
+}
+
+/// A release file the offline build read.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub(crate) struct FileRead {
+    /// Its path in the archive.
+    pub(crate) path: String,
+    /// Its rows after the header line.
+    pub(crate) rows: u64,
+    /// The SHA-256 of its bytes, lowercase.
+    pub(crate) sha256: String,
+}
+
 /// An import, as its run record carries it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
@@ -131,6 +173,10 @@ pub(crate) struct ImportReport {
     pub(crate) canonical: Option<String>,
     /// Its version identifier, once known.
     pub(crate) version: Option<String>,
+    /// The release files the offline build read, sorted by path.
+    pub(crate) files: Vec<FileRead>,
+    /// How far the offline build is, once it has said.
+    pub(crate) build: Option<BuildProgress>,
 }
 
 /// One run, as the run list and the triggers carry it.

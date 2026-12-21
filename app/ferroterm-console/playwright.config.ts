@@ -51,11 +51,12 @@ export default defineConfig({
             },
         },
         {
-            // The sync service over a copy of the invented release index, so an import or a stop
-            // never writes into the fixture.
+            // The sync service over a copy of the invented release index and the record of its
+            // import, so an import or a stop never writes into the fixture.
             command:
                 'rm -rf target/screens/sync && mkdir -p target/screens/sync/staging target/screens/sync/resources ' +
-                '&& cp -R e2e/fixtures/index target/screens/sync/index && cargo run --locked -p ferroterm-sync',
+                '&& cp -R e2e/fixtures/index target/screens/sync/index && cp -R e2e/fixtures/records target/screens/sync/records ' +
+                '&& cargo run --locked -p ferroterm-sync',
             cwd: root,
             url: 'http://127.0.0.1:18181/health',
             timeout: 600_000,
