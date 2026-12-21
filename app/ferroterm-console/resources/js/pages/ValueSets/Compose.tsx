@@ -298,7 +298,7 @@ function Composer({
                     <AlertTitle>{t.refused(errors.save)}</AlertTitle>
                 </Alert>
             ) : null}
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>

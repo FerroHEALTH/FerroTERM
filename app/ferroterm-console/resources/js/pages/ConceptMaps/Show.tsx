@@ -541,7 +541,7 @@ function ConceptMapView({ props, map }: Readonly<{ props: Props; map: ConceptMap
                 tabs={[tab('mappings', t.tabs.mappings), tab('graph', t.tabs.graph), tab('json', t.tabs.json)]}
             />
             {props.tab === 'mappings' && props.mappings ? (
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <MappingsTable map={map} mappings={props.mappings} relationship={props.relationship} />
                     <Details map={map} />
                 </div>

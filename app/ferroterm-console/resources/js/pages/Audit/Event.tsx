@@ -138,7 +138,7 @@ export default function AuditEvent({ event, json, id }: Readonly<Props>) {
                 <FailureNote failure={event.failure} />
             ) : (
                 <>
-                    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr]">
                         <Recorded event={event.value} />
                         <Delivery event={event.value} />
                     </div>
