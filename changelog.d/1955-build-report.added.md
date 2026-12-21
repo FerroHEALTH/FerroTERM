@@ -1,1 +1,0 @@
-- `ferroterm-build --rf2 ... --report FILE` writes an account of the build as JSON Lines: each stage as it starts, each release file it took with its rows and sha256, and the share of the build done.
