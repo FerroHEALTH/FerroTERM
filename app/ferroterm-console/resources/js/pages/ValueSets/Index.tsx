@@ -137,6 +137,7 @@ function List({
             onSortingChange={listing.onSortingChange}
             search={listing.search}
             optionalColumns={['publisher', 'updated']}
+            hiddenColumns={['publisher']}
             rowActions={(row) => [
                 { id: 'open', label: t.open, href: valueSetHref(row.id) },
                 ...(row.source === 'stored'

@@ -202,6 +202,7 @@ function Results({
                 }
                 onSortingChange={() => undefined}
                 optionalColumns={['matched']}
+                hiddenColumns={[]}
                 filters={
                     <>
                         <DataTableFacet

@@ -14,7 +14,6 @@ import {
     PageHeader,
     StatusBadge,
     useFormat,
-    useLocale,
     type MenuAction,
 } from '@ferrohealth/ui';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -24,7 +23,6 @@ import { useState } from 'react';
 import { FailureNote } from '@/components/FailureNote';
 import { ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
-import { byteSize } from '@/lib/format';
 import { logHref, releaseDay, runHref, type ImportView } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
@@ -91,11 +89,10 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
     const messages = useConsoleMessages();
     const t = messages.release;
     const format = useFormat();
-    const locale = useLocale();
     const { reader } = usePage().props;
     const canSync = reader?.abilities.sync === true;
     const [stopping, setStopping] = useState(false);
-    const size = byteSize(locale, release.bytes);
+    const size = format.bytes(release.bytes);
     const released = release.released ? format.date(releaseDay(release.released)) : null;
     const imported = release.imported;
     const more: MenuAction[] = canSync

@@ -110,6 +110,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
             onSortingChange={listing.onSortingChange}
             search={listing.search}
             optionalColumns={['url', 'content', 'updated']}
+            hiddenColumns={[]}
             rowActions={(row) => [
                 {
                     id: 'browse',

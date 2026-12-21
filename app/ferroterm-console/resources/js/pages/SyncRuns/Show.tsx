@@ -26,7 +26,6 @@ import {
     TabsList,
     TabsTrigger,
     useFormat,
-    useLocale,
     type MenuAction,
 } from '@ferrohealth/ui';
 import { Head, usePage, usePoll } from '@inertiajs/react';
@@ -35,7 +34,6 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { FailureNote } from '@/components/FailureNote';
 import { ActivateStaged, CancelBuild, ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
-import { byteSize } from '@/lib/format';
 import { OUTCOME_TONES, logHref, type ImportView, type RunOutcome, type Trigger } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
@@ -97,7 +95,7 @@ const FINDING_TONES: Record<string, 'bad' | 'warn'> = { absent: 'bad', inactive:
 function Summary({ run }: Readonly<{ run: Run }>) {
     const messages = useConsoleMessages();
     const t = messages.syncRun;
-    const locale = useLocale();
+    const format = useFormat();
     return (
         <div className="flex flex-col gap-4">
             {run.import ? <ImportCard run={run} importView={run.import} /> : null}
@@ -142,9 +140,7 @@ function Summary({ run }: Readonly<{ run: Run }>) {
                                                 </span>
                                             </TableCell>
                                             <TableCell>{t.origins[taken.origin] ?? taken.origin}</TableCell>
-                                            <TableCell className="tabular-nums">
-                                                {byteSize(locale, taken.bytes)}
-                                            </TableCell>
+                                            <TableCell className="tabular-nums">{format.bytes(taken.bytes)}</TableCell>
                                             <TableCell>
                                                 <StatusBadge tone={TAKEN_TONES[taken.state]}>
                                                     {t.takenStates[taken.state] ?? taken.state}
@@ -169,7 +165,7 @@ function Summary({ run }: Readonly<{ run: Run }>) {
 function ImportCard({ run, importView }: Readonly<{ run: Run; importView: ImportView }>) {
     const messages = useConsoleMessages();
     const t = messages.syncRun;
-    const locale = useLocale();
+    const format = useFormat();
     return (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <Card>
@@ -188,7 +184,7 @@ function ImportCard({ run, importView }: Readonly<{ run: Run; importView: Import
                             {
                                 id: 'file',
                                 label: t.file,
-                                value: `${importView.file} · ${byteSize(locale, importView.bytes)}`,
+                                value: `${importView.file} · ${format.bytes(importView.bytes)}`,
                             },
                             {
                                 id: 'sha256',
