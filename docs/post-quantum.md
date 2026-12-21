@@ -67,19 +67,30 @@ clients (issuer key sets, the console's OpenID Provider, token endpoints, the
 OTLP export and the usage report). The WHO ICD-API client of
 `ferroterm-build`, which links no family crate, takes the same order from the
 process default that binary installs itself (`ferroterm_build::tls`).
-rustls's own default order since 0.23.48 puts P-384 before X25519, and no
-manifest enables the `prefer-post-quantum` feature, which that release
+rustls's own default order puts P-384 before X25519, and no
+manifest enables the `prefer-post-quantum` feature, which rustls 0.23.48
 retired.
 The console speaks plain HTTP behind an ingress that terminates TLS.
+
+The server side of a handshake picks the group. A rustls server from
+0.23.49 on picks by `NamedGroup::rank`, whatever order the client lists: a
+post-quantum group first, then P-384, P-521 and X448, then X25519 and P-256,
+in TLS 1.2 as in TLS 1.3. So FerroTERM's listeners agree on X25519MLKEM768
+with every client that offers it, and its clients agree on X25519MLKEM768
+with every peer that supports it. With a peer that lacks the hybrid, the
+classical group is the peer's choice: P-384 from a rustls peer that supports
+it, which is no weaker than X25519.
 
 Tests show both server listeners agreeing on X25519MLKEM768 with a client
 that offers it and on X25519 with one that does not
 (`app/ferroterm-server/tests/it/tls.rs`). They show the console's three
-clients, the sync service's admin and webhook clients and the ICD-API
-client preferring X25519MLKEM768 against a peer that offers X25519 first
+clients preferring X25519MLKEM768 against a peer that offers X25519 first
 and the hybrid group second, and agreeing on X25519 with a classical-only
-peer, and the sync service's clients inside `run::Run` and the ICD-API
-client agreeing on X25519 with a peer that offers P-384 ahead of X25519
+peer. The sync service's admin and webhook clients and the ICD-API client
+offer X25519MLKEM768, X25519, P-256 and P-384 in that order, recorded from
+their ClientHello. They agree on X25519MLKEM768 with a peer that offers it,
+on X25519 with a classical-only peer, and, over the process default, on
+P-384 with a peer that offers P-384 beside X25519
 (`app/ferroterm-console/tests/it/post_quantum.rs`,
 `app/ferroterm-sync/tests/it/post_quantum.rs`,
 `tools/ferroterm-build/tests/it/post_quantum.rs`, with the peer in
@@ -189,11 +200,11 @@ it.
 <!-- post-quantum table -->
 | Use | Algorithm | Safe | Post-quantum standard | Location |
 |---|---|---|---|---|
-| TLS 1.3 key exchange of the listeners: the server's FHIR and admin listeners and the sync service's admin listener | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls, app/ferroterm-server/src/lib.rs, app/ferroterm-sync/src/cli.rs` |
-| TLS 1.3 key exchange of the outbound clients FerroTERM builds: the console's clients of the server, the sync service and the admin listener, the sync service's reload, revalidation and webhook clients, and the NTS add-on with a service that speaks TLS 1.3 | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart client outbound, app/ferroterm-console/src/state.rs, app/ferroterm-console/src/command.rs (install_tls_provider), app/ferroterm-sync/src/reload.rs, app/ferroterm-sync/src/revalidate.rs, app/ferroterm-sync/src/webhook.rs, addons/nts/src/source.rs` |
-| TLS 1.3 key exchange of the WHO ICD-API client of the offline build | X25519MLKEM768 first (the process default its binary installs); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `crates/icd11/src/api.rs, tools/ferroterm-build/src/tls.rs` |
-| TLS 1.3 key exchange of the family clients: the issuer key sets, the console's OpenID Provider, the token endpoints, the OTLP export, the FerroPULSE usage report (TLS 1.3 alone since ferrohealth-usage-report 0.8.0, pinned at 0.9.1) and the CRL and OCSP sources of the revocation check (since ferrohealth-server 0.16.2, pinned at 0.16.5) | X25519MLKEM768 first (the process default its binary installs); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-smart, ferrohealth-session, ferrohealth-telemetry, ferrohealth-usage-report reporter, ferrohealth-server revocation` |
-| TLS 1.2 key exchange where min_version lowers the floor (a listener, an outbound table or [usage_report]), and of the NTS add-on, whose default minimum is TLS 1.2 because terminologieserver.nl speaks only TLS 1.2 | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-server tls (min_version), ferrohealth-usage-report section (min_version), addons/nts/src/config.rs (RFC 9851 §2: TLS 1.2 gets no post-quantum key exchange)` |
+| TLS 1.3 key exchange of the listeners: the server's FHIR and admin listeners and the sync service's admin listener | X25519MLKEM768 with a client that offers it; with one that does not, the classical group rustls 0.23.49 ranks highest of those both sides support: P-384, then X25519 or P-256 | yes | RFC 10024 | `ferrohealth-server tls, app/ferroterm-server/src/lib.rs, app/ferroterm-sync/src/cli.rs` |
+| TLS 1.3 key exchange of the outbound clients FerroTERM builds: the console's clients of the server, the sync service and the admin listener, the sync service's reload, revalidation and webhook clients, and the NTS add-on with a service that speaks TLS 1.3 | X25519MLKEM768 offered first, then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first | yes | RFC 10024 | `ferrohealth-smart client outbound, app/ferroterm-console/src/state.rs, app/ferroterm-console/src/command.rs (install_tls_provider), app/ferroterm-sync/src/reload.rs, app/ferroterm-sync/src/revalidate.rs, app/ferroterm-sync/src/webhook.rs, addons/nts/src/source.rs` |
+| TLS 1.3 key exchange of the WHO ICD-API client of the offline build | X25519MLKEM768 offered first (the process default its binary installs), then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first | yes | RFC 10024 | `crates/icd11/src/api.rs, tools/ferroterm-build/src/tls.rs` |
+| TLS 1.3 key exchange of the family clients: the issuer key sets, the console's OpenID Provider, the token endpoints, the OTLP export, the FerroPULSE usage report (TLS 1.3 alone since ferrohealth-usage-report 0.8.0, pinned at 0.9.1) and the CRL and OCSP sources of the revocation check (since ferrohealth-server 0.16.2, pinned at 0.16.5) | X25519MLKEM768 offered first (the process default its binary installs), then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first | yes | RFC 10024 | `ferrohealth-smart, ferrohealth-session, ferrohealth-telemetry, ferrohealth-usage-report reporter, ferrohealth-server revocation` |
+| TLS 1.2 key exchange where min_version lowers the floor (a listener, an outbound table or [usage_report]), and of the NTS add-on, whose default minimum is TLS 1.2 because terminologieserver.nl speaks only TLS 1.2 | ECDHE over X25519, P-256 or P-384, a listener choosing by the rustls 0.23.49 rank, P-384 first | no | no standard yet | `ferrohealth-server tls (min_version), ferrohealth-usage-report section (min_version), addons/nts/src/config.rs (RFC 9851 §2: TLS 1.2 gets no post-quantum key exchange)` |
 | TLS server and client certificate authentication | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, or ECDSA, RSA or Ed25519, as the operator's certificates hold | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls, ferrohealth-server tls_client, app/ferroterm-server/tests/it/tls.rs, app/ferroterm-sync/tests/it/post_quantum.rs` |
 | Outbound certificate verification of a chain to a root of an outbound table's trust_roots_file (revocation checked, failing closed) or trust_roots_without_revocation_file (no revocation check) | webpki on every operating system: ML-DSA-44, ML-DSA-65, ML-DSA-87 beside ECDSA, RSA and Ed25519 | yes | RFC 9881 | `ferrohealth-server tls_client, ferrohealth-smart config` |
 | Outbound certificate verification of a chain to any other root, on the release targets | the platform's verifier: on Linux, the one release target ({x86_64,aarch64}-unknown-linux-{gnu,musl}, linux/amd64 and linux/arm64 images), webpki over the provider, ML-DSA-44, ML-DSA-65, ML-DSA-87 in TLS 1.3 beside ECDSA, RSA and Ed25519; not release targets: macOS, whose verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470), and Windows, untested | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls_client, app/ferroterm-sync/tests/it/post_quantum.rs, .github/workflows/release.yml, .github/workflows/release-image.yml, .github/workflows/release-console.yml` |

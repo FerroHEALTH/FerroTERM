@@ -177,7 +177,9 @@ accepts only the certificate `certificate_file` holds.
 Both listeners, and every outbound client FerroTERM builds, offer the hybrid
 key exchange X25519MLKEM768 (RFC 10024) first in TLS 1.3, then X25519, P-256
 and P-384 for a peer that lacks it, so a session recorded today stays closed
-to a quantum computer later. Nothing is configured for it. The
+to a quantum computer later. The server side of a handshake picks the
+group, so with a peer that lacks the hybrid the classical group is the
+peer's choice. Nothing is configured for it. The
 [post-quantum inventory](https://github.com/FerroHEALTH/FerroTERM/blob/main/docs/post-quantum.md)
 lists every cryptographic use and which ones are post-quantum safe.
 

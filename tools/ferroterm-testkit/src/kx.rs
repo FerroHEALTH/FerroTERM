@@ -7,7 +7,11 @@
 //! [`agreed_as_client`] a client that does the same, so a test shows which
 //! group FerroTERM's side negotiates (RFC 10024, RFC 8446 §4.2.7). Each records
 //! the group once the key exchange is done, so a handshake that then fails on
-//! the certificate still shows the group it agreed on.
+//! the certificate still shows the group it agreed on. [`KxPeer`] also records
+//! the groups each client's `ClientHello` offered: a rustls server from 0.23.49
+//! on picks the group by its own rank, a post-quantum group first, then P-384,
+//! then X25519 and P-256, whatever order the client gives, so a test shows a
+//! client's preference by what it offered.
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -18,10 +22,21 @@ use rcgen::{CertificateParams, KeyPair};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{CryptoProvider, SupportedKxGroup, aws_lc_rs};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
+use rustls::server::{Accepted, Acceptor};
 use rustls::{
     ClientConfig, ClientConnection, DigitallySignedStruct, NamedGroup, ServerConfig,
-    ServerConnection, SignatureScheme,
+    SignatureScheme,
 };
+
+/// The groups a client over the family provider (`ferrohealth-server`'s
+/// `tls::provider`) offers, in its order: the hybrid X25519MLKEM768 first,
+/// then X25519 ahead of P-384.
+pub const FAMILY_OFFER: [NamedGroup; 4] = [
+    NamedGroup::X25519MLKEM768,
+    NamedGroup::X25519,
+    NamedGroup::secp256r1,
+    NamedGroup::secp384r1,
+];
 
 /// How long a connection may take, and how long [`KxPeer::agreed`] waits for
 /// one to be recorded.
@@ -61,7 +76,7 @@ fn provider(groups: Vec<&'static dyn SupportedKxGroup>) -> Arc<CryptoProvider> {
 #[derive(Debug)]
 pub struct KxPeer {
     address: SocketAddr,
-    agreed: Arc<Mutex<Vec<Option<NamedGroup>>>>,
+    agreed: Arc<Mutex<Vec<Served>>>,
 }
 
 impl KxPeer {
@@ -95,7 +110,7 @@ impl KxPeer {
                 record
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .push(served.group);
+                    .push(served);
             }
         });
         Ok(Self { address, agreed })
@@ -120,6 +135,22 @@ impl KxPeer {
     /// Returns the number of connections recorded when the `index`th was not
     /// recorded in time.
     pub fn agreed(&self, index: usize) -> Result<Option<NamedGroup>, usize> {
+        self.served(index).map(|served| served.group)
+    }
+
+    /// The groups the `index`th connection's `ClientHello` offered, in the
+    /// client's order of preference, waiting until that connection is
+    /// recorded.
+    ///
+    /// # Errors
+    /// Returns the number of connections recorded when the `index`th was not
+    /// recorded in time.
+    pub fn offered(&self, index: usize) -> Result<Vec<NamedGroup>, usize> {
+        self.served(index).map(|served| served.offered)
+    }
+
+    /// The `index`th recorded connection, waiting until it is recorded.
+    fn served(&self, index: usize) -> Result<Served, usize> {
         let deadline = Instant::now() + WAIT;
         loop {
             let seen = self
@@ -127,8 +158,8 @@ impl KxPeer {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone();
-            if let Some(group) = seen.get(index) {
-                return Ok(*group);
+            if let Some(served) = seen.get(index) {
+                return Ok(served.clone());
             }
             if Instant::now() >= deadline {
                 return Err(seen.len());
@@ -139,8 +170,11 @@ impl KxPeer {
 }
 
 /// What one connection to a peer came to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Served {
+    /// The groups of the `ClientHello`'s `supported_groups` extension, in the
+    /// client's order, empty when no `ClientHello` was read.
+    pub(crate) offered: Vec<NamedGroup>,
     /// The group the key exchange agreed on, `None` when it agreed on none.
     pub(crate) group: Option<NamedGroup>,
     /// Whether the handshake completed and the request was answered `204`.
@@ -150,17 +184,30 @@ pub(crate) struct Served {
 /// Drives one connection and returns the group it agreed on and whether it
 /// was answered.
 pub(crate) fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Served {
-    let refused = Served {
+    let mut refused = Served {
+        offered: Vec::new(),
         group: None,
         answered: false,
-    };
-    let Ok(mut connection) = ServerConnection::new(config) else {
-        return refused;
     };
     if stream.set_read_timeout(Some(WAIT)).is_err() || stream.set_write_timeout(Some(WAIT)).is_err()
     {
         return refused;
     }
+    let Some(accepted) = client_hello(&mut stream) else {
+        return refused;
+    };
+    let offered = accepted
+        .client_hello()
+        .named_groups()
+        .map_or_default(<[_]>::to_vec);
+    let mut connection = match accepted.into_connection(config) {
+        Ok(connection) => connection,
+        Err((_error, mut alert)) => {
+            let _sent = alert.write_all(&mut stream);
+            refused.offered = offered;
+            return refused;
+        }
+    };
     let mut handshake = Ok((0, 0));
     while connection.is_handshaking() && handshake.is_ok() {
         handshake = connection.complete_io(&mut stream);
@@ -183,7 +230,31 @@ pub(crate) fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Served 
             let _closed = tls.conn.complete_io(tls.sock);
         }
     }
-    Served { group, answered }
+    Served {
+        offered,
+        group,
+        answered,
+    }
+}
+
+/// Reads the connection's `ClientHello`, `None` when the stream ends or
+/// carries no valid one before it does.
+fn client_hello(stream: &mut TcpStream) -> Option<Accepted> {
+    let mut acceptor = Acceptor::default();
+    loop {
+        match acceptor.read_tls(stream) {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+        match acceptor.accept() {
+            Ok(Some(accepted)) => return Some(accepted),
+            Ok(None) => {}
+            Err((_error, mut alert)) => {
+                let _sent = alert.write_all(stream);
+                return None;
+            }
+        }
+    }
 }
 
 /// The group a TLS 1.3 client offering `groups` agrees on with `address`.
