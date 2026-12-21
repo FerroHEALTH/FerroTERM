@@ -1,0 +1,36 @@
+{
+  "id": "20261201T091200Z-0001",
+  "trigger": "import",
+  "started": "2026-12-01T09:12:00Z",
+  "finished": "2026-12-01T09:26:00Z",
+  "duration_ms": 840000,
+  "outcome": "ok",
+  "sources": [],
+  "activation": { "mode": "manual", "activated": [], "staged": 0, "reloads": [], "rolled_back": false, "error": null },
+  "retention": [],
+  "revalidation": { "resources": 0, "checked_resources": [], "checked": 0, "findings": [], "statement": "", "skipped": null },
+  "bytes_used": 0,
+  "bytes_staged": 0,
+  "entries_taken": 1,
+  "import": {
+    "file": "e2e-taxonomy-2026-12.zip",
+    "lane": "rf2",
+    "when": "serve",
+    "sha256": "401b70f60b224d909d6a3cf95fcd81b90467c16401e1680c26cb23a94b2b7e83",
+    "bytes": 41200000,
+    "steps": ["upload", "verify", "build", "stage", "serve"],
+    "step": "serve",
+    "release": "e2e-taxonomy-2026-12",
+    "canonical": "https://ferroterm.eu/fhir/CodeSystem/e2e-taxonomy",
+    "version": "2026-12",
+    "files": [
+      { "path": "E2E_Taxonomy/Snapshot/Refset/Language/der2_cRefset_LanguageSnapshot-en_E2E_20261201.txt", "rows": 18240, "bytes": 1310000, "sha256": "a4ef304ba42a200bafd78b046e0869af9183f6eee5524aead5dcb3a5ab5f8f3f" },
+      { "path": "E2E_Taxonomy/Snapshot/Terminology/sct2_Concept_Snapshot_E2E_20261201.txt", "rows": 6120, "bytes": 290000, "sha256": "da5e11efa36720a4211ac89acf1479952e99b35636f006a70bcede07495289d6" },
+      { "path": "E2E_Taxonomy/Snapshot/Terminology/sct2_Description_Snapshot-en_E2E_20261201.txt", "rows": 18240, "bytes": 2140000, "sha256": "c9046f7a37ad0ea7cee73355984fa5428982f8b37c8f7bcec91f7ac71a7cd104" },
+      { "path": "E2E_Taxonomy/Snapshot/Terminology/sct2_Relationship_Snapshot_E2E_20261201.txt", "rows": 9871, "bytes": 870000, "sha256": "28d9e7bbbf81137ec80d8e02241329c02d7f629960e3afd7379d4e3855d7d662" }
+    ],
+    "build": { "stage": "done", "index": 4, "of": 4, "percent": 100 }
+  },
+  "stopped": null,
+  "errors": []
+}

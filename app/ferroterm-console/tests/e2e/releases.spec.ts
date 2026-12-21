@@ -67,6 +67,7 @@ test.describe('the releases and the sync runs', () => {
     test('a release asks before it stops being served', async ({ page }) => {
         await page.goto('/release?name=e2e-taxonomy-2026-12');
         await expect(page.getByRole('heading', { level: 1, name: /2026-12/ })).toBeVisible();
+        await expect(page.getByRole('table', { name: 'Files read' })).toBeVisible();
         await capture(page, 'release');
         await page.getByRole('button', { name: 'More actions' }).click();
         await page.getByRole('menuitem', { name: 'Stop serving…' }).click();

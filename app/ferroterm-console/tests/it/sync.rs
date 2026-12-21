@@ -73,7 +73,9 @@ fn importing() -> Value {
             "step": "build",
             "release": null,
             "canonical": null,
-            "version": null
+            "version": null,
+            "files": [],
+            "build": { "stage": "index", "index": 3, "of": 4, "percent": 62 }
         }
     })
 }
@@ -302,6 +304,10 @@ fn import(form: Vec<u8>, cookies: &[String]) -> Request<Body> {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the service's answers are JSON on the wire"
+)]
 async fn the_releases_list_holds_the_served_and_the_staged_led_by_the_build() {
     let server = MockServer::start().await;
     let sync = sync_service().await;
@@ -312,6 +318,11 @@ async fn the_releases_list_holds_the_served_and_the_staged_led_by_the_build() {
     let building = &props["building"]["value"];
     assert_eq!(json!(IMPORT_RUN), building["id"], "{props}");
     assert_eq!(json!("now"), building["import"]["steps"][2]["state"]);
+    assert_eq!(
+        json!({ "stage": "index", "percent": 62 }),
+        building["import"]["build"],
+        "the stage and share the build reports"
+    );
     let props = page_props(&state, "/releases?state=staged", &[]).await;
     let rows = &props["releases"]["value"]["rows"];
     assert_eq!(json!(1), props["releases"]["value"]["page"]["total"]);
@@ -366,6 +377,41 @@ async fn a_release_s_page_counts_the_other_releases_of_its_system() {
     assert_eq!(json!("2026-12"), release["version"]);
     assert_eq!(json!(612_000_000), release["bytes"]);
     assert_eq!(json!(1), release["others"]);
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the service's answers are JSON on the wire"
+)]
+async fn a_release_s_page_lists_the_files_its_import_read() {
+    let server = MockServer::start().await;
+    let sync = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/releases"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(releases()))
+        .mount(&sync)
+        .await;
+    let mut imported = importing();
+    imported["outcome"] = json!("ok");
+    imported["import"]["step"] = json!("stage");
+    imported["import"]["release"] = json!("findings-2026-12");
+    imported["import"]["files"] = json!([
+        { "path": "Snapshot/Terminology/sct2_Concept.txt", "rows": 104_882,
+          "bytes": 4_200_000, "sha256": SHA256 }
+    ]);
+    Mock::given(method("GET"))
+        .and(path("/runs"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([imported])))
+        .mount(&sync)
+        .await;
+    let state = reading(&server, &sync).await;
+    let props = page_props(&state, "/release?name=findings-2026-12", &[]).await;
+    assert_eq!(
+        json!([{ "path": "Snapshot/Terminology/sct2_Concept.txt", "rows": 104_882, "sha256": SHA256 }]),
+        props["release"]["value"]["imported"]["import"]["files"],
+        "the files its import read, each with its rows and sha256: {props}"
+    );
 }
 
 #[tokio::test]
