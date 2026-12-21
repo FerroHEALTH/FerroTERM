@@ -25,6 +25,7 @@ pub mod output;
 pub mod package;
 pub mod pipeline;
 pub mod releases;
+pub mod report;
 pub mod rxnorm;
 pub mod tls;
 
@@ -51,6 +52,10 @@ pub struct Cli {
     /// (the HL7 terminology ecosystem's test subontology is imported so).
     #[arg(long, requires = "rf2")]
     pub rf2_unpublished: bool,
+    /// Writes an account of the `--rf2` build to this file as JSON Lines: each stage as it starts,
+    /// each release file taken with its rows and sha256, and the share of the build done.
+    #[arg(long, value_name = "FILE", requires = "rf2")]
+    pub report: Option<PathBuf>,
     /// The LOINC release: the unpacked `Loinc_<version>` directory, or the release zip.
     #[arg(long, value_name = "DIR_OR_ZIP", conflicts_with_all = ["claml", "icd10cm", "rxnorm", "release"])]
     pub loinc: Option<PathBuf>,
@@ -161,10 +166,16 @@ pub fn run(cli: &Cli) -> Result<Report, RunError> {
 ///
 /// # Errors
 ///
-/// Returns [`RunError`] when the zip does not unpack, the release does not
+/// Returns [`RunError::ReportWithoutRf2`] when `--report` names no RF2 build,
+/// and [`RunError`] when the zip does not unpack, the release does not
 /// read, the edition cannot be identified, a layered package's module
 /// dependency is unmet, or an artifact cannot be written.
 pub fn run_into(cli: &Cli, out: &Path) -> Result<Report, RunError> {
+    // clap lets a `requires` go unchecked when its target conflicts
+    // with another source given, so the RF2-only `--report` is checked here.
+    if cli.report.is_some() && cli.rf2.is_none() {
+        return Err(RunError::ReportWithoutRf2);
+    }
     if let Some(package) = &cli.fhir_package {
         return Ok(Report::FhirPackage(package::import(
             package,
@@ -314,29 +325,58 @@ fn run_loinc(cli: &Cli, out: &Path) -> Result<Option<loinc::Report>, RunError> {
 }
 
 /// The SNOMED CT build: the edition `--rf2` names with every `--rf2-refset`
-/// package layered onto it.
+/// package layered onto it, accounted for in the `--report` file when one is
+/// named.
 fn run_snomed(cli: &Cli, out: &Path) -> Result<pipeline::Report, RunError> {
     let Some(rf2) = &cli.rf2 else {
         return Err(RunError::NoInput);
     };
+    let account = match &cli.report {
+        Some(path) => report::Account::create(path)?,
+        None => report::Account::default(),
+    };
+    account.stage(report::Stage::Files)?;
+    let releases: Vec<&PathBuf> = std::iter::once(rf2).chain(&cli.rf2_refset).collect();
+    // Every release is listed before the first file is taken, so the share of
+    // the files stage counts against all of them. A directory is listed only
+    // for the account, since the build reads it in place.
+    let mut snapshots = Vec::with_capacity(releases.len());
+    for release in &releases {
+        snapshots.push(if release.is_file() {
+            Some(archive::Snapshot::in_zip(release)?)
+        } else if account.is_kept() {
+            Some(archive::Snapshot::in_directory(release)?)
+        } else {
+            None
+        });
+    }
+    account.to_take(
+        snapshots
+            .iter()
+            .flatten()
+            .fold(0_u64, |sum, snapshot| sum.saturating_add(snapshot.bytes())),
+    );
     // The scratch directories hold the unpacked releases; they are removed
     // when this function returns, so they outlive the build.
     let mut scratch = Vec::new();
-    let mut unpack = |release: &PathBuf| -> Result<PathBuf, RunError> {
-        if !release.is_file() {
-            return Ok(release.clone());
-        }
-        let directory = tempfile::tempdir().map_err(RunError::Scratch)?;
-        let root = archive::unpack_snapshot(release, directory.path())?;
-        scratch.push(directory);
-        Ok(root)
-    };
-    let root = unpack(rf2)?;
-    let mut refsets = Vec::with_capacity(cli.rf2_refset.len());
-    for package in &cli.rf2_refset {
-        refsets.push(unpack(package)?);
+    let mut roots = Vec::with_capacity(releases.len());
+    for (release, snapshot) in releases.iter().zip(&snapshots) {
+        let root = match snapshot {
+            Some(snapshot) if release.is_file() => {
+                let directory = tempfile::tempdir().map_err(RunError::Scratch)?;
+                let root = snapshot.take(directory.path(), &account)?;
+                scratch.push(directory);
+                root
+            }
+            Some(snapshot) => snapshot.take(release, &account)?,
+            None => (*release).clone(),
+        };
+        roots.push(root);
     }
-    Ok(pipeline::build(&root, &refsets, out, cli.rf2_unpublished)?)
+    let (root, refsets) = roots.split_first().ok_or(RunError::NoInput)?;
+    let built = pipeline::build(root, refsets, out, cli.rf2_unpublished, &account)?;
+    account.done()?;
+    Ok(built)
 }
 
 /// The classification builds (`--claml`, `--atc`, `--icd10cm`), when the
@@ -495,6 +535,9 @@ pub enum RunError {
     /// The ICD-API names no latest release and none was given.
     #[error("the ICD-API names no latest release; pass `--icd11-release`")]
     NoRelease,
+    /// `--report` with a source other than `--rf2`.
+    #[error("`--report` is an account of an `--rf2` build")]
+    ReportWithoutRf2,
     /// `--claml` without `--system`.
     #[error("`--claml` needs `--system`")]
     NoSystem,
@@ -504,6 +547,9 @@ pub enum RunError {
     /// The release zip does not unpack.
     #[error(transparent)]
     Archive(#[from] archive::ArchiveError),
+    /// The `--report` account cannot be written.
+    #[error(transparent)]
+    Report(#[from] report::ReportError),
     /// No temporary directory for the unpacked release.
     #[error("cannot create a temporary directory for the release")]
     Scratch(#[source] std::io::Error),

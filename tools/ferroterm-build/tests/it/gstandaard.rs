@@ -14,6 +14,7 @@ fn the_release_builds_the_four_rungs_under_the_output_directory() {
         rf2: None,
         rf2_refset: Vec::new(),
         rf2_unpublished: false,
+        report: None,
         loinc: None,
         loinc_version: None,
         claml: None,

@@ -258,7 +258,7 @@ fn resource_type(body: &[u8]) -> Option<String> {
 }
 
 /// `bytes` as lower-case hex.
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let digit = |nibble: u8| {
         DIGITS
