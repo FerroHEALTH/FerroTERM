@@ -19,6 +19,8 @@ use std::path::{Component, Path, PathBuf};
 
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
+use crate::report::{Account, ReportError, Tally};
+
 /// A failure to unpack a release zip.
 #[derive(Debug, thiserror::Error)]
 pub enum ArchiveError {
@@ -60,70 +62,202 @@ pub enum ArchiveError {
         /// The zip.
         path: PathBuf,
     },
+    /// The account of the files taken cannot be written.
+    #[error(transparent)]
+    Report(#[from] ReportError),
 }
 
-/// Unpacks the `Snapshot/` tree of the release zip at `zip_path` under
-/// `into`, returning the release root (the directory holding `Snapshot/`).
-///
-/// Entry names are taken through `enclosed_name`, so a name that escapes the
-/// target directory is skipped rather than followed.
-///
-/// # Errors
-///
-/// Returns [`ArchiveError`] when the zip does not read, an entry cannot be
-/// written, or the zip holds no single `Snapshot/` tree.
-pub fn unpack_snapshot(zip_path: &Path, into: &Path) -> Result<PathBuf, ArchiveError> {
-    let read = |source| ArchiveError::Read {
-        path: zip_path.to_path_buf(),
+/// The `Snapshot/` tree of an RF2 release: the files a build takes from it,
+/// in a zip or in a directory, with the bytes they hold.
+#[derive(Debug)]
+pub struct Snapshot {
+    /// Where the files are.
+    source: Source,
+    /// The release root, the path up to the `Snapshot/` component.
+    root: PathBuf,
+    /// The files under `Snapshot/`, in the order the release lists them.
+    entries: Vec<Entry>,
+}
+
+/// Where the files of a [`Snapshot`] are.
+#[derive(Debug)]
+enum Source {
+    /// In the release zip at this path.
+    Zip(PathBuf),
+    /// In place, under this directory.
+    Directory(PathBuf),
+}
+
+/// One file under `Snapshot/`.
+#[derive(Debug)]
+struct Entry {
+    /// Its index in the zip; `0` in a directory.
+    index: usize,
+    /// Its path in the release.
+    name: PathBuf,
+    /// The bytes it holds.
+    bytes: u64,
+}
+
+impl Snapshot {
+    /// The `Snapshot/` tree of the release zip at `zip_path`.
+    ///
+    /// Entry names are taken through `enclosed_name`, so a name that escapes
+    /// the target directory is skipped rather than followed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ArchiveError`] when the zip does not read or holds no single
+    /// `Snapshot/` tree.
+    pub fn in_zip(zip_path: &Path) -> Result<Self, ArchiveError> {
+        let read = |source| ArchiveError::Read {
+            path: zip_path.to_path_buf(),
+            source,
+        };
+        let mut archive = open(zip_path)?;
+        let mut root: Option<PathBuf> = None;
+        let mut entries = Vec::new();
+        for index in 0..archive.len() {
+            let entry = archive.by_index(index).map_err(read)?;
+            let Some(name) = entry.enclosed_name() else {
+                continue;
+            };
+            let Some(prefix) = snapshot_root(&name) else {
+                continue;
+            };
+            if entry.is_dir() || !is_table(&name) {
+                continue;
+            }
+            match &root {
+                None => root = Some(prefix),
+                Some(known) if *known != prefix => {
+                    return Err(ArchiveError::SeveralSnapshots {
+                        path: zip_path.to_path_buf(),
+                    });
+                }
+                Some(_) => {}
+            }
+            entries.push(Entry {
+                index,
+                name,
+                bytes: entry.size(),
+            });
+        }
+        let root = root.ok_or_else(|| ArchiveError::NoSnapshot {
+            path: zip_path.to_path_buf(),
+        })?;
+        Ok(Self {
+            source: Source::Zip(zip_path.to_path_buf()),
+            root,
+            entries,
+        })
+    }
+
+    /// The `Snapshot/` tree of the release directory `dir`, the directory
+    /// holding `Snapshot/`, read in place.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ArchiveError::Unpack`] when the tree cannot be listed.
+    pub fn in_directory(dir: &Path) -> Result<Self, ArchiveError> {
+        let mut entries = Vec::new();
+        list_tables(dir, Path::new("Snapshot"), &mut entries)?;
+        entries.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(Self {
+            source: Source::Directory(dir.to_path_buf()),
+            root: PathBuf::new(),
+            entries,
+        })
+    }
+
+    /// The bytes the files hold together.
+    #[must_use]
+    pub fn bytes(&self) -> u64 {
+        self.entries
+            .iter()
+            .fold(0_u64, |sum, entry| sum.saturating_add(entry.bytes))
+    }
+
+    /// Takes the files: unpacks a zip's under `into` and returns the release
+    /// root, or returns a directory as it is. When `account` is kept, each
+    /// file is hashed and counted as it passes, and recorded there.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ArchiveError`] when an entry cannot be read or written, and
+    /// [`ArchiveError::Report`] when the account cannot be written.
+    pub fn take(&self, into: &Path, account: &Account) -> Result<PathBuf, ArchiveError> {
+        match &self.source {
+            Source::Zip(zip_path) => {
+                for entry in &self.entries {
+                    if let Some(parent) = into.join(&entry.name).parent() {
+                        std::fs::create_dir_all(parent).map_err(|source| ArchiveError::Unpack {
+                            entry: entry.name.display().to_string(),
+                            source,
+                        })?;
+                    }
+                }
+                // Every entry decompresses on its own, and a worker reads the
+                // archive through its own handle because `ZipArchive` seeks.
+                // The files land at fixed paths, so which worker wrote which
+                // one does not show.
+                self.entries
+                    .par_iter()
+                    .try_for_each(|entry| extract(zip_path, entry, into, account))?;
+                Ok(into.join(&self.root))
+            }
+            Source::Directory(dir) => {
+                if account.is_kept() {
+                    self.entries
+                        .par_iter()
+                        .try_for_each(|entry| count_in_place(dir, entry, account))?;
+                }
+                Ok(dir.clone())
+            }
+        }
+    }
+}
+
+/// Whether `name` is an RF2 table, a tab-separated `.txt` file.
+fn is_table(name: &Path) -> bool {
+    name.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
+}
+
+/// Adds every table under `dir/relative` to `entries`, named by `relative`.
+fn list_tables(dir: &Path, relative: &Path, entries: &mut Vec<Entry>) -> Result<(), ArchiveError> {
+    let unlisted = |source| ArchiveError::Unpack {
+        entry: relative.display().to_string(),
         source,
     };
-    let mut archive = open(zip_path)?;
-    let mut root: Option<PathBuf> = None;
-    let mut wanted: Vec<(usize, PathBuf)> = Vec::new();
-    for index in 0..archive.len() {
-        let entry = archive.by_index(index).map_err(read)?;
-        let Some(name) = entry.enclosed_name() else {
-            continue;
-        };
-        let Some(prefix) = snapshot_root(&name) else {
-            continue;
-        };
-        if entry.is_dir()
-            || !name
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
-        {
-            continue;
-        }
-        match &root {
-            None => root = Some(prefix),
-            Some(known) if *known != prefix => {
-                return Err(ArchiveError::SeveralSnapshots {
-                    path: zip_path.to_path_buf(),
-                });
-            }
-            Some(_) => {}
-        }
-        wanted.push((index, name));
-    }
-    let root = root.ok_or_else(|| ArchiveError::NoSnapshot {
-        path: zip_path.to_path_buf(),
-    })?;
-    for (_, name) in &wanted {
-        if let Some(parent) = into.join(name).parent() {
-            std::fs::create_dir_all(parent).map_err(|source| ArchiveError::Unpack {
-                entry: name.display().to_string(),
-                source,
-            })?;
+    let listing = match std::fs::read_dir(dir.join(relative)) {
+        Ok(listing) => listing,
+        Err(source) if source.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(source) => return Err(unlisted(source)),
+    };
+    for found in listing {
+        let found = found.map_err(unlisted)?;
+        let name = relative.join(found.file_name());
+        let metadata = found.metadata().map_err(unlisted)?;
+        if metadata.is_dir() {
+            list_tables(dir, &name, entries)?;
+        } else if is_table(&name) {
+            entries.push(Entry {
+                index: 0,
+                name,
+                bytes: metadata.len(),
+            });
         }
     }
-    // Every entry decompresses on its own, and a worker reads the archive
-    // through its own handle because `ZipArchive` seeks. The files land at
-    // fixed paths, so which worker wrote which one does not show.
-    wanted
-        .par_iter()
-        .try_for_each(|entry| extract(zip_path, entry, into))?;
-    Ok(into.join(root))
+    Ok(())
+}
+
+/// The path of `name` in a release, with `/` between its parts.
+fn release_path(name: &Path) -> String {
+    name.components()
+        .map(|part| part.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// Opens the zip at `path` for reading.
@@ -139,23 +273,46 @@ fn open(path: &Path) -> Result<zip::ZipArchive<File>, ArchiveError> {
 }
 
 /// Writes the entry of `zip_path` that `entry` indexes to the path it names
-/// under `into`.
-fn extract(zip_path: &Path, entry: &(usize, PathBuf), into: &Path) -> Result<(), ArchiveError> {
-    let (index, name) = entry;
+/// under `into`, recording it in `account` when that is kept.
+fn extract(
+    zip_path: &Path,
+    entry: &Entry,
+    into: &Path,
+    account: &Account,
+) -> Result<(), ArchiveError> {
     let mut archive = open(zip_path)?;
     let unpack = |source| ArchiveError::Unpack {
-        entry: name.display().to_string(),
+        entry: entry.name.display().to_string(),
         source,
     };
     let mut source = archive
-        .by_index(*index)
+        .by_index(entry.index)
         .map_err(|source| ArchiveError::Read {
             path: zip_path.to_path_buf(),
             source,
         })?;
-    let target = into.join(name);
-    let mut out = File::create(&target).map_err(unpack)?;
-    io::copy(&mut source, &mut out).map_err(unpack)?;
+    let mut out = File::create(into.join(&entry.name)).map_err(unpack)?;
+    if !account.is_kept() {
+        io::copy(&mut source, &mut out).map_err(unpack)?;
+        return Ok(());
+    }
+    let mut tally = Tally::new(source);
+    io::copy(&mut tally, &mut out).map_err(unpack)?;
+    account.file(&tally.finish(release_path(&entry.name)))?;
+    Ok(())
+}
+
+/// Hashes and counts the file `entry` names under `dir`, and records it in
+/// `account`.
+fn count_in_place(dir: &Path, entry: &Entry, account: &Account) -> Result<(), ArchiveError> {
+    let unread = |source| ArchiveError::Unpack {
+        entry: entry.name.display().to_string(),
+        source,
+    };
+    let file = File::open(dir.join(&entry.name)).map_err(unread)?;
+    let mut tally = Tally::new(file);
+    io::copy(&mut tally, &mut io::sink()).map_err(unread)?;
+    account.file(&tally.finish(release_path(&entry.name)))?;
     Ok(())
 }
 
@@ -179,7 +336,13 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::sources::unpack_dhd;
-    use super::{ArchiveError, snapshot_root, unpack_snapshot};
+    use super::{ArchiveError, Snapshot, snapshot_root};
+    use crate::report::Account;
+
+    /// The release root of the `Snapshot/` tree of `zip`, unpacked under `into`.
+    fn unpack_snapshot(zip: &Path, into: &Path) -> Result<PathBuf, ArchiveError> {
+        Snapshot::in_zip(zip)?.take(into, &Account::default())
+    }
 
     /// A zip holding `entries`, each an entry name and its bytes.
     ///

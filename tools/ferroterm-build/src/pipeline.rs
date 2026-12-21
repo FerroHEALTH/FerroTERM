@@ -38,6 +38,8 @@ use rf2::reader::Rf2Error;
 use rf2::refset::{Members, ModuleDependencyMember, ViewError, kind::RefsetKind};
 use rf2::time::EffectiveTime;
 use serde_json::json;
+
+use crate::report::{Account, ReportError, Stage};
 use write::{
     build_hierarchy, build_text, write_concepts, write_designations, write_ecl_files,
     write_vocabularies,
@@ -85,6 +87,9 @@ pub const ACCEPTABILITIES: [ConceptId; 2] = [constants::PREFERRED, constants::AC
 /// A build failure.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// The `--report` account cannot be written.
+    #[error(transparent)]
+    Report(#[from] ReportError),
     /// The release directory does not read as an RF2 Snapshot.
     #[error("cannot open the RF2 release")]
     Release(#[from] ReleaseError),
@@ -232,9 +237,11 @@ fn io_error(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
     }
 }
 
-/// Builds the artifacts for the Snapshot under `rf2`, with every
-/// refset-only package under `refsets` layered onto it, into `out`, naming
-/// the edition as unpublished when `unpublished` is set.
+/// Builds the artifacts for the Snapshot under `rf2` into `out`.
+///
+/// Every refset-only package under `refsets` is layered onto it, the edition
+/// is named as unpublished when `unpublished` is set, and each stage is
+/// recorded in `account` as it starts.
 ///
 /// The URI Standard names a release that is not published under
 /// `http://snomed.info/xsct/`
@@ -244,12 +251,14 @@ fn io_error(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
 ///
 /// Returns [`Error`] when a release does not read, the edition cannot be
 /// identified, a layered package's module dependency is unmet, the hierarchy
-/// has a cycle, or an artifact cannot be written.
+/// has a cycle, an artifact cannot be written, or the account cannot be
+/// written.
 pub fn build(
     rf2: &Path,
     refsets: &[PathBuf],
     out: &Path,
     unpublished: bool,
+    account: &Account,
 ) -> Result<Report, Error> {
     let release = Release::open(rf2, ReleaseType::Snapshot)?;
     let mut edition = identify_edition(&release)?;
@@ -258,13 +267,16 @@ pub fn build(
     let (releases, layered) = open_layers(release, &edition, refsets)?;
     std::fs::create_dir_all(out).map_err(io_error(out))?;
 
+    account.stage(Stage::Read)?;
     let loaded = read_release(&releases)?;
     let attribute_graph = loaded
         .relationships
         .graph(ordinal_of(loaded.concepts.len(), "concepts")?)?;
     let version_uri = edition.version_uri();
+    account.stage(Stage::Index)?;
     let written = write_artifacts(&loaded, &attribute_graph, out, &version_uri)?;
 
+    account.stage(Stage::Manifest)?;
     let manifest_path = out.join(MANIFEST_FILE);
     let mut manifest = json!({
         "manifest": MANIFEST_VERSION,

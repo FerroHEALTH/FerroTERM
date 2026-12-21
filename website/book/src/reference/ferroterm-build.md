@@ -28,6 +28,10 @@ Options:
           Names the `--rf2` edition as unpublished, under `http://snomed.info/xsct/` (the HL7
           terminology ecosystem's test subontology is imported so)
 
+      --report <FILE>
+          Writes an account of the `--rf2` build to this file as JSON Lines: each stage as it
+          starts, each release file taken with its rows and sha256, and the share of the build done
+
       --loinc <DIR_OR_ZIP>
           The LOINC release: the unpacked `Loinc_<version>` directory, or the release zip
 
