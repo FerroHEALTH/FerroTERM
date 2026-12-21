@@ -71,12 +71,10 @@ function FilesRead({ files }: Readonly<{ files: FileRead[] }>) {
         },
         {
             id: 'rows',
-            header: () => <span className="block text-right">{t.rows}</span>,
+            header: t.rows,
             enableSorting: false,
             meta: { phone: 'under' },
-            cell: ({ row }) => (
-                <span className="block text-right tabular-nums">{format.number(row.original.rows)}</span>
-            ),
+            cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.rows)}</span>,
         },
         {
             id: 'sha256',
@@ -84,7 +82,7 @@ function FilesRead({ files }: Readonly<{ files: FileRead[] }>) {
             enableSorting: false,
             meta: { phone: 'under' },
             cell: ({ row }) => (
-                <span className="flex items-center gap-1">
+                <span className="inline-flex items-center gap-1">
                     <code className="text-xs" title={row.original.sha256}>
                         {shortDigest(row.original.sha256)}
                     </code>
