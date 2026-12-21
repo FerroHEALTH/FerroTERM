@@ -18,6 +18,22 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-21
+
+### Changed
+
+- The console is drawn with FerroUI's `@ferrohealth/ui` 0.27.0. On a phone
+  every list fits the screen: a row writes its key facts under its first
+  cell, such as a concept's code and status or a release's state, and leaves
+  the rest to a wider screen. A chart's axis labels read in the theme's
+  muted ink (#1950).
+
+### Fixed
+
+- On a phone a page's one primary action sits in a bar at the foot of
+  the screen that ends after the last card, so no card lies under it once
+  the page ends, and a release titled by its canonical URL wraps inside the screen (#1945, #1947).
+
 ## [0.7.1] - 2026-12-21
 
 ### Changed
@@ -4015,7 +4031,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.6.0...v0.6.1
