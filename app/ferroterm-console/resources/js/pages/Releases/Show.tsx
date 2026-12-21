@@ -195,42 +195,47 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                 }
             >
                 {imported ? (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t.steps}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-4">
-                            <ImportSteps steps={imported.import.steps} />
-                            <DefinitionList
-                                items={[
-                                    { id: 'file', label: t.file, value: imported.import.file },
-                                    {
-                                        id: 'sha256',
-                                        label: t.sha256,
-                                        value: <code className="text-xs break-all">{imported.import.sha256}</code>,
-                                        aside: <CopyButton text={imported.import.sha256} label={t.sha256} iconOnly />,
-                                    },
-                                    {
-                                        id: 'lane',
-                                        label: t.lane,
-                                        value: messages.sync.lanes[imported.import.lane] ?? imported.import.lane,
-                                    },
-                                    {
-                                        id: 'run',
-                                        label: t.imported,
-                                        value: (
-                                            <AppLink
-                                                href={runHref(imported.run)}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {format.moment(imported.started)}
-                                            </AppLink>
-                                        ),
-                                    },
-                                ]}
-                            />
-                        </CardContent>
-                    </Card>
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{t.steps}</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-4">
+                                <ImportSteps steps={imported.import.steps} />
+                                <DefinitionList
+                                    items={[
+                                        { id: 'file', label: t.file, value: imported.import.file },
+                                        {
+                                            id: 'sha256',
+                                            label: t.sha256,
+                                            value: <code className="text-xs break-all">{imported.import.sha256}</code>,
+                                            aside: (
+                                                <CopyButton text={imported.import.sha256} label={t.sha256} iconOnly />
+                                            ),
+                                        },
+                                        {
+                                            id: 'lane',
+                                            label: t.lane,
+                                            value: messages.sync.lanes[imported.import.lane] ?? imported.import.lane,
+                                        },
+                                        {
+                                            id: 'run',
+                                            label: t.imported,
+                                            value: (
+                                                <AppLink
+                                                    href={runHref(imported.run)}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    {format.moment(imported.started)}
+                                                </AppLink>
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            </CardContent>
+                        </Card>
+                        {imported.import.files.length > 0 ? <FilesRead files={imported.import.files} /> : null}
+                    </div>
                 ) : null}
                 <Card>
                     <CardHeader>
@@ -264,7 +269,6 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                     </CardContent>
                 </Card>
             </div>
-            {imported && imported.import.files.length > 0 ? <FilesRead files={imported.import.files} /> : null}
             {canSync ? <StopDialog release={release} open={stopping} onOpenChange={setStopping} /> : null}
         </>
     );
