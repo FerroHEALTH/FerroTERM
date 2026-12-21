@@ -186,7 +186,7 @@ export default function Client({ client, named, hours, windows }: Readonly<Props
                             },
                         ]}
                     />
-                    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr]">
                         <Operations operations={client.value.operations} />
                         <Details client={client.value.client} />
                     </div>
