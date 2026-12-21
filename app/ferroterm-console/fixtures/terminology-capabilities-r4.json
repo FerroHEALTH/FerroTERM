@@ -759,7 +759,8 @@
           ],
           "property": [
             "canonical",
-            "property"
+            "property",
+            "printSymbol"
           ]
         }
       ]

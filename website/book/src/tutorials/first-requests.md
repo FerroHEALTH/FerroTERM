@@ -303,8 +303,14 @@ Each match names the map it came from, with its version.
 GET /r4/CodeSystem/$lookup?system=http://unitsofmeasure.org&code=mg/dL
 ```
 
-UCUM is a grammar the binary carries, so any valid unit answers, with its
-canonical form as a property.
+UCUM is a grammar the binary carries, so any valid unit answers. The display
+is the code itself, as the FHIR UCUM page requires, with the canonical form
+as a property. A unit atom, with or without a prefix, also answers its UCUM
+print symbol as the `printSymbol` property: `mm[Hg]` answers `mm Hg` (with a
+no-break space) and `Cel` answers `°C`. A composed unit such as `mg/dL` or
+`/min`, a power, an annotated unit and a unit the essence gives no print
+symbol answer none, because UCUM defines print symbols for prefixes and
+atoms only.
 
 ### Read a refusal
 

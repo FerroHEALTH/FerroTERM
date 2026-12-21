@@ -18,6 +18,8 @@ pub struct Prefix {
     pub code: String,
     /// The name.
     pub name: String,
+    /// The print symbol (`printSymbol`).
+    pub print_symbol: Option<String>,
     /// The factor.
     pub value: f64,
 }
@@ -29,6 +31,8 @@ pub struct BaseUnit {
     pub code: String,
     /// The name.
     pub name: String,
+    /// The print symbol (`printSymbol`).
+    pub print_symbol: Option<String>,
     /// The property (`length`, `time`, …).
     pub property: String,
     /// The position in the dimension vector.
@@ -42,6 +46,8 @@ pub struct Unit {
     pub code: String,
     /// The name.
     pub name: String,
+    /// The print symbol (`printSymbol`), when the essence gives one.
+    pub print_symbol: Option<String>,
     /// The property.
     pub property: String,
     /// Whether a prefix may precede it.
@@ -98,6 +104,8 @@ struct Pending {
     definition: String,
     factor: Option<f64>,
     text_into: Option<&'static str>,
+    print_symbol: Option<String>,
+    print_reading: Option<String>,
 }
 
 fn attribute(event: &quick_xml::events::BytesStart<'_>, name: &str) -> Option<String> {
@@ -110,8 +118,13 @@ fn attribute(event: &quick_xml::events::BytesStart<'_>, name: &str) -> Option<St
 }
 
 impl Pending {
-    /// Begins an element.
-    fn start(&mut self, essence: &mut Essence, start: &quick_xml::events::BytesStart<'_>) {
+    /// Begins an element; `empty` marks a self-closing one.
+    fn start(
+        &mut self,
+        essence: &mut Essence,
+        start: &quick_xml::events::BytesStart<'_>,
+        empty: bool,
+    ) {
         match start.name().as_ref() {
             "root" => essence.version = attribute(start, "version").unwrap_or_default(),
             name @ ("prefix" | "base-unit" | "unit") => {
@@ -133,6 +146,11 @@ impl Pending {
                 self.text_into = Some("name");
             }
             "property" if self.reading != Reading::None => self.text_into = Some("property"),
+            // NOTE: an empty `<printSymbol/>` gives the unit no print symbol, so
+            // only an element with content starts one.
+            "printSymbol" if self.reading != Reading::None && !empty => {
+                self.print_reading = Some(String::new());
+            }
             // NOTE: a special unit's `value` names the function and its scale and base
             // unit in a nested `function` element; the base is what dimensional
             // analysis needs.
@@ -144,8 +162,28 @@ impl Pending {
         }
     }
 
-    /// Takes the text of a `name` or `property` element.
+    /// Takes a character reference: inside a print symbol it is part of the
+    /// symbol (`&#176;C`, `m&#160;Hg`).
+    fn reference(&mut self, reference: &quick_xml::events::BytesRef<'_>) {
+        let Some(symbol) = self.print_reading.as_mut() else {
+            return;
+        };
+        // NOTE: the essence's print symbols carry character references only,
+        // so any other reference leaves the unit with no print symbol.
+        if let Ok(Some(character)) = reference.resolve_char_ref() {
+            symbol.push(character);
+        } else {
+            self.print_reading = None;
+        }
+    }
+
+    /// Takes the text of a `name` or `property` element, or a piece of a
+    /// print symbol.
     fn text(&mut self, value: String) {
+        if let Some(symbol) = self.print_reading.as_mut() {
+            symbol.push_str(&value);
+            return;
+        }
         match self.text_into.take() {
             Some("name") => self.name = value,
             Some(_) => self.property = value,
@@ -156,12 +194,19 @@ impl Pending {
     /// Ends an element, adding the record to `essence`.
     fn end(&mut self, essence: &mut Essence, name: &str, dimensions: &mut usize) {
         match (name, self.reading) {
+            // NOTE: the print symbol is the element's text with its `sub`, `sup`, `i`
+            // and `r` markup dropped, the plain form UCUM §13 writes (`calIT`).
+            ("printSymbol", _) => {
+                self.print_symbol = self.print_reading.take().filter(|s| !s.is_empty());
+                return;
+            }
             ("prefix", Reading::Prefix) => {
                 essence.prefixes.insert(
                     self.code.clone(),
                     Prefix {
                         code: self.code.clone(),
                         name: self.name.clone(),
+                        print_symbol: self.print_symbol.clone(),
                         value: self.factor.unwrap_or(1.0),
                     },
                 );
@@ -172,6 +217,7 @@ impl Pending {
                     BaseUnit {
                         code: self.code.clone(),
                         name: self.name.clone(),
+                        print_symbol: self.print_symbol.clone(),
                         property: self.property.clone(),
                         dimension: *dimensions,
                     },
@@ -184,6 +230,7 @@ impl Pending {
                     Unit {
                         code: self.code.clone(),
                         name: self.name.clone(),
+                        print_symbol: self.print_symbol.clone(),
                         property: self.property.clone(),
                         is_metric: self.is_metric,
                         is_special: self.is_special,
@@ -214,7 +261,9 @@ pub fn parse(text: &str) -> Essence {
     let mut dimensions = 0usize;
     while let Ok(event) = reader.read_event() {
         match event {
-            Event::Start(start) | Event::Empty(start) => pending.start(&mut essence, &start),
+            Event::Start(start) => pending.start(&mut essence, &start, false),
+            Event::Empty(start) => pending.start(&mut essence, &start, true),
+            Event::GeneralRef(reference) => pending.reference(&reference),
             Event::Text(text) => {
                 pending.text(text.xml_content(XmlVersion::Explicit1_0).trim().to_owned());
             }
@@ -255,5 +304,36 @@ mod tests {
                 .is_some_and(|c| c.is_special && c.definition == "K")
         );
         assert!(essence.units.get("[iU]").is_some_and(|u| u.is_arbitrary));
+    }
+
+    #[test]
+    fn print_symbols_read_as_their_text() {
+        let essence = &*ESSENCE_DATA;
+        let unit = |code: &str| {
+            essence
+                .units
+                .get(code)
+                .and_then(|u| u.print_symbol.as_deref())
+        };
+        assert_eq!(unit("Cel"), Some("\u{b0}C"));
+        assert_eq!(unit("m[Hg]"), Some("m\u{a0}Hg"));
+        assert_eq!(unit("m[H2O]"), Some("m\u{a0}H2O"));
+        assert_eq!(unit("cal_IT"), Some("calIT"));
+        assert_eq!(unit("[EU]"), None, "an empty printSymbol is none");
+        assert_eq!(unit("[sft_i]"), None, "a unit with no printSymbol has none");
+        assert_eq!(
+            essence
+                .prefixes
+                .get("u")
+                .and_then(|p| p.print_symbol.as_deref()),
+            Some("\u{3bc}")
+        );
+        assert_eq!(
+            essence
+                .base_units
+                .get("g")
+                .and_then(|b| b.print_symbol.as_deref()),
+            Some("g")
+        );
     }
 }

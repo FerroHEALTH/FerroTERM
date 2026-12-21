@@ -167,7 +167,7 @@ fn the_provider_locates_describes_and_filters_expressions() {
         .into_iter()
         .map(|p| format!("{}={}", p.code, p.value.expect("a value").as_text()))
         .collect();
-    assert_eq!(props, ["canonical=g", "property=mass"]);
+    assert_eq!(props, ["canonical=g", "property=mass", "printSymbol=kg"]);
     assert!(provider.locate("kgXX").expect("reads").is_none());
     assert!(
         provider
@@ -506,5 +506,60 @@ fn the_canonical_and_property_filters_enumerate_the_essence_atoms() {
             .unclosed_reason()
             .is_some_and(|reason| reason.contains("UCUM essence")),
         "the reason names what the expansion lists"
+    );
+}
+
+/// The `printSymbol` property of `code`, when the provider answers one.
+fn print_symbol(provider: &UcumProvider, code: &str) -> Option<String> {
+    let located = provider.locate(code).expect("reads").expect("valid");
+    provider
+        .properties(located.concept)
+        .expect("reads")
+        .into_iter()
+        .find(|p| p.code == "printSymbol")
+        .map(|p| p.value.expect("a value").as_text())
+}
+
+#[test]
+fn lookup_answers_the_print_symbol_of_a_unit_atom_and_keeps_the_code_as_display() {
+    let provider = UcumProvider::new();
+    assert_eq!(
+        print_symbol(&provider, "mm[Hg]").as_deref(),
+        Some("mm\u{a0}Hg"),
+        "the prefix print symbol before the atom's"
+    );
+    assert_eq!(print_symbol(&provider, "Cel").as_deref(), Some("\u{b0}C"));
+    assert_eq!(print_symbol(&provider, "ug").as_deref(), Some("\u{3bc}g"));
+    let located = provider.locate("mm[Hg]").expect("reads").expect("valid");
+    assert_eq!(
+        provider
+            .display(located.concept, None)
+            .expect("reads")
+            .as_deref(),
+        Some("mm[Hg]"),
+        "the display stays the code"
+    );
+}
+
+#[test]
+fn lookup_answers_no_print_symbol_where_ucum_defines_none() {
+    let provider = UcumProvider::new();
+    assert_eq!(
+        print_symbol(&provider, "/min"),
+        None,
+        "a composed unit has no print symbol"
+    );
+    assert_eq!(print_symbol(&provider, "mg/dL"), None);
+    assert_eq!(print_symbol(&provider, "m2"), None, "a power has none");
+    assert_eq!(print_symbol(&provider, "mg{creat}"), None);
+    assert_eq!(
+        print_symbol(&provider, "[EU]"),
+        None,
+        "an empty printSymbol is none"
+    );
+    assert_eq!(
+        print_symbol(&provider, "[sft_i]"),
+        None,
+        "a unit the essence gives no printSymbol has none, never its code"
     );
 }

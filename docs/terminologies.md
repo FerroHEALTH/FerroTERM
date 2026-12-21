@@ -250,7 +250,14 @@ and it does so **without reading an openEHR artefact**.
   an English name composed from the essence as a designation). `$subsumes`
   answers `equivalent` for the same unit (dimensions, magnitude, special
   function) and `not-subsumed` otherwise; `canonical` and `property` are
-  answered as properties and filters. Enumerating every unit is refused; a
+  answered as properties and filters. A unit atom, prefixed or not, answers
+  its print symbol as the `printSymbol` string property, the prefix's print
+  symbol before the atom's (SI Brochure, 9th edition, §3) with the `sub`,
+  `sup`, `i` and `r` markup of `ucum-essence.xml` dropped; the display stays
+  the code. UCUM gives print symbols to prefixes and atoms only and leaves the
+  display of a composed unit out of scope (<https://ucum.org/ucum> §14 and
+  §27 to §29), so a composed unit, a power, an annotated unit and an atom
+  with an empty or absent `printSymbol` answer none. Enumerating every unit is refused; a
   `canonical` or `property` selection expands, as the terminology ecosystem IG
   requires of the canonical-units value set, to the essence's units that pass
   it, each metric unit also under every prefix, marked unclosed (the members

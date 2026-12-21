@@ -87,6 +87,14 @@ impl UcumProvider {
                         description: Some(String::from("The kind of quantity the unit measures")),
                         kind: PropertyKind::Code,
                     },
+                    PropertyDefinition {
+                        code: String::from("printSymbol"),
+                        uri: None,
+                        description: Some(String::from(
+                            "The print symbol of a unit atom, with its prefix, from ucum-essence.xml",
+                        )),
+                        kind: PropertyKind::String,
+                    },
                 ],
                 filters: vec![
                     FilterDefinition {
@@ -163,6 +171,46 @@ impl UcumProvider {
             }
         }
         canonical.base_property(self.essence).map(str::to_owned)
+    }
+
+    /// The print symbol of a unit atom, with its prefix (`mm[Hg]` reads
+    /// `mm\u{a0}Hg`, `Cel` reads `\u{b0}C`).
+    ///
+    /// UCUM gives a print symbol to each prefix and atom in the `print` column
+    /// of its tables (<https://ucum.org/ucum> §27 to §29, `printSymbol` in
+    /// `ucum-essence.xml`) and leaves the display of a composed unit out of its
+    /// scope (§14), so an expression of more than one atom, a power, an
+    /// annotation or an atom with no print symbol has none.
+    fn print_symbol(&self, expression: &Expression) -> Option<String> {
+        let [component] = expression.components.as_slice() else {
+            return None;
+        };
+        if component.exponent != 1 || component.annotation.is_some() {
+            return None;
+        }
+        let Atom::Unit { prefix, code } = &component.atom else {
+            return None;
+        };
+        let unit = self
+            .essence
+            .units
+            .get(code)
+            .and_then(|u| u.print_symbol.as_deref())
+            .or_else(|| {
+                self.essence
+                    .base_units
+                    .get(code)
+                    .and_then(|b| b.print_symbol.as_deref())
+            })?;
+        match prefix {
+            None => Some(unit.to_owned()),
+            // NOTE: SI Brochure (9th edition) §3: a prefix symbol attached to a unit
+            // symbol forms one new symbol, and UCUM §27 takes its prefixes from SI.
+            Some(prefix) => {
+                let prefix = self.essence.prefixes.get(prefix)?.print_symbol.as_deref()?;
+                Some(format!("{prefix}{unit}"))
+            }
+        }
     }
 
     /// The English name of an expression, composed from the essence names
@@ -369,6 +417,15 @@ impl CodeSystemProvider for UcumProvider {
             out.push(Property {
                 code: String::from("property"),
                 value: Some(PropertyValue::Code(property)),
+                ..Property::default()
+            });
+        }
+        // NOTE: FHIR R4 UCUM page: "the UCUM code is used directly for the display",
+        // so the print symbol is a property and the display stays the code.
+        if let Some(symbol) = self.print_symbol(&expression) {
+            out.push(Property {
+                code: String::from("printSymbol"),
+                value: Some(PropertyValue::String(symbol)),
                 ..Property::default()
             });
         }
