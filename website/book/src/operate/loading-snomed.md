@@ -80,6 +80,35 @@ A release may ship one file per namespace for its
 concepts, descriptions, relationships and module dependencies (an
 extension's own beside the International ones); the build reads them all.
 
+### An account of the build
+
+`--report FILE` writes an account of the build to `FILE` as JSON Lines, one
+object a line, written as the build goes. The sync service passes it for an
+import and reads it into the import's run record.
+
+```json
+{"event":"stage","stage":"files","index":1,"of":4,"percent":0}
+{"event":"file","path":"SnomedCT_Release/Snapshot/Terminology/sct2_Concept_Snapshot_INT_20260901.txt","rows":372114,"bytes":13219330,"sha256":"…","percent":3}
+{"event":"stage","stage":"read","index":2,"of":4,"percent":25}
+{"event":"stage","stage":"index","index":3,"of":4,"percent":50}
+{"event":"stage","stage":"manifest","index":4,"of":4,"percent":75}
+{"event":"done","percent":100}
+```
+
+- **stage:** a stage starts: `files` (the `Snapshot/` files are taken from
+  the zip, or counted in place in a directory), `read` (the rows are read and
+  numbered), `index` (the store, hierarchy and text index are written) and
+  `manifest`, with its place and the stage count.
+- **file:** a file the build took, with its path in the release, its rows
+  (the lines after the header), its size and the sha256 of its bytes, hashed
+  while it is unpacked so no file is read twice.
+- **done:** the build ended and its index is written.
+
+`percent` is the share of the build done: the stages finished over the four
+stages, and inside `files` the bytes taken over the bytes to take. It counts
+work done and never estimates time. `--report` is an account of an `--rf2`
+build and is refused beside any other source.
+
 ### An unpublished edition
 
 The SNOMED CT URI Standard names a release that is not published under

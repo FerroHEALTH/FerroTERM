@@ -28,4 +28,5 @@ mod output;
 mod pipeline;
 mod post_quantum;
 mod releases;
+mod report;
 mod rxnorm;

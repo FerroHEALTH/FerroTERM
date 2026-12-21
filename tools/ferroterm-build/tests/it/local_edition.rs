@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use ferroterm_build::pipeline;
+use ferroterm_build::report::Account;
 
 fn local_release() -> Option<PathBuf> {
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/snomed");
@@ -29,7 +30,8 @@ fn the_local_edition_builds_end_to_end() {
     };
     let out = tempfile::tempdir().expect("tempdir");
     let started = Instant::now();
-    let report = pipeline::build(&root, &[], out.path(), false).expect("builds");
+    let report =
+        pipeline::build(&root, &[], out.path(), false, &Account::default()).expect("builds");
     let built = started.elapsed();
     let size = std::fs::metadata(&report.store).expect("metadata").len();
     println!(
