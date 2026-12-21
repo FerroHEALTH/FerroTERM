@@ -24,6 +24,7 @@ mod layered;
 mod local_edition;
 mod loinc;
 mod omop;
+mod options;
 mod output;
 mod pipeline;
 mod post_quantum;

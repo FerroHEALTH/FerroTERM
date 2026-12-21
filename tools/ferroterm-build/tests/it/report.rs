@@ -195,7 +195,10 @@ fn a_report_is_an_account_of_an_rf2_build_alone() {
     assert!(
         matches!(
             ferroterm_build::run_into(&cli, scratch.path()),
-            Err(RunError::ReportWithoutRf2)
+            Err(RunError::Misplaced {
+                option: "--report",
+                needs: "--rf2"
+            })
         ),
         "--report is refused beside a source other than --rf2"
     );

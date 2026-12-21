@@ -21,6 +21,7 @@ pub mod icd11;
 pub mod labcodeset;
 pub mod loinc;
 pub mod omop;
+pub mod options;
 pub mod output;
 pub mod package;
 pub mod pipeline;
@@ -166,15 +167,13 @@ pub fn run(cli: &Cli) -> Result<Report, RunError> {
 ///
 /// # Errors
 ///
-/// Returns [`RunError::ReportWithoutRf2`] when `--report` names no RF2 build,
+/// Returns [`RunError::Misplaced`] when an option is given without its source,
 /// and [`RunError`] when the zip does not unpack, the release does not
 /// read, the edition cannot be identified, a layered package's module
 /// dependency is unmet, or an artifact cannot be written.
 pub fn run_into(cli: &Cli, out: &Path) -> Result<Report, RunError> {
-    // clap lets a `requires` go unchecked when its target conflicts
-    // with another source given, so the RF2-only `--report` is checked here.
-    if cli.report.is_some() && cli.rf2.is_none() {
-        return Err(RunError::ReportWithoutRf2);
+    if let Some((option, needs)) = options::misplaced(cli) {
+        return Err(RunError::Misplaced { option, needs });
     }
     if let Some(package) = &cli.fhir_package {
         return Ok(Report::FhirPackage(package::import(
@@ -535,9 +534,14 @@ pub enum RunError {
     /// The ICD-API names no latest release and none was given.
     #[error("the ICD-API names no latest release; pass `--icd11-release`")]
     NoRelease,
-    /// `--report` with a source other than `--rf2`.
-    #[error("`--report` is an account of an `--rf2` build")]
-    ReportWithoutRf2,
+    /// An option given without the source it belongs to.
+    #[error("`{option}` belongs to `{needs}`, which is not given")]
+    Misplaced {
+        /// The option given.
+        option: &'static str,
+        /// The source it belongs to.
+        needs: &'static str,
+    },
     /// `--claml` without `--system`.
     #[error("`--claml` needs `--system`")]
     NoSystem,
