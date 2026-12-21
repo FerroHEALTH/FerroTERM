@@ -774,7 +774,8 @@
           ],
           "property": [
             "canonical",
-            "property"
+            "property",
+            "printSymbol"
           ],
           "value": "2.3"
         }
