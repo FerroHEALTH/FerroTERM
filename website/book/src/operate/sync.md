@@ -475,8 +475,8 @@ and `serve` when asked) and the one it has reached, so `GET /runs/{id}`
 follows it. Its outcome reads `running` until it ends `ok`, `failed` or
 `cancelled`. `POST /runs/{id}/cancel` ends the build and removes what it
 wrote; a cancel after the build has finished lets the import run to its end.
-While an RF2 archive builds, `GET /runs/{id}` also reads the account the
-offline build writes (`ferroterm-build --report`, see
+While an RF2 archive builds, `GET /runs/{id}` and the list at `GET /runs`
+also read the account the offline build writes (`ferroterm-build --report`, see
 [Loading code systems](loading-snomed.md)) into the record: `files`, each
 release file read with its path, rows, size and sha256, sorted by path, and
 `build`, the stage the build is in (`files`, `read`, `index`, `manifest`,

@@ -133,7 +133,7 @@ async fn activate(State(service): State<Arc<Service>>) -> Response {
 
 /// `GET /runs`: the runs this service performed, newest first.
 async fn runs(State(service): State<Arc<Service>>) -> Response {
-    match service.records().summaries() {
+    match service.summaries().await {
         Ok(summaries) => (StatusCode::OK, axum::Json(summaries)).into_response(),
         Err(error) => failed(&error),
     }

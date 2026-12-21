@@ -619,6 +619,11 @@ async fn a_running_build_shows_the_account_it_has_written_so_far() {
         serde_json::json!({"stage": "files", "index": 1, "of": 4, "percent": 12}),
         "with the stage and the share done"
     );
+    let (_, _, runs) = send(&router, get("/runs")).await;
+    assert_eq!(
+        runs[0]["import"]["build"]["percent"], 12,
+        "the run list shows the running import's share as well: {runs}"
+    );
 
     let (_, _, cancelled) = send(&router, post(&format!("/runs/{id}/cancel"))).await;
     assert_eq!(cancelled["outcome"], "cancelled", "{cancelled}");

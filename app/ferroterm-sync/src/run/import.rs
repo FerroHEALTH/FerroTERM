@@ -23,7 +23,7 @@ use tokio::sync::{OwnedMutexGuard, watch};
 
 use crate::build::{ACCOUNT_EXTENSION, Account, Build, BuildError};
 use crate::import::{ImportLane, ImportReport, ImportRequest, ResourceError, Step, When};
-use crate::record::{Outcome, RecordError, RunRecord, Trigger};
+use crate::record::{Outcome, RecordError, RunRecord, Summary, Trigger};
 use crate::releases::Manifest;
 use crate::state::{Lane, Staged};
 use crate::{naming, reason};
@@ -375,21 +375,46 @@ impl Service {
     /// identifier is not one this service writes.
     pub async fn record(&self, id: &str) -> Result<RunRecord, RecordError> {
         let mut record = self.records.read(id)?;
-        let building = record.outcome == Outcome::Running
-            && record
-                .import
-                .as_ref()
-                .is_some_and(|import| import.step == Step::Build);
-        if building {
-            let path = self.records.log_path(id)?.with_extension(ACCOUNT_EXTENSION);
-            match Account::read(&path).await {
-                Ok(account) => carry(&mut record, account),
-                Err(error) => {
-                    tracing::warn!(run = %id, %error, "the build's account does not read");
-                }
+        self.read_account(id, record.outcome, record.import.as_mut())
+            .await?;
+        Ok(record)
+    }
+
+    /// The summary of every run, newest first, with the account of an import
+    /// that is still building read into it, as [`Service::record`] does.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RecordError`] when a record does not read.
+    pub async fn summaries(&self) -> Result<Vec<Summary>, RecordError> {
+        let mut summaries = self.records.summaries()?;
+        for summary in &mut summaries {
+            self.read_account(&summary.id, summary.outcome, summary.import.as_mut())
+                .await?;
+        }
+        Ok(summaries)
+    }
+
+    /// Reads the account of the run `id` into `import` while it builds.
+    async fn read_account(
+        &self,
+        id: &str,
+        outcome: Outcome,
+        import: Option<&mut ImportReport>,
+    ) -> Result<(), RecordError> {
+        let Some(import) =
+            import.filter(|import| outcome == Outcome::Running && import.step == Step::Build)
+        else {
+            return Ok(());
+        };
+        let path = self.records.log_path(id)?.with_extension(ACCOUNT_EXTENSION);
+        match Account::read(&path).await {
+            Ok(account) => carry(import, account),
+            Err(error) => {
+                tracing::warn!(run = %id, %error, "the build's account does not read");
             }
         }
-        Ok(record)
+        Ok(())
     }
 
     /// Moves the account the build wrote at `path` into the import of
@@ -398,7 +423,9 @@ impl Service {
     async fn keep_account(&self, record: &mut RunRecord, path: &Path) {
         match Account::read(path).await {
             Ok(account) => {
-                carry(record, account);
+                if let Some(import) = record.import.as_mut() {
+                    carry(import, account);
+                }
                 self.save(record);
                 remove(path).await;
             }
@@ -415,12 +442,10 @@ impl Service {
     }
 }
 
-/// Puts what `account` says into the import of `record`.
-fn carry(record: &mut RunRecord, account: Account) {
-    if let Some(import) = record.import.as_mut() {
-        import.files = account.files;
-        import.build = account.progress;
-    }
+/// Puts what `account` says into `import`.
+fn carry(import: &mut ImportReport, account: Account) {
+    import.files = account.files;
+    import.build = account.progress;
 }
 
 /// Moves the import of `record` on to `step`.
