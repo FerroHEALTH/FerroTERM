@@ -16,6 +16,7 @@ use std::path::PathBuf;
 use concept_graph::members::Memberships;
 use concept_store::store::{Store, Vocabulary};
 use ferroterm_build::pipeline;
+use ferroterm_build::report::Account;
 use ferroterm_testkit::snomed::{Item, PACKAGE_MODULE, PACKAGE_REFSET, Package, sctid};
 use serde_json::Value;
 
@@ -56,6 +57,7 @@ impl Layered {
             &[PathBuf::from(self.package.path())],
             self.out.path(),
             false,
+            &Account::default(),
         )
     }
 }
@@ -167,7 +169,8 @@ fn a_build_without_a_package_writes_no_layered_key() {
     let release = tempfile::tempdir().expect("tempdir");
     fixture::write_release(release.path());
     let out = tempfile::tempdir().expect("tempdir");
-    let report = pipeline::build(release.path(), &[], out.path(), false).expect("builds");
+    let report = pipeline::build(release.path(), &[], out.path(), false, &Account::default())
+        .expect("builds");
     assert_eq!(report.concepts, 9);
     let manifest: Value =
         serde_json::from_str(&fs::read_to_string(&report.manifest).expect("manifest"))

@@ -20,6 +20,7 @@ fn cli(
         rf2: None,
         rf2_refset: Vec::new(),
         rf2_unpublished: false,
+        report: None,
         loinc: None,
         loinc_version: None,
         claml: None,

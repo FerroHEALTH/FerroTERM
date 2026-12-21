@@ -12,7 +12,9 @@
 //!
 //! What the build writes to its output and error streams goes to the run's
 //! build log, which `GET /runs/{id}/log` serves. A build started for an
-//! import can be cancelled, which ends the child process.
+//! import can be cancelled, which ends the child process, and writes an
+//! account of its stages and the files it read (`--report`), which the
+//! import's run record carries.
 //!
 //! No FHIR or SNOMED CT specification governs this: our own design.
 
@@ -20,6 +22,8 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use tokio::sync::watch;
+
+use crate::import::{BuildProgress, BuildStage, FileRead};
 
 /// A build that did not produce an artifact.
 #[derive(Debug, thiserror::Error)]
@@ -80,6 +84,125 @@ pub struct BuildReport {
     pub duration_ms: u64,
 }
 
+/// The extension of the account a build writes beside its build log.
+pub const ACCOUNT_EXTENSION: &str = "build.jsonl";
+
+/// What the account the build writes with `--report` says so far: the files
+/// it read and how far it is.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Account {
+    /// The release files read, sorted by path.
+    pub files: Vec<FileRead>,
+    /// How far the build is, once it has said.
+    pub progress: Option<BuildProgress>,
+}
+
+/// One line of the account, as `ferroterm-build --report` writes it.
+#[derive(serde::Deserialize)]
+#[serde(tag = "event", rename_all = "kebab-case", deny_unknown_fields)]
+enum Line {
+    /// A stage starts.
+    Stage {
+        stage: BuildStage,
+        index: u8,
+        of: u8,
+        percent: u8,
+    },
+    /// A file was read.
+    File {
+        path: String,
+        rows: u64,
+        bytes: u64,
+        sha256: String,
+        percent: u8,
+    },
+    /// The build ended with its artifact written.
+    Done { percent: u8 },
+}
+
+impl Account {
+    /// The account the bytes `written` hold.
+    ///
+    /// Only whole lines are read, so a line the build is still writing waits
+    /// for the next read; the account stops at the first line that does not
+    /// parse, so it never says more than the build wrote.
+    #[must_use]
+    pub fn parse(written: &[u8]) -> Self {
+        let mut account = Self::default();
+        let whole = written
+            .iter()
+            .rposition(|byte| *byte == b'\n')
+            .and_then(|end| written.get(..end))
+            .unwrap_or_default();
+        for line in whole.split(|byte| *byte == b'\n') {
+            let Ok(line) = serde_json::from_slice::<Line>(line) else {
+                tracing::warn!("the build's account holds a line that does not parse");
+                break;
+            };
+            account.take(line);
+        }
+        account.files.sort_by(|a, b| a.path.cmp(&b.path));
+        account
+    }
+
+    /// Reads the account at `path`; one the build has not written yet is
+    /// empty.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of reading the file, other than its absence.
+    pub async fn read(path: &Path) -> std::io::Result<Self> {
+        match tokio::fs::read(path).await {
+            Ok(written) => Ok(Self::parse(&written)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Moves the account on by `line`.
+    fn take(&mut self, line: Line) {
+        match line {
+            Line::Stage {
+                stage,
+                index,
+                of,
+                percent,
+            } => {
+                self.progress = Some(BuildProgress {
+                    stage,
+                    index,
+                    of,
+                    percent,
+                });
+            }
+            Line::File {
+                path,
+                rows,
+                bytes,
+                sha256,
+                percent,
+            } => {
+                self.files.push(FileRead {
+                    path,
+                    rows,
+                    bytes,
+                    sha256,
+                });
+                if let Some(progress) = self.progress.as_mut() {
+                    progress.percent = percent;
+                }
+            }
+            Line::Done { percent } => {
+                if let Some(progress) = self.progress.as_mut() {
+                    progress.stage = BuildStage::Done;
+                    progress.index = progress.of;
+                    progress.percent = percent;
+                }
+            }
+        }
+    }
+}
+
 /// One build to run: the binary, the archive, where it writes and where its
 /// output goes.
 #[derive(Debug, Clone, Copy)]
@@ -92,6 +215,9 @@ pub struct Build<'a> {
     pub out: &'a Path,
     /// The build log its output and error streams are appended to.
     pub log: &'a Path,
+    /// The file the build writes its account to, for a build whose
+    /// progress and files a record shows.
+    pub report: Option<&'a Path>,
 }
 
 /// Builds the RF2 archive of `build`, ending the child process when `cancel`
@@ -115,11 +241,16 @@ pub async fn build_rf2(
     prepare(build.out).await?;
     let (stdout, stderr) = log_streams(build.log).await?;
     let started = std::time::Instant::now();
-    let mut child = tokio::process::Command::new(build.command)
+    let mut command = tokio::process::Command::new(build.command);
+    command
         .arg("--rf2")
         .arg(build.archive)
         .arg("--out")
-        .arg(build.out)
+        .arg(build.out);
+    if let Some(report) = build.report {
+        command.arg("--report").arg(report);
+    }
+    let mut child = command
         .stdin(Stdio::null())
         .stdout(stdout)
         .stderr(stderr)
@@ -227,7 +358,47 @@ fn tail(text: &str) -> String {
 #[cfg(test)]
 #[expect(clippy::panic_in_result_fn, reason = "test assertions")]
 mod tests {
-    use super::{Build, build_rf2, tail};
+    use super::{Account, Build, build_rf2, tail};
+    use crate::import::{BuildProgress, BuildStage};
+
+    const STAGE: &str = r#"{"event":"stage","stage":"read","index":2,"of":4,"percent":25}"#;
+
+    #[test]
+    fn the_account_stops_at_a_line_that_does_not_parse() {
+        let written =
+            format!("{STAGE}\n{{\"event\":\"unknown\"}}\n{{\"event\":\"done\",\"percent\":100}}\n");
+        let account = Account::parse(written.as_bytes());
+        assert_eq!(
+            account.progress,
+            Some(BuildProgress {
+                stage: BuildStage::Read,
+                index: 2,
+                of: 4,
+                percent: 25,
+            }),
+            "nothing after the line that does not parse is taken"
+        );
+    }
+
+    #[test]
+    fn the_end_of_the_build_is_its_last_stage() {
+        let written = format!("{STAGE}\n{{\"event\":\"done\",\"percent\":100}}\n");
+        let progress = Account::parse(written.as_bytes()).progress;
+        assert_eq!(
+            progress.map(|progress| (progress.stage, progress.index, progress.percent)),
+            Some((BuildStage::Done, 4, 100))
+        );
+    }
+
+    #[test]
+    fn an_empty_account_says_nothing() {
+        assert_eq!(Account::parse(b""), Account::default());
+        assert_eq!(
+            Account::parse(STAGE.as_bytes()),
+            Account::default(),
+            "a line with no line break is still being written"
+        );
+    }
 
     #[tokio::test]
     async fn a_build_that_does_not_start_is_reported() -> Result<(), Box<dyn core::error::Error>> {
@@ -238,6 +409,7 @@ mod tests {
                 archive: &dir.path().join("release.zip"),
                 out: &dir.path().join("staging").join("out"),
                 log: &dir.path().join("records").join("run.log"),
+                report: None,
             },
             None,
         )

@@ -7,7 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use ferroterm_build::archive::{ArchiveError, unpack_snapshot};
+use ferroterm_build::archive::{ArchiveError, Snapshot};
+use ferroterm_build::report::Account;
 use ferroterm_build::{Cli, RunError};
 use zip::write::SimpleFileOptions;
 
@@ -15,7 +16,7 @@ use crate::fixture::write_release;
 
 /// Zips `root` as a release folder `SnomedCT_Test/`, with a `Full/` tree the
 /// build must ignore and a directory entry.
-fn zip_release(root: &Path, zip_path: &Path) {
+pub(crate) fn zip_release(root: &Path, zip_path: &Path) {
     let file = fs::File::create(zip_path).expect("creates");
     let mut writer = zip::ZipWriter::new(file);
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
@@ -40,7 +41,7 @@ fn zip_release(root: &Path, zip_path: &Path) {
     writer.finish().expect("finishes");
 }
 
-fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
+pub(crate) fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();
     for entry in fs::read_dir(dir).expect("reads") {
         let path = entry.expect("entry").path();
@@ -66,6 +67,7 @@ fn a_release_zip_builds_the_same_bytes_as_the_directory() {
         rf2: Some(release.path().to_path_buf()),
         rf2_refset: Vec::new(),
         rf2_unpublished: false,
+        report: None,
         loinc: None,
         loinc_version: None,
         claml: None,
@@ -100,6 +102,7 @@ fn a_release_zip_builds_the_same_bytes_as_the_directory() {
         rf2: Some(zip_path),
         rf2_refset: Vec::new(),
         rf2_unpublished: false,
+        report: None,
         loinc: None,
         loinc_version: None,
         claml: None,
@@ -151,7 +154,9 @@ fn only_the_snapshot_is_unpacked_and_a_zip_without_one_is_refused() {
     let zip_path = release.path().join("release.zip");
     zip_release(release.path(), &zip_path);
     let scratch = tempfile::tempdir().expect("tempdir");
-    let root = unpack_snapshot(&zip_path, scratch.path()).expect("unpacks");
+    let root = Snapshot::in_zip(&zip_path)
+        .and_then(|snapshot| snapshot.take(scratch.path(), &Account::default()))
+        .expect("unpacks");
     assert_eq!(root, scratch.path().join("SnomedCT_Test"));
     assert!(root.join("Snapshot").is_dir());
     assert!(!root.join("Full").exists(), "the Full tree is not unpacked");
@@ -163,7 +168,7 @@ fn only_the_snapshot_is_unpacked_and_a_zip_without_one_is_refused() {
     writer.write_all(b"nothing").expect("writes");
     writer.finish().expect("finishes");
     assert!(matches!(
-        unpack_snapshot(&empty, scratch.path()),
+        Snapshot::in_zip(&empty),
         Err(ArchiveError::NoSnapshot { .. })
     ));
     let out = tempfile::tempdir().expect("tempdir");
@@ -172,6 +177,7 @@ fn only_the_snapshot_is_unpacked_and_a_zip_without_one_is_refused() {
             rf2: Some(empty),
             rf2_refset: Vec::new(),
             rf2_unpublished: false,
+            report: None,
             loinc: None,
             loinc_version: None,
             claml: None,
