@@ -553,6 +553,7 @@ impl Service {
                 archive: download,
                 out: &staged,
                 log,
+                report: None,
             },
             None,
         )
