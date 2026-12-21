@@ -57,6 +57,48 @@ pub enum Step {
     Serve,
 }
 
+/// A stage of the offline build, as its account names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuildStage {
+    /// The release files are taken from the archive.
+    Files,
+    /// The rows are read and numbered.
+    Read,
+    /// The store, the hierarchy and the designation index are written.
+    Index,
+    /// The manifest naming the edition is written.
+    Manifest,
+    /// The build ended with its artifact written.
+    Done,
+}
+
+/// How far the offline build of an import is, as its account says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct BuildProgress {
+    /// The stage it is in.
+    pub stage: BuildStage,
+    /// The place of that stage, counted from 1.
+    pub index: u8,
+    /// How many stages the build takes.
+    pub of: u8,
+    /// The share of the build done, in percent: work done, never time.
+    pub percent: u8,
+}
+
+/// A release file the offline build read.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct FileRead {
+    /// Its path in the archive.
+    pub path: String,
+    /// Its rows after the header line.
+    pub rows: u64,
+    /// The bytes it holds.
+    pub bytes: u64,
+    /// The SHA-256 of those bytes, lowercase.
+    pub sha256: String,
+}
+
 /// The query of `POST /releases`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -120,6 +162,13 @@ pub struct ImportReport {
     pub canonical: Option<String>,
     /// Its version identifier, once known.
     pub version: Option<String>,
+    /// The release files the offline build read, sorted by path; empty
+    /// until the build has read one, and for the FHIR lane.
+    #[serde(default)]
+    pub files: Vec<FileRead>,
+    /// How far the offline build is, once it has said.
+    #[serde(default)]
+    pub build: Option<BuildProgress>,
 }
 
 impl ImportReport {
@@ -145,6 +194,8 @@ impl ImportReport {
             release: None,
             canonical: None,
             version: None,
+            files: Vec::new(),
+            build: None,
         }
     }
 }

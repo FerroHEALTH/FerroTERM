@@ -21,7 +21,7 @@ use terminology_syndication::download::{Sink, SinkError};
 use terminology_syndication::model::Checksum;
 use tokio::sync::{OwnedMutexGuard, watch};
 
-use crate::build::{Build, BuildError};
+use crate::build::{ACCOUNT_EXTENSION, Account, Build, BuildError};
 use crate::import::{ImportLane, ImportReport, ImportRequest, ResourceError, Step, When};
 use crate::record::{Outcome, RecordError, RunRecord, Trigger};
 use crate::releases::Manifest;
@@ -306,14 +306,18 @@ impl Service {
         let log = self.records.log_path(&record.id).map_err(|error| {
             record.fail(reason(&error));
         })?;
+        let account = log.with_extension(ACCOUNT_EXTENSION);
         let out = self.config.staging.join(format!("import-{}", record.id));
         let build = Build {
             command: &self.config.build_command,
             archive,
             out: &out,
             log: &log,
+            report: Some(&account),
         };
-        match crate::build::build_rf2(build, Some(cancel)).await {
+        let ended = crate::build::build_rf2(build, Some(cancel)).await;
+        self.keep_account(record, &account).await;
+        match ended {
             Ok(_) => {}
             Err(BuildError::Cancelled { .. }) => {
                 remove(&out).await;
@@ -359,10 +363,63 @@ impl Service {
         })
     }
 
+    /// The record of the run `id`, with the account of an import that is
+    /// still building read into it.
+    ///
+    /// The record on disk moves only from step to step, so the files read
+    /// and the share done come from the account the build is writing.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RecordError`] when the record does not read or the
+    /// identifier is not one this service writes.
+    pub async fn record(&self, id: &str) -> Result<RunRecord, RecordError> {
+        let mut record = self.records.read(id)?;
+        let building = record.outcome == Outcome::Running
+            && record
+                .import
+                .as_ref()
+                .is_some_and(|import| import.step == Step::Build);
+        if building {
+            let path = self.records.log_path(id)?.with_extension(ACCOUNT_EXTENSION);
+            match Account::read(&path).await {
+                Ok(account) => carry(&mut record, account),
+                Err(error) => {
+                    tracing::warn!(run = %id, %error, "the build's account does not read");
+                }
+            }
+        }
+        Ok(record)
+    }
+
+    /// Moves the account the build wrote at `path` into the import of
+    /// `record`, writes the record, and then removes the file, so the record
+    /// alone carries the account once the build ends.
+    async fn keep_account(&self, record: &mut RunRecord, path: &Path) {
+        match Account::read(path).await {
+            Ok(account) => {
+                carry(record, account);
+                self.save(record);
+                remove(path).await;
+            }
+            Err(error) => {
+                tracing::warn!(run = %record.id, %error, "the build's account does not read");
+            }
+        }
+    }
+
     /// Closes the record of an import under the state lock.
     async fn close_import(&self, record: &mut RunRecord) {
         let mut state = self.state.lock().await;
         self.close(&mut state, record, Trigger::Import).await;
+    }
+}
+
+/// Puts what `account` says into the import of `record`.
+fn carry(record: &mut RunRecord, account: Account) {
+    if let Some(import) = record.import.as_mut() {
+        import.files = account.files;
+        import.build = account.progress;
     }
 }
 

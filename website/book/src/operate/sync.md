@@ -475,6 +475,14 @@ and `serve` when asked) and the one it has reached, so `GET /runs/{id}`
 follows it. Its outcome reads `running` until it ends `ok`, `failed` or
 `cancelled`. `POST /runs/{id}/cancel` ends the build and removes what it
 wrote; a cancel after the build has finished lets the import run to its end.
+While an RF2 archive builds, `GET /runs/{id}` also reads the account the
+offline build writes (`ferroterm-build --report`, see
+[Loading code systems](loading-snomed.md)) into the record: `files`, each
+release file read with its path, rows, size and sha256, sorted by path, and
+`build`, the stage the build is in (`files`, `read`, `index`, `manifest`,
+then `done`), its place, the stage count and the share done in percent. The
+share counts work done and never estimates time. Once the build ends, cancelled
+or not, the record keeps both.
 `GET /runs/{id}/log` serves what the offline build wrote.
 
 One run or import holds the service at a time: an import or a stop that
@@ -511,7 +519,7 @@ by time. It carries:
   codes were checked, one sentence saying what it found, and a line per local
   code the release made inactive, removed, or left outside its value set;
 - what retention removed and how many bytes the index root uses;
-- for an import, the file, its lane, its size and sha256, the steps it takes and the one it reached, and the release it became;
+- for an import, the file, its lane, its size and sha256, the steps it takes and the one it reached, the files the build read with their rows and sha256, how far the build came, and the release it became;
 - for a stop, the release and where it is kept;
 - every error, in the order it happened.
 

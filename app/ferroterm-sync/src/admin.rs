@@ -141,7 +141,7 @@ async fn runs(State(service): State<Arc<Service>>) -> Response {
 
 /// `GET /runs/{id}`: one whole run record.
 async fn one_run(State(service): State<Arc<Service>>, Path(id): Path<String>) -> Response {
-    match service.records().read(&id) {
+    match service.record(&id).await {
         Ok(record) => (StatusCode::OK, axum::Json(record)).into_response(),
         Err(error) => record_refused(&error),
     }

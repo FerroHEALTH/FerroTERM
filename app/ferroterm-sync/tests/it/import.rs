@@ -97,15 +97,26 @@ fn reading_build(root: &Path) -> PathBuf {
 set -eu
 rf2=""
 out=""
+report=/dev/null
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --rf2) rf2="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
+    --report) report="$2"; shift 2 ;;
     *) shift ;;
   esac
 done
 read -r edition date < "$rf2"
 echo "reading the release of $edition at $date"
+cat > "$report" <<EOF
+{"event":"stage","stage":"files","index":1,"of":4,"percent":0}
+{"event":"file","path":"Snapshot/Terminology/sct2_Description.txt","rows":9,"bytes":1010,"sha256":"c9046f7a37ad0ea7cee73355984fa5428982f8b37c8f7bcec91f7ac71a7cd104","percent":12}
+{"event":"file","path":"Snapshot/Terminology/sct2_Concept.txt","rows":4,"bytes":548,"sha256":"da5e11efa36720a4211ac89acf1479952e99b35636f006a70bcede07495289d6","percent":25}
+{"event":"stage","stage":"read","index":2,"of":4,"percent":25}
+{"event":"stage","stage":"index","index":3,"of":4,"percent":50}
+{"event":"stage","stage":"manifest","index":4,"of":4,"percent":75}
+{"event":"done","percent":100}
+EOF
 mkdir -p "$out"
 printf 'an index' > "$out/store.redb"
 cat > "$out/manifest.json" <<EOF
@@ -192,6 +203,29 @@ async fn an_archive_staged_on_import_waits_for_activation() {
     assert_eq!(
         record["import"]["release"], "snomed-11000146104-20260930",
         "under the name its manifest gives"
+    );
+    assert_eq!(
+        record["import"]["files"],
+        serde_json::json!([
+            {"path": "Snapshot/Terminology/sct2_Concept.txt", "rows": 4, "bytes": 548,
+             "sha256": "da5e11efa36720a4211ac89acf1479952e99b35636f006a70bcede07495289d6"},
+            {"path": "Snapshot/Terminology/sct2_Description.txt", "rows": 9, "bytes": 1010,
+             "sha256": "c9046f7a37ad0ea7cee73355984fa5428982f8b37c8f7bcec91f7ac71a7cd104"},
+        ]),
+        "the record keeps the files the build read, sorted by path"
+    );
+    assert_eq!(
+        record["import"]["build"],
+        serde_json::json!({"stage": "done", "index": 4, "of": 4, "percent": 100}),
+        "and the build's last word"
+    );
+    assert!(
+        !harness
+            .config
+            .records
+            .join(format!("{id}.build.jsonl"))
+            .exists(),
+        "the record alone carries the account once the build ended"
     );
     let (_, _, releases) = send(&router, get("/releases")).await;
     assert_eq!(
@@ -533,6 +567,65 @@ async fn a_build_is_cancelled_and_a_second_import_waits_its_turn() {
     refused(&unknown, StatusCode::NOT_FOUND, "run-not-found");
     let unknown = send(&router, get("/runs/20260101T000000Z-9999/log")).await;
     refused(&unknown, StatusCode::NOT_FOUND, "run-not-found");
+}
+
+#[tokio::test]
+async fn a_running_build_shows_the_account_it_has_written_so_far() {
+    let (harness, _service, router) = harness(endless_build).await;
+    let (_, _, started) = send(
+        &router,
+        upload(
+            &query("rf2", "stage", &sha256(ARCHIVE), "release.zip"),
+            Body::from(ARCHIVE),
+        ),
+    )
+    .await;
+    let id = id_of(&started);
+    let (_, _, before) = send(&router, get(&format!("/runs/{id}"))).await;
+    assert_eq!(
+        before["import"]["files"],
+        serde_json::json!([]),
+        "a build that has said nothing shows nothing: {before}"
+    );
+    assert_eq!(before["import"]["build"], Value::Null);
+
+    // The account as the build leaves it mid-run: a line it is still writing
+    // after the last whole one.
+    std::fs::write(
+        harness.config.records.join(format!("{id}.build.jsonl")),
+        concat!(
+            r#"{"event":"stage","stage":"files","index":1,"of":4,"percent":0}"#,
+            "\n",
+            r#"{"event":"file","path":"Snapshot/Terminology/sct2_Concept.txt","rows":4,"bytes":548,"sha256":"da5e11efa36720a4211ac89acf1479952e99b35636f006a70bcede07495289d6","percent":12}"#,
+            "\n",
+            r#"{"event":"file","path":"Snapshot/Termi"#,
+        ),
+    )
+    .expect("the account");
+    let (status, _, running) = send(&router, get(&format!("/runs/{id}"))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(running["outcome"], "running");
+    assert_eq!(
+        running["import"]["files"][0]["path"], "Snapshot/Terminology/sct2_Concept.txt",
+        "the file read so far shows: {running}"
+    );
+    assert_eq!(
+        running["import"]["files"].as_array().map(Vec::len),
+        Some(1),
+        "and the line still being written does not"
+    );
+    assert_eq!(
+        running["import"]["build"],
+        serde_json::json!({"stage": "files", "index": 1, "of": 4, "percent": 12}),
+        "with the stage and the share done"
+    );
+
+    let (_, _, cancelled) = send(&router, post(&format!("/runs/{id}/cancel"))).await;
+    assert_eq!(cancelled["outcome"], "cancelled", "{cancelled}");
+    assert_eq!(
+        cancelled["import"]["build"]["percent"], 12,
+        "a cancelled build keeps the account it wrote"
+    );
 }
 
 #[tokio::test]
