@@ -31,7 +31,10 @@ export async function capture(page: Page, name: string, { fullPage = true }: { f
 /**
  * Saves one capture and runs axe over it. It first waits for every finite animation and
  * transition to end or be cancelled (a spinner runs on), so a toast that fades in, or a colour
- * that changes with the theme, is drawn and its contrast measured at rest.
+ * that changes with the theme, is drawn and its contrast measured at rest. A page taller than the
+ * screen with a phone action bar is drawn in a screen as tall as the page, so the sticky bar sits
+ * after the last card as on the canvas, where a capture at the first screen's height drew it
+ * across a card.
  */
 async function shoot(page: Page, name: string, fullPage: boolean) {
     await page.evaluate(() =>
@@ -42,7 +45,13 @@ async function shoot(page: Page, name: string, fullPage: boolean) {
                 .map((animation) => animation.finished.catch(() => animation)),
         ).then(() => undefined),
     );
+    const screen = page.viewportSize();
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const barred = await page.locator('[data-slot="page-actions"]').first().isVisible();
+    const tall = fullPage && barred && screen !== null && height > screen.height;
+    if (tall) await page.setViewportSize({ width: screen.width, height });
     await page.screenshot({ path: `screens/${test.info().project.name}/${name}.png`, fullPage });
+    if (tall) await page.setViewportSize(screen);
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations, `axe on ${name}`).toEqual([]);
 }
