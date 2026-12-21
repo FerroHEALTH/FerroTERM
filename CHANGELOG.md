@@ -18,6 +18,17 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-21
+
+### Added
+
+- `$lookup` for a UCUM unit atom, with or without a prefix, answers its UCUM
+  print symbol as the `printSymbol` property (`mm[Hg]` answers `mm Hg`, `Cel`
+  answers `°C`), read from the `ucum-essence.xml` the binary carries; the
+  display stays the code. A composed unit, a power, an annotated unit and a
+  unit the essence gives no print symbol answer none. The crates move to
+  0.21.0 because the UCUM essence records gain a public `print_symbol` field (#1966).
+
 ## [0.7.3] - 2026-12-21
 
 ### Added
@@ -4043,7 +4054,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.0...v0.7.1
