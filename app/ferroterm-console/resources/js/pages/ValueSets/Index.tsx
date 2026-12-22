@@ -92,7 +92,7 @@ function List({
         },
         {
             id: 'status',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'status',
             header: t.status,
             cell: ({ row }) =>
@@ -113,7 +113,7 @@ function List({
         },
         {
             id: 'source',
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             accessorKey: 'source',
             header: t.origin,
             cell: ({ row }) => (

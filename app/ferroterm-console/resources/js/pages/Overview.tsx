@@ -119,7 +119,7 @@ function Changes({ changes }: Readonly<{ changes: Part<Change[]> }>) {
                             </AppLink>
                             <div className="text-xs text-muted-foreground">{byWhom(change)}</div>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell>
                             {words.audit.actions[change.action] ?? change.action}
                             {change.count > 1 ? (
                                 <div className="text-xs text-muted-foreground">
@@ -127,7 +127,9 @@ function Changes({ changes }: Readonly<{ changes: Part<Change[]> }>) {
                                 </div>
                             ) : null}
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">{format.moment(change.recorded)}</TableCell>
+                        <TableCell oneLine className="text-right">
+                            {format.moment(change.recorded)}
+                        </TableCell>
                     </TableRow>
                 ))}
             </TableBody>

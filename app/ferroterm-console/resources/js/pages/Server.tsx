@@ -82,7 +82,7 @@ function Roots({ roots }: Readonly<{ roots: Root[] }>) {
                                 <TableCell>
                                     {root.facts.state === 'ready' ? (root.facts.value.fhirVersion ?? '–') : '–'}
                                 </TableCell>
-                                <TableCell>
+                                <TableCell oneLine>
                                     {root.facts.state === 'ready' ? (
                                         <StatusBadge tone="ok">{t.answers}</StatusBadge>
                                     ) : (
@@ -93,7 +93,7 @@ function Roots({ roots }: Readonly<{ roots: Root[] }>) {
                                         </StatusBadge>
                                     )}
                                 </TableCell>
-                                <TableCell className="tabular-nums">
+                                <TableCell oneLine className="tabular-nums">
                                     {root.facts.state === 'ready' ? root.facts.value.operations : '–'}
                                 </TableCell>
                                 <TableCell>

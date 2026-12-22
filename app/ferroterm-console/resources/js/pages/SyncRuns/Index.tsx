@@ -113,7 +113,7 @@ function List({
         },
         {
             id: 'outcome',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             header: t.outcome,
             enableSorting: false,
             cell: ({ row }) => (
@@ -124,7 +124,7 @@ function List({
         },
         {
             id: 'duration',
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             accessorKey: 'durationMs',
             header: t.duration,
             cell: ({ row }) => format.duration(Math.round(row.original.durationMs / 1000)),

@@ -86,7 +86,7 @@ function List({ window, resourceType, interaction }: Readonly<Omit<Props, 'revis
         },
         {
             id: 'when',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'when',
             header: t.when,
             cell: ({ row }) => (row.original.when ? format.moment(row.original.when) : '–'),

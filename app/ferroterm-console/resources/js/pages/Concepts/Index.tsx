@@ -176,7 +176,7 @@ function Results({
         },
         {
             id: 'status',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             header: t.status,
             enableSorting: false,
             cell: ({ row }) =>

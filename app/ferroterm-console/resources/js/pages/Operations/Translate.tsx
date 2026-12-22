@@ -159,18 +159,16 @@ function Matches({
                                         (found.code ?? '–')
                                     )}
                                 </TableCell>
-                                <TableCell className="min-w-48 whitespace-normal">
+                                <TableCell className="min-w-48">
                                     {found.noMap ? t.noMap : (found.display ?? '–')}
                                 </TableCell>
-                                <TableCell className="whitespace-normal break-all">
-                                    {found.systemName ?? found.system ?? '–'}
-                                </TableCell>
+                                <TableCell className="break-all">{found.systemName ?? found.system ?? '–'}</TableCell>
                                 <TableCell>
                                     {found.relationship
                                         ? (t.relationships[found.relationship] ?? found.relationship)
                                         : '–'}
                                 </TableCell>
-                                <TableCell className="whitespace-normal break-all">{mapName(found.map)}</TableCell>
+                                <TableCell className="break-all">{mapName(found.map)}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>

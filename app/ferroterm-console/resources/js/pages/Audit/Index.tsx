@@ -49,6 +49,7 @@ function List({ events, outcome, service, kind }: Readonly<Omit<Props, 'unread'>
             id: 'recorded',
             accessorKey: 'recorded',
             header: t.when,
+            meta: { oneLine: true },
             cell: ({ row }) => (
                 <AppLink href={eventHref(row.original)} className="tabular-nums underline-offset-4 hover:underline">
                     {format.moment(row.original.recorded)}
@@ -79,7 +80,7 @@ function List({ events, outcome, service, kind }: Readonly<Omit<Props, 'unread'>
         },
         {
             id: 'outcome',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             header: t.outcome,
             enableSorting: false,
             cell: ({ row }) => (

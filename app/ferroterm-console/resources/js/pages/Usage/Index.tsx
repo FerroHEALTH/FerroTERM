@@ -92,7 +92,7 @@ function Clients({ usage }: Readonly<{ usage: UsageView }>) {
         },
         {
             id: 'requests',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             header: t.requests,
             enableSorting: false,
             cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.requests)}</span>,
@@ -116,7 +116,7 @@ function Clients({ usage }: Readonly<{ usage: UsageView }>) {
         },
         {
             id: 'lastCall',
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             header: t.lastCall,
             enableSorting: false,
             cell: ({ row }) => (row.original.lastCall ? format.moment(row.original.lastCall) : '–'),

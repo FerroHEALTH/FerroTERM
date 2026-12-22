@@ -93,14 +93,14 @@ function List({ window, status, source }: Readonly<Omit<Props, 'version' | 'conc
         },
         {
             id: 'mappings',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'mappings',
             header: t.mappings,
             cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.mappings)}</span>,
         },
         {
             id: 'status',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'status',
             header: t.status,
             cell: ({ row }) =>
@@ -114,7 +114,7 @@ function List({ window, status, source }: Readonly<Omit<Props, 'version' | 'conc
         },
         {
             id: 'source',
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             accessorKey: 'source',
             header: t.origin,
             cell: ({ row }) => (
