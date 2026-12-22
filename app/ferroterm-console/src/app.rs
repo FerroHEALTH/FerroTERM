@@ -12,6 +12,8 @@
 //! `PreventRequestForgery`, so one forgery check covers every unsafe
 //! method, the sign-out included.
 
+use axum::middleware::from_fn;
+use ferrohealth_server::console_page;
 use ferrohealth_session::cookies::{CookieNames, HOST_PREFIX};
 use ferrohealth_session::routes::SessionLayer;
 use laravel::Application;
@@ -67,7 +69,10 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             ]));
             middleware.append(security_headers);
             middleware.web(|web| {
-                web.append(layer(SessionLayer::new(sign_in)))
+                // A refused form goes back to its own page: `no-referrer` leaves the browser without a
+                // `Referer`, and the last page the session saw can be a page of another tab.
+                web.append(layer(from_fn(console_page::referer)))
+                    .append(layer(SessionLayer::new(sign_in)))
                     .append(inertia::middleware(HandleInertiaRequests { site }));
             });
         })

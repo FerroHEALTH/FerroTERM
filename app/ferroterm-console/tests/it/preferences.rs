@@ -6,8 +6,8 @@
 //! each FHIR root the server mounts.
 
 use axum::body::Body;
-use http::header::{CONTENT_TYPE, COOKIE};
-use http::{Request, StatusCode};
+use http::header::{CONTENT_TYPE, COOKIE, LOCATION};
+use http::{HeaderValue, Request, StatusCode};
 use serde_json::{Value, json};
 
 use crate::provider::{console, cookie_pair, page_props, send};
@@ -177,5 +177,28 @@ async fn every_page_names_the_request_its_answer_carries() {
     assert!(
         html.contains(&format!("\"requestId\":\"{header}\"")),
         "the page names the request id its answer carries"
+    );
+}
+
+#[tokio::test]
+async fn a_refused_form_goes_back_to_the_page_the_script_names() {
+    let state = console(None, "").await;
+    let mut refused = chosen();
+    if let Some(choices) = refused.as_object_mut() {
+        choices.insert("density".to_owned(), json!("invented"));
+    }
+    let mut request = put_json("/preferences", &refused, &[]);
+    for (name, value) in [("x-inertia", "true"), ("console-page", "/preferences")] {
+        request
+            .headers_mut()
+            .insert(name, HeaderValue::from_static(value));
+    }
+    let answer = send(&state, request).await;
+    let back = answer.headers().get(LOCATION);
+    assert!(
+        back.and_then(|back| back.to_str().ok())
+            .is_some_and(|back| back.ends_with("/preferences")),
+        "{}: {back:?}",
+        answer.status()
     );
 }
