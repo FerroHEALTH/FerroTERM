@@ -107,7 +107,7 @@ ferrohealth-health = { version = "=0.1.1", features = ["registry"] }
 # is the line ferrohealth-smart 0.41 builds on, so the lock holds one copy.
 # 0.16.5 installs that provider as the rustls process default in `run::Run`.
 # Verified against crates.io on 2026-12-10.
-ferrohealth-server = { version = "=0.17.0" }
+ferrohealth-server = { version = "=0.17.1" }
 # The FerroHEALTH configuration loader and its secrets: one TOML tree per
 # binary under `--config` or `<PREFIX>_CONFIG`, `<PREFIX>__SECTION__KEY`
 # overrides, `--set`, strict refusals and provenance, and the `<key>_file`
