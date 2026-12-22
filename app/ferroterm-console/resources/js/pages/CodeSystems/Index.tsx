@@ -66,7 +66,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'versions',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'versions',
             header: t.versions,
             cell: ({ row }) => (
@@ -88,7 +88,7 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
         },
         {
             id: 'source',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'source',
             header: t.source,
             cell: ({ row }) => (

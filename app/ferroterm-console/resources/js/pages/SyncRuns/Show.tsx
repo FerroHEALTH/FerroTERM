@@ -140,8 +140,10 @@ function Summary({ run }: Readonly<{ run: Run }>) {
                                                 </span>
                                             </TableCell>
                                             <TableCell>{t.origins[taken.origin] ?? taken.origin}</TableCell>
-                                            <TableCell className="tabular-nums">{format.bytes(taken.bytes)}</TableCell>
-                                            <TableCell>
+                                            <TableCell oneLine className="tabular-nums">
+                                                {format.bytes(taken.bytes)}
+                                            </TableCell>
+                                            <TableCell oneLine>
                                                 <StatusBadge tone={TAKEN_TONES[taken.state]}>
                                                     {t.takenStates[taken.state] ?? taken.state}
                                                 </StatusBadge>
@@ -255,7 +257,7 @@ function Findings({ run }: Readonly<{ run: Run }>) {
                                 <code className="text-xs">{finding.code}</code>
                             </TableCell>
                             <TableCell>{finding.systemName ?? finding.system}</TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <StatusBadge tone={FINDING_TONES[finding.kind] ?? 'warn'}>
                                     {t.kinds[finding.kind] ?? finding.kind}
                                 </StatusBadge>

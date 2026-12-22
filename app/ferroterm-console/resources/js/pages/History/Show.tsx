@@ -95,7 +95,7 @@ function Versions({ history }: Readonly<{ history: ResourceHistory }>) {
                                     </AppLink>
                                 )}
                             </TableCell>
-                            <TableCell>{version.when ? format.moment(version.when) : '–'}</TableCell>
+                            <TableCell oneLine>{version.when ? format.moment(version.when) : '–'}</TableCell>
                             <TableCell>{version.interaction ? t.interactions[version.interaction] : '–'}</TableCell>
                         </TableRow>
                     );

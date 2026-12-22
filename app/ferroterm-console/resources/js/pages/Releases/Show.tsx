@@ -67,13 +67,13 @@ function FilesRead({ files }: Readonly<{ files: FileRead[] }>) {
             id: 'file',
             header: t.file,
             enableSorting: false,
-            cell: ({ row }) => <code className="text-xs break-all whitespace-normal">{row.original.path}</code>,
+            cell: ({ row }) => <code className="text-xs break-all">{row.original.path}</code>,
         },
         {
             id: 'rows',
             header: t.rows,
             enableSorting: false,
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             cell: ({ row }) => <span className="tabular-nums">{format.number(row.original.rows)}</span>,
         },
         {

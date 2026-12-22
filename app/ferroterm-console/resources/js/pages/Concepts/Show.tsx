@@ -181,7 +181,7 @@ function PropertyTable({ concept }: Readonly<{ concept: ConceptView }>) {
                                 <span className="block text-xs text-muted-foreground">{property.description}</span>
                             ) : null}
                         </TableCell>
-                        <TableCell className="whitespace-normal break-words">{property.value ?? '–'}</TableCell>
+                        <TableCell className="break-words">{property.value ?? '–'}</TableCell>
                     </TableRow>
                 ))}
             </TableBody>

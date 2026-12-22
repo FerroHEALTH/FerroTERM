@@ -150,7 +150,7 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
         },
         {
             id: 'bytes',
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             accessorKey: 'bytes',
             header: t.size,
             cell: ({ row }) =>
@@ -162,7 +162,7 @@ function List({ window, state }: Readonly<{ window: Window<Row>; state: State[] 
         },
         {
             id: 'state',
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             accessorKey: 'state',
             header: t.state,
             cell: ({ row }) => (

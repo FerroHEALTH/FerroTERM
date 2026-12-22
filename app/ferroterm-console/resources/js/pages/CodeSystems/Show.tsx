@@ -145,7 +145,7 @@ function Editions({ editions }: Readonly<{ editions: Edition[] }>) {
             meta: { phone: 'hide' },
             header: t.lookup,
             enableSorting: false,
-            cell: ({ row }) => <span className="whitespace-normal">{listed(row.original.properties)}</span>,
+            cell: ({ row }) => listed(row.original.properties),
         },
     ];
     return (

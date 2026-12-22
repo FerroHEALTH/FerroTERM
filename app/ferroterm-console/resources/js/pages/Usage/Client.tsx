@@ -63,11 +63,13 @@ function Operations({ operations }: Readonly<{ operations: OperationRow[] }>) {
                                 <TableCell className="font-mono text-sm">
                                     {messages.usage.operations[row.operation] ?? row.operation}
                                 </TableCell>
-                                <TableCell className="text-right tabular-nums">{format.number(row.requests)}</TableCell>
-                                <TableCell className="text-right tabular-nums">
+                                <TableCell oneLine className="text-right tabular-nums">
+                                    {format.number(row.requests)}
+                                </TableCell>
+                                <TableCell oneLine className="text-right tabular-nums">
                                     {share(row.refused, row.requests)}
                                 </TableCell>
-                                <TableCell className="text-right tabular-nums">
+                                <TableCell oneLine className="text-right tabular-nums">
                                     {row.p95Ms === null ? '–' : messages.usage.p95Value(row.p95Ms)}
                                 </TableCell>
                             </TableRow>
