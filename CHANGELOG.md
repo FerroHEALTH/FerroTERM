@@ -18,6 +18,27 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-22
+
+### Added
+
+- `GET ValueSet` searches by `title`, a FHIR string with `:contains` and
+  `:exact`, over the loaded and the persisted value sets, and `_count` returns
+  the matches in pages with a `next` link. A search of value sets now lists
+  them in the order of their ids (#1978).
+
+### Changed
+
+- FerroTERM builds on rustls 0.23.49 (#1970). A rustls server from that
+  release picks the key exchange group by its own rank, whatever order the
+  client lists: a post-quantum group first, then P-384, then X25519 and
+  P-256. FerroTERM's listeners agree on X25519MLKEM768 with every client
+  that offers it. Its clients still offer X25519MLKEM768 first, then X25519,
+  P-256 and P-384, and agree on X25519MLKEM768 with every peer that supports
+  it. With a classical peer the group is the peer's choice, P-384 from a
+  rustls peer that supports it. `docs/post-quantum.md` states both.
+- The operator console is built on `@ferrohealth/ui` 0.33.0. A concept map's graph opens with nothing picked, so the whole map is in view. A picked code opens its details as a dialog over the graph, and Close, Escape or the pane gives the whole map back (#1973).
+
 ## [0.7.4] - 2026-12-21
 
 ### Added
@@ -4054,7 +4075,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...HEAD
+[0.7.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.1...v0.7.2
