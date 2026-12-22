@@ -258,7 +258,7 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
         [graph, t],
     );
     const layout = useElkLayout(flow, 'pipeline');
-    const [picked, setPicked] = useState<string | null>(graph.nodes[0]?.id ?? null);
+    const [picked, setPicked] = useState<string | null>(null);
     const [q, setQ] = useState(graph.q);
     const node = graph.nodes.find((each) => each.id === picked);
     const linked = node
@@ -300,10 +300,10 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
                         label={t.graph.label(map.name)}
                         mode="read"
                         ready={layout.ready}
-                        nodes={layout.nodes.map((each) => (each.id === picked ? { ...each, selected: true } : each))}
+                        nodes={layout.nodes}
                         edges={layout.edges}
                         selected={picked}
-                        onSelect={(id) => setPicked(id ?? picked)}
+                        onSelect={setPicked}
                         detail={
                             node ? (
                                 <FlowDetailPanel
