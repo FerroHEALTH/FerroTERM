@@ -123,7 +123,7 @@ function Differences({ rows }: Readonly<{ rows: Difference[] }>) {
                 {rows.map((row) => (
                     <TableRow key={`${row.path}-${row.change}`}>
                         <TableCell className="max-w-56 break-all font-mono text-xs">{row.path}</TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <Badge variant={row.change === 'changed' ? 'secondary' : 'outline'}>
                                 {t.changes[row.change]}
                             </Badge>

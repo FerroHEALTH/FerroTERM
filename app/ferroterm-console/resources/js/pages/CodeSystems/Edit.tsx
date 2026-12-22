@@ -308,7 +308,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                             onChange={(value) => setConcept(index, { lifecycle: value })}
                                         />
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell oneLine>
                                         {concept.saved ? null : (
                                             <Button
                                                 type="button"
@@ -384,7 +384,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                             onChange={(value) => setProperty(index, { type: value })}
                                         />
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell oneLine>
                                         {property.saved ? null : (
                                             <Button
                                                 type="button"
