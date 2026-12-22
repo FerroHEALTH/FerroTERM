@@ -377,6 +377,35 @@ macro_rules! metadata {
                 ]
             }
 
+            /// The search parameters of `ValueSet`
+            /// (<https://hl7.org/fhir/R4B/valueset.html#search>): `title`, the
+            /// shared parameter of the version's canonical resources, and
+            /// `_count` (<https://hl7.org/fhir/R4/search.html#count>), beside
+            /// the ones every stored type answers.
+            fn value_set_search_params() -> Vec<CapabilityStatementRestResourceSearchParam> {
+                let title = if FHIR_VERSION.starts_with("4.") {
+                    "http://hl7.org/fhir/SearchParameter/conformance-title"
+                } else {
+                    "http://hl7.org/fhir/SearchParameter/CanonicalResource-title"
+                };
+                let mut params = search_params();
+                params.push(CapabilityStatementRestResourceSearchParam {
+                    name: "title".into(),
+                    definition: Some(title.into()),
+                    r#type: "string".into(),
+                    ..Default::default()
+                });
+                params.push(CapabilityStatementRestResourceSearchParam {
+                    name: crate::version::store::value_set::COUNT.into(),
+                    r#type: "number".into(),
+                    documentation: Some(
+                        "the matches of one page; the `next` link names the page after it".into(),
+                    ),
+                    ..Default::default()
+                });
+                params
+            }
+
             /// The search parameters of `Provenance`: `target`, the resource
             /// the record is about (<https://hl7.org/fhir/R4B/provenance.html#search>),
             /// beside `_elements` and `_summary`.
@@ -452,7 +481,7 @@ macro_rules! metadata {
                     CapabilityStatementRestResource {
                         r#type: "ValueSet".into(),
                         interaction: interactions(state),
-                        search_param: search_params(),
+                        search_param: value_set_search_params(),
                         operation: vec![
                             declared(&VALUE_SET_EXPAND),
                             declared(&VALUE_SET_VALIDATE_CODE),

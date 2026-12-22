@@ -63,6 +63,20 @@ elements the version's definition makes mandatory, `_summary=data` drops
 element carries the `SUBSETTED` tag, so do not write it back. A value outside
 those five is a `400`.
 
+A search of value sets also takes `title`, a FHIR string
+(<https://hl7.org/fhir/R4/search.html#string>): by default a title that starts
+with the value, ignoring case, accents and punctuation. `title:contains`
+matches the value anywhere in the title and `title:exact` the title as written.
+`_count` caps the matches of one page, and a page carries a `next` link while
+more matches remain. Follow the link as it is written; its parameters are the
+server's own. The pages list the value sets in the order of their ids, and
+`total` is the number of matches of the whole search on every page.
+`_count=0` answers `total` alone.
+
+```console
+$ curl 'https://tx.example.org/r4/ValueSet?title=blood&_count=20&_elements=url,title'
+```
+
 Each `entry.fullUrl` is the absolute URL of the resource
 (<https://hl7.org/fhir/R4B/bundle.html#bundle-unique>): the base URL of
 `FERROTERM__FHIR__BASE_URL` plus the version's own root, or, where a deployment

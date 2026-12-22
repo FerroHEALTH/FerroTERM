@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-21T16:08:33.41633Z",
+  "date": "2026-12-22T14:34:38.409131Z",
   "extension": [
     {
       "extension": [
@@ -201,6 +201,16 @@
               "documentation": "`text`, `data`, `count` and `false`; `true` is refused as not supported",
               "name": "_summary",
               "type": "token"
+            },
+            {
+              "definition": "http://hl7.org/fhir/SearchParameter/conformance-title",
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "documentation": "the matches of one page; the `next` link names the page after it",
+              "name": "_count",
+              "type": "number"
             }
           ],
           "type": "ValueSet"

@@ -120,7 +120,7 @@ impl Criteria {
 }
 
 /// The string field `name` of `object`.
-fn text<'a>(object: &'a Object, name: &str) -> Option<&'a str> {
+pub(super) fn text<'a>(object: &'a Object, name: &str) -> Option<&'a str> {
     object.get(name).and_then(Value::as_str)
 }
 
@@ -185,7 +185,7 @@ fn tokens(name: &str, value: &str) -> Result<Vec<Token>, Failure> {
 }
 
 /// The string alternatives of the parameter `name`, unescaped.
-fn strings(name: &str, value: &str) -> Result<Vec<String>, Failure> {
+pub(super) fn strings(name: &str, value: &str) -> Result<Vec<String>, Failure> {
     split(value, ',')
         .iter()
         .map(|part| unescape(part).map_err(|error| refused(name, &error)))
@@ -203,7 +203,7 @@ fn refused(name: &str, error: &dyn std::fmt::Display) -> Failure {
 }
 
 /// A modifier this search does not answer on the parameter `name`.
-fn unsupported_modifier(name: &str) -> Failure {
+pub(super) fn unsupported_modifier(name: &str) -> Failure {
     Failure::new(
         StatusCode::BAD_REQUEST,
         "not-supported",
