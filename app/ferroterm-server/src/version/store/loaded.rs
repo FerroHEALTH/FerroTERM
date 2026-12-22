@@ -17,28 +17,27 @@ use crate::persistence::ResourceType;
 use crate::state::AppState;
 use crate::version::store::naming_system::Criteria;
 
-/// The ids of the loaded resources of `resource_type` among `instances` that
-/// `query` matches, the persisted ones left out because a search lists those
-/// from their records.
+/// The ids of the loaded concept maps `query` matches, the persisted ones left
+/// out because a search lists those from their records.
 ///
-/// `ValueSet` and `ConceptMap` search define `url` and `version`
-/// (<https://hl7.org/fhir/R4B/valueset.html#search>,
-/// <https://hl7.org/fhir/R4B/conceptmap.html#search>).
+/// `ConceptMap` search defines `url` and `version`
+/// (<https://hl7.org/fhir/R4B/conceptmap.html#search>).
 ///
 /// # Errors
 ///
 /// A search parameter this server does not answer is a 400.
-pub(crate) fn loaded_matching(
+pub(crate) fn loaded_concept_maps(
     state: &AppState,
-    resource_type: ResourceType,
-    instances: Vec<(String, String, Option<String>)>,
     query: &[(String, String)],
 ) -> Result<Vec<String>, Failure> {
     let (url, version) = criteria(query)?;
-    Ok(instances
+    Ok(state
+        .concept_map_instances()
         .into_iter()
         .filter(|(id, served_url, served_version)| {
-            state.persisted_record(resource_type, id).is_none()
+            state
+                .persisted_record(ResourceType::ConceptMap, id)
+                .is_none()
                 && url.is_none_or(|wanted| served_url == wanted)
                 && version.is_none_or(|wanted| served_version.as_deref() == Some(wanted))
         })

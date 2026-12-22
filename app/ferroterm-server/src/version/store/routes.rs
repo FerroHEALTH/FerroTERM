@@ -141,8 +141,9 @@ macro_rules! store {
             use crate::persistence::{HistoryEntry, Method, ResourceType};
             use crate::state::AppState;
             use crate::version::store::loaded::{
-                base_of, loaded_code_systems, loaded_matching, loaded_supplements,
+                base_of, loaded_code_systems, loaded_concept_maps, loaded_supplements,
             };
+            use crate::version::store::value_set::{Page, Search, next_query};
             use crate::version::store::{Request, Surface};
             use crate::wire::Wire;
 
@@ -300,6 +301,32 @@ macro_rules! store {
                 )
             }
 
+            /// The `next` link of a page: the search it belongs to, from the
+            /// match after `after` on
+            /// (<https://hl7.org/fhir/R4B/http.html#paging>).
+            ///
+            /// It is relative to the FHIR base when the base this server is
+            /// reached at is not known, so a page never ends a search that has
+            /// more matches without saying so.
+            fn next_link(
+                base: Option<&String>,
+                resource_type: ResourceType,
+                uri: &http::Uri,
+                after: &str,
+            ) -> BundleLink {
+                let query = next_query(uri.query(), after);
+                let search = format!("{}?{query}", resource_type.name());
+                let url = match base {
+                    Some(base) => format!("{base}/{search}"),
+                    None => search,
+                };
+                BundleLink {
+                    relation: "next".into(),
+                    url: url.into(),
+                    ..Default::default()
+                }
+            }
+
             /// The `self` link at `path`, with the query the request was made with; none
             /// when the base this server is reached at is not known.
             fn link_at(path: Option<String>, uri: &http::Uri) -> Vec<BundleLink> {
@@ -331,7 +358,9 @@ macro_rules! store {
             }
 
             /// The `searchset` of the resources of `resource_type` that
-            /// `query` matches, the loaded ones before the persisted ones.
+            /// `query` matches, the loaded ones before the persisted ones, or the
+            /// page of the value sets `_count` asks for, in the order of their
+            /// ids.
             ///
             /// A persisted resource this version has no representation for is
             /// left out of the matches and named in one `outcome` entry, so a
@@ -361,48 +390,32 @@ macro_rules! store {
                     base.as_ref()
                         .map(|base| format!("{base}/{}/{id}", resource_type.name()))
                 };
-                let mut entry = Vec::new();
-                let loaded = |instances| loaded_matching(state, resource_type, instances, query);
+                let mut found_by_id = Vec::new();
                 if resource_type == ResourceType::CodeSystem {
-                    for (id, provider) in loaded_code_systems(state, query)? {
-                        let model = fhir_terminology::provider::code_system::described(&*provider);
-                        entry.push(found(
-                            at(&id),
-                            Resource::CodeSystem(Box::new(code_system(&model, &id))),
-                        ));
-                    }
-                    for (id, model) in loaded_supplements(state, query)? {
-                        entry.push(found(
-                            at(&id),
-                            Resource::CodeSystem(Box::new(code_system(&model, &id))),
-                        ));
-                    }
+                    found_by_id = found_code_systems(state, query, &at)?;
                 }
-                if resource_type == ResourceType::ValueSet {
-                    for id in loaded(state.value_set_instances())? {
-                        let Some(model) = state.value_set_instance(&id) else {
-                            continue;
-                        };
-                        entry.push(found(
-                            at(&id),
-                            Resource::ValueSet(Box::new(value_set(&model, &id))),
-                        ));
+                let paged = match resource_type {
+                    ResourceType::ValueSet => Some(Search::parse(query)?),
+                    _ => None,
+                };
+                if let Some(search) = &paged {
+                    for (id, model) in search.loaded(state) {
+                        let resource = Resource::ValueSet(Box::new(value_set(&model, &id)));
+                        found_by_id.push((id.clone(), found(at(&id), resource)));
                     }
                 }
                 if let Some(held) =
                     crate::version::store::loaded::HeldSearch::parse(resource_type, query)?
                 {
-                    entry.extend(loaded_held(state, resource_type, &held, &at)?);
+                    found_by_id.extend(loaded_held(state, resource_type, &held, &at)?);
                 }
                 if resource_type == ResourceType::ConceptMap {
-                    for id in loaded(state.concept_map_instances())? {
+                    for id in loaded_concept_maps(state, query)? {
                         let Some(model) = state.concept_map_instance(&id) else {
                             continue;
                         };
-                        entry.push(found(
-                            at(&id),
-                            Resource::ConceptMap(Box::new(concept_map(&model, &id))),
-                        ));
+                        let resource = Resource::ConceptMap(Box::new(concept_map(&model, &id)));
+                        found_by_id.push((id.clone(), found(at(&id), resource)));
                     }
                 }
                 let mut unreadable = Vec::new();
@@ -420,9 +433,9 @@ macro_rules! store {
                     };
                     let resource = crate::served::$fhir::resource_of(&object)
                         .map_err(|reason| crate::version::store::rendering(&reason.to_string()))?;
-                    entry.push(found(at(&record.id), resource));
+                    found_by_id.push((record.id.clone(), found(at(&record.id), resource)));
                 }
-                let total = u32::try_from(entry.len()).map_err(|_| {
+                let total = u32::try_from(found_by_id.len()).map_err(|_| {
                     Failure::new(
                         StatusCode::INTERNAL_SERVER_ERROR,
                         "too-costly",
@@ -431,20 +444,31 @@ macro_rules! store {
                 })?;
                 // NOTE: `_summary=count` returns the count of the matches without the
                 // matches (<https://hl7.org/fhir/R4B/search.html#summary>).
-                if projection.is_count() {
-                    entry.clear();
-                }
+                let count_only =
+                    projection.is_count() || paged.as_ref().is_some_and(Search::is_count);
+                let mut link = self_link(base.as_ref(), resource_type, uri);
+                let mut entry = if count_only {
+                    Vec::new()
+                } else if let Some(search) = &paged {
+                    let Page { matches, next } = search.page(found_by_id);
+                    link.extend(
+                        next.map(|after| next_link(base.as_ref(), resource_type, uri, &after)),
+                    );
+                    matches
+                } else {
+                    found_by_id.into_iter().map(|(_, entry)| entry).collect()
+                };
                 if !unreadable.is_empty() {
                     entry.push(outcome(unreadable));
                 }
                 let bundle = Bundle {
                     r#type: "searchset".into(),
-                    link: self_link(base.as_ref(), resource_type, uri),
+                    link,
                     total: Some(total.into()),
                     entry,
                     ..Default::default()
                 };
-                if projection.is_whole() || projection.is_count() {
+                if projection.is_whole() || count_only {
                     return parameters::respond_resource(&bundle, wire);
                 }
                 // A subset of a resource is not a resource, so it has no typed
@@ -454,6 +478,30 @@ macro_rules! store {
                     .map_err(|reason| crate::version::store::rendering(&reason.to_string()))?;
                 projection.apply_bundle(&mut object, surface.schemas);
                 wire.object(StatusCode::OK, &object, surface.schemas)
+            }
+
+            /// The loaded code systems and supplements `query` matches, each with
+            /// its id.
+            ///
+            /// # Errors
+            ///
+            /// A search parameter this server does not answer is a 400.
+            fn found_code_systems(
+                state: &AppState,
+                query: &[(String, String)],
+                at: &dyn Fn(&str) -> Option<String>,
+            ) -> Result<Vec<(String, BundleEntry)>, Failure> {
+                let mut out = Vec::new();
+                for (id, provider) in loaded_code_systems(state, query)? {
+                    let model = fhir_terminology::provider::code_system::described(&*provider);
+                    let resource = Resource::CodeSystem(Box::new(code_system(&model, &id)));
+                    out.push((id.clone(), found(at(&id), resource)));
+                }
+                for (id, model) in loaded_supplements(state, query)? {
+                    let resource = Resource::CodeSystem(Box::new(code_system(&model, &id)));
+                    out.push((id.clone(), found(at(&id), resource)));
+                }
+                Ok(out)
             }
 
             /// The loaded `Provenance` or `NamingSystem` resources the search
@@ -468,7 +516,7 @@ macro_rules! store {
                 resource_type: ResourceType,
                 search: &crate::version::store::loaded::HeldSearch,
                 at: &dyn Fn(&str) -> Option<String>,
-            ) -> Result<Vec<BundleEntry>, Failure> {
+            ) -> Result<Vec<(String, BundleEntry)>, Failure> {
                 let mut out = Vec::new();
                 for (id, held) in
                     state.held_matching(resource_type, |object| search.matches(object))
@@ -478,7 +526,7 @@ macro_rules! store {
                     };
                     let resource = crate::served::$fhir::resource_of(&object)
                         .map_err(|reason| crate::version::store::rendering(&reason.to_string()))?;
-                    out.push(found(at(id), resource));
+                    out.push((id.to_owned(), found(at(id), resource)));
                 }
                 Ok(out)
             }

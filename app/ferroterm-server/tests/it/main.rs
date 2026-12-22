@@ -67,4 +67,5 @@ mod unknown_systems;
 mod usage_report;
 mod validate_echo;
 mod value_set;
+mod value_set_search;
 mod xml;

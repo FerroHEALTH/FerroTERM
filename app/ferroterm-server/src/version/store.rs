@@ -16,6 +16,7 @@
 pub(crate) mod loaded;
 pub(crate) mod naming_system;
 pub(crate) mod routes;
+pub(crate) mod value_set;
 
 use axum::body::Bytes;
 use axum::response::Response;
@@ -424,8 +425,9 @@ fn history_since(query: &[(String, String)]) -> Result<Option<jiff::Timestamp>, 
     Ok(since)
 }
 
-/// The records a search matches, sorted by id: over `url` and `version`, or
-/// over the parameters of a held type ([`loaded::HeldSearch`]).
+/// The records a search matches, sorted by id: over `url` and `version`, over
+/// the parameters of a value set ([`value_set::Search`]), or over those of a
+/// held type ([`loaded::HeldSearch`]).
 ///
 /// # Errors
 ///
@@ -440,6 +442,14 @@ pub(crate) fn matches(
             .persisted_records(resource_type)
             .into_iter()
             .filter(|record| search.matches(&record.resource))
+            .collect());
+    }
+    if resource_type == ResourceType::ValueSet {
+        let search = value_set::Search::parse(query)?;
+        return Ok(state
+            .persisted_records(resource_type)
+            .into_iter()
+            .filter(|record| search.matches(record))
             .collect());
     }
     let (url, version) = loaded::criteria(query)?;
