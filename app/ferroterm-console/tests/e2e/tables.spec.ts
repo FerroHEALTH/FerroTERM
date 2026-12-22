@@ -36,7 +36,7 @@ async function lengthen(page: Page) {
                 [name, id].forEach((long, index) => {
                     const cells = [...(table.tBodies[0]?.rows[index]?.cells ?? [])];
                     const lead = cells.find(
-                        (cell) => getComputedStyle(cell).whiteSpace !== 'nowrap' && cell.innerText.trim(),
+                        (cell) => !cell.classList.contains('whitespace-nowrap') && cell.innerText.trim(),
                     );
                     if (!lead) return;
                     const texts = document.createTreeWalker(lead, NodeFilter.SHOW_TEXT);
@@ -72,12 +72,16 @@ function brokenWords(page: Page): Promise<string[]> {
 /** Scrolls every table to its last column and its last row, and the page to its end. */
 async function toFarCorner(page: Page) {
     await page.evaluate(async () => {
+        const drawn = () =>
+            new Promise((done) => {
+                requestAnimationFrame(() => requestAnimationFrame(done));
+            });
+        // A table measures its new place first, and only then scrolls or not.
+        await drawn();
         for (const box of document.querySelectorAll('[data-slot="table-container"]'))
             box.scrollTo({ left: box.scrollWidth, top: box.scrollHeight, behavior: 'instant' });
         window.scrollTo({ left: 1e6, top: 1e6, behavior: 'instant' });
-        await new Promise((done) => {
-            requestAnimationFrame(() => requestAnimationFrame(done));
-        });
+        await drawn();
     });
 }
 
