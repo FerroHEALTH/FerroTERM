@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.33.0. A concept map's graph opens with nothing picked, so the whole map is in view. A picked code opens its details as a dialog over the graph, and Close, Escape or the pane gives the whole map back (#1973).
