@@ -50,12 +50,26 @@ test('a loaded concept map, its mappings, graph and JSON', async ({ page }, info
     await expect(page.getByRole('button', { name: 'Try translate' })).toBeVisible();
     await capture(page, 'concept-map');
     await page.goto('/concept-map?id=e2e-taxonomy-map&tab=graph');
-    await expect(page.getByText('Mapped to', { exact: true })).toBeVisible();
     // The phone draws the graph as its list; the canvas is the wider layout.
     if (info.project.name !== 'phone') {
         await expect(page.locator('.react-flow__node').first()).toBeVisible();
     }
+    // Nothing is picked at first, so the whole map is in view with no details over it.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await capture(page, 'concept-map-graph');
+    await page
+        .locator('.react-flow__node')
+        .filter({ hasText: 'ca-leaf' })
+        .or(page.getByRole('treeitem', { name: /ca-leaf/ }))
+        .filter({ visible: true })
+        .first()
+        .click();
+    const details = page.getByRole('dialog', { name: 'First leaf' });
+    await expect(details).toBeFocused();
+    await expect(details.getByText('Mapped to', { exact: true })).toBeVisible();
+    await capture(page, 'concept-map-graph-node');
+    await details.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.goto('/concept-map?id=e2e-taxonomy-map&tab=json');
     await expect(page.locator('pre')).toContainText('e2e-taxonomy-map');
     await capture(page, 'concept-map-json');
