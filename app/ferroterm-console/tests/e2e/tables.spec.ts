@@ -28,14 +28,16 @@ const LONG_NAME =
 /** An invented identifier of 60 characters with no place to break. */
 const LONG_ID = 'urn:example:invented:0123456789abcdef0123456789abcdef0123456';
 
-/** Writes the long name and the long id into the first column of each table's first two rows. */
+/** Writes the long name and the long id into the first column that wraps, in each table's first two rows. */
 async function lengthen(page: Page) {
     await page.locator('[data-slot="table"]').evaluateAll(
         (tables, [name, id]) => {
             for (const table of tables as HTMLTableElement[]) {
                 [name, id].forEach((long, index) => {
                     const cells = [...(table.tBodies[0]?.rows[index]?.cells ?? [])];
-                    const lead = cells.find((cell) => !cell.querySelector('[role=checkbox]') && cell.innerText.trim());
+                    const lead = cells.find(
+                        (cell) => getComputedStyle(cell).whiteSpace !== 'nowrap' && cell.innerText.trim(),
+                    );
                     if (!lead) return;
                     const texts = document.createTreeWalker(lead, NodeFilter.SHOW_TEXT);
                     const first = texts.nextNode();
@@ -44,6 +46,26 @@ async function lengthen(page: Page) {
             }
         },
         [LONG_NAME, LONG_ID] as const,
+    );
+}
+
+/** The ordinary words a cell breaks inside: only an id or another long unbroken text may break. */
+function brokenWords(page: Page): Promise<string[]> {
+    return page.locator('[data-slot="table"] :is(th, td)').evaluateAll((cells) =>
+        cells.flatMap((cell) => {
+            const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            const broken: string[] = [];
+            while (texts.nextNode()) {
+                for (const word of (texts.currentNode.nodeValue ?? '').matchAll(/(?<!\S)\p{L}{2,12}(?!\S)/gu)) {
+                    const range = document.createRange();
+                    range.setStart(texts.currentNode, word.index);
+                    range.setEnd(texts.currentNode, word.index + word[0].length);
+                    const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+                    if (lines.size > 1) broken.push(word[0]);
+                }
+            }
+            return broken;
+        }),
     );
 }
 
@@ -71,6 +93,7 @@ for (const path of PAGES) {
             await toFarCorner(page);
             const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             expect(spill, `the page is no wider than its screen at ${width || 'phone'} px`).toBeLessThanOrEqual(0);
+            expect(await brokenWords(page), 'no ordinary word breaks inside a cell').toEqual([]);
             await page.screenshot({
                 path: `screens/${info.project.name}/long-text/${slug}-${width || 'phone'}.png`,
             });
