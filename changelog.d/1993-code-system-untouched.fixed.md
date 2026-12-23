@@ -1,1 +1,0 @@
-- A code system edited in the console keeps the designations and property values the operator did not change as they were stored, with the display of a coding, their extensions and the type of a value whose property is not declared (#1993).

@@ -18,6 +18,15 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-23
+
+### Fixed
+
+- **Check what was edited in the console.** From v0.1.5, the first release with the editors, up to and including v0.7.6, saving a concept map, a value set or a code system in the console could change parts of it that nobody touched, without a message. The loss was reproduced with v0.7.6; for v0.1.5 it was read in the code, and the versions between them were not each tried. What could be lost or altered: the rules (`dependsOn`, `product`) of a concept map's target when a second target of the same code stood beside it, an R4 `unmatched` with its comment, the designations and extensions of a value set's clauses after another clause was removed, the displays in an exclude, and in a code system the display of a coding, extensions, and the type of a value whose property is not declared. Resources written over the FHIR API or loaded as a release are not affected. To check one, open it under History in the console: it lists the versions the server keeps, compares any of them with the current one, and can restore it (#1988).
+- A concept map edited in the console keeps what the form does not show. Saving one untouched could give a target the rules (`dependsOn`, `product`) of another target with the same code, and an R4 `unmatched` lost its statement and its comment. Each row now starts from the stored row it was opened from, a save changes only what the editor changed, and the editor shows the rules a target carries (#1988).
+- A value set edited in the console keeps the designations and extensions of each clause when another clause is removed or moved, and the displays in an exclude (#1989).
+- A code system edited in the console keeps the designations and property values the operator did not change as they were stored, with the display of a coding, their extensions and the type of a value whose property is not declared (#1993).
+
 ## [0.7.6] - 2026-12-23
 
 ### Fixed
@@ -4082,7 +4091,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...HEAD
+[0.7.7]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...v0.7.4
