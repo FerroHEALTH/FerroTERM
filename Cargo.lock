@@ -1458,9 +1458,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.17.0"
+version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e10a4cc77ef85df1bc7f2d529ab750df9c76d965503132d319e6498929a4a003"
+checksum = "43779384b69ca3c79c5d207f2324cb1078a53aedfef2e05723e8b0fcbb44d0fd"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -5083,7 +5083,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

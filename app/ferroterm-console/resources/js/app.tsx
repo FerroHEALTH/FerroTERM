@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import '../css/app.css';
+import { withConsolePage } from '@ferrohealth/ui';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 
 import { ConsoleLayout } from '@/layouts/ConsoleLayout';
@@ -12,6 +13,10 @@ type PageModule = { default: ResolvedComponent };
 const pages = import.meta.glob<PageModule>('./pages/**/*.tsx');
 
 void createInertiaApp({
+    // Names the page a form leaves, so a refused form goes back to it with several tabs open.
+    defaults: {
+        visitOptions: (_href, options) => ({ headers: withConsolePage(options.headers, window.location) }),
+    },
     serverHead: true,
     progress: { color: 'var(--primary)' },
     resolve: async (name) => {
