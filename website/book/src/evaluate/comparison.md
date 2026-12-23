@@ -40,7 +40,10 @@ Ontoserver, and Hermes.
 | Snowstorm Lite | Java (JVM) | Lucene | about 500 MB | JVM service |
 | Ontoserver | Java (JVM) | Postgres plus Lucene | server plus database | JVM plus Postgres |
 | Hermes | Clojure (JVM) | memory-mapped store plus Lucene | modest | JVM service |
-| FerroTERM 0.7.9 | Rust | `redb` plus roaring and `fst` artifacts, read at startup | 559 to 864 MB on disk, 943 MB to 1.14 GB resident, per SNOMED edition | one binary (statically linked on the musl targets) or a distroless image |
+| FerroTERM | Rust | `redb` plus roaring and `fst` artifacts, read at startup | 559 to 864 MB on disk, 943 MB to 1.14 GB resident, per SNOMED edition. Measured with FerroTERM 0.1.4 on 2026-09-22 | one binary (statically linked on the musl targets) or a distroless image |
+
+FerroTERM's row was read against release 0.7.9 on 23 December 2026. The
+repository holds no benchmark record of a release after 0.1.4.
 
 ## What FerroTERM trades
 

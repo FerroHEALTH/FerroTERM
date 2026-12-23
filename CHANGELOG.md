@@ -57,6 +57,11 @@ fragments here under the version and its date.
   its own page over `https` (#2005). Name the proxy in the console's new
   `[server] trusted_proxies`. It is empty by default, and a forwarded header
   from any other address is ignored.
+- The comparison pages describe the release a user runs. The console and the
+  synchronisation service are images of their own, FerroTERM can take releases
+  from a syndication feed, and the measured sizes name the release and the day
+  they were measured with, 0.1.4 on 2026-09-22. The claim that FerroTERM checks
+  its answers against Snowstorm is gone, since that check has not run.
 
 ## [0.7.8] - 2026-12-23
 

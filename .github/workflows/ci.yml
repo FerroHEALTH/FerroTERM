@@ -419,6 +419,13 @@ jobs:
       - name: bench-table
         if: ${{ !cancelled() }}
         run: bash scripts/checks/bench-table.sh check
+      # The comparison pages name the release and the day beside each measured
+      # figure, as the newest record set has them.
+      - name: measured-release
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/measured-release.sh --self-test
+          bash scripts/checks/measured-release.sh
 
       # ---- vex ---------------------------------------------------------
       # The Rust-advisory OpenVEX document is generated from deny.toml and

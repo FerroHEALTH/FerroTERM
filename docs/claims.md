@@ -158,11 +158,12 @@ claim, not a test that merely touches the area.
 | Malformed ECL comes back as an `OperationOutcome` | `app/ferroterm-server/tests/it/value_set.rs::expand_and_validate_code_answer_an_ecl_implicit_value_set` |
 | The five SNOMED implicit value sets and `?fhir_cm=` | `crates/fhir-terminology/tests/it/snomed/implicit.rs::the_implicit_value_sets_follow_the_snomed_ct_page`, `crates/fhir-terminology/tests/it/snomed/grammar.rs::ecl_arrives_as_the_constraint_filter_and_the_ecl_implicit_value_set`; `crates/fhir-terminology/tests/it/snomed_concept_map.rs` (10 tests) |
 | No SNOMED authoring, browser, or history; read-only over an index built offline | The server writes only what `FERROTERM__TERMINOLOGY__RESOURCES` names; no authoring route in `app/ferroterm-server/src/version/mod.rs` |
-| No JVM, no Elasticsearch, no database | As under [What it is](#what-it-is) |
+| No JVM, no Elasticsearch, no database server | As under [What it is](#what-it-is) |
 | Releases carry signed SLSA Build Level 3 provenance and SBOMs | The release workflows above |
-| No syndication client | No HTTP fetch of a release in `tools/ferroterm-build`; the ICD-11 build reads a local WHO ICD-API deployment |
+| The sync service takes releases from a national terminology service's feed and builds them | `app/ferroterm-sync`, `crates/terminology-syndication`; `website/book/src/operate/sync.md` |
+| The console is a program and an image of its own | `app/ferroterm-console`; `docker/` and the `console` service of `compose.yaml`; the server routes no page |
 | BUSL 1.1 against Apache 2.0 for both Snowstorm servers | `LICENSE`; the Snowstorm licences are linked upstream |
-| "943 MB resident for the International edition and 1.14 GB for the Dutch one" | `bench/records/2026-09-23-apple-m2/snomed-ct-*.json`, the `rss_warm_bytes` field of each |
+| "Measured with FerroTERM 0.1.4 on 2026-09-22: 943 MB resident for the International edition and 1.14 GB for the Dutch one" | `bench/records/2026-09-23-apple-m2/snomed-ct-*.json`, the `ferroterm_version`, `taken_at` and `rss_warm_bytes` fields; held by `scripts/checks/measured-release.sh` |
 | "Creating and editing resources over REST is not served" | **WRONG.** See [S1](#s1) |
 | "Both Snowstorm servers let a client write resources ... FerroTERM reads what its artifacts carry" | **WRONG.** See [S1](#s1) |
 
