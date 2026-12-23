@@ -20,7 +20,10 @@
 # reachable from the internet, so that Caddy can obtain the certificate. A
 # sign-in at an OpenID Provider comes back to
 # https://<host>/auth/callback, which FERROTERM_CONSOLE__OIDC__REDIRECT_URI
-# names.
+# names, and a sign-out to https://<host>/signed-out, which
+# FERROTERM_CONSOLE__OIDC__POST_LOGOUT_REDIRECT_URI names. Register both at the
+# provider. Without the second a person stays on the provider's page after
+# Log out.
 #
 # ON LOCALHOST, without FERROTERM_HOST, Caddy signs with a CA of its own,
 # which your browser does not know. To trust it, export its certificate:
