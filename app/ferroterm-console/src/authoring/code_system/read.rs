@@ -127,7 +127,7 @@ pub(super) fn rows(
 /// draft the editor opens on it.
 macro_rules! reads_code_system {
     ($module:ident) => {
-        mod $module {
+        pub(super) mod $module {
             use fhir_types::$module::code_system::{
                 CodeSystem, CodeSystemConcept, CodeSystemConceptPropertyValue,
             };
@@ -164,7 +164,7 @@ macro_rules! reads_code_system {
             }
 
             /// One stored concept, as the editor opens it.
-            fn opened(concept: &CodeSystemConcept) -> Opened {
+            pub(in crate::authoring::code_system) fn opened(concept: &CodeSystemConcept) -> Opened {
                 Opened {
                     code: text(Some(&concept.code.value)),
                     display: text(concept.display.as_ref().map(|display| &display.value)),

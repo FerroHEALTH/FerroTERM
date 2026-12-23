@@ -99,6 +99,8 @@ pub(crate) struct ValueSetRef {
 /// One code a clause names, with the display its author gives it.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct PickedConcept {
+    /// Its place in the stored clause, absent for a new one.
+    pub(crate) stored: Option<usize>,
     /// The row's own key.
     pub(crate) key: u32,
     /// The code, as the code system spells it.
@@ -113,6 +115,8 @@ pub(crate) struct PickedConcept {
 /// One filter a clause selects with.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ClauseFilter {
+    /// Its place in the stored clause, absent for a new one.
+    pub(crate) stored: Option<usize>,
     /// The row's own key.
     pub(crate) key: u32,
     /// `filter.property`, a code the system declares.
@@ -126,6 +130,9 @@ pub(crate) struct ClauseFilter {
 /// One `compose.include` or `compose.exclude`.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Clause {
+    /// Its place among the stored includes, or among the stored excludes,
+    /// absent for a new one.
+    pub(crate) stored: Option<usize>,
     /// The clause's own key, minted once and never derived from a position.
     pub(crate) key: u32,
     /// Whether the clause draws codes in or takes them back out.
@@ -239,17 +246,38 @@ impl Draft {
     }
 
     /// Adds a code to the clause `key` names, with the display it was found
-    /// under.
-    pub(crate) fn add_concept(&mut self, key: u32, code: &str, served_display: &str) {
+    /// under, and says whether it did: a code the clause names is not added
+    /// twice.
+    pub(crate) fn add_concept(&mut self, key: u32, code: &str, served_display: &str) -> bool {
         let row = self.mint();
-        if let Some(clause) = self.clause_mut(key)
-            && !clause.concepts.iter().any(|held| held.code == code)
-        {
+        let Some(clause) = self.clause_mut(key) else {
+            return false;
+        };
+        let new = !clause.concepts.iter().any(|held| held.code == code);
+        if new {
             clause.concepts.push(PickedConcept {
+                stored: None,
                 key: row,
                 code: code.to_owned(),
                 served_display: served_display.to_owned(),
                 display: String::new(),
+            });
+        }
+        new
+    }
+
+    /// Adds the code at `at` of the stored clause to the clause `key`
+    /// names, as it stands: what the resource holds is kept, a code named
+    /// twice included.
+    pub(crate) fn add_stored_concept(&mut self, key: u32, at: usize, code: &str, display: &str) {
+        let row = self.mint();
+        if let Some(clause) = self.clause_mut(key) {
+            clause.concepts.push(PickedConcept {
+                stored: Some(at),
+                key: row,
+                code: code.to_owned(),
+                served_display: display.to_owned(),
+                display: display.to_owned(),
             });
         }
     }
@@ -259,6 +287,7 @@ impl Draft {
         let row = self.mint();
         if let Some(clause) = self.clause_mut(key) {
             clause.filters.push(ClauseFilter {
+                stored: None,
                 key: row,
                 property: property.to_owned(),
                 op: op.to_owned(),

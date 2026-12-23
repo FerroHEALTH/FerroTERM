@@ -267,7 +267,7 @@ function Composer({
     const addClause = (included: boolean, change: Partial<ClauseForm> = {}) =>
         form.setData('clauses', [
             ...form.data.clauses,
-            { included, system: '', version: '', valueSets: [], concepts: [], filters: [], ...change },
+            { included, system: '', version: '', valueSets: [], concepts: [], filters: [], stored: null, ...change },
         ]);
     const side = (included: boolean) => {
         let position = 0;

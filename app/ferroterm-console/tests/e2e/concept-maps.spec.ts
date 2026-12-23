@@ -101,6 +101,45 @@ test.describe('signed in', () => {
         await capture(page, 'concept-map-editor');
     });
 
+    test('a map saved untouched keeps the rules the form does not edit', async ({ page, request }) => {
+        const rule = (value: string) => [{ property: 'urn:oid:2.999.1', value }];
+        const address = SERVER.replace(editable.id, 'e2e-ruled-map');
+        const stored = await request.put(address, {
+            headers: { 'content-type': 'application/fhir+json' },
+            data: {
+                ...editable,
+                id: 'e2e-ruled-map',
+                url: 'https://ferroterm.eu/fhir/ConceptMap/e2e-ruled-map',
+                title: 'Map with rules by age',
+                group: [
+                    {
+                        source: TAXONOMY,
+                        target: TARGET,
+                        element: [
+                            {
+                                code: 'ba-branch',
+                                target: [
+                                    { code: 'ta-branch', equivalence: 'equivalent', dependsOn: rule('adult') },
+                                    { code: 'ta-branch', equivalence: 'wider', dependsOn: rule('child') },
+                                ],
+                            },
+                            { code: 'cb-leaf', target: [{ equivalence: 'unmatched', comment: 'No such target' }] },
+                        ],
+                    },
+                ],
+            },
+        });
+        expect(stored.ok()).toBe(true);
+        const group = (await (await request.get(address)).json()).group;
+        await page.goto('/concept-map/edit?id=e2e-ruled-map');
+        await expect(page.getByText('Kept as it is: dependsOn urn:oid:2.999.1 = child')).toBeVisible();
+        await capture(page, 'concept-map-editor-rules');
+        await page.getByRole('button', { name: /^Save/ }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Map with rules by age' })).toBeVisible();
+        expect((await (await request.get(address)).json()).group).toEqual(group);
+        expect((await request.delete(address)).ok()).toBe(true);
+    });
+
     test('a target without a relationship is named on its row', async ({ page }) => {
         await page.goto('/concept-map/edit?id=e2e-editable-map');
         await page.getByRole('button', { name: 'Add a mapping' }).click();

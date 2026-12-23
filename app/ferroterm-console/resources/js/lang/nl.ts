@@ -561,6 +561,7 @@ export const nl: ConsoleMessages = {
                 : `De server weigerde het verwijderen (${status}). Er is niets verwijderd.`,
     },
     mapEditor: {
+        carried: (rule: string) => `Blijft zoals het is: ${rule}`,
         newTitle: 'Nieuwe conceptmapping',
         title: (name: string) => `${name} bewerken`,
         description: (version: string) =>

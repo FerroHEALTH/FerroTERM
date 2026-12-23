@@ -69,6 +69,9 @@ pub(crate) struct GroupForm {
     /// Its version, empty for any.
     #[serde(default)]
     pub(crate) target_version: Option<String>,
+    /// The place of the group in the opened resource, absent for a new one.
+    #[serde(default)]
+    pub(crate) stored: Option<usize>,
     /// The mappings, one row per source code and target.
     #[serde(default)]
     pub(crate) rows: Vec<RowForm>,
@@ -97,7 +100,21 @@ pub(crate) struct RowForm {
     /// The comment.
     #[serde(default)]
     pub(crate) comment: Option<String>,
+    /// The place of its element in the opened group, absent for a new row.
+    #[serde(default)]
+    pub(crate) element: Option<usize>,
+    /// The place of its target in that element, absent where it had none.
+    #[serde(default)]
+    pub(crate) place: Option<usize>,
+    /// What the target carries beside the fields of the row, which a save
+    /// leaves as it is. The page shows it; a post does not state it.
+    #[serde(default)]
+    pub(crate) carried: Vec<String>,
 }
+
+/// The R4 equivalence of a code that has no target
+/// (<https://hl7.org/fhir/R4/valueset-concept-map-equivalence.html>).
+const UNMATCHED: &str = "unmatched";
 
 /// What the reader typed in one field, trimmed; a field left empty arrives
 /// absent.
@@ -113,6 +130,7 @@ impl GroupForm {
             source_version: None,
             target: None,
             target_version: None,
+            stored: None,
             rows: vec![RowForm {
                 code: None,
                 display: None,
@@ -120,8 +138,20 @@ impl GroupForm {
                 target_display: None,
                 relationship: None,
                 comment: None,
+                element: None,
+                place: None,
+                carried: Vec::new(),
             }],
         }
+    }
+
+    /// Whether every row of the element at `element` now names `code`, so
+    /// the reader renamed the element rather than moved a row out of it.
+    fn renamed(&self, element: usize, code: &str) -> bool {
+        self.rows
+            .iter()
+            .filter(|row| row.element == Some(element))
+            .all(|row| text(row.code.as_deref()) == code)
     }
 }
 
@@ -146,18 +176,25 @@ impl MapForm {
                     source_version: Some(group.source_version.clone()),
                     target: Some(group.target.clone()),
                     target_version: Some(group.target_version.clone()),
-                    rows: group.elements.iter().flat_map(rows_of).collect(),
+                    stored: group.stored,
+                    rows: group
+                        .elements
+                        .iter()
+                        .flat_map(|element| rows_of(draft, group, element))
+                        .collect(),
                 })
                 .collect(),
         }
     }
 
-    /// This form written over `draft`, the draft it was opened on: every
-    /// element the form draws is replaced by what was posted, and the
-    /// resource the draft carries stays underneath. The rows of one source
-    /// code become one element with its targets, in the order the code
-    /// first appears.
+    /// This form written over `draft`, the draft it was opened on.
+    ///
+    /// A row the reader did not add keeps its place in the opened resource,
+    /// so a save changes the members the reader changed and no other. The
+    /// rows of one element stay together, and a row with another code joins
+    /// the element of that code, in the order the code first appears.
     pub(crate) fn over(&self, mut draft: MapDraft) -> MapDraft {
+        let opened = std::mem::take(&mut draft.groups);
         text(self.url.as_deref()).clone_into(&mut draft.url);
         text(self.title.as_deref()).clone_into(&mut draft.title);
         text(self.name.as_deref()).clone_into(&mut draft.name);
@@ -167,40 +204,70 @@ impl MapForm {
         text(self.target_scope.as_deref()).clone_into(&mut draft.target_scope);
         let mut groups = Vec::with_capacity(self.groups.len());
         for posted in &self.groups {
+            let group = posted.stored.and_then(|at| opened.get(at));
             let mut elements: Vec<MapElement> = Vec::new();
             for row in &posted.rows {
                 let code = text(row.code.as_deref());
                 let target = text(row.target.as_deref());
-                if code.is_empty() && target.is_empty() {
+                let held = row
+                    .element
+                    .and_then(|at| Some((at, group?.elements.get(at)?)));
+                let same = held.filter(|(_, element)| element.code.trim() == code);
+                if code.is_empty() && target.is_empty() && same.is_none() {
                     continue;
                 }
-                let at = if let Some(at) = elements.iter().position(|held| held.code == code) {
-                    at
-                } else {
+                let gathered = elements.iter().position(|element| match same {
+                    Some((at, _)) => element.stored == Some(at) && element.code == code,
+                    None => element.code == code,
+                });
+                let at = gathered.unwrap_or_else(|| {
                     elements.push(MapElement {
+                        stored: held
+                            .map(|(at, _)| at)
+                            .filter(|at| same.is_some() || posted.renamed(*at, code)),
                         key: draft.keys.next(),
                         code: code.to_owned(),
                         display: text(row.display.as_deref()).to_owned(),
                         ..MapElement::default()
                     });
                     elements.len() - 1
-                };
+                });
                 let Some(element) = elements.get_mut(at) else {
                     continue;
                 };
-                if target.is_empty() {
-                    element.no_map = true;
+                // The display stands on each row of an element, so the one the
+                // reader changed is the one that counts.
+                let drawn = held.map_or("", |(_, element)| element.display.trim());
+                let display = text(row.display.as_deref());
+                if element.display == drawn && display != drawn {
+                    display.clone_into(&mut element.display);
+                }
+                let stored = held.zip(row.place).and_then(|((at, element), place)| {
+                    element
+                        .targets
+                        .get(place)
+                        .map(|target| ((at, place), target))
+                });
+                let relationship = text(row.relationship.as_deref());
+                let codeless = relationship == UNMATCHED
+                    || stored.is_some_and(|(_, target)| target.code.trim().is_empty());
+                if target.is_empty() && !codeless {
+                    element.no_map = same
+                        .filter(|(_, element)| element.targets.is_empty())
+                        .is_none_or(|(_, element)| element.no_map);
                 } else {
                     element.targets.push(MapTarget {
+                        stored: stored.map(|(at, _)| at),
                         key: draft.keys.next(),
                         code: target.to_owned(),
                         display: text(row.target_display.as_deref()).to_owned(),
-                        relationship: text(row.relationship.as_deref()).to_owned(),
+                        relationship: relationship.to_owned(),
                         comment: text(row.comment.as_deref()).to_owned(),
                     });
                 }
             }
             groups.push(MapGroup {
+                stored: posted.stored.filter(|_| group.is_some()),
                 key: draft.keys.next(),
                 source: text(posted.source.as_deref()).to_owned(),
                 source_version: text(posted.source_version.as_deref()).to_owned(),
@@ -265,7 +332,7 @@ impl MapForm {
 
 /// The rows of one element: one per target, or one with no target for a
 /// code that maps to nothing.
-fn rows_of(element: &MapElement) -> Vec<RowForm> {
+fn rows_of(draft: &MapDraft, group: &MapGroup, element: &MapElement) -> Vec<RowForm> {
     let source = |target: Option<&MapTarget>| RowForm {
         code: Some(element.code.clone()),
         display: Some(element.display.clone()),
@@ -285,6 +352,12 @@ fn rows_of(element: &MapElement) -> Vec<RowForm> {
                 .map_or("", |target| target.comment.as_str())
                 .to_owned(),
         ),
+        element: element.stored,
+        place: target.and_then(|target| target.stored).map(|(_, at)| at),
+        carried: group
+            .stored
+            .zip(target.and_then(|target| target.stored))
+            .map_or_else(Vec::new, |(group, at)| draft.carried(group, at)),
     };
     let mut rows: Vec<RowForm> = element
         .targets
@@ -305,6 +378,9 @@ mod tests {
     /// A form of one group mapping `red` twice and `blue` to nothing.
     fn form() -> MapForm {
         let row = |code: &str, target: &str, relationship: &str| RowForm {
+            element: None,
+            place: None,
+            carried: Vec::new(),
             code: Some(String::from(code)),
             display: None,
             target: Some(String::from(target)),
@@ -323,6 +399,7 @@ mod tests {
             source_scope: None,
             target_scope: None,
             groups: vec![GroupForm {
+                stored: None,
                 source: Some(String::from("urn:a")),
                 source_version: None,
                 target: Some(String::from("urn:b")),
@@ -364,5 +441,182 @@ mod tests {
         let drawn = MapForm::of(&draft);
         assert_eq!(drawn.groups[0].rows.len(), 3);
         assert_eq!(drawn.groups[0].rows[2].target.as_deref(), Some(""));
+    }
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "a stored resource and what a save sends are compared as JSON"
+)]
+mod round_trip {
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::fhir::version::FhirVersion;
+
+    /// The relationship element, the member of a rule that names what it is
+    /// about, and the member that holds its value, as `version` spells them.
+    fn spelled(version: FhirVersion) -> [&'static str; 3] {
+        match version {
+            FhirVersion::R4 | FhirVersion::R4B => ["equivalence", "property", "value"],
+            FhirVersion::R5 | FhirVersion::R6 => ["relationship", "attribute", "valueString"],
+        }
+    }
+
+    /// A map as `version` writes one, of `size` codes. Every shape the form
+    /// flattens or does not show stands in it: one target twice under
+    /// different rules, a code twice, the same two systems in two groups,
+    /// `unmapped`, extensions, and codes with no target.
+    fn map(version: FhirVersion, size: usize) -> Value {
+        let [relationship, about, value] = spelled(version);
+        let old = matches!(version, FhirVersion::R4 | FhirVersion::R4B);
+        let rule = |text: &str| json!([{ (about): "urn:age", (value): text }]);
+        let note = json!([{"url": "urn:note", "valueString": "kept"}]);
+        let mut elements: Vec<Value> = (0..size)
+            .map(|at| {
+                json!({
+                    "code": format!("c{at}"),
+                    "display": format!(" Code {at}, with a name as long as the names of a real map are "),
+                    "target": [
+                        {"code": "x", (relationship): "equivalent", "dependsOn": rule("adult"), "extension": note},
+                        {"code": "x", (relationship): "related-to", "comment": "for a child", "dependsOn": rule("child"), "product": rule("dose")},
+                    ],
+                })
+            })
+            .collect();
+        if old {
+            for element in &mut elements {
+                element["target"][1][relationship] = json!("relatedto");
+            }
+            elements.push(json!({"code": "none", "target": [{(relationship): "unmatched", "comment": "no such code"}]}));
+        } else {
+            elements.push(json!({"code": "none", "noMap": true}));
+        }
+        elements.push(json!({"code": "c0", "display": "the same code again", "target": [{"code": "y", (relationship): "equivalent"}]}));
+        elements.push(json!({"code": "open", "extension": note}));
+        let unmapped = if old {
+            json!({"mode": "fixed", "code": "other"})
+        } else {
+            json!({"mode": "fixed", "code": "other", "relationship": "related-to"})
+        };
+        json!({
+            "resourceType": "ConceptMap",
+            "id": "m",
+            "meta": {"versionId": "4", "tag": [{"code": "t"}]},
+            "url": "urn:m",
+            "title": "A map",
+            "status": "active",
+            "description": "kept",
+            "group": [
+                {"source": "urn:a", "target": "urn:b", "element": elements, "unmapped": unmapped},
+                {"source": "urn:a", "target": "urn:b", "element": [{"code": "z", "target": [{"code": "y", (relationship): "equivalent"}]}]},
+            ],
+        })
+    }
+
+    fn opened(version: FhirVersion, stored: &Value) -> MapDraft {
+        version
+            .decode(&stored.to_string())
+            .expect("the stored map reads at its version")
+    }
+
+    /// What a save sends for `stored` once `change` has edited the form, the
+    /// form having crossed the wire to the page and back.
+    fn saved(version: FhirVersion, stored: &Value, change: impl FnOnce(&mut Value)) -> Value {
+        let mut page = serde_json::to_value(MapForm::of(&opened(version, stored)))
+            .expect("the form is a prop of the page");
+        change(&mut page);
+        let form: MapForm = serde_json::from_value(page).expect("the page posts the form back");
+        let draft = form.over(opened(version, stored));
+        assert!(
+            draft.problems(version).is_empty(),
+            "a stored map can be saved: {:?}",
+            draft.problems(version)
+        );
+        let body = draft.body(version).expect("the draft writes");
+        serde_json::from_str(&body).expect("a save sends JSON")
+    }
+
+    #[test]
+    fn a_map_saved_untouched_is_the_map_that_was_opened() {
+        for version in FhirVersion::ALL {
+            let stored = map(version, 400);
+            assert_eq!(stored, saved(version, &stored, |_page| {}), "{version}");
+        }
+    }
+
+    #[test]
+    fn a_change_of_one_row_changes_that_row_alone() {
+        for version in FhirVersion::ALL {
+            let stored = map(version, 5);
+            let body = saved(version, &stored, |page| {
+                page["groups"][0]["rows"][3]["comment"] = json!("for a small child");
+            });
+            let mut expected = stored;
+            expected["group"][0]["element"][1]["target"][1]["comment"] = json!("for a small child");
+            assert_eq!(expected, body, "{version}");
+        }
+    }
+
+    #[test]
+    fn a_removed_row_takes_its_own_rule_and_leaves_the_others() {
+        for version in FhirVersion::ALL {
+            let stored = map(version, 3);
+            let body = saved(version, &stored, |page| {
+                let rows = page["groups"][0]["rows"].as_array_mut().expect("rows");
+                rows.remove(0);
+            });
+            let mut expected = stored;
+            expected["group"][0]["element"][0]["target"]
+                .as_array_mut()
+                .expect("targets")
+                .remove(0);
+            assert_eq!(expected, body, "{version}");
+        }
+    }
+
+    #[test]
+    fn a_renamed_code_keeps_what_its_targets_carry() {
+        for version in FhirVersion::ALL {
+            let stored = map(version, 3);
+            let body = saved(version, &stored, |page| {
+                for row in [2, 3] {
+                    page["groups"][0]["rows"][row]["code"] = json!("renamed");
+                }
+            });
+            let mut expected = stored;
+            expected["group"][0]["element"][1]["code"] = json!("renamed");
+            assert_eq!(expected, body, "{version}");
+        }
+    }
+
+    #[test]
+    fn a_removed_group_leaves_the_unmapped_of_the_other_with_it() {
+        for version in FhirVersion::ALL {
+            let stored = map(version, 1);
+            let body = saved(version, &stored, |page| {
+                page["groups"].as_array_mut().expect("groups").remove(0);
+            });
+            assert_eq!(json!([stored["group"][1]]), body["group"], "{version}");
+        }
+    }
+
+    #[test]
+    fn a_row_names_the_rules_it_carries() {
+        for version in FhirVersion::ALL {
+            let form = MapForm::of(&opened(version, &map(version, 1)));
+            let rows = &form.groups[0].rows;
+            assert_eq!(
+                vec!["dependsOn urn:age = adult"],
+                rows[0].carried,
+                "{version}"
+            );
+            assert_eq!(
+                vec!["dependsOn urn:age = child", "product urn:age = dose"],
+                rows[1].carried,
+                "{version}"
+            );
+        }
     }
 }

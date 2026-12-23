@@ -9,10 +9,10 @@ import { Picker, Remove } from '@/components/FormControls';
 import { useConsoleMessages } from '@/lang';
 
 /** One code a clause names (`view::composer::ConceptForm`). */
-export type ConceptForm = { code: string; display: string };
+export type ConceptForm = { code: string; display: string; stored: number | null };
 
 /** One filter of a clause (`view::composer::FilterForm`). */
-export type FilterForm = { property: string; op: string; value: string };
+export type FilterForm = { property: string; op: string; value: string; stored: number | null };
 
 /** One clause of the composer (`view::composer::ClauseForm`). */
 export type ClauseForm = {
@@ -22,6 +22,8 @@ export type ClauseForm = {
     valueSets: string[];
     concepts: ConceptForm[];
     filters: FilterForm[];
+    /** Where the clause stood in the opened value set, so a save finds what the form does not show of it. */
+    stored: number | null;
 };
 
 /** One code system a clause picks from (`view::composer::ComposeSystem`). */
@@ -255,7 +257,7 @@ export function ClauseEditor({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => set({ concepts: [...clause.concepts, { code: '', display: '' }] })}
+                    onClick={() => set({ concepts: [...clause.concepts, { code: '', display: '', stored: null }] })}
                 >
                     <PlusIcon aria-hidden="true" />
                     {t.addCode}
@@ -268,7 +270,12 @@ export function ClauseEditor({
                         set({
                             filters: [
                                 ...clause.filters,
-                                { property: declared[0]?.code ?? '', op: declared[0]?.operators[0] ?? '', value: '' },
+                                {
+                                    property: declared[0]?.code ?? '',
+                                    op: declared[0]?.operators[0] ?? '',
+                                    value: '',
+                                    stored: null,
+                                },
                             ],
                         })
                     }

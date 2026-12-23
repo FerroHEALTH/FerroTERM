@@ -659,3 +659,57 @@ fn every_property_value_type_reads_as_the_text_its_control_holds() {
         assert_eq!(draft.concepts[0].values[0].text, expected, "{value}");
     }
 }
+
+/// A form that is saved as it was opened changes nothing the editor does not
+/// own, at the size of a real local code system.
+#[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+fn what_a_concept_carries_beside_the_form_survives_an_untouched_save() {
+    for version in FhirVersion::ALL {
+        let note = json!([{"url": "urn:note", "valueString": "kept"}]);
+        let concepts: Vec<Value> = (0..400)
+            .map(|at| {
+                json!({
+                    "code": format!("c{at}"),
+                    "display": format!("Concept {at}"),
+                    "designation": [{
+                        "extension": note,
+                        "language": "nl",
+                        "use": {"system": "urn:use", "code": "syn", "display": "Synonym"},
+                        "value": format!("Begrip {at}"),
+                    }],
+                    "property": [
+                        {"code": "status", "valueCode": "active"},
+                        {"code": "kind", "valueCoding": {"system": "urn:kind", "code": "k", "display": "Kind"}},
+                        {"code": "undeclared", "valueCode": "u"},
+                    ],
+                    "concept": [{"code": format!("c{at}-below")}],
+                })
+            })
+            .collect();
+        let stored = json!({
+            "resourceType": "CodeSystem",
+            "id": "local",
+            "meta": {"versionId": "2"},
+            "url": "urn:local",
+            "status": "active",
+            "content": "complete",
+            "property": [{"code": "kind", "type": "Coding", "description": "What kind it is"}],
+            "concept": concepts,
+        });
+        let draft: Draft = version
+            .decode(&stored.to_string())
+            .expect("the stored code system reads at its version");
+        let body: Value = serde_json::from_str(&draft.body(version).expect("the draft writes"))
+            .expect("a save sends JSON");
+        assert_eq!(stored["concept"], body["concept"], "{version}");
+        assert_eq!(
+            Some(&stored["property"][0]),
+            body["property"].as_array().and_then(|rows| rows.last()),
+            "{version}"
+        );
+    }
+}

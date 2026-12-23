@@ -78,6 +78,10 @@ pub(crate) struct ClauseForm {
     /// The filters it selects with.
     #[serde(default)]
     pub(crate) filters: Vec<FilterForm>,
+    /// Its place among the opened includes, or among the opened excludes,
+    /// absent for a new clause.
+    #[serde(default)]
+    pub(crate) stored: Option<usize>,
 }
 
 /// One code a clause names.
@@ -90,6 +94,9 @@ pub(crate) struct ConceptForm {
     /// The author's display, empty for the code system's own.
     #[serde(default)]
     pub(crate) display: Option<String>,
+    /// Its place in the opened clause, absent for a new one.
+    #[serde(default)]
+    pub(crate) stored: Option<usize>,
 }
 
 /// One filter of a clause.
@@ -105,6 +112,9 @@ pub(crate) struct FilterForm {
     /// `filter.value`.
     #[serde(default)]
     pub(crate) value: Option<String>,
+    /// Its place in the opened clause, absent for a new one.
+    #[serde(default)]
+    pub(crate) stored: Option<usize>,
 }
 
 impl ComposerForm {
@@ -124,6 +134,7 @@ impl ComposerForm {
                 .clauses
                 .iter()
                 .map(|clause| ClauseForm {
+                    stored: clause.stored,
                     included: clause.included,
                     system: Some(clause.system.clone()),
                     version: Some(clause.system_version.clone()),
@@ -136,6 +147,7 @@ impl ComposerForm {
                         .concepts
                         .iter()
                         .map(|concept| ConceptForm {
+                            stored: concept.stored,
                             code: Some(concept.code.clone()),
                             display: Some(concept.display.clone()),
                         })
@@ -144,6 +156,7 @@ impl ComposerForm {
                         .filters
                         .iter()
                         .map(|filter| FilterForm {
+                            stored: filter.stored,
                             property: Some(filter.property.clone()),
                             op: Some(filter.op.clone()),
                             value: Some(filter.value.clone()),
@@ -172,7 +185,17 @@ impl ComposerForm {
                 draft.add_value_set(key, text(canonical.as_deref()));
             }
             for concept in &posted.concepts {
-                draft.add_concept(key, text(concept.code.as_deref()), "");
+                let code = text(concept.code.as_deref());
+                let display = text(concept.display.as_deref());
+                if let Some(at) = concept.stored {
+                    draft.add_stored_concept(key, at, code, display);
+                } else if draft.add_concept(key, code, "")
+                    && let Some(row) = draft
+                        .clause_mut(key)
+                        .and_then(|clause| clause.concepts.last_mut())
+                {
+                    display.clone_into(&mut row.display);
+                }
             }
             for filter in &posted.filters {
                 draft.add_filter(
@@ -182,12 +205,11 @@ impl ComposerForm {
                 );
             }
             if let Some(clause) = draft.clause_mut(key) {
+                clause.stored = posted.stored;
                 text(posted.system.as_deref()).clone_into(&mut clause.system);
                 text(posted.version.as_deref()).clone_into(&mut clause.system_version);
-                for (held, concept) in clause.concepts.iter_mut().zip(&posted.concepts) {
-                    text(concept.display.as_deref()).clone_into(&mut held.display);
-                }
                 for (held, filter) in clause.filters.iter_mut().zip(&posted.filters) {
+                    held.stored = filter.stored;
                     text(filter.value.as_deref()).clone_into(&mut held.value);
                 }
             }
@@ -366,6 +388,7 @@ mod tests {
 
     fn clause(included: bool, system: &str) -> ClauseForm {
         ClauseForm {
+            stored: None,
             included,
             system: Some(system.to_owned()),
             version: None,
@@ -379,6 +402,7 @@ mod tests {
     fn a_posted_form_rebuilds_the_draft_it_was_drawn_from() {
         let mut include = clause(true, "https://example.org/cs");
         include.concepts.push(ConceptForm {
+            stored: None,
             code: Some(String::from("a")),
             display: Some(String::from("Alpha")),
         });
@@ -401,10 +425,12 @@ mod tests {
     fn a_clause_with_codes_and_filters_breaks_vsd_3_at_its_position() {
         let mut both = clause(true, "https://example.org/cs");
         both.concepts.push(ConceptForm {
+            stored: None,
             code: Some(String::from("a")),
             display: None,
         });
         both.filters.push(FilterForm {
+            stored: None,
             property: Some(String::from("concept")),
             op: Some(String::from("is-a")),
             value: Some(String::from("a")),
@@ -421,5 +447,133 @@ mod tests {
     fn a_clause_naming_nothing_breaks_vsd_1() {
         let draft = form(vec![clause(true, "")]).over(Draft::new());
         assert_eq!("vsd-1", broken(&draft)[0].constraint);
+    }
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "a stored resource and what a save sends are compared as JSON"
+)]
+mod round_trip {
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::fhir::compose::stored::StoredValueSet;
+    use crate::fhir::version::FhirVersion;
+
+    /// A value set of `size` codes, with what the composer does not show:
+    /// designations, extensions, a locked date, displays in an exclude, one
+    /// code twice and one property filtered twice.
+    fn value_set(size: usize) -> Value {
+        let note = |text: &str| json!([{"url": "urn:note", "valueString": text}]);
+        let concepts: Vec<Value> = (0..size)
+            .map(|at| {
+                json!({
+                    "code": format!("c{at}"),
+                    "display": format!(" Code {at}, with a name as long as real names are "),
+                    "designation": [{"language": "nl", "value": format!("Code {at} in het Nederlands")}],
+                })
+            })
+            .collect();
+        json!({
+            "resourceType": "ValueSet",
+            "id": "v",
+            "meta": {"versionId": "2"},
+            "url": "urn:v",
+            "status": "active",
+            "description": "kept",
+            "compose": {
+                "lockedDate": "2026-01-01",
+                "include": [
+                    {"system": "urn:a", "extension": note("first"), "concept": [{"code": "one"}]},
+                    {"system": "urn:b", "version": "2", "extension": note("second"), "concept": concepts},
+                    {"system": "urn:c", "filter": [
+                        {"property": "concept", "op": "is-a", "value": "1", "extension": note("one")},
+                        {"property": "concept", "op": "is-a", "value": "2", "extension": note("two")},
+                    ]},
+                    {"valueSet": ["urn:other"]},
+                ],
+                "exclude": [
+                    {"system": "urn:b", "concept": [{"code": "c1", "display": "Not this one"}, {"code": "c1", "display": "Not this one"}]},
+                ],
+            },
+        })
+    }
+
+    fn opened(version: FhirVersion, stored: &Value) -> Draft {
+        let read: StoredValueSet = version
+            .decode(&stored.to_string())
+            .expect("the stored value set reads at its version");
+        read.draft(stored)
+    }
+
+    /// What a save sends for `stored` once `change` has edited the form, the
+    /// form having crossed the wire to the page and back.
+    fn saved(version: FhirVersion, stored: &Value, change: impl FnOnce(&mut Value)) -> Value {
+        let mut page = serde_json::to_value(ComposerForm::of(&opened(version, stored)))
+            .expect("the form is a prop of the page");
+        change(&mut page);
+        let form: ComposerForm =
+            serde_json::from_value(page).expect("the page posts the form back");
+        let draft = form.over(opened(version, stored));
+        assert!(draft.savable(), "a stored value set can be saved");
+        let body = draft.body(version).expect("the draft writes");
+        serde_json::from_str(&body).expect("a save sends JSON")
+    }
+
+    #[test]
+    fn a_value_set_saved_untouched_is_the_one_that_was_opened() {
+        for version in FhirVersion::ALL {
+            let stored = value_set(400);
+            assert_eq!(stored, saved(version, &stored, |_page| {}), "{version}");
+        }
+    }
+
+    #[test]
+    fn a_removed_clause_leaves_every_other_as_it_was() {
+        for version in FhirVersion::ALL {
+            let stored = value_set(3);
+            let body = saved(version, &stored, |page| {
+                page["clauses"].as_array_mut().expect("clauses").remove(0);
+            });
+            let mut expected = stored;
+            expected["compose"]["include"]
+                .as_array_mut()
+                .expect("includes")
+                .remove(0);
+            assert_eq!(expected, body, "{version}");
+        }
+    }
+
+    #[test]
+    fn a_moved_clause_takes_what_it_carries_along() {
+        for version in FhirVersion::ALL {
+            let stored = value_set(3);
+            let body = saved(version, &stored, |page| {
+                page["clauses"].as_array_mut().expect("clauses").swap(0, 1);
+            });
+            let mut expected = stored;
+            expected["compose"]["include"]
+                .as_array_mut()
+                .expect("includes")
+                .swap(0, 1);
+            assert_eq!(expected, body, "{version}");
+        }
+    }
+
+    #[test]
+    fn a_code_the_author_replaces_leaves_its_designations_behind() {
+        for version in FhirVersion::ALL {
+            let stored = value_set(3);
+            let body = saved(version, &stored, |page| {
+                page["clauses"][1]["concepts"][0] =
+                    json!({"code": "new", "display": "New", "stored": 0});
+            });
+            let mut expected = stored;
+            expected["compose"]["include"][1]["concept"][0] =
+                json!({"code": "new", "display": "New"});
+            assert_eq!(expected, body, "{version}");
+        }
     }
 }

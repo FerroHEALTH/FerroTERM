@@ -115,6 +115,26 @@ pub(crate) trait Previews {
     fn previewed(value_set: Self::ValueSet, page: &compose::Preview) -> Self;
 }
 
+/// The member `held` with the text a form posted for it: `held` itself, with
+/// its id and extensions, while the text is still the one it was drawn with,
+/// and otherwise the text as a new value, or nothing for an empty one.
+pub(crate) fn kept<T: From<String>>(
+    held: Option<T>,
+    of: fn(&T) -> &Option<String>,
+    posted: &str,
+) -> Option<T> {
+    let posted = posted.trim();
+    let drawn = held
+        .as_ref()
+        .and_then(|value| of(value).as_deref())
+        .unwrap_or_default();
+    if drawn.trim() == posted {
+        held
+    } else {
+        (!posted.is_empty()).then(|| T::from(posted.to_owned()))
+    }
+}
+
 /// `draft` written over `base`, the resource as the server sent it, as the
 /// resource `T` of one release; a draft no server holds yet is written over
 /// an empty one.
