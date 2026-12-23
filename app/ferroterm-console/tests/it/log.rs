@@ -114,18 +114,9 @@ async fn broken() -> laravel::Result<&'static str> {
 
 #[tokio::test]
 async fn a_failure_is_one_line_with_the_id_of_its_request() {
-    let application = laravel::Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_envs([("SESSION_DRIVER", "memory"), ("CACHE_STORE", "memory")])
-        .with_errors(|errors, _| {
-            errors.report_all(app::log::error_line);
-        })
-        .with_middleware(|middleware, _| {
-            middleware.prepend(app::log::keep_request_id);
-            middleware.web(|web| {
-                web.append(app::log::request_line);
-            });
-        })
+    let server = MockServer::start().await;
+    let state = console(None, &server_section(&server)).await;
+    let application = app::testing::configure(state)
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/broken/{name}", broken);
