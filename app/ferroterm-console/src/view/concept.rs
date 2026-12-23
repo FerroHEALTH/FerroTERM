@@ -17,8 +17,8 @@ use crate::fhir::expansion::{ConceptRow, DesignationRow};
 use crate::fhir::named::Listed;
 use crate::fhir::terminology::SystemCard;
 use crate::fhir::translate::TranslationMatch;
-use crate::view::Part;
 use crate::view::listing::comma_list;
+use crate::view::{Failure, Part};
 
 /// How the reader searches: by words, by code or by expression.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -354,8 +354,45 @@ pub(crate) struct ConceptView {
     pub(crate) properties: Vec<PropertyLine>,
     /// The direct parents.
     pub(crate) parents: Vec<Node>,
-    /// The direct children, when they were read.
+    /// One page of the direct children, when they were read.
     pub(crate) children: Vec<Node>,
+    /// How many direct children it has, absent when the server said only
+    /// that there are more than the page holds.
+    pub(crate) children_total: Option<usize>,
+    /// Which page of them it is, from 1.
+    pub(crate) children_page: usize,
+    /// Why they could not be read, when they could not.
+    pub(crate) children_failure: Option<Failure>,
+}
+
+/// What the hierarchy leaves out, which the page says beside it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum TreeNote {
+    /// A level lists a part of the children of `node`.
+    More {
+        /// The concept whose children they are.
+        node: Node,
+        /// How many the level lists.
+        shown: usize,
+        /// How many there are, when the server said.
+        total: Option<usize>,
+    },
+    /// The children of `node` could not be read.
+    Unread {
+        /// The concept whose children they are.
+        node: Node,
+    },
+    /// What is above `node` could not be read.
+    PathUnread {
+        /// The topmost concept the path shows.
+        node: Node,
+    },
+    /// The path goes on above `node` further than the page walks.
+    PathLonger {
+        /// The topmost concept the path shows.
+        node: Node,
+    },
 }
 
 impl ConceptView {
@@ -380,6 +417,9 @@ impl ConceptView {
                 .collect(),
             parents: Vec::new(),
             children: Vec::new(),
+            children_total: Some(0),
+            children_page: 1,
+            children_failure: None,
         }
     }
 }

@@ -90,6 +90,10 @@ export type ConceptView = {
     properties: PropertyLine[];
     parents: ConceptNode[];
     children: ConceptNode[];
+    /** How many children it has, null when the server said only that there are more than the page holds. */
+    childrenTotal: number | null;
+    childrenPage: number;
+    childrenFailure: Failure | null;
 };
 
 /** The sheet over the search (`view::concept::ConceptSheet`). */
@@ -100,3 +104,8 @@ export type TreeRow = ConceptNode & { depth: number; open: boolean; current: boo
 
 /** How the hierarchy was read (`view::concept::Walk`). */
 export type Walk = { kind: 'filter'; property: string } | { kind: 'properties' };
+
+/** What the hierarchy leaves out (`view::concept::TreeNote`). */
+export type TreeNote =
+    | { kind: 'more'; node: ConceptNode; shown: number; total: number | null }
+    | { kind: 'unread' | 'pathUnread' | 'pathLonger'; node: ConceptNode };

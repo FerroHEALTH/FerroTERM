@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! `GET /code-system/edit?url=` and `PUT /code-system`: the editor of a
-//! code system the server stores.
+//! `GET /code-system/new`, `GET /code-system/edit?url=`, `POST /code-system`
+//! and `PUT /code-system`: the editor of a code system the server stores.
+//!
+//! A new code system starts as an empty draft and is created by a `POST`
+//! (<https://hl7.org/fhir/R4B/http.html#create>); a canonical the server
+//! holds already is refused in the form.
 //!
 //! The editor opens the stored `CodeSystem` as a draft
 //! (`crate::authoring::code_system`). A save reads the version the draft was
@@ -12,13 +16,15 @@
 //! answers that someone saved a newer version first: the reader goes back to
 //! the form with the draft kept and the newer version named.
 
+use std::collections::BTreeSet;
+
 use axum::extract::{Extension, Query};
 use ferrohealth_session::record::Held;
 use laravel::container::Inject;
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::validation::invalid;
+use laravel::validation::{InvalidInput, invalid};
 use serde::{Deserialize, Serialize};
 
 use crate::app::STATUS;
@@ -159,6 +165,26 @@ pub(crate) async fn edit(
     ))
 }
 
+/// `GET /code-system/new`: the editor over an empty draft.
+///
+/// # Errors
+///
+/// A `403` for a reader whose token cannot change a `CodeSystem`.
+pub(crate) async fn create(
+    state: Inject<ConsoleState>,
+    Extension(held): Extension<Held>,
+    Authenticated(operator): Authenticated<Operator>,
+    request: Request,
+) -> laravel::Result<Page> {
+    writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
+    Ok(editor_page(
+        "",
+        Part::Ready {
+            value: EditorDraft::of(&Draft::new()),
+        },
+    ))
+}
+
 /// The editor page.
 fn editor_page(url: &str, draft: Part<EditorDraft>) -> Page {
     inertia::render(
@@ -176,13 +202,11 @@ fn editor_page(url: &str, draft: Part<EditorDraft>) -> Page {
 #[serde(rename_all = "camelCase")]
 #[validate(authenticated)]
 pub(crate) struct CodeSystemInput {
-    /// The logical id of the stored resource.
-    #[validate(required.message("id"))]
-    id: String,
+    /// The logical id of the stored resource, none for a new one.
+    id: Option<String>,
     /// The version the draft was opened on, which the update states in
-    /// `If-Match`.
-    #[validate(required.message("versionId"))]
-    version_id: String,
+    /// `If-Match`; none for a new one.
+    version_id: Option<String>,
     /// `CodeSystem.url`.
     #[validate(required.message("url"))]
     url: String,
@@ -235,6 +259,66 @@ pub(crate) struct ConceptInput {
     lifecycle: String,
 }
 
+/// Refuses a code two concepts of `input` name, since a code system defines
+/// each code once (<https://hl7.org/fhir/R4B/codesystem.html>, csd-1).
+fn once(input: &CodeSystemInput) -> Result<(), InvalidInput> {
+    let mut errors = InvalidInput::new();
+    let mut seen = BTreeSet::new();
+    for (position, concept) in input.concepts.iter().enumerate() {
+        if !seen.insert(concept.code.as_str()) {
+            errors.add(format!("concepts.{position}.code"), "twice");
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+/// Where a saved code system is shown.
+fn saved(canonical: &str) -> Redirect {
+    Redirect::to(format!(
+        "/code-system?{}",
+        url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("url", canonical.trim())
+            .finish()
+    ))
+    .with(STATUS, "codeSystemSaved")
+}
+
+/// `POST /code-system`: creates the draft as a new code system.
+///
+/// # Errors
+///
+/// A `403` for a reader whose token cannot change a `CodeSystem`; a refused
+/// save goes back to the form with the draft kept and the refusal named:
+/// `url` for a canonical the server holds already, else `save` with the
+/// status the server answered.
+pub(crate) async fn store(
+    state: Inject<ConsoleState>,
+    Extension(held): Extension<Held>,
+    Authenticated(operator): Authenticated<Operator>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
+    let input: CodeSystemInput = request.validate().await?;
+    once(&input)?;
+    match fhir.authored(version, input.url.trim()).await {
+        Ok(None) => {}
+        Ok(Some(_held)) => invalid!(url => "taken"),
+        Err(error) => return save_refused(&error),
+    }
+    let draft = apply(input, &Draft::new(), &laravel::time::today().to_string());
+    let Ok(body) = draft.body(version) else {
+        invalid!(save => "unwritten");
+    };
+    match fhir.create(version, CODE_SYSTEM, &body).await {
+        Ok(_written) => Ok(saved(&draft.url)),
+        Err(error) => save_refused(&error),
+    }
+}
+
 /// `PUT /code-system`: saves the draft over the version it was opened on.
 ///
 /// # Errors
@@ -251,10 +335,11 @@ pub(crate) async fn update(
 ) -> laravel::Result<Redirect> {
     let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let input: CodeSystemInput = request.validate().await?;
-    let opened = match fhir
-        .authored_version(version, &input.id, &input.version_id)
-        .await
-    {
+    once(&input)?;
+    let (Some(id), Some(version_id)) = (input.id.as_deref(), input.version_id.as_deref()) else {
+        invalid!(save => "unwritten");
+    };
+    let opened = match fhir.authored_version(version, id, version_id).await {
         Ok(opened) => opened,
         Err(error) => return save_refused(&error),
     };
@@ -272,13 +357,7 @@ pub(crate) async fn update(
         )
         .await
     {
-        Ok(_written) => Ok(Redirect::to(format!(
-            "/code-system?{}",
-            url::form_urlencoded::Serializer::new(String::new())
-                .append_pair("url", draft.url.trim())
-                .finish()
-        ))
-        .with(STATUS, "codeSystemSaved")),
+        Ok(_written) => Ok(saved(&draft.url)),
         Err(error) => update_refused(&fhir, version, CODE_SYSTEM, &draft.id, &error).await,
     }
 }

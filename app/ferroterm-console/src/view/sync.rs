@@ -12,10 +12,12 @@ use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
 
+use crate::fhir::error::FhirError;
 use crate::fhir::sync::record::{
     BuildProgress, FileRead, ImportLane, ImportReport, Releases, RunOutcome, RunRecord, RunSummary,
     ServedRelease, Step, Trigger, When,
 };
+use crate::view::Failure;
 use crate::view::concept::SystemChoice;
 use crate::view::listing::Ask;
 
@@ -280,6 +282,9 @@ pub(crate) struct ReleasePage {
     pub(crate) others: usize,
     /// The run that imported it through the console, when one did.
     pub(crate) imported: Option<ImportedBy>,
+    /// Why the runs could not be read, so whether one imported it is not
+    /// known.
+    pub(crate) runs_failure: Option<Failure>,
 }
 
 impl ReleasePage {
@@ -288,7 +293,7 @@ impl ReleasePage {
     pub(crate) fn of(
         name: &str,
         releases: &Releases,
-        runs: &[RunSummary],
+        runs: Result<&[RunSummary], &FhirError>,
         choices: &[SystemChoice],
     ) -> Option<Self> {
         let served: &ServedRelease = releases.served.iter().find(|served| served.name == name)?;
@@ -297,7 +302,7 @@ impl ReleasePage {
             .iter()
             .filter(|other| other.system == served.system && other.name != served.name)
             .count();
-        let imported = runs.iter().find_map(|run| {
+        let imported = runs.unwrap_or_default().iter().find_map(|run| {
             run.import
                 .as_ref()
                 .filter(|import| import.release.as_deref() == Some(name))
@@ -316,6 +321,7 @@ impl ReleasePage {
             bytes: served.bytes,
             others,
             imported,
+            runs_failure: runs.err().map(Failure::of),
         })
     }
 }
@@ -686,12 +692,12 @@ mod tests {
             ],
             staged: Vec::new(),
         };
-        let page = ReleasePage::of("a-1", &releases, &[], &[]).expect("a-1 is served");
+        let page = ReleasePage::of("a-1", &releases, Ok(&[]), &[]).expect("a-1 is served");
         assert_eq!(page.others, 1);
         assert_eq!(
-            ReleasePage::of("b-1", &releases, &[], &[]).map(|page| page.others),
+            ReleasePage::of("b-1", &releases, Ok(&[]), &[]).map(|page| page.others),
             Some(0)
         );
-        assert!(ReleasePage::of("c-1", &releases, &[], &[]).is_none());
+        assert!(ReleasePage::of("c-1", &releases, Ok(&[]), &[]).is_none());
     }
 }

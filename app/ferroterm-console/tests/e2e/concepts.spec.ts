@@ -92,6 +92,28 @@ test.describe('signed in', () => {
         await capture(page, 'code-system-editor');
     });
 
+    test('a new code system with its first concept', async ({ page, request }) => {
+        const url = `https://ferroterm.eu/fhir/CodeSystem/e2e-made-${test.info().project.name}`;
+        await page.goto('/code-systems');
+        await page.getByRole('button', { name: 'New code system' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'New code system' })).toBeVisible();
+        await page.getByLabel('Name', { exact: true }).fill('Local procedure codes');
+        await page.getByLabel('Canonical URL').fill(EDITABLE);
+        await page.getByRole('button', { name: 'Add a concept' }).click();
+        await page.getByRole('textbox', { name: 'Code', exact: true }).fill('one');
+        await page.getByRole('textbox', { name: 'Display one' }).fill('First procedure');
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(page.getByText('This server has a code system with this URL already.')).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Display one' })).toHaveValue('First procedure');
+        await capture(page, 'code-system-new');
+        await page.getByLabel('Canonical URL').fill(url);
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Local procedure codes' })).toBeVisible();
+        const found = await request.get(`http://127.0.0.1:18080/r4b/CodeSystem?url=${encodeURIComponent(url)}`);
+        const id = ((await found.json()) as { entry: { resource: { id: string } }[] }).entry[0]?.resource.id;
+        expect((await request.delete(`http://127.0.0.1:18080/r4b/CodeSystem/${id}`)).ok()).toBe(true);
+    });
+
     test('a save someone overtook keeps the draft and names their version', async ({ page, request }) => {
         await page.goto(`/code-system/edit?url=${encodeURIComponent(EDITABLE)}`);
         await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
@@ -106,4 +128,45 @@ test.describe('signed in', () => {
         await expect(page.getByRole('textbox', { name: 'Display one' })).toHaveValue('My change');
         await capture(page, 'code-system-editor-conflict');
     });
+});
+
+test('a concept with more children than a page holds', async ({ page, request }) => {
+    const id = `e2e-wide-${test.info().project.name}`;
+    const url = `https://ferroterm.eu/fhir/CodeSystem/${id}`;
+    const address = `http://127.0.0.1:18080/r4b/CodeSystem/${id}`;
+    const stored = await request.put(address, {
+        headers: { 'content-type': 'application/fhir+json' },
+        data: {
+            resourceType: 'CodeSystem',
+            id,
+            url,
+            name: 'E2eWide',
+            title: 'Wide example',
+            status: 'draft',
+            content: 'complete',
+            hierarchyMeaning: 'is-a',
+            concept: [
+                {
+                    code: 'top',
+                    display: 'Procedure on the musculoskeletal system or its connective tissue',
+                    concept: Array.from({ length: 120 }, (_, at) => ({
+                        code: `child-${String(at + 1).padStart(3, '0')}`,
+                        display: `Example procedure number ${at + 1}`,
+                    })),
+                },
+            ],
+        },
+    });
+    expect(stored.ok()).toBe(true);
+    await page.goto(`/hierarchy?system=${encodeURIComponent(url)}&code=top`);
+    if (test.info().project.name !== 'phone') {
+        await expect(page.getByRole('list', { name: 'Not in the tree' })).toContainText('100 of the 120 children');
+    }
+    await page.getByRole('tab', { name: 'Children' }).click();
+    await expect(page.getByText('1 to 100 of 120')).toBeVisible();
+    await page.getByRole('link', { name: 'Next', exact: true }).click();
+    await expect(page.getByText('101 to 120 of 120')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Children' })).toHaveAttribute('aria-selected', 'true');
+    await capture(page, 'concept-children');
+    expect((await request.delete(address)).ok()).toBe(true);
 });

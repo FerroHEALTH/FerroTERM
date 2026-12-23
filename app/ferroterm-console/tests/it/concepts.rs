@@ -10,7 +10,9 @@ use ferrohealth_session::config::oidc::OidcSection;
 use http::header::{CONTENT_TYPE, COOKIE, IF_MATCH, REFERER};
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
-use wiremock::matchers::{body_string_contains, header, method, path, query_param};
+use wiremock::matchers::{
+    body_partial_json, body_string_contains, header, method, path, query_param,
+};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::provider::{Provider, console, get, location, page_props, send};
@@ -572,4 +574,362 @@ async fn a_save_someone_overtook_goes_back_to_the_editor_naming_the_newer_versio
     answer.assert_session_where("errors", |errors: Value| {
         errors == json!({ "default": { "conflict": ["3"] } })
     });
+}
+
+/// The `$lookup` answer of "Mammal" naming `count` children, `a0` and on.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the server's answers are JSON on the wire"
+)]
+fn parent_of(count: usize) -> Value {
+    let mut answer = looked_up("Mammal", None, None);
+    let parameter = answer
+        .pointer_mut("/parameter")
+        .and_then(Value::as_array_mut)
+        .expect("parameters");
+    parameter.extend((0..count).map(|at| {
+        json!({ "name": "property", "part": [
+            { "name": "code", "valueCode": "child" },
+            { "name": "value", "valueCode": format!("a{at}") }
+        ]})
+    }));
+    answer
+}
+
+/// An expansion of the codes `from` to `to`, of `total` in all.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the server's answers are JSON on the wire"
+)]
+fn expanded(from: usize, to: usize, total: Option<usize>) -> Value {
+    let contains: Vec<Value> = (from..to)
+        .map(|at| json!({ "system": ANIMALS, "code": format!("a{at}"), "display": format!("Animal {at}") }))
+        .collect();
+    let expansion = match total {
+        Some(total) => {
+            json!({ "timestamp": "2026-12-01T10:00:00Z", "total": total, "contains": contains })
+        }
+        None => json!({ "timestamp": "2026-12-01T10:00:00Z", "contains": contains }),
+    };
+    json!({ "resourceType": "ValueSet", "status": "active", "expansion": expansion })
+}
+
+/// A server that answers `lookup` for "mammal", before the answers every
+/// test shares.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the server's answers are JSON on the wire"
+)]
+async fn server_with_mammal(lookup: Value) -> MockServer {
+    let server = server().await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/CodeSystem/$lookup"))
+        .and(query_param("code", "mammal"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(lookup))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    server
+}
+
+/// Makes `server` declare the direct-child filter for the invented system.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the server's answers are JSON on the wire"
+)]
+async fn declares_children(server: &MockServer) {
+    let mut capabilities: Value = serde_json::from_str(R4B).expect("the fixture is JSON");
+    let systems = capabilities
+        .pointer_mut("/codeSystem")
+        .and_then(Value::as_array_mut)
+        .expect("systems");
+    let animals = systems
+        .iter_mut()
+        .find(|system| system["uri"] == json!(ANIMALS))
+        .expect("the invented system");
+    *animals
+        .pointer_mut("/version/0/filter")
+        .expect("its filters") = json!([{ "code": "concept", "op": ["child-of"] }]);
+    Mock::given(method("GET"))
+        .and(path("/r4b/metadata"))
+        .and(query_param("mode", "terminology"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(capabilities))
+        .with_priority(1)
+        .mount(server)
+        .await;
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the console's props are JSON on the wire"
+)]
+async fn a_concept_with_more_children_than_a_page_gives_their_number_and_the_next_page() {
+    let server = server_with_mammal(parent_of(101)).await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/ValueSet/$expand"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(expanded(0, 101, None)))
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let at = format!("/hierarchy?system={ANIMALS_QUERY}&code=mammal");
+    let props = page_props(&state, &at, &[]).await;
+    let concept = &props["shows"]["concept"]["value"];
+    assert_eq!(json!(101), concept["childrenTotal"], "{props}");
+    assert_eq!(Some(100), concept["children"].as_array().map(Vec::len));
+    assert_eq!(
+        json!([{ "kind": "more", "node": { "code": "mammal", "display": "Mammal" }, "shown": 100, "total": 101 }]),
+        props["shows"]["notes"]
+    );
+    let props = page_props(&state, &format!("{at}&children=2"), &[]).await;
+    let concept = &props["shows"]["concept"]["value"];
+    assert_eq!(json!(2), concept["childrenPage"], "{props}");
+    assert_eq!(
+        json!([{ "code": "a100", "display": "Animal 100" }]),
+        concept["children"]
+    );
+}
+
+#[tokio::test]
+async fn the_child_filter_counts_what_the_server_counted() {
+    let server = server_with_mammal(looked_up("Mammal", None, None)).await;
+    declares_children(&server).await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/ValueSet/$expand"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(expanded(0, 100, Some(240))))
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let props = page_props(
+        &state,
+        &format!("/hierarchy?system={ANIMALS_QUERY}&code=mammal"),
+        &[],
+    )
+    .await;
+    assert_eq!(json!("filter"), props["shows"]["walk"]["kind"], "{props}");
+    assert_eq!(
+        json!(240),
+        props["shows"]["concept"]["value"]["childrenTotal"]
+    );
+    assert_eq!(json!(240), props["shows"]["notes"][0]["total"]);
+}
+
+#[tokio::test]
+async fn children_the_server_refuses_to_list_are_a_failure_and_never_none() {
+    let server = server_with_mammal(looked_up("Mammal", None, None)).await;
+    declares_children(&server).await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/ValueSet/$expand"))
+        .respond_with(ResponseTemplate::new(503).set_body_json(outcome("transient")))
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let props = page_props(
+        &state,
+        &format!("/hierarchy?system={ANIMALS_QUERY}&code=mammal"),
+        &[],
+    )
+    .await;
+    let concept = &props["shows"]["concept"]["value"];
+    assert_eq!(json!(503), concept["childrenFailure"]["status"], "{props}");
+    assert_eq!(json!(null), concept["childrenTotal"]);
+    assert_eq!(json!("unread"), props["shows"]["notes"][0]["kind"]);
+}
+
+#[tokio::test]
+async fn a_path_that_cannot_be_read_further_says_where_it_stops() {
+    let server = server().await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/CodeSystem/$lookup"))
+        .and(query_param("code", "mammal"))
+        .respond_with(ResponseTemplate::new(503).set_body_json(outcome("transient")))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/ValueSet/$expand"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(expanded(0, 1, None)))
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let props = page_props(
+        &state,
+        &format!("/hierarchy?system={ANIMALS_QUERY}&code=cat"),
+        &[],
+    )
+    .await;
+    assert_eq!(
+        json!("pathUnread"),
+        props["shows"]["notes"][0]["kind"],
+        "{props}"
+    );
+    assert_eq!(json!("mammal"), props["shows"]["notes"][0]["node"]["code"]);
+}
+
+#[tokio::test]
+async fn a_system_that_could_not_be_asked_for_a_code_is_named_beside_the_results() {
+    for (status, code) in [(403, "forbidden"), (500, "exception"), (422, "processing")] {
+        let server = server().await;
+        Mock::given(method("GET"))
+            .and(path("/r4b/CodeSystem/$lookup"))
+            .and(query_param("code", "cat"))
+            .respond_with(ResponseTemplate::new(status).set_body_json(outcome(code)))
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        let state = reading(&server).await;
+        let props = page_props(
+            &state,
+            &format!("/concepts?q=cat&mode=code&system={ANIMALS_QUERY}"),
+            &[],
+        )
+        .await;
+        assert_eq!(json!("ready"), props["results"]["state"], "{props}");
+        assert_eq!(json!(status), props["unasked"][0]["failure"]["status"]);
+    }
+}
+
+#[tokio::test]
+async fn a_code_a_system_calls_invalid_is_no_match() {
+    let server = server().await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/CodeSystem/$lookup"))
+        .and(query_param("code", "cat"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(outcome("code-invalid")))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let props = page_props(
+        &state,
+        &format!("/concepts?q=cat&mode=code&system={ANIMALS_QUERY}"),
+        &[],
+    )
+    .await;
+    assert_eq!(json!([]), props["unasked"], "{props}");
+}
+
+/// The form of a new code system of the canonical `url` with `concepts`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the bodies the page sends are JSON on the wire"
+)]
+fn new_system(url: &str, concepts: &Value) -> Request<Body> {
+    let body = json!({
+        "id": "",
+        "versionId": "",
+        "url": url,
+        "version": "",
+        "title": "Local codes",
+        "name": "LocalCodes",
+        "status": "draft",
+        "content": "complete",
+        "caseSensitive": true,
+        "properties": [],
+        "concepts": concepts,
+    });
+    Request::post("/code-system")
+        .header(CONTENT_TYPE, "application/json")
+        .header("sec-fetch-site", "same-origin")
+        .header("x-inertia", "true")
+        .header(REFERER, "https://console.example.org/code-system/new")
+        .body(Body::from(body.to_string()))
+        .expect("a request")
+}
+
+/// `request` with the session cookie `session`.
+fn signed(mut request: Request<Body>, session: &str) -> Request<Body> {
+    request
+        .headers_mut()
+        .insert(COOKIE, session.parse().expect("a cookie"));
+    request
+}
+
+/// The canonical of a system the server does not hold.
+const LOCAL: &str = "http://example.org/fhir/CodeSystem/local";
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the forms and the answers are JSON on the wire"
+)]
+async fn a_new_code_system_is_created_with_its_concepts() {
+    let server = server().await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/CodeSystem"))
+        .and(query_param("url", LOCAL))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(
+                json!({ "resourceType": "Bundle", "type": "searchset", "total": 0 }),
+            ),
+        )
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/CodeSystem"))
+        .and(body_partial_json(json!({
+            "resourceType": "CodeSystem",
+            "url": LOCAL,
+            "status": "draft",
+            "content": "complete",
+            "concept": [{ "code": "one", "display": "First" }]
+        })))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.cu"]).await;
+    let concepts =
+        json!([{ "code": "one", "display": "First", "definition": "", "lifecycle": "active" }]);
+    let answer = send(&state, signed(new_system(LOCAL, &concepts), &session)).await;
+    assert!(answer.status().is_redirection(), "{}", answer.status());
+    assert!(
+        location(&answer).contains("/code-system?url="),
+        "to the new system: {}",
+        location(&answer)
+    );
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the forms and the answers are JSON on the wire"
+)]
+async fn a_canonical_the_server_holds_and_a_code_named_twice_are_refused() {
+    let server = server().await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/CodeSystem"))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.cu"]).await;
+    let one = json!({ "code": "one", "display": "", "definition": "", "lifecycle": "active" });
+    let answer = send(&state, signed(new_system(ANIMALS, &json!([one])), &session)).await;
+    answer.assert_session_where("errors", |errors: Value| {
+        errors == json!({ "default": { "url": ["taken"] } })
+    });
+    let answer = send(
+        &state,
+        signed(new_system(LOCAL, &json!([one, one])), &session),
+    )
+    .await;
+    answer.assert_session_where("errors", |errors: Value| {
+        errors == json!({ "default": { "concepts.1.code": ["twice"] } })
+    });
+}
+
+#[tokio::test]
+async fn a_reader_who_may_not_edit_code_systems_gets_no_new_form() {
+    let server = server().await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.rs"]).await;
+    let answer = send(&state, get("/code-system/new", &[session])).await;
+    assert_eq!(StatusCode::FORBIDDEN, answer.status());
 }

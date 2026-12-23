@@ -76,7 +76,7 @@ impl<T> Part<T> {
 
 /// Why a read of the terminology server failed, as the page shows it: the
 /// request, the status and the server's own `OperationOutcome` issues.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Failure {
     /// What went wrong.

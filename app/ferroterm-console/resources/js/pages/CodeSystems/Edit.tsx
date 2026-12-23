@@ -141,6 +141,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
     });
     const errors = form.errors as Record<string, string | undefined>;
     const conflict = 'conflict' in errors ? (errors.conflict ?? '') : null;
+    const stored = draft.id !== '';
     const next = nextVersion(draft.versionId);
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -154,7 +155,8 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                 lifecycle,
             })),
         }));
-        form.put('/code-system', { preserveScroll: true });
+        if (stored) form.put('/code-system', { preserveScroll: true });
+        else form.post('/code-system', { preserveScroll: true });
     };
     const setConcept = (index: number, change: Partial<ConceptRow>) =>
         form.setData(
@@ -206,7 +208,9 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                 value={form.data.url}
                                 onChange={(event) => form.setData('url', event.target.value)}
                             />
-                            {errors.url ? <FieldError>{t.required}</FieldError> : null}
+                            {errors.url ? (
+                                <FieldError>{errors.url === 'taken' ? t.canonicalTaken : t.required}</FieldError>
+                            ) : null}
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="version">{t.businessVersion}</FieldLabel>
@@ -251,7 +255,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                 <CardHeader>
                     <CardTitle>{t.concepts}</CardTitle>
                     <CardDescription>
-                        {t.conceptCount(form.data.concepts.length)}. {t.keptNote}
+                        {t.conceptCount(form.data.concepts.length)}. {stored ? t.keptNote : t.newNote}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
@@ -275,14 +279,21 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                         {concept.saved ? (
                                             <code className="text-xs">{concept.code}</code>
                                         ) : (
-                                            <Input
-                                                aria-label={t.code}
-                                                required
-                                                aria-invalid={errors[`concepts.${index}.code`] ? true : undefined}
-                                                value={concept.code}
-                                                onChange={(event) => setConcept(index, { code: event.target.value })}
-                                                className="font-mono"
-                                            />
+                                            <>
+                                                <Input
+                                                    aria-label={t.code}
+                                                    required
+                                                    aria-invalid={errors[`concepts.${index}.code`] ? true : undefined}
+                                                    value={concept.code}
+                                                    onChange={(event) =>
+                                                        setConcept(index, { code: event.target.value })
+                                                    }
+                                                    className="font-mono"
+                                                />
+                                                {errors[`concepts.${index}.code`] === 'twice' ? (
+                                                    <FieldError>{t.codeTwice}</FieldError>
+                                                ) : null}
+                                            </>
                                         )}
                                     </TableCell>
                                     <TableCell className="min-w-48">
@@ -426,7 +437,11 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                 <Button type="submit" disabled={form.processing}>
                     {next ? t.save(next) : t.saveNew}
                 </Button>
-                <Button variant="outline" render={<AppLink href={codeSystemHref(draft.url)} />} nativeButton={false}>
+                <Button
+                    variant="outline"
+                    render={<AppLink href={stored ? codeSystemHref(draft.url) : '/code-systems'} />}
+                    nativeButton={false}
+                >
                     {t.cancel}
                 </Button>
             </div>
@@ -438,13 +453,12 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
 export default function CodeSystemEdit({ url, draft, lifecycles }: Readonly<Props>) {
     const t = useConsoleMessages().editor;
     const name = draft.state === 'ready' ? draft.value.title || draft.value.name || url : url;
+    const title = url === '' ? t.newTitle : t.title(name);
+    const line = draft.state === 'ready' && url !== '' ? t.description(draft.value.versionId) : undefined;
     return (
         <>
-            <Head title={t.title(name)} />
-            <PageHeader
-                title={t.title(name)}
-                description={draft.state === 'ready' ? t.description(draft.value.versionId) : undefined}
-            />
+            <Head title={title} />
+            <PageHeader title={title} description={url === '' ? t.newLine : line} />
             {draft.state === 'failed' ? (
                 <FailureNote failure={draft.failure} />
             ) : (
@@ -455,11 +469,14 @@ export default function CodeSystemEdit({ url, draft, lifecycles }: Readonly<Prop
 }
 
 CodeSystemEdit.layout = ({ url, draft }: Readonly<Props>): FrameProps => ({
-    crumbs: [
-        { nav: 'codeSystems', href: '/code-systems' },
-        {
-            title: draft.state === 'ready' ? draft.value.title || draft.value.name || url : url,
-            href: codeSystemHref(url),
-        },
-    ],
+    crumbs:
+        url === ''
+            ? [{ nav: 'codeSystems', href: '/code-systems' }]
+            : [
+                  { nav: 'codeSystems', href: '/code-systems' },
+                  {
+                      title: draft.state === 'ready' ? draft.value.title || draft.value.name || url : url,
+                      href: codeSystemHref(url),
+                  },
+              ],
 });

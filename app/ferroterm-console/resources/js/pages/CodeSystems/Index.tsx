@@ -152,7 +152,8 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
 /** The code systems list. */
 export default function CodeSystems({ version, codeSystems, source }: Readonly<Props>) {
     const t = useConsoleMessages().codeSystems;
-    const canSync = usePage().props.reader?.abilities.sync === true;
+    const { reader } = usePage().props;
+    const canSync = reader?.abilities.sync === true;
     return (
         <>
             <Head title={t.title} />
@@ -163,6 +164,13 @@ export default function CodeSystems({ version, codeSystems, source }: Readonly<P
                     canSync ? (
                         <Button render={<AppLink href="/releases?import=1" />} nativeButton={false}>
                             {t.importRelease}
+                        </Button>
+                    ) : undefined
+                }
+                secondary={
+                    reader?.abilities.editCodeSystems === true ? (
+                        <Button variant="outline" render={<AppLink href="/code-system/new" />} nativeButton={false}>
+                            {t.create}
                         </Button>
                     ) : undefined
                 }

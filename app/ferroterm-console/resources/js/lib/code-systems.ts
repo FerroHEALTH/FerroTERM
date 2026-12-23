@@ -19,10 +19,17 @@ export function codeSystemEditHref(url: string): string {
 }
 
 /** The address of one concept in its hierarchy; every part rides in the query string. */
-export function conceptHref(system: string, code: string, version?: string | null, language?: string | null): string {
+export function conceptHref(
+    system: string,
+    code: string,
+    version?: string | null,
+    language?: string | null,
+    children = 1,
+): string {
     const query = new URLSearchParams({ system, code });
     if (version) query.set('version', version);
     if (language) query.set('language', language);
+    if (children > 1) query.set('children', String(children));
     return `/hierarchy?${query}`;
 }
 

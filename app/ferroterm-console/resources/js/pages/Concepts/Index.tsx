@@ -23,11 +23,13 @@ import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { codeSystemHref } from '@/lib/code-systems';
 import type { FrameProps } from '@/types/global';
-import type { ConceptSheetView, FindRow, Matched, Mode, Part, SystemChoice, Window } from '@/types/view';
+import type { ConceptSheetView, Failure, FindRow, Matched, Mode, Part, SystemChoice, Window } from '@/types/view';
 
 type Props = {
     systems: Part<SystemChoice[]>;
     results: Part<Window<FindRow>> | null;
+    /** The code systems a search by code got no answer from (`concepts::Unasked`). */
+    unasked: { name: string; failure: Failure }[];
     preview: Part<ConceptSheetView> | null;
     q: string;
     mode: Mode;
@@ -281,6 +283,17 @@ export default function Concepts(props: Readonly<Props>) {
                     ) : (
                         <Results props={props} systems={systems} window={props.results.value} visit={visit} />
                     )}
+                    {props.unasked.length > 0 ? (
+                        <div className="flex flex-col gap-2" role="region" aria-label={t.unasked}>
+                            <p className="text-sm">{t.unaskedLine}</p>
+                            {props.unasked.map((system) => (
+                                <div key={system.name}>
+                                    <p className="text-sm font-medium">{system.name}</p>
+                                    <FailureNote failure={system.failure} />
+                                </div>
+                            ))}
+                        </div>
+                    ) : null}
                 </>
             )}
             {props.preview ? (

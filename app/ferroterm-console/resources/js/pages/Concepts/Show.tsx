@@ -35,6 +35,7 @@ import {
     TabsContent,
     TabsList,
     TabsTrigger,
+    useFormat,
 } from '@ferrohealth/ui';
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronRightIcon, NetworkIcon, SearchIcon } from 'lucide-react';
@@ -45,9 +46,18 @@ import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { codeSystemHref, conceptHref, hierarchyHref } from '@/lib/code-systems';
 import type { FrameCrumb, FrameProps } from '@/types/global';
-import type { ConceptView, Mapping, Part, SystemChoice, TreeRow, Walk } from '@/types/view';
+import type { ConceptView, Mapping, Part, SystemChoice, TreeNote, TreeRow, Walk } from '@/types/view';
 
-type Shows = { concept: Part<ConceptView>; tree: TreeRow[]; walk: Walk; mappings: Part<Mapping[]> };
+type Shows = {
+    concept: Part<ConceptView>;
+    tree: TreeRow[];
+    notes: TreeNote[];
+    walk: Walk;
+    mappings: Part<Mapping[]>;
+};
+
+/** How many children one page lists, as the server pages them (`concepts::LEVEL`). */
+const LEVEL = 100;
 
 type Props = {
     systems: Part<SystemChoice[]>;
@@ -133,11 +143,20 @@ function opened(rows: TreeRow[], index: number): boolean | undefined {
 /** The hierarchy around the concept: its path, its siblings where the server lists them, its children. */
 function Tree({
     rows,
+    notes,
     system,
     version,
     walk,
-}: Readonly<{ rows: TreeRow[]; system: string; version: string; walk: Walk }>) {
+}: Readonly<{ rows: TreeRow[]; notes: TreeNote[]; system: string; version: string; walk: Walk }>) {
     const t = useConsoleMessages().concept;
+    const { number } = useFormat();
+    const said = (note: TreeNote) => {
+        const name = note.node.display ?? note.node.code;
+        if (note.kind === 'more') {
+            return t.levelMore(name, number(note.shown), note.total === null ? null : number(note.total));
+        }
+        return { unread: t.levelUnread, pathUnread: t.pathUnread, pathLonger: t.pathLonger }[note.kind](name);
+    };
     return (
         <div className="flex flex-col gap-2">
             <TreeNav
@@ -152,6 +171,17 @@ function Tree({
                 }))}
                 onToggle={(code) => router.visit(conceptHref(system, code, version), { preserveScroll: true })}
             />
+            {notes.length > 0 ? (
+                <ul className="flex flex-col gap-1 text-sm" aria-label={t.leftOut}>
+                    {notes.map((note) => (
+                        <li key={`${note.kind}-${note.node.code}`}>
+                            <AppLink href={conceptHref(system, note.node.code, version)} className="underline">
+                                {said(note)}
+                            </AppLink>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
             <p className="text-xs text-muted-foreground">
                 {walk.kind === 'filter' ? t.walkFilter(walk.property) : t.walkProperties}
             </p>
@@ -189,6 +219,46 @@ function PropertyTable({ concept }: Readonly<{ concept: ConceptView }>) {
     );
 }
 
+/** The concept's children, one page of them, with how many there are and the way to the others. */
+function Children({ concept, props }: Readonly<{ concept: ConceptView; props: Props }>) {
+    const t = useConsoleMessages().concept;
+    const { number } = useFormat();
+    if (concept.childrenFailure) return <FailureNote failure={concept.childrenFailure} />;
+    if (concept.children.length === 0 && concept.childrenPage === 1) {
+        return <p className="text-sm text-muted-foreground">{t.noChildren}</p>;
+    }
+    const before = (concept.childrenPage - 1) * LEVEL;
+    const total = concept.childrenTotal;
+    const more = total === null || before + concept.children.length < total;
+    const page = (to: number) => conceptHref(props.system, props.code, props.version, props.language, to);
+    return (
+        <div className="flex flex-col gap-3">
+            <NodeLinks system={props.system} nodes={concept.children} />
+            {more || before > 0 ? (
+                <nav aria-label={t.children} className="flex flex-wrap items-center gap-3 text-sm">
+                    <span>
+                        {t.childrenShown(
+                            number(before + 1),
+                            number(before + concept.children.length),
+                            total === null ? null : number(total),
+                        )}
+                    </span>
+                    {before > 0 ? (
+                        <AppLink href={page(concept.childrenPage - 1)} className="underline">
+                            {t.previousChildren}
+                        </AppLink>
+                    ) : null}
+                    {more ? (
+                        <AppLink href={page(concept.childrenPage + 1)} className="underline">
+                            {t.nextChildren}
+                        </AppLink>
+                    ) : null}
+                </nav>
+            ) : null}
+        </div>
+    );
+}
+
 /** One concept: its names, properties, mappings and children beside its place in the hierarchy. */
 function ConceptPage({
     concept,
@@ -197,6 +267,7 @@ function ConceptPage({
     choice,
 }: Readonly<{ concept: ConceptView; shows: Shows; props: Props; choice: SystemChoice | undefined }>) {
     const t = useConsoleMessages().concept;
+    const { number } = useFormat();
     const current = shows.tree.find((row) => row.current);
     const path = current ? shows.tree.filter((row) => row.open && !row.current && row.depth < current.depth) : [];
     const facts = [
@@ -210,7 +281,15 @@ function ConceptPage({
             ),
         },
         concept.systemVersion ? { id: 'version', label: t.version, value: concept.systemVersion } : null,
-        { id: 'children', label: t.children, value: String(concept.children.length) },
+        {
+            id: 'children',
+            label: t.children,
+            value: concept.childrenFailure
+                ? t.notRead
+                : concept.childrenTotal === null
+                  ? t.moreThan(number(concept.children.length))
+                  : number(concept.childrenTotal),
+        },
     ].filter((fact) => fact !== null);
     const canCompose = usePage().props.reader?.abilities.editValueSets === true;
     return (
@@ -252,7 +331,13 @@ function ConceptPage({
                 <aside className="hidden flex-col gap-3 lg:flex">
                     <HierarchySearch system={props.system} />
                     {choice ? <VersionPicker choice={choice} props={props} /> : null}
-                    <Tree rows={shows.tree} system={props.system} version={props.version} walk={shows.walk} />
+                    <Tree
+                        rows={shows.tree}
+                        notes={shows.notes}
+                        system={props.system}
+                        version={props.version}
+                        walk={shows.walk}
+                    />
                 </aside>
                 <div className="flex min-w-0 flex-col gap-4">
                     {concept.parents.length > 0 ? (
@@ -275,7 +360,7 @@ function ConceptPage({
                             ))}
                         </div>
                     ) : null}
-                    <Tabs defaultValue="names">
+                    <Tabs defaultValue={concept.childrenPage > 1 ? 'children' : 'names'}>
                         <TabsList aria-label={t.tabs.label}>
                             <TabsTrigger value="names">{t.tabs.names}</TabsTrigger>
                             <TabsTrigger value="properties">{t.tabs.properties}</TabsTrigger>
@@ -306,11 +391,7 @@ function ConceptPage({
                         <TabsContent value="children">
                             <Card>
                                 <CardContent>
-                                    {concept.children.length > 0 ? (
-                                        <NodeLinks system={props.system} nodes={concept.children} />
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">{t.noChildren}</p>
-                                    )}
+                                    <Children concept={concept} props={props} />
                                 </CardContent>
                             </Card>
                         </TabsContent>

@@ -70,6 +70,7 @@ export const en = {
     codeSystems: {
         title: 'Code systems',
         importRelease: 'Import a release',
+        create: 'New code system',
         description: 'Every code system the {version} root declares.',
         search: 'Search by name or canonical',
         caption: 'Code systems',
@@ -143,6 +144,8 @@ export const en = {
             ecl: 'Runs on the code systems that declare the expression filter. The server checks the expression first.',
         },
         noExpressions: 'None of the code systems you picked declares the expression filter.',
+        unasked: 'Code systems that gave no answer',
+        unaskedLine: 'These code systems could not be asked, so they may hold this code.',
         search: 'Search',
         system: 'Code system',
         status: 'Status',
@@ -197,6 +200,20 @@ export const en = {
         noProperties: 'The server answered no property for this concept.',
         noMappings: 'No concept map on this server translates this concept.',
         noChildren: 'This concept has no children the server named.',
+        childrenShown: (from: string, to: string, total: string | null) =>
+            total === null ? `${from} to ${to}, and there are more` : `${from} to ${to} of ${total}`,
+        previousChildren: 'Previous',
+        nextChildren: 'Next',
+        moreThan: (count: string) => `More than ${count}`,
+        notRead: 'Could not be read',
+        leftOut: 'Not in the tree',
+        levelMore: (name: string, shown: string, total: string | null) =>
+            total === null
+                ? `${name} has more children than the ${shown} shown`
+                : `${shown} of the ${total} children of ${name} are shown`,
+        levelUnread: (name: string) => `The children of ${name} could not be read`,
+        pathUnread: (name: string) => `What is above ${name} could not be read`,
+        pathLonger: (name: string) => `The hierarchy goes on above ${name}`,
         parent: 'Parent',
         parents: 'Parents',
         children: 'Children',
@@ -211,6 +228,11 @@ export const en = {
     },
     editor: {
         title: (name: string) => `Edit ${name}`,
+        newTitle: 'New code system',
+        newLine: 'A code system of your own, stored on this server.',
+        newNote: 'Once saved, a concept is retired and never removed.',
+        canonicalTaken: 'This server has a code system with this URL already.',
+        codeTwice: 'Another concept has this code.',
         description: (version: string) => `A code system stored on this server. Version ${version}.`,
         conflict: (version: string) =>
             version
@@ -924,6 +946,7 @@ export const en = {
         uploading: (file: string) => `Uploading ${file}`,
     },
     release: {
+        runsUnread: 'The runs could not be read, so whether one of them imported this release is not known.',
         served: 'Served',
         meta: (released: string | null, size: string) =>
             [released ? `Released ${released}` : 'No release date', size].join(' · '),

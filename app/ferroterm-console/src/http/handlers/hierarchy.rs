@@ -30,8 +30,8 @@ use crate::http::handlers::client;
 use crate::http::handlers::concepts::{LEVEL, choices, concept, mappings};
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
-use crate::view::Part;
-use crate::view::concept::{ConceptView, Node, SystemChoice, TreeRow, Walk};
+use crate::view::concept::{ConceptView, Node, SystemChoice, TreeNote, TreeRow, Walk};
+use crate::view::{Failure, Part};
 
 /// How far the path above a concept is walked before it stops.
 const DEPTH: usize = 16;
@@ -48,6 +48,9 @@ pub(crate) struct Shown {
     code: String,
     /// The BCP 47 tag displays are wanted in.
     language: String,
+    /// Which page of the concept's children is listed, from 1; zero, which
+    /// no link names, reads as the first.
+    children: usize,
 }
 
 impl Shown {
@@ -102,7 +105,8 @@ pub(crate) async fn show(
         language: Shown::named(&shown.language),
     };
     let hierarchy = Hierarchy::of(&row);
-    let read = read(&fhir, fhir_version, &reading, code, &hierarchy, &choices).await;
+    let at = (code, shown.children.max(1));
+    let read = read(&fhir, fhir_version, &reading, at, &hierarchy, &choices).await;
     Ok(page(Part::Ready { value: choices }, &shown, Some(read)))
 }
 
@@ -114,6 +118,8 @@ struct Shows {
     concept: Part<ConceptView>,
     /// The hierarchy, top of the path first.
     tree: Vec<TreeRow>,
+    /// What the hierarchy leaves out.
+    notes: Vec<TreeNote>,
     /// How the hierarchy was read.
     walk: Walk,
     /// The concept's translations, or why there are none to show.
@@ -125,7 +131,7 @@ async fn read(
     fhir: &FhirClient,
     version: FhirVersion,
     reading: &Reading<'_>,
-    code: &str,
+    (code, page): (&str, usize),
     hierarchy: &Hierarchy,
     choices: &[SystemChoice],
 ) -> Shows {
@@ -135,18 +141,20 @@ async fn read(
         .map_or(Walk::Properties, |property| Walk::Filter {
             property: property.to_owned(),
         });
-    let mut view = match concept(fhir, version, at, code, reading.language, choices).await {
+    let mut view = match concept(fhir, version, at, (code, page), reading.language, choices).await {
         Ok(view) => view,
         Err(error) => {
             return Shows {
                 concept: Part::of(Err(error)),
                 tree: Vec::new(),
+                notes: Vec::new(),
                 walk,
                 mappings: Part::Ready { value: Vec::new() },
             };
         }
     };
-    let path = ancestors(fhir, version, reading, &view).await;
+    let (path, cut) = ancestors(fhir, version, reading, &view).await;
+    let mut notes: Vec<TreeNote> = cut.into_iter().collect();
     let tree = match &walk {
         Walk::Filter { property } => {
             let mut chain = path.clone();
@@ -155,19 +163,41 @@ async fn read(
                 display: view.display.clone(),
             });
             let mut levels = Vec::with_capacity(chain.len());
-            for node in &chain {
-                levels.push(children(fhir, version, reading, property, &node.code).await);
-            }
-            if let Some(Ok(own)) = levels.last() {
-                view.children.clone_from(own);
+            for (step, node) in chain.iter().enumerate() {
+                let own = step.saturating_add(1) == chain.len();
+                let at = (node.code.as_str(), if own { page } else { 1 });
+                let read = children(fhir, version, reading, property, at).await;
+                if own {
+                    view.children = read
+                        .as_ref()
+                        .map_or_else(|_unread| Vec::new(), |level| level.nodes.clone());
+                    view.children_total = read.as_ref().map_or(None, |level| level.total);
+                    view.children_failure = read.as_ref().err().map(Failure::of);
+                }
+                notes.extend(match &read {
+                    Ok(level) => level.note(node),
+                    Err(_unread) => Some(TreeNote::Unread { node: node.clone() }),
+                });
+                levels.push(read.map(|level| level.nodes));
             }
             filtered_tree(&chain, &levels, &view.code)
         }
-        Walk::Properties => path_tree(&path, &view),
+        Walk::Properties => {
+            let own = Level {
+                nodes: view.children.clone(),
+                total: view.children_total,
+            };
+            notes.extend(own.note(&Node {
+                code: view.code.clone(),
+                display: view.display.clone(),
+            }));
+            path_tree(&path, &view)
+        }
     };
     Shows {
         concept: Part::Ready { value: view },
         tree,
+        notes,
         walk,
         mappings: Part::of(mappings(fhir, version, reading.system, code).await),
     }
@@ -181,14 +211,19 @@ async fn ancestors(
     version: FhirVersion,
     reading: &Reading<'_>,
     concept: &ConceptView,
-) -> Vec<Node> {
+) -> (Vec<Node>, Option<TreeNote>) {
     let mut path: Vec<Node> = Vec::new();
     let mut parent = concept.parents.first().cloned();
+    let mut cut = None;
     while let Some(node) = parent.take() {
-        if path.len() >= DEPTH
-            || node.code == concept.code
-            || path.iter().any(|seen| seen.code == node.code)
-        {
+        if node.code == concept.code || path.iter().any(|seen| seen.code == node.code) {
+            break;
+        }
+        if path.len() >= DEPTH {
+            cut = path
+                .last()
+                .cloned()
+                .map(|node| TreeNote::PathLonger { node });
             break;
         }
         let asked = LookupRequest {
@@ -214,11 +249,33 @@ async fn ancestors(
                 code: node.code,
             });
         } else {
+            cut = Some(TreeNote::PathUnread { node: node.clone() });
             path.push(node);
         }
     }
     path.reverse();
-    path
+    (path, cut)
+}
+
+/// One page of the direct children of a concept.
+struct Level {
+    /// The children.
+    nodes: Vec<Node>,
+    /// How many there are in all, absent when the server did not say and the
+    /// page is full.
+    total: Option<usize>,
+}
+
+impl Level {
+    /// What the level leaves out of the children of `node`.
+    fn note(&self, node: &Node) -> Option<TreeNote> {
+        let shown = self.nodes.len();
+        (self.total != Some(shown)).then(|| TreeNote::More {
+            node: node.clone(),
+            shown,
+            total: self.total,
+        })
+    }
 }
 
 /// The direct children of `code`, one level of the tree.
@@ -227,9 +284,12 @@ async fn children(
     version: FhirVersion,
     reading: &Reading<'_>,
     property: &str,
-    code: &str,
-) -> Result<Vec<Node>, FhirError> {
+    (code, page): (&str, usize),
+) -> Result<Level, FhirError> {
+    let count = usize::try_from(LEVEL).unwrap_or(usize::MAX);
+    let offset = page.saturating_sub(1).saturating_mul(count);
     let query = ConceptQuery {
+        offset: (offset > 0).then(|| u32::try_from(offset).unwrap_or(u32::MAX)),
         includes: vec![children_of(reading.system, reading.version, property, code)],
         display_language: reading.language.map(str::to_owned),
         count: LEVEL,
@@ -239,7 +299,12 @@ async fn children(
         .expand_inline(version, query.request())
         .await?
         .expansion();
-    Ok(expansion.concepts.iter().map(Node::of).collect())
+    let nodes: Vec<Node> = expansion.concepts.iter().map(Node::of).collect();
+    let total = match expansion.total {
+        Some(total) => usize::try_from(total).ok(),
+        None => (nodes.len() < count).then(|| offset.saturating_add(nodes.len())),
+    };
+    Ok(Level { nodes, total })
 }
 
 /// The tree of a walk by filter: the top of `chain`, then at each level the

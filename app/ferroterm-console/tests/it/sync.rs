@@ -896,3 +896,23 @@ async fn an_activation_the_service_refuses_goes_back_with_its_status() {
         errors == json!({ "default": { "activate": ["502"] } })
     });
 }
+
+#[tokio::test]
+async fn a_release_says_when_the_runs_could_not_be_read() {
+    let server = MockServer::start().await;
+    let sync = sync_service().await;
+    Mock::given(method("GET"))
+        .and(path("/runs"))
+        .respond_with(ResponseTemplate::new(500).set_body_json(problem("records-unreadable", 500)))
+        .with_priority(1)
+        .mount(&sync)
+        .await;
+    let state = reading(&server, &sync).await;
+    let props = page_props(&state, "/release?name=findings-2026-12", &[]).await;
+    let release = &props["release"]["value"];
+    assert_eq!(json!(null), release["imported"], "{props}");
+    assert_eq!(
+        json!("records-unreadable"),
+        release["runsFailure"]["problem"]
+    );
+}
