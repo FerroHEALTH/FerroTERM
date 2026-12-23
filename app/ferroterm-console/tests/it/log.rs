@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The console's log names the route's template and never the path, the
-//! query or an id in either, whatever the answer and whatever the filter.
+//! query or an id in either, whatever the answer and whatever the filter. The
+//! line of a failure names its request by id.
 
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ferrohealth_telemetry::telemetry::{Console as Terminal, Service, Telemetry};
+use http::StatusCode;
 use laravel::config::logging::Logging;
+use laravel::testing::MakesHttpRequests as _;
 use tracing_subscriber::layer::SubscriberExt as _;
 use wiremock::MockServer;
 
@@ -100,6 +103,47 @@ async fn no_line_names_a_path_a_query_or_an_id_in_either() {
             }
             assert!(text.contains("request_id"), "{format}: {text}");
         }
+    }
+}
+
+/// A handler that fails with an error that has a cause.
+async fn broken() -> laravel::Result<&'static str> {
+    let cause = io::Error::other("the invented disk is full");
+    Err(laravel::Error::from(cause).context("the invented page has no data"))
+}
+
+#[tokio::test]
+async fn a_failure_is_one_line_with_the_id_of_its_request() {
+    let server = MockServer::start().await;
+    let state = console(None, &server_section(&server)).await;
+    let application = app::testing::configure(state)
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/broken/{name}", broken);
+            });
+        })
+        .create();
+    for format in ["json", "text"] {
+        let (lines, _logging) = log(format, "info");
+        application
+            .get(format!("/broken/{NAMED}?q={NAMED}"))
+            .header("x-request-id", "synthetic-request-1")
+            .await
+            .assert_status(StatusCode::INTERNAL_SERVER_ERROR);
+        let text = lines.text();
+        assert!(!text.contains("Qz7"), "{format}: {text}");
+        let failures: Vec<&str> = text
+            .lines()
+            .filter(|line| line.contains("the invented page has no data"))
+            .collect();
+        assert_eq!(failures.len(), 1, "{format}: {text}");
+        for part in ["synthetic-request-1", "the invented disk is full"] {
+            assert!(failures.concat().contains(part), "{format}: {part}: {text}");
+        }
+        let named = text
+            .lines()
+            .filter(|line| line.contains("synthetic-request-1"));
+        assert_eq!(named.count(), 2, "{format}: the request's line too: {text}");
     }
 }
 

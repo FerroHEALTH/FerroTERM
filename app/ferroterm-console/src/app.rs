@@ -27,7 +27,7 @@ use laravel::prelude::*;
 
 use crate::http::middleware::handle_inertia_requests::HandleInertiaRequests;
 use crate::http::middleware::security::security_headers;
-use crate::log::request_line;
+use crate::log::{error_line, keep_request_id, request_line};
 use crate::state::{COOKIES, ConsoleState};
 
 /// The session flash key a notice for the next page is kept under.
@@ -47,6 +47,7 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             app.instance(state);
         })
         .with_errors(|errors, _| {
+            errors.report_all(error_line);
             errors.render(|_: &TokenMismatch, request, _| {
                 request
                     .header("X-Inertia")
@@ -69,6 +70,7 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
                 session,
                 sign_in_cookie,
             ]));
+            middleware.prepend(keep_request_id);
             middleware.append(security_headers);
             // NOTE: RFC 7239 §8.1: a forwarded header is believed only from a proxy the operator
             // names; it says whether the browser is on https.
