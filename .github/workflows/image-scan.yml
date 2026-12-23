@@ -68,6 +68,9 @@ jobs:
       - name: Install Trivy from its GitHub release, checked by sha256
         run: bash scripts/release/install-trivy.sh "$TRIVY_VERSION" "$RUNNER_TEMP/trivy-bin"
 
+      - name: Download the vulnerability database and refuse an old one
+        run: bash scripts/release/trivy-db.sh "$RUNNER_TEMP/trivy-db.json"
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -78,6 +81,7 @@ jobs:
       - name: Scan every published image
         id: scan
         env:
+          TRIVY_SKIP_DB_UPDATE: "true"
           OWNER: ferrohealth
         run: |
           set -euo pipefail
@@ -124,8 +128,8 @@ jobs:
           # shellcheck disable=SC2016 # the backticks are Markdown in the summary, not a command
           {
             printf '## Published image scan\n\n'
-            printf 'Tag `%s`, Trivy %s, HIGH/CRITICAL with a fix available, VEX applied.\n\n' \
-              "$SCAN_TAG" "$TRIVY_VERSION"
+            printf 'Tag `%s`, Trivy %s, its database of %s, HIGH/CRITICAL with a fix available, VEX applied.\n\n' \
+              "$SCAN_TAG" "$TRIVY_VERSION" "$(jq -r .updated_at "$RUNNER_TEMP/trivy-db.json")"
             printf '| image | platform | digest | findings |\n|---|---|---|---|\n'
             cat findings.md
           } >> "$GITHUB_STEP_SUMMARY"
