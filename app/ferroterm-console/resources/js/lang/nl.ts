@@ -151,6 +151,8 @@ export const nl: ConsoleMessages = {
             ecl: 'Loopt op de codestelsels die het expressiefilter declareren. De server controleert eerst de expressie.',
         },
         noExpressions: 'Geen van de gekozen codestelsels declareert het expressiefilter.',
+        unasked: 'Codestelsels die geen antwoord gaven',
+        unaskedLine: 'Deze codestelsels konden niet worden gevraagd, dus deze code kan erin staan.',
         search: 'Zoeken',
         system: 'Codestelsel',
         status: 'Status',
@@ -204,6 +206,20 @@ export const nl: ConsoleMessages = {
         noNames: 'De server stuurde geen benaming voor dit concept.',
         noProperties: 'De server gaf geen eigenschap voor dit concept.',
         noMappings: 'Geen conceptmap op deze server vertaalt dit concept.',
+        childrenShown: (from: string, to: string, total: string | null) =>
+            total === null ? `${from} tot en met ${to}, en er zijn er meer` : `${from} tot en met ${to} van ${total}`,
+        previousChildren: 'Vorige',
+        nextChildren: 'Volgende',
+        moreThan: (count: string) => `Meer dan ${count}`,
+        notRead: 'Kon niet worden gelezen',
+        leftOut: 'Niet in de boom',
+        levelMore: (name: string, shown: string, total: string | null) =>
+            total === null
+                ? `${name} heeft meer kinderen dan de ${shown} die worden getoond`
+                : `${shown} van de ${total} kinderen van ${name} worden getoond`,
+        levelUnread: (name: string) => `De kinderen van ${name} konden niet worden gelezen`,
+        pathUnread: (name: string) => `Wat boven ${name} ligt, kon niet worden gelezen`,
+        pathLonger: (name: string) => `De hiërarchie gaat verder boven ${name}`,
         noChildren: 'Dit concept heeft geen kinderen die de server noemde.',
         parent: 'Ouder',
         parents: 'Ouders',
@@ -942,6 +958,7 @@ export const nl: ConsoleMessages = {
         uploading: (file: string) => `${file} uploaden`,
     },
     release: {
+        runsUnread: 'De runs konden niet worden gelezen, dus of een ervan deze release importeerde, is niet bekend.',
         served: 'Aangeboden',
         meta: (released: string | null, size: string) =>
             [released ? `Uitgebracht ${released}` : 'Geen uitgiftedatum', size].join(' · '),

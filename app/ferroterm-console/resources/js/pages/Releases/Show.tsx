@@ -28,7 +28,7 @@ import { ImportSteps, SyncRefusals } from '@/components/SyncParts';
 import { useConsoleMessages } from '@/lang';
 import { logHref, releaseDay, runHref, type FileRead, type ImportView } from '@/lib/sync';
 import type { FrameProps } from '@/types/global';
-import type { Part } from '@/types/view';
+import type { Failure, Part } from '@/types/view';
 
 /** The run that imported a release (`view::sync::ImportedBy`). */
 type ImportedBy = { run: string; started: string; import: ImportView };
@@ -43,6 +43,8 @@ type Release = {
     bytes: number;
     others: number;
     imported: ImportedBy | null;
+    /** Why the runs could not be read, so whether one imported it is not known. */
+    runsFailure: Failure | null;
 };
 
 type Props = { name: string; release: Part<Release> };
@@ -187,6 +189,12 @@ function ReleaseView({ release }: Readonly<{ release: Release }>) {
                 more={more.length > 0 ? more : undefined}
             />
             <SyncRefusals fields={['stop', 'log']} />
+            {release.runsFailure ? (
+                <div className="flex flex-col gap-2">
+                    <p className="text-sm">{t.runsUnread}</p>
+                    <FailureNote failure={release.runsFailure} />
+                </div>
+            ) : null}
             <div
                 className={
                     imported ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]' : 'grid max-w-2xl gap-4'

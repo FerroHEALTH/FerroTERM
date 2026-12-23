@@ -120,9 +120,9 @@ pub(crate) async fn show(
     );
     // NOTE: the runs only name the import that built the release; a list that
     // fails leaves that unnamed, and the release still draws.
-    let runs = runs.unwrap_or_default();
+    let runs = runs.as_deref();
     let release = match releases {
-        Ok(releases) => Ok(ReleasePage::of(&named.name, &releases, &runs, &systems)
+        Ok(releases) => Ok(ReleasePage::of(&named.name, &releases, runs, &systems)
             .ok_or_else(|| laravel::abort(404))?),
         Err(error) => Err(error),
     };

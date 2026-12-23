@@ -98,6 +98,16 @@ test.describe('signed in', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable map' })).toBeVisible();
         await expect(page.getByRole('textbox', { name: 'Target code, row 2' })).toHaveValue('ta-second');
         await expect(page.getByText(/errors? to fix/)).toHaveCount(0);
+        for (const picker of ['#source-0', '#target-0']) {
+            const [field, frame] = await Promise.all([
+                page.locator(picker).boundingBox(),
+                page
+                    .locator('[data-slot="card"]')
+                    .filter({ has: page.locator(picker) })
+                    .boundingBox(),
+            ]);
+            expect((field?.x ?? 0) + (field?.width ?? 0)).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0));
+        }
         await capture(page, 'concept-map-editor');
     });
 

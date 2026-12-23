@@ -168,7 +168,7 @@ function GroupCard({
                 ) : null}
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                <FieldGroup className="grid gap-4 md:grid-cols-2">
+                <FieldGroup className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor={`source-${at}`}>{t.sourceSystem}</FieldLabel>
                         <Picker

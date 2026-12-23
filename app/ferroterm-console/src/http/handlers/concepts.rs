@@ -15,9 +15,11 @@
 
 use axum::extract::{Extension, Query};
 use ferrohealth_session::record::Held;
+use http::StatusCode;
 use laravel::container::Inject;
 use laravel::http::Request;
 use laravel::inertia::{self, Page, props};
+use serde::Serialize;
 
 use crate::fhir::concept::{
     CHILD_PROPERTY, ConceptQuery, LookupRequest, PARENT_PROPERTY, enumerated, expression, whole,
@@ -32,11 +34,11 @@ use crate::fhir::{CODE_SYSTEM, FhirClient};
 use crate::http::handlers::client;
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
-use crate::view::Part;
 use crate::view::concept::{
     ConceptSheet, ConceptView, FindFilters, FindRow, Mapping, Mode, Node, SystemChoice, name_of,
 };
 use crate::view::listing::{Ask, Window};
+use crate::view::{Failure, Part};
 
 /// How many children or parents one concept names at most.
 pub(crate) const LEVEL: u32 = 100;
@@ -73,14 +75,22 @@ pub(crate) async fn index(
 ) -> Page {
     let fhir = client(&state, &held);
     let version = Preferences::of(&request).fhir_version;
-    let (choices, results, preview) = match choices(&fhir, version).await {
+    let (choices, results, unasked, preview) = match choices(&fhir, version).await {
         Ok((_cards, choices)) => {
-            let results = if ask.q.trim().is_empty() {
+            let found = if ask.q.trim().is_empty() {
                 None
             } else {
-                Some(Part::of(
-                    search(&fhir, version, &ask, &filters, &choices).await,
-                ))
+                Some(search(&fhir, version, &ask, &filters, &choices).await)
+            };
+            let (results, unasked) = match found {
+                None => (None, Vec::new()),
+                Some(Ok(found)) => (
+                    Some(Part::Ready {
+                        value: found.window,
+                    }),
+                    found.unasked,
+                ),
+                Some(Err(error)) => (Some(Part::of(Err(error))), Vec::new()),
             };
             let preview = match filters.previewed() {
                 Some((system, code)) => Some(Part::of(
@@ -88,15 +98,16 @@ pub(crate) async fn index(
                 )),
                 None => None,
             };
-            (Part::Ready { value: choices }, results, preview)
+            (Part::Ready { value: choices }, results, unasked, preview)
         }
-        Err(error) => (Part::of(Err(error)), None, None),
+        Err(error) => (Part::of(Err(error)), None, Vec::new(), None),
     };
     inertia::render(
         "Concepts/Index",
         props! {
             systems => choices,
             results => results,
+            unasked => unasked,
             preview => preview,
             q => ask.q,
             mode => filters.mode,
@@ -115,6 +126,45 @@ fn picked<'a>(choices: &'a [SystemChoice], filters: &FindFilters) -> Vec<&'a Sys
         .collect()
 }
 
+/// What a search found.
+struct Found {
+    /// The concepts, one page of them.
+    window: Window<FindRow>,
+    /// The code systems that could not be asked, so may hold the code.
+    unasked: Vec<Unasked>,
+}
+
+impl From<Window<FindRow>> for Found {
+    fn from(window: Window<FindRow>) -> Self {
+        Self {
+            window,
+            unasked: Vec::new(),
+        }
+    }
+}
+
+/// A code system a search by code got no answer from.
+#[derive(Serialize)]
+struct Unasked {
+    /// The system's name.
+    name: String,
+    /// Why there is no answer.
+    failure: Failure,
+}
+
+/// Whether `error` says that a code system does not hold the code.
+///
+/// A `$lookup` of a code that is not there is refused as `not-found` or
+/// `code-invalid` (<https://hl7.org/fhir/R5/valueset-issue-type.html>); any
+/// other refusal says nothing about the code.
+fn names_no_code(error: &FhirError) -> bool {
+    error.status() == Some(StatusCode::NOT_FOUND)
+        || Failure::of(error)
+            .issues
+            .iter()
+            .any(|issue| matches!(issue.code.as_str(), "not-found" | "code-invalid"))
+}
+
 /// The window of concepts `ask` and `filters` find.
 async fn search(
     fhir: &FhirClient,
@@ -122,7 +172,7 @@ async fn search(
     ask: &Ask,
     filters: &FindFilters,
     choices: &[SystemChoice],
-) -> Result<Window<FindRow>, FhirError> {
+) -> Result<Found, FhirError> {
     let systems = picked(choices, filters);
     let typed = ask.q.trim();
     let includes = match filters.mode {
@@ -138,7 +188,7 @@ async fn search(
             .collect(),
     };
     if includes.is_empty() {
-        return Ok(Window::paged(Vec::new(), ask, 0));
+        return Ok(Found::from(Window::paged(Vec::new(), ask, 0)));
     }
     let words = filters.mode == Mode::Words;
     let query = ConceptQuery {
@@ -163,7 +213,7 @@ async fn search(
         .iter()
         .map(|row| FindRow::of(row, choices, if words { typed } else { "" }))
         .collect();
-    Ok(Window::paged(rows, ask, total))
+    Ok(Found::from(Window::paged(rows, ask, total)))
 }
 
 /// The code `ask.q` names, looked up in each system picked.
@@ -178,9 +228,10 @@ async fn looked_up(
     filters: &FindFilters,
     systems: &[&SystemChoice],
     choices: &[SystemChoice],
-) -> Result<Window<FindRow>, FhirError> {
+) -> Result<Found, FhirError> {
     let code = ask.q.trim();
     let mut rows = Vec::new();
+    let mut unasked = Vec::new();
     for choice in systems {
         let asked = LookupRequest {
             system: choice.url.clone(),
@@ -195,13 +246,20 @@ async fn looked_up(
                     rows.push(row);
                 }
             }
-            // NOTE: a system that does not hold the code refuses its lookup, which
-            // means "not in this system", never a failed search.
-            Err(FhirError::Refused { .. } | FhirError::Status { .. }) => {}
+            Err(error) if names_no_code(&error) => {}
+            Err(error @ (FhirError::Refused { .. } | FhirError::Status { .. })) => {
+                unasked.push(Unasked {
+                    name: choice.name.clone(),
+                    failure: Failure::of(&error),
+                });
+            }
             Err(error) => return Err(error),
         }
     }
-    Ok(Window::of(rows, ask, |_column, _left, _right| None))
+    Ok(Found {
+        window: Window::of(rows, ask, |_column, _left, _right| None),
+        unasked,
+    })
 }
 
 /// The displays of `codes` of `system`, in the order the codes came; a code
@@ -240,7 +298,7 @@ pub(crate) async fn concept(
     fhir: &FhirClient,
     version: FhirVersion,
     (system, system_version): (&str, Option<&str>),
-    code: &str,
+    (code, page): (&str, usize),
     language: Option<&str>,
     choices: &[SystemChoice],
 ) -> Result<ConceptView, FhirError> {
@@ -258,9 +316,12 @@ pub(crate) async fn concept(
         .into_iter()
         .take(level)
         .collect();
-    let children: Vec<String> = read
-        .property_values(CHILD_PROPERTY)
+    let every = read.property_values(CHILD_PROPERTY);
+    view.children_total = Some(every.len());
+    view.children_page = page;
+    let children: Vec<String> = every
         .into_iter()
+        .skip(page.saturating_sub(1).saturating_mul(level))
         .take(level)
         .collect();
     let at = (system, system_version);
@@ -294,7 +355,7 @@ pub(crate) async fn sheet(
     language: Option<&str>,
     choices: &[SystemChoice],
 ) -> Result<ConceptSheet, FhirError> {
-    let concept = concept(fhir, version, (system, None), code, language, choices).await?;
+    let concept = concept(fhir, version, (system, None), (code, 1), language, choices).await?;
     let mappings = Part::of(mappings(fhir, version, system, code).await);
     Ok(ConceptSheet { concept, mappings })
 }
