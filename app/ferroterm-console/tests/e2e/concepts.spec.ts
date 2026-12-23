@@ -107,3 +107,44 @@ test.describe('signed in', () => {
         await capture(page, 'code-system-editor-conflict');
     });
 });
+
+test('a concept with more children than a page holds', async ({ page, request }) => {
+    const id = `e2e-wide-${test.info().project.name}`;
+    const url = `https://ferroterm.eu/fhir/CodeSystem/${id}`;
+    const address = `http://127.0.0.1:18080/r4b/CodeSystem/${id}`;
+    const stored = await request.put(address, {
+        headers: { 'content-type': 'application/fhir+json' },
+        data: {
+            resourceType: 'CodeSystem',
+            id,
+            url,
+            name: 'E2eWide',
+            title: 'Wide example',
+            status: 'draft',
+            content: 'complete',
+            hierarchyMeaning: 'is-a',
+            concept: [
+                {
+                    code: 'top',
+                    display: 'Procedure on the musculoskeletal system or its connective tissue',
+                    concept: Array.from({ length: 120 }, (_, at) => ({
+                        code: `child-${String(at + 1).padStart(3, '0')}`,
+                        display: `Example procedure number ${at + 1}`,
+                    })),
+                },
+            ],
+        },
+    });
+    expect(stored.ok()).toBe(true);
+    await page.goto(`/hierarchy?system=${encodeURIComponent(url)}&code=top`);
+    if (test.info().project.name !== 'phone') {
+        await expect(page.getByRole('list', { name: 'Not in the tree' })).toContainText('100 of the 120 children');
+    }
+    await page.getByRole('tab', { name: 'Children' }).click();
+    await expect(page.getByText('1 to 100 of 120')).toBeVisible();
+    await page.getByRole('link', { name: 'Next', exact: true }).click();
+    await expect(page.getByText('101 to 120 of 120')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Children' })).toHaveAttribute('aria-selected', 'true');
+    await capture(page, 'concept-children');
+    expect((await request.delete(address)).ok()).toBe(true);
+});
