@@ -111,6 +111,17 @@ resources under `crates/fhir-terminology/data/tho/`.
 |---|---|
 | HL7 Terminology (THO) | 7.5.0 sha256 1da3004587602c3f5120061abc2309fef1f96668a477a9964354fa9af6fa6e60 (the `hl7.terminology.r4` package tarball; `ValueSet-Languages.json`, the common languages an expansion of all of BCP 47 returns) |
 
+`scripts/vendor/fhir-published.sh` reads these pins and vendors the published
+resources the console's editors are tested over, under
+`app/ferroterm-console/tests/fixtures/published/`.
+
+| Item | Pin |
+|---|---|
+| hl7.fhir.r4.core (published resources) | 4.0.1 sha256 ebd7731df7d36b5b7d39d5fb6c9d77b44bb7fe5742f1a2e87f164738c3289d44 (the package tarball, CC0 1.0) |
+| hl7.fhir.r4b.core (published resources) | 4.3.0 sha256 56ade6affa774053e8e514d480944568705d93d9252e264888ee224907fe40e7 (the package tarball, CC0 1.0) |
+| hl7.fhir.r5.core (published resources) | 5.0.0 sha256 74b27cd1bfce9e80eaceac431edf230b0945a443564fbf5512f82e5fa50a80d4 (the package tarball, CC0 1.0) |
+| hl7.fhir.r6.core (published resources) | 6.0.0-snapshot1 sha256 c67aad1c83851aa7702f10a210f9e0e2c9fb0a54dcd43fd0826296dc6a175f59 (the package tarball, CC0 1.0) |
+
 ## Usage report contract
 
 | Item | Pin |

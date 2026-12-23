@@ -4,12 +4,15 @@
 //! The `CodeSystem` a save of the code system editor writes, through the
 //! `fhir-types` model of the release that serves it.
 
+use std::collections::BTreeMap;
+
 use super::CODING_SEPARATOR;
+use super::read::lifecycle_of;
 use super::{
-    Concept, Draft, Lifecycle, TYPE_BOOLEAN, TYPE_CODE, TYPE_CODING, TYPE_DATE_TIME, TYPE_DECIMAL,
-    TYPE_INTEGER,
+    Concept, Declared, Draft, Lifecycle, TYPE_BOOLEAN, TYPE_CODE, TYPE_CODING, TYPE_DATE_TIME,
+    TYPE_DECIMAL, TYPE_INTEGER,
 };
-use crate::fhir::release::Rewrites;
+use crate::fhir::release::{Rewrites, kept};
 
 /// One property value as the editor writes it: the `value[x]` type its
 /// declaration names, and the value.
@@ -141,7 +144,10 @@ macro_rules! rewrites_code_system {
             use fhir_types::$module::primitives;
 
             use super::super::read::$module::opened;
-            use super::{Draft, Lifecycle, Rewrites, Typed, coding_of};
+            use super::{
+                BTreeMap, Concept, Declared, Draft, Lifecycle, Rewrites, Typed, coding_of, kept,
+                lifecycle_of,
+            };
 
             /// `text`, or nothing when the reader left it empty.
             ///
@@ -189,129 +195,240 @@ macro_rules! rewrites_code_system {
                 }
             }
 
-            /// The row of `stored` the code `code` names, as the server sent it.
-            ///
-            /// A concept and a property declaration are both identified by their
-            /// code (<https://hl7.org/fhir/R4B/codesystem.html>), so that is what
-            /// an authored row is matched to the stored one by.
-            fn held<T: Clone + Default>(
-                stored: &[T],
-                code: &str,
-                code_of: fn(&T) -> &primitives::Code,
-            ) -> T {
-                stored
-                    .iter()
-                    .find(|row| code_of(row).value.as_deref() == Some(code))
-                    .cloned()
-                    .unwrap_or_default()
+            /// `code`, as the member `held` where that still says it.
+            fn code_kept(held: primitives::Code, code: &str) -> primitives::Code {
+                if held.value.as_deref() == Some(code) {
+                    held
+                } else {
+                    code.into()
+                }
+            }
+
+            /// Every concept of `concepts` by its code, taken apart from the
+            /// ones that stand under it.
+            fn apart(
+                concepts: Vec<CodeSystemConcept>,
+                stored: &mut BTreeMap<String, CodeSystemConcept>,
+            ) {
+                for mut concept in concepts {
+                    let below = std::mem::take(&mut concept.concept);
+                    if let Some(code) = concept.code.value.clone() {
+                        stored.entry(code).or_insert(concept);
+                    }
+                    apart(below, stored);
+                }
+            }
+
+            /// The concepts that stand under `parent` in `rows`, each with
+            /// the ones that stand under it.
+            fn under(
+                parent: &str,
+                rows: &mut BTreeMap<String, Vec<CodeSystemConcept>>,
+            ) -> Vec<CodeSystemConcept> {
+                let mut concepts = rows.remove(parent).unwrap_or_default();
+                for concept in &mut concepts {
+                    let code = concept.code.value.clone().unwrap_or_default();
+                    concept.concept = under(&code, rows);
+                }
+                concepts
+            }
+
+            /// `concept` of `draft` written over `held`, the stored concept of its
+            /// code, and whether that writes its lifecycle; `declared` are the
+            /// properties the stored system declares.
+            fn concept_over(
+                draft: &Draft,
+                concept: &Concept,
+                held: Option<CodeSystemConcept>,
+                declared: &[CodeSystemProperty],
+            ) -> (CodeSystemConcept, bool) {
+                let code = concept.code.trim();
+                let known = held.is_some();
+                let mut written = held.unwrap_or_default();
+                written.code = code_kept(written.code, code);
+                written.display = kept(written.display, |held| &held.value, &concept.display);
+                written.definition =
+                    kept(written.definition, |held| &held.value, &concept.definition);
+                // A designation and a value hold more than the editor
+                // draws, the display of a coding among it, so the ones
+                // that still read as they were opened stay as they are.
+                let opened = opened(&written);
+                if !concept.names(&opened.designations) {
+                    written.designation = concept
+                        .designations
+                        .iter()
+                        .filter(|designation| !designation.value.trim().is_empty())
+                        .map(|designation| CodeSystemConceptDesignation {
+                            language: stated(designation.language.trim()),
+                            r#use: coding_of(designation.usage.trim()).map(coding),
+                            value: designation.value.trim().into(),
+                            ..CodeSystemConceptDesignation::default()
+                        })
+                        .collect();
+                }
+                let retyped = concept.values.iter().any(|valued| {
+                    let code = valued.code.trim();
+                    let held = declared
+                        .iter()
+                        .find(|held| held.code.value.as_deref() == Some(code))
+                        .and_then(|held| held.r#type.value.as_deref());
+                    held.is_some_and(|kind| kind != draft.kind_of(code))
+                });
+                // A lifecycle nobody moved keeps the properties it was read
+                // from, a status the control has no word for among them.
+                let settled = known && lifecycle_of(&opened.values) == concept.lifecycle;
+
+                let owned = Lifecycle::owned();
+                let is_owned = |held: &CodeSystemConceptProperty| {
+                    held.code
+                        .value
+                        .as_deref()
+                        .is_some_and(|code| owned.contains(&code))
+                };
+                let same = concept.holds(&opened.values) && !retyped;
+                let held = std::mem::take(&mut written.property);
+                let property = |(code, typed): (String, Typed)| CodeSystemConceptProperty {
+                    id: None,
+                    extension: Vec::new(),
+                    modifier_extension: Vec::new(),
+                    code: code.into(),
+                    value: value(typed),
+                };
+                written.property = if settled && same {
+                    held
+                } else {
+                    let (life, values): (Vec<_>, Vec<_>) = held.into_iter().partition(is_owned);
+                    let mut next = if settled {
+                        life
+                    } else {
+                        concept
+                            .lifecycle_values()
+                            .into_iter()
+                            .map(property)
+                            .collect()
+                    };
+                    if same {
+                        next.extend(values);
+                    } else {
+                        next.extend(draft.values_of(concept).into_iter().map(property));
+                    }
+                    next
+                };
+                (written, !settled)
+            }
+
+            /// The declarations of `draft` over the `declared` ones: each keeps its
+            /// place, the lifecycle's own as the system wrote them, and the ones
+            /// a written lifecycle still needs (`moved`) go first.
+            fn declarations(
+                declared: Vec<CodeSystemProperty>,
+                draft: &Draft,
+                moved: bool,
+            ) -> Vec<CodeSystemProperty> {
+                let code_of =
+                    |held: &CodeSystemProperty| held.code.value.clone().unwrap_or_default();
+                let known: Vec<String> = declared.iter().map(code_of).collect();
+                let mut next: Vec<CodeSystemProperty> = Lifecycle::declarations()
+                    .into_iter()
+                    .filter(|(code, _, _)| moved && !known.iter().any(|held| held == code))
+                    .map(|(code, uri, kind)| CodeSystemProperty {
+                        code: code.into(),
+                        uri: Some(uri.into()),
+                        r#type: kind.into(),
+                        ..CodeSystemProperty::default()
+                    })
+                    .collect();
+                // A code declared more than once is told apart by its turn.
+                let row_of = |code: &str, turn: usize| {
+                    draft
+                        .properties
+                        .iter()
+                        .filter(|row| row.code.trim() == code)
+                        .nth(turn)
+                };
+                let mut turns: BTreeMap<String, usize> = BTreeMap::new();
+                let over = |mut written: CodeSystemProperty, row: &Declared| {
+                    written.code = code_kept(written.code, row.code.trim());
+                    written.uri = kept(written.uri, |held| &held.value, &row.uri);
+                    written.r#type = code_kept(written.r#type, row.kind.trim());
+                    written.description =
+                        kept(written.description, |held| &held.value, &row.description);
+                    written
+                };
+                for held in declared {
+                    let code = code_of(&held);
+                    if Lifecycle::owned().contains(&code.as_str()) {
+                        next.push(held);
+                    } else {
+                        let turn = turns.entry(code.clone()).or_default();
+                        if let Some(row) = row_of(&code, *turn) {
+                            next.push(over(held, row));
+                        }
+                        *turn = turn.saturating_add(1);
+                    }
+                }
+                let mut written: BTreeMap<&str, usize> = BTreeMap::new();
+                for row in &draft.properties {
+                    let code = row.code.trim();
+                    let turn = written.entry(code).or_default();
+                    let stored = *turn < turns.get(code).copied().unwrap_or_default();
+                    *turn = turn.saturating_add(1);
+                    if !code.is_empty() && !stored {
+                        next.push(over(CodeSystemProperty::default(), row));
+                    }
+                }
+                next
             }
 
             impl Rewrites<Draft> for CodeSystem {
                 fn rewritten(mut self, draft: &Draft) -> Self {
-                    self.id = (!draft.id.is_empty()).then(|| draft.id.clone());
-                    self.url = Some(draft.url.trim().into());
-                    self.version = stated(draft.version.trim());
-                    self.title = stated(draft.title.trim());
-                    self.name = stated(draft.name.trim());
-                    self.status = draft.status.as_str().into();
-                    self.content = draft.content.as_str().into();
-                    self.case_sensitive = Some(primitives::Boolean {
-                        value: Some(draft.case_sensitive),
-                        ..primitives::Boolean::default()
-                    });
+                    let fresh = draft.id.is_empty();
+                    self.id = (!fresh).then(|| draft.id.clone());
+                    self.url = kept(self.url, |held| &held.value, &draft.url);
+                    self.version = kept(self.version, |held| &held.value, &draft.version);
+                    self.title = kept(self.title, |held| &held.value, &draft.title);
+                    self.name = kept(self.name, |held| &held.value, &draft.name);
+                    self.status = code_kept(self.status, &draft.status);
+                    self.content = code_kept(self.content, &draft.content);
+                    self.hierarchy_meaning = kept(
+                        self.hierarchy_meaning,
+                        |held| &held.value,
+                        &draft.hierarchy_meaning,
+                    );
+                    // The form draws a system that does not say whether its codes are case
+                    // sensitive as one whose codes are; only a change states it.
+                    let sensitive = self.case_sensitive.as_ref().and_then(|flag| flag.value);
+                    if fresh || sensitive.unwrap_or(true) != draft.case_sensitive {
+                        self.case_sensitive = Some(primitives::Boolean {
+                            value: Some(draft.case_sensitive),
+                            ..primitives::Boolean::default()
+                        });
+                    }
 
                     let declared = std::mem::take(&mut self.property);
-                    let mut properties: Vec<CodeSystemProperty> = Lifecycle::declarations()
-                        .into_iter()
-                        .map(|(code, uri, kind)| CodeSystemProperty {
-                            code: code.into(),
-                            uri: Some(uri.into()),
-                            r#type: kind.into(),
-                            ..CodeSystemProperty::default()
-                        })
-                        .collect();
-                    for row in &draft.properties {
-                        let code = row.code.trim();
+                    let mut stored = BTreeMap::new();
+                    apart(std::mem::take(&mut self.concept), &mut stored);
+                    let mut moved = fresh;
+                    let mut rows: BTreeMap<String, Vec<CodeSystemConcept>> = BTreeMap::new();
+                    for concept in &draft.concepts {
+                        let code = concept.code.trim();
                         if code.is_empty() {
                             continue;
                         }
-                        let mut written = held(&declared, code, |held| &held.code);
-                        written.code = code.into();
-                        written.uri = stated(row.uri.trim());
-                        written.r#type = row.kind.trim().into();
-                        properties.push(written);
+                        let (written, wrote) =
+                            concept_over(draft, concept, stored.remove(code), &declared);
+                        moved |= wrote;
+                        rows.entry(concept.parent.trim().to_owned())
+                            .or_default()
+                            .push(written);
                     }
-                    self.property = properties;
+                    self.concept = under("", &mut rows);
+                    // A concept whose parent is not here stands at the top, so none is lost.
+                    while let Some(parent) = rows.keys().next().cloned() {
+                        self.concept.extend(under(&parent, &mut rows));
+                    }
 
-                    let stored = std::mem::take(&mut self.concept);
-                    self.concept = draft
-                        .concepts
-                        .iter()
-                        .filter(|concept| !concept.code.trim().is_empty())
-                        .map(|concept| {
-                            // The stored concept of the same code is what this is
-                            // written over, so its own child concepts survive.
-                            let code = concept.code.trim();
-                            let mut written: CodeSystemConcept =
-                                held(&stored, code, |held| &held.code);
-                            written.code = code.into();
-                            written.display = stated(concept.display.trim());
-                            written.definition = stated(concept.definition.trim());
-                            // A designation and a value hold more than the editor
-                            // draws, the display of a coding among it, so the ones
-                            // that still read as they were opened stay as they are.
-                            let opened = opened(&written);
-                            if !concept.names(&opened.designations) {
-                                written.designation = concept
-                                    .designations
-                                    .iter()
-                                    .filter(|designation| !designation.value.trim().is_empty())
-                                    .map(|designation| CodeSystemConceptDesignation {
-                                        language: stated(designation.language.trim()),
-                                        r#use: coding_of(designation.usage.trim()).map(coding),
-                                        value: designation.value.trim().into(),
-                                        ..CodeSystemConceptDesignation::default()
-                                    })
-                                    .collect();
-                            }
-                            let retyped = concept.values.iter().any(|valued| {
-                                let code = valued.code.trim();
-                                let held = declared
-                                    .iter()
-                                    .find(|held| held.code.value.as_deref() == Some(code))
-                                    .and_then(|held| held.r#type.value.as_deref());
-                                held.is_some_and(|kind| kind != draft.kind_of(code))
-                            });
-                            let held = std::mem::take(&mut written.property);
-                            let property =
-                                |(code, typed): (String, Typed)| CodeSystemConceptProperty {
-                                    id: None,
-                                    extension: Vec::new(),
-                                    modifier_extension: Vec::new(),
-                                    code: code.into(),
-                                    value: value(typed),
-                                };
-                            written.property = concept
-                                .lifecycle_values()
-                                .into_iter()
-                                .map(property)
-                                .collect();
-                            if concept.holds(&opened.values) && !retyped {
-                                let owned = Lifecycle::owned();
-                                written.property.extend(held.into_iter().filter(|held| {
-                                    held.code
-                                        .value
-                                        .as_deref()
-                                        .is_none_or(|code| !owned.contains(&code))
-                                }));
-                            } else {
-                                written
-                                    .property
-                                    .extend(draft.values_of(concept).into_iter().map(property));
-                            }
-                            written
-                        })
-                        .collect();
+                    self.property = declarations(declared, draft, moved);
                     self
                 }
             }

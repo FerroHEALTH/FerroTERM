@@ -17,3 +17,6 @@
 pub(crate) mod code_system;
 pub(crate) mod concept_map;
 pub(crate) mod history;
+
+#[cfg(test)]
+mod published;

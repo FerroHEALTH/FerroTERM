@@ -16,7 +16,7 @@
 //! answers that someone saved a newer version first: the reader goes back to
 //! the form with the draft kept and the newer version named.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use axum::extract::{Extension, Query};
 use ferrohealth_session::record::Held;
@@ -64,6 +64,8 @@ pub(crate) struct EditorDraft {
     status: String,
     /// `CodeSystem.content`.
     content: String,
+    /// `CodeSystem.hierarchyMeaning`, empty where it states none.
+    hierarchy_meaning: String,
     /// `CodeSystem.caseSensitive`.
     case_sensitive: bool,
     /// The properties the system declares, the lifecycle's own apart.
@@ -81,6 +83,8 @@ struct PropertyRow {
     /// `property.type`.
     #[serde(rename = "type")]
     kind: String,
+    /// `property.description`.
+    description: String,
 }
 
 /// One concept, as the form draws it.
@@ -93,13 +97,15 @@ struct ConceptRow {
     display: String,
     /// `concept.definition`.
     definition: String,
+    /// The code of the concept it stands under, empty at the top.
+    parent: String,
     /// The lifecycle's `status` code.
     lifecycle: &'static str,
 }
 
 impl EditorDraft {
     /// The form of `draft`.
-    fn of(draft: &Draft) -> Self {
+    pub(crate) fn of(draft: &Draft) -> Self {
         Self {
             id: draft.id.clone(),
             version_id: draft.version_id.clone(),
@@ -109,6 +115,7 @@ impl EditorDraft {
             name: draft.name.clone(),
             status: draft.status.clone(),
             content: draft.content.clone(),
+            hierarchy_meaning: draft.hierarchy_meaning.clone(),
             case_sensitive: draft.case_sensitive,
             properties: draft
                 .properties
@@ -116,6 +123,7 @@ impl EditorDraft {
                 .map(|property| PropertyRow {
                     code: property.code.clone(),
                     kind: property.kind.clone(),
+                    description: property.description.clone(),
                 })
                 .collect(),
             concepts: draft
@@ -125,6 +133,7 @@ impl EditorDraft {
                     code: concept.code.clone(),
                     display: concept.display.clone(),
                     definition: concept.definition.clone(),
+                    parent: concept.parent.clone(),
                     lifecycle: concept.lifecycle.status(),
                 })
                 .collect(),
@@ -162,7 +171,8 @@ pub(crate) async fn edit(
         Part::Ready {
             value: EditorDraft::of(&draft),
         },
-    ))
+    )
+    .with("unfit", draft.unfit()))
 }
 
 /// `GET /code-system/new`: the editor over an empty draft.
@@ -222,6 +232,8 @@ pub(crate) struct CodeSystemInput {
     /// `CodeSystem.content`.
     #[validate(required.message("content"))]
     content: String,
+    /// `CodeSystem.hierarchyMeaning`.
+    hierarchy_meaning: Option<String>,
     /// `CodeSystem.caseSensitive`.
     case_sensitive: bool,
     /// The declared properties.
@@ -241,6 +253,8 @@ pub(crate) struct PropertyInput {
     #[serde(rename = "type")]
     #[validate(required.message("propertyType"))]
     kind: String,
+    /// `property.description`.
+    description: Option<String>,
 }
 
 /// One concept a save posts.
@@ -254,19 +268,39 @@ pub(crate) struct ConceptInput {
     display: Option<String>,
     /// `concept.definition`.
     definition: Option<String>,
+    /// The code of the concept it stands under, none at the top.
+    parent: Option<String>,
     /// The lifecycle's `status` code.
     #[validate(required.message("lifecycle"))]
     lifecycle: String,
 }
 
-/// Refuses a code two concepts of `input` name, since a code system defines
-/// each code once (<https://hl7.org/fhir/R4B/codesystem.html>, csd-1).
-fn once(input: &CodeSystemInput) -> Result<(), InvalidInput> {
+/// Refuses concepts a code system cannot hold: a code two of them name, since
+/// it defines each code once (<https://hl7.org/fhir/R4B/codesystem.html>,
+/// csd-1), a parent none of them is, and a concept that stands under itself.
+pub(crate) fn placed(input: &CodeSystemInput) -> Result<(), InvalidInput> {
     let mut errors = InvalidInput::new();
-    let mut seen = BTreeSet::new();
+    let mut parents: BTreeMap<&str, &str> = BTreeMap::new();
     for (position, concept) in input.concepts.iter().enumerate() {
-        if !seen.insert(concept.code.as_str()) {
+        let parent = concept.parent.as_deref().unwrap_or_default().trim();
+        if parents.insert(concept.code.trim(), parent).is_some() {
             errors.add(format!("concepts.{position}.code"), "twice");
+        }
+    }
+    for (position, concept) in input.concepts.iter().enumerate() {
+        let code = concept.code.trim();
+        let mut above = parents.get(code).copied().unwrap_or_default();
+        if !above.is_empty() && !parents.contains_key(above) {
+            errors.add(format!("concepts.{position}.parent"), "unknown");
+            continue;
+        }
+        let mut steps = 0_usize;
+        while !above.is_empty() && above != code && steps <= parents.len() {
+            above = parents.get(above).copied().unwrap_or_default();
+            steps = steps.saturating_add(1);
+        }
+        if above == code {
+            errors.add(format!("concepts.{position}.parent"), "circle");
         }
     }
     if errors.is_empty() {
@@ -303,7 +337,7 @@ pub(crate) async fn store(
 ) -> laravel::Result<Redirect> {
     let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let input: CodeSystemInput = request.validate().await?;
-    once(&input)?;
+    placed(&input)?;
     match fhir.authored(version, input.url.trim()).await {
         Ok(None) => {}
         Ok(Some(_held)) => invalid!(url => "taken"),
@@ -335,7 +369,7 @@ pub(crate) async fn update(
 ) -> laravel::Result<Redirect> {
     let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let input: CodeSystemInput = request.validate().await?;
-    once(&input)?;
+    placed(&input)?;
     let (Some(id), Some(version_id)) = (input.id.as_deref(), input.version_id.as_deref()) else {
         invalid!(save => "unwritten");
     };
@@ -365,20 +399,28 @@ pub(crate) async fn update(
 /// The draft `input` posts, written over `opened`: a concept or property the
 /// opened version held keeps what the form does not draw, its designations
 /// and values, and a lifecycle that changed takes `today` as its date.
-fn apply(input: CodeSystemInput, opened: &Draft, today: &str) -> Draft {
+pub(crate) fn apply(input: CodeSystemInput, opened: &Draft, today: &str) -> Draft {
     let mut keys = opened.keys;
+    let mut turns = BTreeMap::new();
     let properties = input
         .properties
         .into_iter()
-        .map(|property| Declared {
-            key: keys.next(),
-            uri: opened
+        .map(|property| {
+            // A code declared more than once is told apart by its turn.
+            let turn = turns.entry(property.code.clone()).or_insert(0_usize);
+            let held = opened
                 .properties
                 .iter()
-                .find(|held| held.code == property.code)
-                .map_or_else(String::new, |held| held.uri.clone()),
-            code: property.code,
-            kind: property.kind,
+                .filter(|held| held.code == property.code)
+                .nth(*turn);
+            *turn = turn.saturating_add(1);
+            Declared {
+                key: keys.next(),
+                uri: held.map_or_else(String::new, |held| held.uri.clone()),
+                code: property.code,
+                kind: property.kind,
+                description: property.description.unwrap_or_default(),
+            }
         })
         .collect();
     let concepts = input
@@ -393,6 +435,12 @@ fn apply(input: CodeSystemInput, opened: &Draft, today: &str) -> Draft {
             });
             concept.display = posted.display.unwrap_or_default();
             concept.definition = posted.definition.unwrap_or_default();
+            posted
+                .parent
+                .as_deref()
+                .unwrap_or_default()
+                .trim()
+                .clone_into(&mut concept.parent);
             let on = match held {
                 Some(held) if held.lifecycle.status() == posted.lifecycle => {
                     held.lifecycle.on().to_owned()
@@ -410,6 +458,7 @@ fn apply(input: CodeSystemInput, opened: &Draft, today: &str) -> Draft {
     draft.name = input.name.unwrap_or_default();
     draft.status = input.status;
     draft.content = input.content;
+    draft.hierarchy_meaning = input.hierarchy_meaning.unwrap_or_default();
     draft.case_sensitive = input.case_sensitive;
     draft.properties = properties;
     draft.concepts = concepts;

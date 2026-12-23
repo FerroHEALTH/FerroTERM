@@ -22,6 +22,8 @@ pub(super) struct Opened {
     pub(super) display: String,
     /// `concept.definition`.
     pub(super) definition: String,
+    /// The code of the concept it stands under, empty at the top.
+    pub(super) parent: String,
     /// Each `designation`.
     pub(super) designations: Vec<(String, String, String)>,
     /// Each `property`, its value as the text its control holds.
@@ -43,7 +45,7 @@ pub(super) fn typed_coding(system: Option<&str>, code: Option<&str>) -> String {
 /// The status code leads, because it is the property that names the state;
 /// the dates fill in the one the state carries, and a concept with no status
 /// but a date reads as the state that date implies.
-fn lifecycle_of(values: &[(String, String)]) -> Lifecycle {
+pub(super) fn lifecycle_of(values: &[(String, String)]) -> Lifecycle {
     let text_of = |wanted: &str| {
         values
             .iter()
@@ -76,18 +78,19 @@ fn lifecycle_of(values: &[(String, String)]) -> Lifecycle {
 /// The rows a draft opens on: the declarations and the concepts the
 /// lifecycle does not own, each with a key of its own.
 pub(super) fn rows(
-    declared: Vec<(String, String, String)>,
+    declared: Vec<(String, String, String, String)>,
     concepts: Vec<Opened>,
 ) -> (Vec<Declared>, Vec<Concept>, Keys) {
     let mut keys = Keys::default();
     let properties = declared
         .into_iter()
-        .filter(|(code, _, _)| !Lifecycle::owned().contains(&code.as_str()))
-        .map(|(code, uri, kind)| Declared {
+        .filter(|(code, _, _, _)| !Lifecycle::owned().contains(&code.as_str()))
+        .map(|(code, uri, kind, description)| Declared {
             key: keys.next(),
             code,
             uri,
             kind,
+            description,
         })
         .collect();
     let concepts = concepts
@@ -98,6 +101,7 @@ pub(super) fn rows(
             code: concept.code,
             display: concept.display,
             definition: concept.definition,
+            parent: concept.parent,
             designations: concept
                 .designations
                 .into_iter()
@@ -163,9 +167,24 @@ macro_rules! reads_code_system {
                 }
             }
 
+            /// Every concept of `concepts`, which stand under `parent`, each
+            /// before the ones that stand under it.
+            fn flat(concepts: &[CodeSystemConcept], parent: &str, rows: &mut Vec<Opened>) {
+                for concept in concepts {
+                    let row = Opened {
+                        parent: parent.to_owned(),
+                        ..opened(concept)
+                    };
+                    let code = row.code.clone();
+                    rows.push(row);
+                    flat(&concept.concept, &code, rows);
+                }
+            }
+
             /// One stored concept, as the editor opens it.
             pub(in crate::authoring::code_system) fn opened(concept: &CodeSystemConcept) -> Opened {
                 Opened {
+                    parent: String::new(),
                     code: text(Some(&concept.code.value)),
                     display: text(concept.display.as_ref().map(|display| &display.value)),
                     definition: text(
@@ -215,6 +234,8 @@ macro_rules! reads_code_system {
 
             impl Reads<Draft> for CodeSystem {
                 fn read(&self) -> Draft {
+                    let mut every = Vec::new();
+                    flat(&self.concept, "", &mut every);
                     let (properties, concepts, keys) = rows(
                         self.property
                             .iter()
@@ -223,10 +244,16 @@ macro_rules! reads_code_system {
                                     text(Some(&property.code.value)),
                                     text(property.uri.as_ref().map(|uri| &uri.value)),
                                     text(Some(&property.r#type.value)),
+                                    text(
+                                        property
+                                            .description
+                                            .as_ref()
+                                            .map(|description| &description.value),
+                                    ),
                                 )
                             })
                             .collect(),
-                        self.concept.iter().map(opened).collect(),
+                        every,
                     );
                     Draft {
                         id: self.id.clone().unwrap_or_default(),
@@ -242,6 +269,11 @@ macro_rules! reads_code_system {
                         name: text(self.name.as_ref().map(|name| &name.value)),
                         status: text(Some(&self.status.value)),
                         content: text(Some(&self.content.value)),
+                        hierarchy_meaning: text(
+                            self.hierarchy_meaning
+                                .as_ref()
+                                .map(|meaning| &meaning.value),
+                        ),
                         case_sensitive: self
                             .case_sensitive
                             .as_ref()

@@ -14,6 +14,8 @@
 //! (<https://hl7.org/fhir/R5/http.html#concurrency>); a new one is created
 //! (<https://hl7.org/fhir/R5/http.html#create>).
 
+use std::collections::BTreeMap;
+
 use axum::extract::{Extension, Query};
 use ferrohealth_session::record::Held;
 use laravel::container::Inject;
@@ -150,12 +152,24 @@ pub(crate) async fn edit(
     request: Request,
 ) -> laravel::Result<Page> {
     let (fhir, version) = writer(&state, &held, &operator, ResourceType::ConceptMap, &request)?;
-    let draft = match fhir.map_draft(version, &opened.id).await {
+    let (form, problems) = match fhir.map_draft(version, &opened.id).await {
         Ok(draft) if !draft.managed() => return Err(laravel::abort(409)),
-        Ok(draft) => Ok(MapForm::of(&draft)),
-        Err(error) => Err(error),
+        Ok(draft) => {
+            let form = MapForm::of(&draft);
+            let problems = checked(&form, &draft, version).err();
+            (Ok(form), problems)
+        }
+        Err(error) => (Err(error), None),
     };
-    Ok(editor_page(&fhir, version, Part::of(draft)).await)
+    // What a save would refuse is said before anything is typed.
+    let problems: BTreeMap<String, String> = problems
+        .iter()
+        .flat_map(InvalidInput::errors)
+        .filter_map(|(field, codes)| Some((field.clone(), codes.first()?.clone())))
+        .collect();
+    Ok(editor_page(&fhir, version, Part::of(form))
+        .await
+        .with("problems", problems))
 }
 
 /// The draft `form` posted, checked for what a save of it as `version`

@@ -42,8 +42,15 @@ import { codeSystemEditHref, codeSystemHref } from '@/lib/code-systems';
 import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
-type PropertyRow = { code: string; type: string; saved: boolean };
-type ConceptRow = { code: string; display: string; definition: string; lifecycle: string; saved: boolean };
+type PropertyRow = { code: string; type: string; description: string; saved: boolean };
+type ConceptRow = {
+    code: string;
+    display: string;
+    definition: string;
+    parent: string;
+    lifecycle: string;
+    saved: boolean;
+};
 
 /** The draft as the server opened it (`http::handlers::code_system_editor::EditorDraft`). */
 type Draft = {
@@ -55,15 +62,24 @@ type Draft = {
     name: string;
     status: string;
     content: string;
+    hierarchyMeaning: string;
     caseSensitive: boolean;
     properties: Omit<PropertyRow, 'saved'>[];
     concepts: Omit<ConceptRow, 'saved'>[];
 };
 
-type Props = { url: string; draft: Part<Draft>; lifecycles: string[] };
+/** Why the form cannot carry a code system (`authoring::code_system::Unfit`). */
+type Unfit = { kind: 'twice' | 'spaced'; code: string };
+
+type Props = { url: string; draft: Part<Draft>; lifecycles: string[]; unfit?: Unfit | null };
 
 const STATUSES = ['draft', 'active', 'retired', 'unknown'] as const;
 const CONTENTS = ['not-present', 'example', 'fragment', 'complete', 'supplement'] as const;
+/** The codes of `CodeSystem.hierarchyMeaning`, and a word of the console's own for none. */
+const NO_MEANING = 'none';
+const MEANINGS = [NO_MEANING, 'grouped-by', 'is-a', 'part-of', 'classified-with'] as const;
+/** The list of codes a parent is picked from, one for every row. */
+const CODES = 'concept-codes';
 const PROPERTY_TYPES = ['code', 'Coding', 'string', 'integer', 'boolean', 'dateTime', 'decimal'] as const;
 
 /** The version a save writes: one past the version the draft was opened on, when that is a number. */
@@ -135,6 +151,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
         name: draft.name,
         status: draft.status,
         content: draft.content,
+        hierarchyMeaning: draft.hierarchyMeaning,
         caseSensitive: draft.caseSensitive,
         properties: draft.properties.map((property) => ({ ...property, saved: true })) as PropertyRow[],
         concepts: draft.concepts.map((concept) => ({ ...concept, saved: true })) as ConceptRow[],
@@ -147,11 +164,12 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
         event.preventDefault();
         form.transform((data) => ({
             ...data,
-            properties: data.properties.map(({ code, type }) => ({ code, type })),
-            concepts: data.concepts.map(({ code, display, definition, lifecycle }) => ({
+            properties: data.properties.map(({ code, type, description }) => ({ code, type, description })),
+            concepts: data.concepts.map(({ code, display, definition, parent, lifecycle }) => ({
                 code,
                 display,
                 definition,
+                parent,
                 lifecycle,
             })),
         }));
@@ -240,6 +258,18 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                 onChange={(value) => form.setData('content', value)}
                             />
                         </Field>
+                        <Field>
+                            <FieldLabel htmlFor="hierarchyMeaning">{t.hierarchyMeaning}</FieldLabel>
+                            <CodeSelect
+                                id="hierarchyMeaning"
+                                value={form.data.hierarchyMeaning || NO_MEANING}
+                                codes={MEANINGS}
+                                label={(code) => t.hierarchyMeanings[code] ?? code}
+                                onChange={(value) =>
+                                    form.setData('hierarchyMeaning', value === NO_MEANING ? '' : value)
+                                }
+                            />
+                        </Field>
                         <Field orientation="horizontal">
                             <Switch
                                 id="caseSensitive"
@@ -259,6 +289,15 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
+                    <datalist id={CODES}>
+                        {form.data.concepts
+                            .filter((concept) => concept.code !== '')
+                            .map((concept) => (
+                                <option key={concept.code} value={concept.code}>
+                                    {concept.display}
+                                </option>
+                            ))}
+                    </datalist>
                     <Table>
                         <TableCaption className="sr-only">{t.concepts}</TableCaption>
                         <TableHeader>
@@ -266,6 +305,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                 <TableHead>{t.code}</TableHead>
                                 <TableHead>{t.display}</TableHead>
                                 <TableHead>{t.definition}</TableHead>
+                                <TableHead>{t.parent}</TableHead>
                                 <TableHead>{t.lifecycle}</TableHead>
                                 <TableHead>
                                     <span className="sr-only">{t.remove}</span>
@@ -310,6 +350,24 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                             onChange={(event) => setConcept(index, { definition: event.target.value })}
                                         />
                                     </TableCell>
+                                    <TableCell className="min-w-32">
+                                        <Input
+                                            aria-label={`${t.parent} ${concept.code}`}
+                                            aria-invalid={errors[`concepts.${index}.parent`] ? true : undefined}
+                                            list={CODES}
+                                            placeholder={t.noParent}
+                                            value={concept.parent}
+                                            onChange={(event) => setConcept(index, { parent: event.target.value })}
+                                            className="font-mono"
+                                        />
+                                        {errors[`concepts.${index}.parent`] ? (
+                                            <FieldError>
+                                                {errors[`concepts.${index}.parent`] === 'circle'
+                                                    ? t.parentCircle
+                                                    : t.parentUnknown}
+                                            </FieldError>
+                                        ) : null}
+                                    </TableCell>
                                     <TableCell className="min-w-36">
                                         <CodeSelect
                                             ariaLabel={`${t.lifecycle} ${concept.code}`}
@@ -348,7 +406,14 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                         onClick={() =>
                             form.setData('concepts', [
                                 ...form.data.concepts,
-                                { code: '', display: '', definition: '', lifecycle: 'active', saved: false },
+                                {
+                                    code: '',
+                                    display: '',
+                                    definition: '',
+                                    parent: '',
+                                    lifecycle: 'active',
+                                    saved: false,
+                                },
                             ])
                         }
                     >
@@ -368,6 +433,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                             <TableRow>
                                 <TableHead>{t.code}</TableHead>
                                 <TableHead>{t.type}</TableHead>
+                                <TableHead>{t.propertyDescription}</TableHead>
                                 <TableHead>
                                     <span className="sr-only">{t.removeProperty}</span>
                                 </TableHead>
@@ -393,6 +459,15 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                             codes={PROPERTY_TYPES}
                                             label={(code) => code}
                                             onChange={(value) => setProperty(index, { type: value })}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="min-w-48">
+                                        <Input
+                                            aria-label={`${t.propertyDescription} ${property.code}`}
+                                            value={property.description}
+                                            onChange={(event) =>
+                                                setProperty(index, { description: event.target.value })
+                                            }
                                         />
                                     </TableCell>
                                     <TableCell oneLine>
@@ -424,7 +499,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                         onClick={() =>
                             form.setData('properties', [
                                 ...form.data.properties,
-                                { code: '', type: 'code', saved: false },
+                                { code: '', type: 'code', description: '', saved: false },
                             ])
                         }
                     >
@@ -450,7 +525,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
 }
 
 /** The code system editor page. */
-export default function CodeSystemEdit({ url, draft, lifecycles }: Readonly<Props>) {
+export default function CodeSystemEdit({ url, draft, lifecycles, unfit }: Readonly<Props>) {
     const t = useConsoleMessages().editor;
     const name = draft.state === 'ready' ? draft.value.title || draft.value.name || url : url;
     const title = url === '' ? t.newTitle : t.title(name);
@@ -461,6 +536,12 @@ export default function CodeSystemEdit({ url, draft, lifecycles }: Readonly<Prop
             <PageHeader title={title} description={url === '' ? t.newLine : line} />
             {draft.state === 'failed' ? (
                 <FailureNote failure={draft.failure} />
+            ) : unfit ? (
+                <Alert>
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.unfit}</AlertTitle>
+                    <AlertDescription>{t.unfitLines[unfit.kind]?.(unfit.code)}</AlertDescription>
+                </Alert>
             ) : (
                 <Editor draft={draft.value} lifecycles={lifecycles} />
             )}

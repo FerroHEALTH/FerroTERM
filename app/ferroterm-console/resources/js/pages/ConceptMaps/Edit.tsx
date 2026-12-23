@@ -90,6 +90,8 @@ type Props = {
     valueSets: Offered[];
     statuses: string[];
     spelling: Spelling;
+    /** What a save of the stored map as it is would refuse, by the field it sits on. */
+    problems?: Record<string, string> | null;
 };
 
 const EMPTY_ROW: Row = {
@@ -321,12 +323,22 @@ function Editor({
     valueSets,
     statuses,
     spelling,
-}: Readonly<{ draft: Form; systems: Offered[]; valueSets: Offered[]; statuses: string[]; spelling: Spelling }>) {
+    found,
+}: Readonly<{
+    draft: Form;
+    systems: Offered[];
+    valueSets: Offered[];
+    statuses: string[];
+    spelling: Spelling;
+    found: Record<string, string>;
+}>) {
     const messages = useConsoleMessages();
     const t = messages.mapEditor;
     const statusNames = messages.valueSets.statuses;
     const form = useForm<Form>(draft);
-    const errors = form.errors as Record<string, string | undefined>;
+    // What the stored map needs is marked before anything is typed, on the rows it was found on.
+    const opening = !form.isDirty && Object.keys(form.errors).length === 0;
+    const errors = (opening ? found : form.errors) as Record<string, string | undefined>;
     const conflict = 'conflict' in errors ? (errors.conflict ?? '') : null;
     // A form shows its errors once a field is left or the form is sent, never on the empty form it opens with.
     const [sent, setSent] = useState(false);
@@ -351,6 +363,13 @@ function Editor({
     return (
         <form onSubmit={submit} className="flex flex-col gap-4">
             {conflict === null ? null : <Conflict id={draft.id} version={conflict} />}
+            {opening && Object.keys(found).length > 0 ? (
+                <Alert>
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.needs}</AlertTitle>
+                    <AlertDescription>{t.needsLine}</AlertDescription>
+                </Alert>
+            ) : null}
             {errors.save ? (
                 <Alert variant="destructive">
                     <TriangleAlertIcon aria-hidden="true" />
@@ -492,7 +511,7 @@ function Editor({
 }
 
 /** The concept map editor. */
-export default function Edit({ draft, systems, valueSets, statuses, spelling }: Readonly<Props>) {
+export default function Edit({ draft, systems, valueSets, statuses, spelling, problems }: Readonly<Props>) {
     const t = useConsoleMessages().mapEditor;
     const opened = draft.state === 'ready' ? draft.value : null;
     const stored = opened !== null && opened.id !== '';
@@ -516,6 +535,7 @@ export default function Edit({ draft, systems, valueSets, statuses, spelling }: 
                     valueSets={valueSets}
                     statuses={statuses}
                     spelling={spelling}
+                    found={problems ?? {}}
                 />
             )}
         </>

@@ -20,6 +20,7 @@
     reason = "an authored resource is edited as FHIR JSON before the console writes it"
 )]
 
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::fhir::release::{Release, Rewritable, rewritten};
@@ -194,8 +195,10 @@ impl Lifecycle {
     /// The declarations a code system needs for the lifecycle to be read back.
     ///
     /// A property value means nothing until the system declares the property
-    /// it names (<https://hl7.org/fhir/R4B/codesystem.html>), so every save
-    /// carries these four whatever state the concepts are in.
+    /// it names (<https://hl7.org/fhir/R4B/codesystem.html>), so a save that
+    /// writes a lifecycle carries these four whatever state the concepts are
+    /// in. A stored system whose concepts nobody moved keeps its own
+    /// declarations as they are.
     pub(crate) fn declarations() -> Vec<(&'static str, String, &'static str)> {
         [
             (STATUS, TYPE_CODE),
@@ -221,6 +224,8 @@ pub(crate) struct Declared {
     /// `property.type`, a code of the served version's concept property type
     /// value set.
     pub(crate) kind: String,
+    /// `property.description`.
+    pub(crate) description: String,
 }
 
 /// One designation of a concept.
@@ -258,12 +263,30 @@ pub(crate) struct Concept {
     pub(crate) display: String,
     /// `concept.definition`.
     pub(crate) definition: String,
+    /// The code of the concept this one stands under, empty at the top.
+    pub(crate) parent: String,
     /// Where the concept is in its life.
     pub(crate) lifecycle: Lifecycle,
     /// The designations it carries.
     pub(crate) designations: Vec<Designation>,
     /// The property values it carries, the lifecycle's own apart.
     pub(crate) values: Vec<Valued>,
+}
+
+/// Why the editor cannot carry a code system.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum Unfit {
+    /// Two concepts have the code.
+    Twice {
+        /// The code.
+        code: String,
+    },
+    /// The code is blank, or opens or ends with a space.
+    Spaced {
+        /// The code.
+        code: String,
+    },
 }
 
 /// A local code system as the editor holds it.
@@ -285,11 +308,13 @@ pub(crate) struct Draft {
     pub(crate) status: String,
     /// `CodeSystem.content`.
     pub(crate) content: String,
+    /// `CodeSystem.hierarchyMeaning`, empty where it states none.
+    pub(crate) hierarchy_meaning: String,
     /// `CodeSystem.caseSensitive`.
     pub(crate) case_sensitive: bool,
     /// The properties the system declares, the lifecycle's own apart.
     pub(crate) properties: Vec<Declared>,
-    /// The concepts it defines.
+    /// The concepts it defines, each before the ones that stand under it.
     pub(crate) concepts: Vec<Concept>,
     /// The keys minted for this draft's rows.
     pub(crate) keys: Keys,
@@ -327,6 +352,32 @@ impl Draft {
             case_sensitive: true,
             ..Self::default()
         }
+    }
+
+    /// Why the form cannot carry the concepts of this code system, which the
+    /// page says in place of the form.
+    ///
+    /// The form names a concept by its code. A code two concepts have is one
+    /// the resource does not admit (`csd-1`,
+    /// <https://hl7.org/fhir/R4B/codesystem.html>), and one that is blank or
+    /// opens or ends with a space is no `code`
+    /// (<https://hl7.org/fhir/R4B/datatypes.html#code>).
+    pub(crate) fn unfit(&self) -> Option<Unfit> {
+        let mut seen = std::collections::BTreeSet::new();
+        self.concepts.iter().find_map(|concept| {
+            let code = concept.code.as_str();
+            if code.is_empty() || code.trim() != code {
+                Some(Unfit::Spaced {
+                    code: code.to_owned(),
+                })
+            } else if seen.insert(code) {
+                None
+            } else {
+                Some(Unfit::Twice {
+                    code: code.to_owned(),
+                })
+            }
+        })
     }
 
     /// Whether the server states a version for this resource.
