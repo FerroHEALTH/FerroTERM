@@ -87,7 +87,9 @@ What the overlay sets:
   port.
 - **Addresses.** The server states `https://<host>/r4b` as its own, and the
   console's links and redirects follow the host name. A sign-in comes back to
-  `https://<host>/auth/callback`.
+  `https://<host>/auth/callback`. A sign-out comes back to
+  `https://<host>/signed-out` when `[oidc] post_logout_redirect_uri` names
+  it. Register both at your OpenID Provider.
 - **Forwarded headers.** Caddy replaces the `X-Forwarded-*` headers a client
   sends with its own, and the console believes them from `127.0.0.1` alone.
 - **Cookies.** The console's cookies are `Secure`.

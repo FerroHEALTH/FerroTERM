@@ -42,7 +42,7 @@
 //! client_id = "ferroterm-console"
 //! client_secret_file = "/run/secrets/viewer-client-secret"
 //! redirect_uri = "https://console.example.org/auth/callback"
-//! post_logout_redirect_uri = "https://console.example.org/"
+//! post_logout_redirect_uri = "https://console.example.org/signed-out"
 //! offline_access = true
 //!
 //! [session]

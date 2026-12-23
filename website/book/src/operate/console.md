@@ -225,6 +225,10 @@ service (the outbound TLS table of
 provider, so it works offline. Spans of time are durations such as `"30s"`
 or `"8h"`.
 
+Register both addresses at the provider: `redirect_uri`, where a sign-in comes
+back, and `post_logout_redirect_uri`, where a sign-out does. Without the
+second, a person stays on the provider's page after Log out.
+
 The console accepts an ID Token signed with ML-DSA-44, ML-DSA-65 or
 ML-DSA-87 (RFC 9964) and with the classical RS256 to PS512, ES256, ES384 and
 EdDSA. `[jose] post_quantum_only = true` accepts the three ML-DSA parameter
