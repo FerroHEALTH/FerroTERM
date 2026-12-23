@@ -46,7 +46,8 @@ ECL	IHTSDO/snomed-expression-constraint-language
 FHIR Validator (txTests runner)	hapifhir/org.hl7.fhir.core
 Unicode CLDR	unicode-org/cldr-json
 UCUM	ucum-org/ucum
-jscpd	kucherenko/jscpd"
+jscpd	kucherenko/jscpd
+Caddy	caddyserver/caddy"
 
 # One "matrix label<TAB>upstream repository<TAB>branch" record per line: a
 # corpus pinned by commit, read against the newest commit of its branch.

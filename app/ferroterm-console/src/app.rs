@@ -37,6 +37,7 @@ pub const STATUS: &str = "status";
 pub fn configure(state: ConsoleState) -> ApplicationBuilder {
     let sign_in = state.sign_in().clone();
     let site = state.settings().site.clone();
+    let proxies = state.settings().server.trusted_proxies.clone();
     Application::configure()
         .with_config(|config, _| {
             config.app.cipher = Cipher::Aes256Gcm;
@@ -69,6 +70,9 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
                 sign_in_cookie,
             ]));
             middleware.append(security_headers);
+            // NOTE: RFC 7239 §8.1: a forwarded header is believed only from a proxy the operator
+            // names; it says whether the browser is on https.
+            middleware.trust_proxies(proxies.iter().map(ToString::to_string));
             middleware.web(|web| {
                 web.append(request_line);
                 // A refused form goes back to its own page: `no-referrer` leaves the browser without a

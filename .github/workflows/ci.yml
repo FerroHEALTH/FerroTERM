@@ -797,6 +797,36 @@ jobs:
             app/ferroterm-console/playwright-report
           if-no-files-found: ignore
           retention-days: 14
+      # The Caddy overlay of the quickstart (compose.caddy.yaml), over the
+      # console image built from this checkout and the published server.
+      - name: Install the musl toolchain
+        working-directory: .
+        run: |
+          bash scripts/lib/apt-install.sh musl-tools
+          rustup target add x86_64-unknown-linux-musl
+      - name: Build the static console the image copies
+        working-directory: .
+        run: cargo build --locked -p ferroterm-console --target x86_64-unknown-linux-musl
+      - name: The quickstart over HTTPS
+        working-directory: .
+        env:
+          LANE_DIR: ${{ runner.temp }}/https
+          CONSOLE_BINARY: target/x86_64-unknown-linux-musl/debug/ferroterm-console
+        run: |
+          set -euo pipefail
+          version="$(awk '/^\[workspace\.package\]/{f=1;next} /^\[/{f=0} f && /^version[[:space:]]*=/{gsub(/[" ]/,""); sub(/^version=/,""); print; exit}' Cargo.toml)"
+          if ! docker manifest inspect "ghcr.io/ferrohealth/ferroterm:$version" > /dev/null 2>&1; then
+            echo "::notice::ghcr.io/ferrohealth/ferroterm:$version is not published yet; the HTTPS quickstart runs once release v$version is."
+            exit 0
+          fi
+          bash scripts/quickstart/https.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: https-quickstart
+          path: ${{ runner.temp }}/https/*.log
+          if-no-files-found: ignore
+          retention-days: 14
 
   # A pull request records its user-visible effect as a fragment under
   # changelog.d/, or as an edit of CHANGELOG.md while pull requests opened
@@ -1112,7 +1142,7 @@ jobs:
           set -euo pipefail
           mkdir -p index secrets releases
           : > secrets/console_oidc_client_secret
-          sources="$(docker compose --profile build --profile console --profile proxied config --format json \
+          sources="$(docker compose --profile build --profile console config --format json \
             | jq -r --arg root "$PWD/" '[.services[].volumes[]? | select(.type == "bind") | .source] + [.secrets[]?.file] + [.configs[]?.file // empty] | .[] | ltrimstr($root)')"
           if grep -vE '^(secrets|index|releases)(/|$)' <<< "$sources"; then
             echo "::error::compose.yaml reads the host paths above from the repository; inline them as configs" >&2

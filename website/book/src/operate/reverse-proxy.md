@@ -52,21 +52,74 @@ the server links.
 request, reading the binary's resolved dependency tree and failing when an HTTP
 client reaches it.
 
-## The quickstart, proxied
+## With Docker: the Caddy overlay
 
-`compose.yaml` carries a `proxied` profile: Caddy in front, the server on the
-compose network only.
+Download `compose.caddy.yaml` and `Caddyfile` from the release beside your
+`compose.yaml`, write the console's secret files
+([the console](console.md)), and start both files:
 
-```bash
-FERROTERM_DOMAIN=tx.example.org \
-FERROTERM__FHIR__BASE_URL=https://tx.example.org \
-docker compose --profile proxied up
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml up
 ```
 
-With the default domain (`localhost`) Caddy issues from its own internal CA, so
-the profile works offline; name a real domain and it fetches and renews a
-certificate itself. The server publishes no host port in this profile: the proxy
-reaches it as `ferroterm:8080` inside the network.
+The console is at `https://localhost/` and the FHIR roots are at
+`https://localhost/r4b` and beside it. Caddy signs for localhost with a CA of
+its own, which your browser does not know. Export its certificate to trust
+it:
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml \
+  cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt
+```
+
+For a public name, put these lines in a `.env` file beside the files. Caddy
+then obtains the certificate and renews it. The name has to resolve to the
+machine, and ports 80 and 443 have to be reachable from the internet.
+
+```sh
+FERROTERM_HOST=tx.example.org
+FERROTERM_BIND_HOST=0.0.0.0
+```
+
+What the overlay sets:
+
+- **Ports.** Caddy publishes 80 and 443, and no other service publishes a
+  port.
+- **Addresses.** The server states `https://<host>/r4b` as its own, and the
+  console's links and redirects follow the host name. A sign-in comes back to
+  `https://<host>/auth/callback`.
+- **Forwarded headers.** Caddy replaces the `X-Forwarded-*` headers a client
+  sends with its own, and the console believes them from `127.0.0.1` alone.
+- **Cookies.** The console's cookies are `Secure`.
+- **The log.** Caddy writes no access log and no line of a failed request,
+  because both name an address, and an address can hold a search term.
+
+## The console behind another proxy
+
+The console serves plain HTTP and has no TLS setting of its own. An nginx, a
+load balancer or a Kubernetes ingress in front of it has to:
+
+- end TLS, and send `http` on to `https`;
+- pass the `Host` header on unchanged, because the console refuses a host
+  that is not the one of `APP_URL`;
+- set `X-Forwarded-For` and `X-Forwarded-Proto`, and drop what the client
+  sent under those names;
+- be the only way in, because the hop behind it is plain HTTP and carries
+  session cookies.
+
+Then name the proxy in the console's file, by its address or its network:
+
+```toml
+[server]
+trusted_proxies = ["10.0.0.5"]
+```
+
+The list is empty by default, and a forwarded header from any other address
+is ignored. Without the entry the console takes every request for plain
+`http`, and a refused form does not go back to its own page. Never name a
+network that clients are in: whoever is in the list can claim any address.
+
+Set `APP_URL` to the console's `https` address.
 
 ## The base URL
 

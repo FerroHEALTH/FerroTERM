@@ -41,6 +41,11 @@ else
   note "no app/ferroterm-server/Cargo.toml yet — skipped"
 fi
 
+# --- the Caddy image of the overlay == docs/VERSIONS.md ------------------------
+caddy_pin="$(grep -m1 '^| Caddy |' docs/VERSIONS.md | grep -oE 'caddy:[0-9A-Za-z.-]+@sha256:[0-9a-f]{64}' || true)"
+if [[ -z "$caddy_pin" ]] || ! grep -qF "image: $caddy_pin" compose.caddy.yaml; then
+  bad "compose.caddy.yaml does not run the Caddy image docs/VERSIONS.md pins ('$caddy_pin')"
+fi
 # --- compose.yaml image tag default == root Cargo.toml workspace version --------
 echo "== quickstart image tag (compose.yaml <-> Cargo.toml)"
 if [[ -f compose.yaml ]] && [[ -f Cargo.toml ]]; then

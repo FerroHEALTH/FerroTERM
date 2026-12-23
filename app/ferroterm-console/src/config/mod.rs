@@ -64,6 +64,7 @@ use std::path::Path;
 use ferrohealth_config::loader::{Loaded, Loader};
 use ferrohealth_config::units::Duration;
 use ferrohealth_secret::secret_url::SecretUrl;
+use ferrohealth_server::client_address::TrustedProxy;
 use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::config::session::SessionSection;
 use ferrohealth_smart::config::endpoint::EndpointSection;
@@ -91,6 +92,8 @@ pub fn loader() -> Result<Loader, ferrohealth_config::error::ConfigError> {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    /// `[server]`: the proxies in front of the console.
+    pub server: Server,
     /// `[site]`: the organisation, the reader's profile and the products
     /// the site runs beside FerroTERM.
     pub site: Site,
@@ -103,6 +106,16 @@ pub struct Config {
     pub oidc: Option<OidcSection>,
     /// `[jose]`: whether the sign-in's ID Token verifies with ML-DSA alone.
     pub jose: Jose,
+}
+
+/// `[server]`, what the console knows of the proxy that ends its TLS.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Server {
+    /// The proxies whose `X-Forwarded-*` headers are believed, each an
+    /// address or a CIDR block. Empty, the headers of every request are
+    /// ignored.
+    pub trusted_proxies: Vec<TrustedProxy>,
 }
 
 /// `[site]`, which every page's frame shows. It holds no secret and no
