@@ -1,1 +1,0 @@
-- The code system editor shows every concept of a nested code system with its parent, where it showed the top level alone. A concept can be put under another one; a parent that is not there or makes a circle is refused. `hierarchyMeaning` and the description of a property can be set (#1999).

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23T03:23:46.227015Z",
+  "date": "2026-12-23T05:31:52.563468Z",
   "description": "Serves the FHIR R6 ballot (version 6.0.0-snapshot1). Every behaviour grounded only in the ballot is re-verified against the published specification when it appears, and may change with it.",
   "extension": [
     {
@@ -10,7 +10,7 @@
         },
         {
           "url": "value",
-          "valueCode": "0.7.7"
+          "valueCode": "0.7.8"
         }
       ],
       "url": "http://hl7.org/fhir/uv/application-feature/StructureDefinition/feature"
@@ -356,10 +356,10 @@
   "software": {
     "name": "FerroTERM",
     "releaseDate": "2026-12-23",
-    "version": "0.7.7"
+    "version": "0.7.8"
   },
   "status": "active",
   "title": "FerroTERM terminology server (R6 ballot)",
   "url": "https://ferroterm.eu/fhir/CapabilityStatement/ferroterm-r6",
-  "version": "0.7.7"
+  "version": "0.7.8"
 }
