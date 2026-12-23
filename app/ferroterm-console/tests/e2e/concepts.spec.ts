@@ -95,7 +95,7 @@ test.describe('signed in', () => {
     test('a new code system with its first concept', async ({ page, request }) => {
         const url = `https://ferroterm.eu/fhir/CodeSystem/e2e-made-${test.info().project.name}`;
         await page.goto('/code-systems');
-        await page.getByRole('link', { name: 'New code system' }).click();
+        await page.getByRole('button', { name: 'New code system' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'New code system' })).toBeVisible();
         await page.getByLabel('Name', { exact: true }).fill('Local procedure codes');
         await page.getByLabel('Canonical URL').fill(EDITABLE);
