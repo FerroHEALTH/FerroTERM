@@ -400,7 +400,11 @@ function Editor({
                                 onBlur={() => setUrlLeft(true)}
                                 onChange={(event) => form.setData('url', event.target.value)}
                             />
-                            {urlMissing ? <FieldError>{t.required}</FieldError> : null}
+                            {urlMissing ? (
+                                <FieldError>
+                                    {errors.url === 'taken' ? messages.editor.canonicalTaken : t.required}
+                                </FieldError>
+                            ) : null}
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="status">{t.status}</FieldLabel>

@@ -267,6 +267,9 @@ pub(crate) struct Concept {
     pub(crate) parent: String,
     /// Where the concept is in its life.
     pub(crate) lifecycle: Lifecycle,
+    /// The `status` the concept was read with, where that is none of the four
+    /// states; a lifecycle somebody sets takes its place.
+    pub(crate) own_status: String,
     /// The designations it carries.
     pub(crate) designations: Vec<Designation>,
     /// The property values it carries, the lifecycle's own apart.

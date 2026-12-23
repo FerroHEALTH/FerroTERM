@@ -80,6 +80,8 @@ fn a_nested_code_system_nobody_changed_is_written_as_it_was() {
     for version in FhirVersion::ALL {
         let draft: Draft = version.decode(&nested().to_string()).expect("it reads");
         assert_eq!(400, draft.concepts.len(), "every level is a row");
+        assert_eq!("open", draft.concepts[0].own_status);
+        assert_eq!("", draft.concepts[1].own_status);
         assert_eq!(nested(), body_at(&draft, version), "{version}");
     }
 }

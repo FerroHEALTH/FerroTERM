@@ -246,7 +246,7 @@ export const nl: ConsoleMessages = {
         newTitle: 'Nieuw codestelsel',
         newLine: 'Een eigen codestelsel, opgeslagen op deze server.',
         newNote: 'Eenmaal opgeslagen wordt een concept buiten gebruik gesteld en nooit verwijderd.',
-        canonicalTaken: 'Deze server heeft al een codestelsel met deze URL.',
+        canonicalTaken: 'Deze server heeft er al een met deze URL en zakelijke versie.',
         codeTwice: 'Een ander concept heeft deze code.',
         description: (version: string) => `Een codestelsel dat op deze server is opgeslagen. Versie ${version}.`,
         conflict: (version: string) =>
@@ -276,6 +276,7 @@ export const nl: ConsoleMessages = {
         definition: 'Definitie',
         parent: 'Bovenliggend',
         noParent: 'Geen',
+        ownStatus: (status: string) => `De eigen status, ${status}, blijft behouden.`,
         parentUnknown: 'Geen concept hier heeft deze code.',
         parentCircle: 'Het concept zou onder zichzelf staan.',
         hierarchyMeaning: 'Betekenis van de hiërarchie',

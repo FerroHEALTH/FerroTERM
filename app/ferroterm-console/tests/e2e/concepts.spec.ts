@@ -99,6 +99,7 @@ test.describe('signed in', () => {
         await page.goto(`/code-system/edit?url=${encodeURIComponent(EDITABLE)}`);
         await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
         await expect(page.getByRole('combobox', { name: 'Parent two-below' })).toHaveValue('two');
+        await expect(page.getByText('Its own status, open, is kept.')).toBeVisible();
         await capture(page, 'code-system-editor');
         await page.getByRole('combobox', { name: 'Parent two', exact: true }).fill('two-below');
         await page.getByRole('button', { name: /^Save/ }).click();
@@ -126,7 +127,7 @@ test.describe('signed in', () => {
         await page.getByRole('textbox', { name: 'Code', exact: true }).fill('one');
         await page.getByRole('textbox', { name: 'Display one' }).fill('First procedure');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        await expect(page.getByText('This server has a code system with this URL already.')).toBeVisible();
+        await expect(page.getByText('This server has one with this URL and business version already.')).toBeVisible();
         await expect(page.getByRole('textbox', { name: 'Display one' })).toHaveValue('First procedure');
         await capture(page, 'code-system-new');
         await page.getByLabel('Canonical URL').fill(url);

@@ -238,7 +238,7 @@ export const en = {
         newTitle: 'New code system',
         newLine: 'A code system of your own, stored on this server.',
         newNote: 'Once saved, a concept is retired and never removed.',
-        canonicalTaken: 'This server has a code system with this URL already.',
+        canonicalTaken: 'This server has one with this URL and business version already.',
         codeTwice: 'Another concept has this code.',
         description: (version: string) => `A code system stored on this server. Version ${version}.`,
         conflict: (version: string) =>
@@ -271,6 +271,7 @@ export const en = {
         definition: 'Definition',
         parent: 'Parent',
         noParent: 'None',
+        ownStatus: (status: string) => `Its own status, ${status}, is kept.`,
         parentUnknown: 'No concept here has this code.',
         parentCircle: 'The concept would stand under itself.',
         hierarchyMeaning: 'Hierarchy meaning',

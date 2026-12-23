@@ -202,8 +202,9 @@ function Composer({
     valueSets,
     statuses,
 }: Readonly<{ draft: Form; systems: ComposeSystem[]; valueSets: Offered[]; statuses: string[] }>) {
-    const t = useConsoleMessages().composer;
-    const statusNames = useConsoleMessages().valueSets.statuses;
+    const messages = useConsoleMessages();
+    const t = messages.composer;
+    const statusNames = messages.valueSets.statuses;
     const form = useForm<Form>(draft);
     const errors = form.errors as Record<string, string | undefined>;
     const conflict = 'conflict' in errors ? (errors.conflict ?? '') : null;
@@ -324,7 +325,11 @@ function Composer({
                                         onBlur={() => setUrlLeft(true)}
                                         onChange={(event) => form.setData('url', event.target.value)}
                                     />
-                                    {urlMissing ? <FieldError>{t.required}</FieldError> : null}
+                                    {urlMissing ? (
+                                        <FieldError>
+                                            {errors.url === 'taken' ? messages.editor.canonicalTaken : t.required}
+                                        </FieldError>
+                                    ) : null}
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="status">{t.status}</FieldLabel>

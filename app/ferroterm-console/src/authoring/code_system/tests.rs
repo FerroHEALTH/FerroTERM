@@ -180,6 +180,7 @@ fn drafted() -> Draft {
             display: "Red".to_owned(),
             definition: "The colour red".to_owned(),
             parent: String::new(),
+            own_status: String::new(),
             lifecycle: Lifecycle::Active,
             designations: vec![Designation {
                 key: designation,

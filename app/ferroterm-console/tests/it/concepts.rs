@@ -902,8 +902,8 @@ async fn a_canonical_the_server_holds_and_a_code_named_twice_are_refused() {
     let server = server().await;
     Mock::given(method("POST"))
         .and(path("/r4b/CodeSystem"))
-        .respond_with(ResponseTemplate::new(201))
-        .expect(0)
+        .respond_with(ResponseTemplate::new(409).set_body_json(outcome("duplicate")))
+        .expect(1)
         .mount(&server)
         .await;
     let provider = Provider::start().await;

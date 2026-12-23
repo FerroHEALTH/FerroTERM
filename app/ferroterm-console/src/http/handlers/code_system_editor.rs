@@ -101,6 +101,8 @@ struct ConceptRow {
     parent: String,
     /// The lifecycle's `status` code.
     lifecycle: &'static str,
+    /// The `status` the concept has, where the lifecycle has no word for it.
+    own_status: String,
 }
 
 impl EditorDraft {
@@ -135,6 +137,7 @@ impl EditorDraft {
                     definition: concept.definition.clone(),
                     parent: concept.parent.clone(),
                     lifecycle: concept.lifecycle.status(),
+                    own_status: concept.own_status.clone(),
                 })
                 .collect(),
         }
@@ -338,11 +341,6 @@ pub(crate) async fn store(
     let (fhir, version) = writer(&state, &held, &operator, ResourceType::CodeSystem, &request)?;
     let input: CodeSystemInput = request.validate().await?;
     placed(&input)?;
-    match fhir.authored(version, input.url.trim()).await {
-        Ok(None) => {}
-        Ok(Some(_held)) => invalid!(url => "taken"),
-        Err(error) => return save_refused(&error),
-    }
     let draft = apply(input, &Draft::new(), &laravel::time::today().to_string());
     let Ok(body) = draft.body(version) else {
         invalid!(save => "unwritten");
@@ -359,7 +357,8 @@ pub(crate) async fn store(
 ///
 /// A `403` for a reader whose token cannot change a `CodeSystem`; a refused
 /// save goes back to the form with the draft kept and the refusal named:
-/// `conflict` with the newer version after a `412` or `409`, else `save`
+/// `conflict` with the newer version after a `412`, `url` for a
+/// canonical another resource has, else `save`
 /// with the status the server answered.
 pub(crate) async fn update(
     state: Inject<ConsoleState>,

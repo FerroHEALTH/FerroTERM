@@ -219,7 +219,8 @@ pub(crate) async fn store(
 ///
 /// A `403` for a reader whose token cannot change a `ConceptMap`; a refused
 /// save goes back to the form with the draft kept and the refusal named:
-/// `conflict` with the newer version after a `412` or `409`, else `save`
+/// `conflict` with the newer version after a `412`, `url` for a
+/// canonical another resource has, else `save`
 /// with the status the server answered.
 pub(crate) async fn update(
     state: Inject<ConsoleState>,

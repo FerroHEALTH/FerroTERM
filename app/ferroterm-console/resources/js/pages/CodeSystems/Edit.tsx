@@ -49,6 +49,8 @@ type ConceptRow = {
     definition: string;
     parent: string;
     lifecycle: string;
+    /** The `status` a stored concept has, where the lifecycle has no word for it; empty otherwise. */
+    ownStatus: string;
     saved: boolean;
 };
 
@@ -374,8 +376,13 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                             value={concept.lifecycle}
                                             codes={lifecycles}
                                             label={(code) => t.lifecycles[code] ?? code}
-                                            onChange={(value) => setConcept(index, { lifecycle: value })}
+                                            onChange={(value) => setConcept(index, { lifecycle: value, ownStatus: '' })}
                                         />
+                                        {concept.ownStatus ? (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {t.ownStatus(concept.ownStatus)}
+                                            </p>
+                                        ) : null}
                                     </TableCell>
                                     <TableCell oneLine>
                                         {concept.saved ? null : (
@@ -412,6 +419,7 @@ function Editor({ draft, lifecycles }: Readonly<{ draft: Draft; lifecycles: stri
                                     definition: '',
                                     parent: '',
                                     lifecycle: 'active',
+                                    ownStatus: '',
                                     saved: false,
                                 },
                             ])

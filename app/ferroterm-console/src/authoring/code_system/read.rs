@@ -98,6 +98,14 @@ pub(super) fn rows(
         .map(|concept| Concept {
             key: keys.next(),
             lifecycle: lifecycle_of(&concept.values),
+            own_status: concept
+                .values
+                .iter()
+                .find(|(code, _)| code == STATUS)
+                .map(|(_, status)| status)
+                .filter(|status| Lifecycle::of(status, "").status() != status.as_str())
+                .cloned()
+                .unwrap_or_default(),
             code: concept.code,
             display: concept.display,
             definition: concept.definition,

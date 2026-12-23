@@ -186,12 +186,7 @@ pub(crate) async fn store(
                 .finish()
         ))
         .with(STATUS, "restored")),
-        Err(error)
-            if matches!(
-                error.status(),
-                Some(StatusCode::PRECONDITION_FAILED | StatusCode::CONFLICT)
-            ) =>
-        {
+        Err(error) if error.status() == Some(StatusCode::PRECONDITION_FAILED) => {
             invalid!(conflict => "conflict");
         }
         Err(error) => refused(&error),
