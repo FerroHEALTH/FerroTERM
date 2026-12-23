@@ -6,6 +6,9 @@
 # ACME CA; localhost gets one from Caddy's own CA.
 {
 	admin off
+	persist_config off
+	# The container has no trust store of its own to add the local CA to.
+	skip_install_trust
 	# There is no access log, and Caddy's own log leaves out the lines of a
 	# failed request: they name its address, which can hold a search term.
 	log default {

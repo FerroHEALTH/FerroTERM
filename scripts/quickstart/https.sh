@@ -89,6 +89,7 @@ answers https://localhost/up || fail "the console did not answer over HTTPS ($LA
 stated="$(curl -fsS 'https://localhost/r4b/metadata?mode=terminology' | jq -r '.implementation.url // empty')"
 [[ "$stated" = https://localhost/r4b ]] || fail "the server states its FHIR root as '$stated'"
 echo "https: the console and the FHIR roots answer over HTTPS"
+[[ "$("${compose[@]}" exec -T caddy id -u)" = 65532 ]] || fail "Caddy does not run as an ordinary user"
 
 for closed in 8080 3000; do
   status=0
@@ -102,7 +103,9 @@ echo "https: no plain port is open, and http goes on to https"
 
 # A form the console refuses, sent as a browser on its Preferences page sends it.
 jar="$LANE_DIR/cookies.txt"
-curl -fsS -c "$jar" -D "$LANE_DIR/page.txt" -o /dev/null https://localhost/preferences
+curl -fsS -c "$jar" -D "$LANE_DIR/page.txt" -o "$LANE_DIR/page.html" https://localhost/preferences
+# A page with no content is a 200 too, so the page object says which page it is.
+grep -qF '"component":"Preferences"' "$LANE_DIR/page.html" || fail "the console did not draw its Preferences page"
 grep -i '^set-cookie:' "$LANE_DIR/page.txt" > "$LANE_DIR/set.txt" || fail "the page set no cookie"
 ! grep -viE '; *secure' "$LANE_DIR/set.txt" || fail "a cookie of the console is not Secure"
 back="$(curl -sS -b "$jar" -o /dev/null -w '%{redirect_url}' -X PUT \
