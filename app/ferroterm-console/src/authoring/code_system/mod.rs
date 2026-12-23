@@ -439,4 +439,6 @@ impl Rewritable for Draft {
 }
 
 #[cfg(test)]
+mod round_trip;
+#[cfg(test)]
 mod tests;

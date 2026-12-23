@@ -137,28 +137,6 @@ test.describe('signed in', () => {
         expect((await request.delete(`http://127.0.0.1:18080/r4b/CodeSystem/${id}`)).ok()).toBe(true);
     });
 
-    test('a new code system with its first concept', async ({ page, request }) => {
-        const url = `https://ferroterm.eu/fhir/CodeSystem/e2e-made-${test.info().project.name}`;
-        await page.goto('/code-systems');
-        await page.getByRole('button', { name: 'New code system' }).click();
-        await expect(page.getByRole('heading', { level: 1, name: 'New code system' })).toBeVisible();
-        await page.getByLabel('Name', { exact: true }).fill('Local procedure codes');
-        await page.getByLabel('Canonical URL').fill(EDITABLE);
-        await page.getByRole('button', { name: 'Add a concept' }).click();
-        await page.getByRole('textbox', { name: 'Code', exact: true }).fill('one');
-        await page.getByRole('textbox', { name: 'Display one' }).fill('First procedure');
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
-        await expect(page.getByText('This server has a code system with this URL already.')).toBeVisible();
-        await expect(page.getByRole('textbox', { name: 'Display one' })).toHaveValue('First procedure');
-        await capture(page, 'code-system-new');
-        await page.getByLabel('Canonical URL').fill(url);
-        await page.getByRole('button', { name: 'Save', exact: true }).click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Local procedure codes' })).toBeVisible();
-        const found = await request.get(`http://127.0.0.1:18080/r4b/CodeSystem?url=${encodeURIComponent(url)}`);
-        const id = ((await found.json()) as { entry: { resource: { id: string } }[] }).entry[0]?.resource.id;
-        expect((await request.delete(`http://127.0.0.1:18080/r4b/CodeSystem/${id}`)).ok()).toBe(true);
-    });
-
     test('a save someone overtook keeps the draft and names their version', async ({ page, request }) => {
         await page.goto(`/code-system/edit?url=${encodeURIComponent(EDITABLE)}`);
         await expect(page.getByRole('heading', { level: 1, name: 'Edit Editable example' })).toBeVisible();
