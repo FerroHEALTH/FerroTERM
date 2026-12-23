@@ -316,6 +316,8 @@ jobs:
         run: bash scripts/checks/vex-coverage.sh --self-test
       - name: Install Trivy from its GitHub release, checked by sha256
         run: bash scripts/release/install-trivy.sh "$TRIVY_VERSION" "$RUNNER_TEMP/trivy-bin"
+      - name: Download the vulnerability database and refuse an old one
+        run: bash scripts/release/trivy-db.sh "$RUNNER_TEMP/trivy-db.json"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -323,6 +325,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Scan every image and tarball, every severity, fixed or not
         env:
+          TRIVY_SKIP_DB_UPDATE: "true"
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
           SERVER_DIGEST: ${{ needs.build-image.outputs.digest }}
@@ -369,6 +372,7 @@ jobs:
           set -euo pipefail
           mapfile -t targets < targets.txt
           bash scripts/checks/vex-coverage.sh \
+            --database "$RUNNER_TEMP/trivy-db.json" \
             --record "ferroterm-${TAG}-vulnerability-record.json" "${targets[@]}"
           tar -czf "ferroterm-${TAG}-trivy-reports.tar.gz" reports
       # Kept for a refused run too, so the findings to judge are one download

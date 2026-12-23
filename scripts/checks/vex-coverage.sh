@@ -27,10 +27,12 @@
 #
 # The record (`--record`) is the joined result: each finding with the statement
 # that covers it, or with none. The release attaches it beside the raw reports.
+# `--database` names the file scripts/release/trivy-db.sh wrote, and the record
+# carries it: which vulnerability database the scans read and when it was made.
 #
 # Usage:
-#   scripts/checks/vex-coverage.sh [--record <out.json>] [--vex-dir <dir>] \
-#     <purl>=<trivy-report.json> [...]
+#   scripts/checks/vex-coverage.sh [--record <out.json>] [--database <db.json>] \
+#     [--vex-dir <dir>] <purl>=<trivy-report.json> [...]
 #   scripts/checks/vex-coverage.sh --self-test
 #
 # Exit codes: 0 every finding covered, 1 a finding uncovered, 2 a usage error
@@ -39,23 +41,28 @@ set -euo pipefail
 
 # shellcheck source=scripts/lib/guard-args.sh
 . "$(dirname "$0")/../lib/guard-args.sh"
-readonly GRAMMAR="[--record <out.json>] [--vex-dir <dir>] <purl>=<trivy-report.json>... | --self-test"
-guard_known_flags "$GRAMMAR" "--record --vex-dir --self-test" "$@"
+readonly GRAMMAR="[--record <out.json>] [--database <db.json>] [--vex-dir <dir>] <purl>=<trivy-report.json>... | --self-test"
+guard_known_flags "$GRAMMAR" "--record --database --vex-dir --self-test" "$@"
 
 die() {
   echo "error: $0: $*" >&2
   exit 2
 }
 
-# ── The check ────────────────────────────────────────────────────────────────
+# The check.
 check() {
-  local record="" vex_dir="security/vex"
+  local record="" database="" vex_dir="security/vex"
   local -a targets=()
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
     --record)
       [[ "$#" -ge 2 ]] || guard_usage "$GRAMMAR"
       record="$2"
+      shift 2
+      ;;
+    --database)
+      [[ "$#" -ge 2 ]] || guard_usage "$GRAMMAR"
+      database="$2"
       shift 2
       ;;
     --vex-dir)
@@ -72,6 +79,10 @@ check() {
   done
   [[ "${#targets[@]}" -gt 0 ]] || guard_usage "$GRAMMAR"
   [[ -d "$vex_dir" ]] || die "no VEX directory at $vex_dir"
+  if [[ -n "$database" ]]; then
+    jq -e '(.repository | strings) and (.updated_at | strings)' "$database" >/dev/null 2>&1 \
+      || die "$database does not name a vulnerability database (scripts/release/trivy-db.sh)"
+  fi
 
   local work
   work="$(mktemp -d)"
@@ -132,6 +143,7 @@ check() {
     --slurpfile statements "$work/statements.jsonl" \
     --slurpfile findings "$work/findings.jsonl" \
     --slurpfile targets "$work/targets.jsonl" \
+    --argjson database "$(if [[ -n "$database" ]]; then cat "$database"; else echo null; fi)" \
     --args '
     def judgement:
       (.status == "not_affected" and (.justification != "" or .impact_statement != ""))
@@ -150,6 +162,7 @@ check() {
         } ] as $joined
     | {
         generated_by: "scripts/checks/vex-coverage.sh",
+        vulnerability_database: $database,
         vex_documents: $ARGS.positional,
         targets: $targets,
         findings: ($joined | length),
@@ -180,7 +193,7 @@ check() {
   return 1
 }
 
-# ── The self-test: the detector, proven on synthetic input ───────────────────
+# The self-test: the detector, proven on synthetic input.
 self_test() {
   local tmp
   tmp="$(mktemp -d)"
@@ -294,6 +307,25 @@ JSON
     failed=1
   else
     echo "  self-test: the record carries every finding, covered or not"
+  fi
+
+  # The record names the vulnerability database, and a file that names none is refused.
+  printf '{"repository":"r","updated_at":"2026-01-01T00:00:00Z"}' > "$tmp/db.json"
+  bash "$0" --vex-dir "$tmp/vex" --database "$tmp/db.json" --record "$tmp/record.json" \
+    "pkg:oci/app=$tmp/a.json" >/dev/null 2>&1 || true
+  if ! jq -e '.vulnerability_database.updated_at == "2026-01-01T00:00:00Z"' "$tmp/record.json" >/dev/null 2>&1; then
+    echo "self-test FAILED: the record does not carry the date of the vulnerability database" >&2
+    failed=1
+  else
+    echo "  self-test: the record carries the date of the vulnerability database"
+  fi
+  rc=0
+  bash "$0" --vex-dir "$tmp/vex" --database "$tmp/a.json" "pkg:oci/app=$tmp/a.json" >/dev/null 2>&1 || rc=$?
+  if [[ "$rc" -ne 2 ]]; then
+    echo "self-test FAILED: a file that names no database exited ${rc}, expected 2" >&2
+    failed=1
+  else
+    echo "  self-test: a file that names no database exits 2"
   fi
 
   # An unknown flag is refused by name before any checking.

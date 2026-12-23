@@ -472,6 +472,7 @@ jobs:
           bash scripts/checks/changelog-guard.sh --self-test
           bash scripts/release/changelog.sh --check
           bash scripts/release/milestone.sh --self-test
+          bash scripts/release/trivy-db.sh --self-test
           bash scripts/checks/changelog-security.sh --self-test
           bash scripts/checks/release-notes.sh --self-test
           bash scripts/release/plan.sh --self-test
