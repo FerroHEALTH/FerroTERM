@@ -38,7 +38,7 @@ WORKDIR /app
 # Rust reads APP_*, SERVER_* and LOG_*; the console's own file is the one
 # FERROTERM_CONSOLE_CONFIG names, with FERROTERM_CONSOLE__<SECTION>__<KEY>
 # overrides, and every secret is read from the file its `_file` sibling names.
-ENV APP_ENV=production APP_DEBUG=false SERVER_HOST=0.0.0.0 SERVER_PORT=3000
+ENV APP_ENV=production APP_DEBUG=false LOG_FORMAT=json SERVER_HOST=0.0.0.0 SERVER_PORT=3000
 EXPOSE 3000/tcp
 
 # Numeric on purpose: the kubelet cannot resolve a user name against an image

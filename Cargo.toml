@@ -168,7 +168,7 @@ uuid = { version = "1.26.0", features = ["v4", "v7"] }
 # pinned exactly, since every 0.x minor of the framework breaks its API.
 # The defaults carry Inertia and the minijinja root view; the console has no
 # database. Verified against crates.io on 2026-12-18.
-laravel-rust = { version = "=0.4.0" }
+laravel-rust = { version = "=0.5.0" }
 percent-encoding = "2.3.2"
 # The console tests' signing key, from the crypto library rustls already
 # builds on; a configured secret of the server and the sync service held so

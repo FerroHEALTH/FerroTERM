@@ -229,8 +229,9 @@ same keys:
 
 A chain to a root neither file names goes to the platform's verifier.
 
-The synchronisation service and the console read the same `[telemetry]`
-section from their own files.
+The synchronisation service reads the same `[telemetry]` section from its own
+file. The console has no such section: `LOG_LEVEL` and `LOG_FORMAT` set its
+log, and it exports no traces and no metrics ([the console](console.md)).
 
 ## Authentication
 

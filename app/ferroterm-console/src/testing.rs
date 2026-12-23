@@ -29,7 +29,6 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             ("APP_DEBUG", "false"),
             ("APP_URL", "https://console.example.org"),
             ("INERTIA_SSR", "false"),
-            ("OTEL_SDK_DISABLED", "true"),
             ("SESSION_DRIVER", "memory"),
         ])
         .with_config(|config, _| {

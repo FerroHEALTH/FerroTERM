@@ -22,6 +22,7 @@ mod concepts;
 mod exchange;
 mod history;
 mod id_token_ml_dsa;
+mod log;
 mod logout;
 mod monitoring;
 mod neutrality;

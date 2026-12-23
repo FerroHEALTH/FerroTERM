@@ -152,8 +152,11 @@ $ ferroterm-console healthcheck
 The console is a Laravel for Rust app, so the listener, the key and the log
 are Laravel's environment variables: `SERVER_HOST` and `SERVER_PORT` (the
 image listens on `0.0.0.0:3000`), `APP_URL` (the address readers open),
-`APP_KEY` (the AES-256-GCM key, `base64:` and 32 random bytes), and
-`LOG_LEVEL`. `healthcheck` asks `/up` on `SERVER_PORT` over loopback.
+`APP_KEY` (the AES-256-GCM key, `base64:` and 32 random bytes), `LOG_LEVEL`
+(or `RUST_LOG`; `info` by default) and `LOG_FORMAT` (`json` in the image, `text`
+elsewhere). The log goes to standard output, with one line for each request:
+the method, the route's template, the status, the duration and the request's
+id. No line names a path or a query. `healthcheck` asks `/up` on `SERVER_PORT` over loopback.
 
 The console's own configuration is a TOML file named by
 `FERROTERM_CONSOLE_CONFIG`. Every key can be set from the environment as
