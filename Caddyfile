@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# The proxy of compose.caddy.yaml. It ends TLS for the console and for the
+# FHIR roots of the server. A public host name gets its certificate from an
+# ACME CA; localhost gets one from Caddy's own CA.
+{
+	admin off
+	# There is no access log, and Caddy's own log leaves out the lines of a
+	# failed request: they name its address, which can hold a search term.
+	log default {
+		exclude http.log http.handlers
+	}
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$FERROTERM_HOST:localhost} {
+	header -Server
+	# A browser applies this to every port of a host, so localhost gets none.
+	@public not host localhost
+	header @public Strict-Transport-Security "max-age=31536000"
+
+	# reverse_proxy replaces the X-Forwarded-* headers a client sends with
+	# its own, and the console believes them from 127.0.0.1 alone.
+	@fhir path /r4 /r4/* /r4b /r4b/* /r5 /r5/* /r6 /r6/*
+	handle @fhir {
+		reverse_proxy ferroterm:8080
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

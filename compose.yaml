@@ -23,7 +23,8 @@
 # ahead of the host firewall's own chains, so a port on 0.0.0.0 is reachable
 # even when the firewall says otherwise
 # (https://docs.docker.com/engine/network/packet-filtering-firewalls/). To
-# serve another machine, name the interface, or put a reverse proxy in front:
+# serve another machine, run compose.caddy.yaml on this file, which puts
+# Caddy in front and ends TLS, or name the interface:
 #
 #   FERROTERM_BIND_HOST=0.0.0.0 docker compose up
 #   FERROTERM_PORT=8081 docker compose up
@@ -139,59 +140,6 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # A TLS terminating reverse proxy in front of the server, under its own
-  # profile so `docker compose up` stays the plain quickstart:
-  #
-  #   FERROTERM_DOMAIN=tx.example.org docker compose --profile proxied up
-  #   curl 'https://tx.example.org/r4b/metadata?mode=terminology'
-  #
-  # Caddy fetches and renews the certificate itself and forwards to the server
-  # over the compose network; the server binds no public port in this profile
-  # (it is reachable as `ferroterm:8080` inside the network alone). With the
-  # default domain, `localhost`, Caddy issues from its own internal CA, so the
-  # quickstart works offline; name a real domain and it uses Let's Encrypt.
-  #
-  # FERROTERM__FHIR__BASE_URL is what makes `CapabilityStatement.implementation.url`
-  # correct: the server answers on an address it never sees, so it states the
-  # one clients use. Set it to the same scheme and host as the proxy. With a
-  # SMART issuer configured it is also the token audience the write routes
-  # accept, one FHIR base per served version.
-  #
-  # The proxy is the place for authentication and rate limiting: the server has
-  # neither, and `FERROTERM__FHIR__SECURITY_SERVICES` only declares what you put in
-  # front (`OAuth`, `SMART-on-FHIR`, ...). See the book,
-  # https://ferroterm.eu/book/operate/reverse-proxy.html.
-  proxy:
-    image: docker.io/library/caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
-    profiles: [proxied]
-    restart: unless-stopped
-    command:
-      - caddy
-      - reverse-proxy
-      - --from
-      - ${FERROTERM_DOMAIN:-localhost}
-      - --to
-      - ferroterm:8080
-    ports:
-      - "${FERROTERM_HTTP_PORT:-80}:80"
-      - "${FERROTERM_HTTPS_PORT:-443}:443"
-    volumes:
-      - caddy-data:/data
-      - caddy-config:/config
-    # Started once the server answers GET /health, so the first proxied request
-    # never meets a server still reading its index.
-    depends_on:
-      ferroterm:
-        condition: service_healthy
-    cap_drop:
-      - ALL
-    # Binding 80 and 443 inside the container needs the one capability the
-    # image asks for; everything else stays dropped.
-    cap_add:
-      - NET_BIND_SERVICE
-    security_opt:
-      - no-new-privileges:true
-
   # The FerroTERM Console, its own image, beside the server:
   #
   #   docker compose --profile console up
@@ -260,5 +208,3 @@ secrets:
 
 volumes:
   ferroterm-state:
-  caddy-data:
-  caddy-config:

@@ -202,3 +202,54 @@ async fn a_refused_form_goes_back_to_the_page_the_script_names() {
         answer.status()
     );
 }
+
+/// Where a refused form lands: sent over plain `http` with the headers of a
+/// proxy that ends TLS, to a console that trusts `proxies`.
+async fn refused_form_behind(proxies: &str) -> String {
+    let state = console(
+        None,
+        &format!("[server]\ntrusted_proxies = [\"{proxies}\"]\n"),
+    )
+    .await;
+    let mut refused = chosen();
+    if let Some(choices) = refused.as_object_mut() {
+        choices.insert("density".to_owned(), json!("invented"));
+    }
+    let mut request = put_json("http://console.example.org/preferences", &refused, &[]);
+    for (name, value) in [
+        ("x-inertia", "true"),
+        ("x-forwarded-proto", "https"),
+        ("x-forwarded-for", "203.0.113.7"),
+        ("referer", "https://console.example.org/preferences"),
+    ] {
+        request
+            .headers_mut()
+            .insert(name, HeaderValue::from_static(value));
+    }
+    let answer = send(&state, request).await;
+    answer
+        .headers()
+        .get(LOCATION)
+        .and_then(|back| back.to_str().ok())
+        .expect("a redirect")
+        .to_owned()
+}
+
+// The harness sends every request from 127.0.0.1.
+#[tokio::test]
+async fn a_refused_form_behind_a_trusted_proxy_goes_back_to_its_page_over_https() {
+    assert_eq!(
+        "https://console.example.org/preferences",
+        refused_form_behind("127.0.0.1").await
+    );
+}
+
+// NOTE: RFC 7239 §8.1: a forwarded header anybody can send says nothing about the browser.
+#[tokio::test]
+async fn the_forwarded_headers_of_any_other_sender_are_ignored() {
+    assert_eq!(
+        "http://console.example.org/",
+        refused_form_behind("10.0.0.0/8").await,
+        "the console takes the request as it came, over http"
+    );
+}

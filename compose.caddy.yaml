@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# FerroTERM and its console over HTTPS on one host name, an overlay of
+# compose.yaml. Download it and the Caddyfile beside compose.yaml and run
+#
+#   docker compose -f compose.yaml -f compose.caddy.yaml up
+#
+# Caddy ends TLS and is the only service with a published port, 80 and 443.
+# The console is at https://localhost/ and the FHIR roots are at
+# https://localhost/r4b and beside it. compose.yaml says which secret files
+# the console needs.
+#
+# THE HOST NAME. Put these in a .env file beside the files:
+#
+#   FERROTERM_HOST=tx.example.org
+#   FERROTERM_BIND_HOST=0.0.0.0
+#
+# The name has to resolve to this machine, and ports 80 and 443 have to be
+# reachable from the internet, so that Caddy can obtain the certificate. A
+# sign-in at an OpenID Provider comes back to
+# https://<host>/auth/callback, which FERROTERM_CONSOLE__OIDC__REDIRECT_URI
+# names.
+#
+# ON LOCALHOST, without FERROTERM_HOST, Caddy signs with a CA of its own,
+# which your browser does not know. To trust it, export its certificate:
+#
+#   docker compose -f compose.yaml -f compose.caddy.yaml \
+#     cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt
+
+services:
+  # The console shares Caddy's network namespace, so it listens on 127.0.0.1
+  # alone, and Caddy reaches the server over the compose network.
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: ferroterm-caddy
+    restart: unless-stopped
+    depends_on:
+      ferroterm:
+        condition: service_healthy
+    environment:
+      FERROTERM_HOST: ${FERROTERM_HOST:-localhost}
+    ports:
+      - "${FERROTERM_BIND_HOST:-127.0.0.1}:80:80"
+      - "${FERROTERM_BIND_HOST:-127.0.0.1}:443:443"
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+      - caddy-data:/data
+    tmpfs:
+      - /config
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+  ferroterm:
+    ports: !reset []
+    environment:
+      FERROTERM__FHIR__BASE_URL: https://${FERROTERM_HOST:-localhost}
+
+  console:
+    profiles: !reset []
+    network_mode: service:caddy
+    ports: !reset []
+    environment:
+      APP_URL: https://${FERROTERM_HOST:-localhost}
+      SERVER_HOST: 127.0.0.1
+      FERROTERM_CONSOLE__SERVER__TRUSTED_PROXIES__0: 127.0.0.1
+      FERROTERM_CONSOLE__FERROTERM__PUBLIC_URL: https://${FERROTERM_HOST:-localhost}/
+      FERROTERM_CONSOLE__SESSION__SECURE_COOKIE: "true"
+
+volumes:
+  caddy-data:

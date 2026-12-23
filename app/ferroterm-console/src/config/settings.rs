@@ -17,11 +17,13 @@ use ferrohealth_smart::config::endpoint::EndpointSection;
 use url::Url;
 
 use crate::config::error::Error;
-use crate::config::{Config, Jose, Site};
+use crate::config::{Config, Jose, Server, Site};
 
 /// The resolved configuration.
 #[derive(Debug, Clone)]
 pub struct Settings {
+    /// The proxies in front of the console.
+    pub server: Server,
     /// `[site]` as written, checked.
     pub site: Site,
     /// The terminology server the console is a client of.
@@ -174,6 +176,7 @@ impl Config {
             base_url("site.products.url", &sibling.url)?;
         }
         Ok(Settings {
+            server: self.server.clone(),
             site: self.site.clone(),
             ferroterm: FerrotermSettings {
                 base,

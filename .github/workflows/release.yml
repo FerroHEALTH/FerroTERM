@@ -183,7 +183,9 @@ jobs:
       # The quickstart is one self-contained compose.yaml; its SHA-256 rides
       # beside it in sha256sum form (#1228).
       - name: Checksum the quickstart compose file
-        run: sha256sum compose.yaml > compose.yaml.sha256sum
+        run: |
+          sha256sum compose.yaml > compose.yaml.sha256sum
+          sha256sum compose.caddy.yaml Caddyfile > compose.caddy.yaml.sha256sum
       - name: Create the GitHub release as a draft
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
@@ -199,6 +201,9 @@ jobs:
           files: |
             compose.yaml
             compose.yaml.sha256sum
+            compose.caddy.yaml
+            Caddyfile
+            compose.caddy.yaml.sha256sum
           prerelease: ${{ needs.plan.outputs.is-prerelease }}
 
   # ── build-binaries: the SLSA L3 lane, once per target ───────────────────────
@@ -478,7 +483,7 @@ jobs:
                 || missing="$missing ferroterm-console-${TAG}-${target}${suffix}"
             done
           done
-          for asset in compose.yaml compose.yaml.sha256sum; do
+          for asset in compose.yaml compose.yaml.sha256sum compose.caddy.yaml Caddyfile compose.caddy.yaml.sha256sum; do
             printf '%s\n' "$assets" | grep -Fxq "$asset" || missing="$missing $asset"
           done
           for name in "ferroterm-${TAG}-vulnerability-record.json" "ferroterm-${TAG}-trivy-reports.tar.gz"; do
