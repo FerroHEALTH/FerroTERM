@@ -32,6 +32,8 @@ export const en = {
         settingsPage: 'Settings',
         usage: 'API usage',
         audit: 'Audit trail',
+        preferences: 'Preferences',
+        help: 'Help',
     },
     reader: { signedIn: 'Signed in' },
     notices: {
@@ -1177,7 +1179,7 @@ export const en = {
     audit: {
         title: 'Audit trail',
         description:
-            'Every write, reload, sync run and settings change, as the server and the sync service recorded them.',
+            'The writes, reloads, sync runs and settings changes the server and the sync service recorded. Each keeps its last 1,000 since it started.',
         caption: 'Audit events',
         when: 'When',
         event: 'Event',

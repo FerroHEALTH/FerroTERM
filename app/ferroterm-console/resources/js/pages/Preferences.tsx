@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { languages, useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { everyShortcut } from '@/lib/shortcuts';
-import type { Preferences as Chosen } from '@/types/global';
+import type { FrameProps, Preferences as Chosen } from '@/types/global';
 
 type Props = { preferences: Chosen; fhirVersions: Chosen['fhirVersion'][] };
 
@@ -84,3 +84,5 @@ export default function Preferences({ preferences, fhirVersions }: Readonly<Prop
         </>
     );
 }
+
+Preferences.layout = (): FrameProps => ({ crumbs: [{ nav: 'preferences' }] });

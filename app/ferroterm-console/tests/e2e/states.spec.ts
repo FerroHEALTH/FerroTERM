@@ -34,3 +34,20 @@ test('a page whose service does not answer', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
     await capture(page, 'unavailable');
 });
+
+test('a page that takes long to load is drawn as loading', async ({ page }) => {
+    await page.goto('/');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/operations', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.getByRole('link', { name: 'Run an operation' }).click();
+    await expect(page.locator('output[aria-busy="true"]')).toBeVisible();
+    // The held request keeps the network busy, so the page is photographed without waiting for it.
+    await page.screenshot({ path: `screens/${test.info().project.name}/loading.png`, animations: 'disabled' });
+    release();
+    await expect(page.getByRole('heading', { level: 1, name: 'Operations' })).toBeVisible();
+    await expect(page.locator('output[aria-busy="true"]')).toHaveCount(0);
+});

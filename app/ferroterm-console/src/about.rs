@@ -17,8 +17,8 @@ pub(crate) struct About {
     pub(crate) commit: &'static str,
     /// The build date as `YYYY-MM-DD`, empty when the build named none.
     pub(crate) built: &'static str,
-    /// The changelog's summary of this release, empty when it has none yet.
-    pub(crate) notes: &'static str,
+    /// The changes the changelog lists for this release, none before it has any.
+    pub(crate) notes: &'static [&'static str],
     /// The components the console is built on, with their pinned versions.
     pub(crate) components: &'static [Component],
 }
@@ -62,6 +62,24 @@ mod tests {
                 .iter()
                 .all(|component| !component.version.is_empty()),
             "every component carries its pinned version"
+        );
+    }
+
+    #[test]
+    fn the_build_lists_the_changes_of_its_release() {
+        let changelog = include_str!("../../../CHANGELOG.md");
+        let heading = format!("## [{}]", env!("CARGO_PKG_VERSION"));
+        let entries = changelog
+            .lines()
+            .skip_while(|line| !line.starts_with(&heading))
+            .skip(1)
+            .take_while(|line| !line.starts_with("## "))
+            .filter(|line| line.starts_with("- "))
+            .count();
+        assert_eq!(entries, BUILD.notes.len(), "one note for each entry");
+        assert!(
+            BUILD.notes.iter().all(|note| !note.trim().is_empty()),
+            "every note says something"
         );
     }
 }

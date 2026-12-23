@@ -24,6 +24,7 @@ import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { eventHref, subjectOf, type AuditRow } from '@/lib/audit';
 import { fill } from '@/lib/format';
+import type { FrameProps } from '@/types/global';
 import type { Failure, FhirVersion, Part } from '@/types/view';
 
 /** One code system the server serves (`view::CodeSystemRow`). */
@@ -337,3 +338,5 @@ export default function Overview({
         </>
     );
 }
+
+Overview.layout = (): FrameProps => ({ crumbs: [{ nav: 'overview' }] });

@@ -34,6 +34,8 @@ export const nl: ConsoleMessages = {
         settingsPage: 'Instellingen',
         usage: 'API-gebruik',
         audit: 'Audittrail',
+        preferences: 'Voorkeuren',
+        help: 'Help',
     },
     reader: { signedIn: 'Aangemeld' },
     notices: {
@@ -1206,7 +1208,7 @@ export const nl: ConsoleMessages = {
     audit: {
         title: 'Audittrail',
         description:
-            'Elke schrijfactie, herlading, synchronisatie en instellingswijziging, zoals de server en de synchronisatiedienst ze vastlegden.',
+            'De schrijfacties, herladingen, synchronisaties en instellingswijzigingen die de server en de synchronisatiedienst vastlegden. Elk houdt de laatste 1.000 sinds de start.',
         caption: 'Auditgebeurtenissen',
         when: 'Wanneer',
         event: 'Gebeurtenis',

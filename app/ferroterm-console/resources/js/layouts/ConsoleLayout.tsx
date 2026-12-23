@@ -4,6 +4,7 @@
 import {
     AppShell,
     LinkProvider,
+    TableSkeleton,
     useSessionWatch,
     type CommandSection,
     type LinkProps,
@@ -26,6 +27,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { languages, useConsoleMessages } from '@/lang';
 import { product, siblings } from '@/lib/brand';
+import { useSlowVisit } from '@/lib/loading';
 import { changeLanguage, isSignedIn, signOut } from '@/lib/session';
 import { generalShortcuts, goToKeys } from '@/lib/shortcuts';
 import type { FrameCrumb } from '@/types/global';
@@ -169,6 +171,7 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
     const { reader, session, locale, site, preferences, status } = page.props;
     const t = useConsoleMessages();
     const nav = useNav(page.url);
+    const slow = useSlowVisit();
     const records = useRecords();
     const pages = useCommands(nav);
     const singleKey = preferences?.singleKeyShortcuts ?? true;
@@ -219,7 +222,9 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                 singleKeyShortcuts={singleKey}
                 onNavigate={(href) => router.visit(href)}
             >
-                {children}
+                {/* The page stays mounted while the next one loads, so a visit that fails keeps its fields. */}
+                {slow ? <TableSkeleton /> : null}
+                <div className={slow ? 'hidden' : 'contents'}>{children}</div>
             </AppShell>
         </LinkProvider>
     );

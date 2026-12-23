@@ -36,8 +36,16 @@ type Row = {
 
 type Props = { version: string; codeSystems: Part<Window<Row>>; source: Source[] };
 
+/**
+ * Whether the root of FHIR `version` says how much of each code system it holds: the
+ * TerminologyCapabilities of R4 and R4B has no `codeSystem.content`, which R5 adds.
+ */
+function declaresContent(version: string): boolean {
+    return version !== 'R4' && version !== 'R4B';
+}
+
 /** Every code system the root declares, searched, filtered, sorted and paged by the console. */
-function List({ window, source }: Readonly<{ window: Window<Row>; source: Source[] }>) {
+function List({ version, window, source }: Readonly<{ version: string; window: Window<Row>; source: Source[] }>) {
     const t = useConsoleMessages().codeSystems;
     const format = useFormat();
     const { reader } = usePage().props;
@@ -78,14 +86,20 @@ function List({ window, source }: Readonly<{ window: Window<Row>; source: Source
                 </span>
             ),
         },
-        {
-            id: 'content',
-            meta: { phone: 'hide' },
-            accessorKey: 'content',
-            header: t.content,
-            cell: ({ row }) =>
-                row.original.content ? (t.contents[row.original.content] ?? row.original.content) : t.undeclared,
-        },
+        ...(declaresContent(version)
+            ? [
+                  {
+                      id: 'content',
+                      meta: { phone: 'hide' },
+                      accessorKey: 'content',
+                      header: t.content,
+                      cell: ({ row }: { row: { original: Row } }) =>
+                          row.original.content
+                              ? (t.contents[row.original.content] ?? row.original.content)
+                              : t.undeclared,
+                  } satisfies DataTableColumn<Row>,
+              ]
+            : []),
         {
             id: 'source',
             meta: { oneLine: true, phone: 'under' },
@@ -178,7 +192,7 @@ export default function CodeSystems({ version, codeSystems, source }: Readonly<P
             {codeSystems.state === 'failed' ? (
                 <FailureNote failure={codeSystems.failure} />
             ) : (
-                <List window={codeSystems.value} source={source} />
+                <List version={version} window={codeSystems.value} source={source} />
             )}
         </>
     );

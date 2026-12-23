@@ -28,6 +28,7 @@ test('the preferences page', async ({ page }) => {
 test('the help page states the build and the server', async ({ page }) => {
     await page.goto('/help');
     await expect(page.getByText('laravel-rust')).toBeVisible();
+    await expect(page.getByText('The changelog has no summary of this release yet.')).toHaveCount(0);
     await capture(page, 'help');
 });
 
@@ -78,6 +79,8 @@ test('every script runs by its nonce', async ({ page }) => {
 test('the code systems list', async ({ page }) => {
     await page.goto('/code-systems');
     await expect(page.getByRole('heading', { level: 1, name: 'Code systems' })).toBeVisible();
+    // The TerminologyCapabilities of R4B says nothing about how much of a code system the root holds.
+    await expect(page.getByRole('columnheader', { name: 'Content' })).toHaveCount(0);
     await capture(page, 'code-systems');
 });
 
