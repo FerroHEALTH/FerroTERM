@@ -114,6 +114,7 @@ called and when it was first and last seen.
 **Audit trail** reads `GET /audit` on both admin listeners, the server's and
 the sync service's, and lists their events together, newest first, searched
 and filtered by outcome, event and service (see [The audit trail](audit.md)).
+Each service keeps its last 1,000 events since it started.
 A trail one service cannot answer is that service's failure above the
 other's events. An event's page shows what happened, to what, how it ended,
 who asked and from where, where its audit message is, and the event as JSON

@@ -7,13 +7,19 @@ import { BookOpenIcon, FileUpIcon, PlayIcon } from 'lucide-react';
 
 import { useConsoleMessages } from '@/lang';
 import { everyShortcut } from '@/lib/shortcuts';
+import type { FrameProps } from '@/types/global';
 import type { Part } from '@/types/view';
 
 /** The book every guide links into. */
 const BOOK = 'https://ferroterm.eu/docs/';
 
+/** A release note as plain text: a Markdown link keeps its text, and code and bold lose their marks. */
+function plainNote(note: string): string {
+    return note.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll(/`|\*\*/g, '');
+}
+
 /** This build of the console (`about::About`). */
-type Build = { commit: string; built: string; notes: string; components: { name: string; version: string }[] };
+type Build = { commit: string; built: string; notes: string[]; components: { name: string; version: string }[] };
 
 /** One FHIR root the server mounts (`help::Root`). */
 type Root = { version: string; release: string; url: string; software: Part<string | null> };
@@ -111,7 +117,7 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
                 shortcuts={everyShortcut(t.shortcuts)}
                 release={{
                     version: product.version,
-                    notes: [build.notes || h.noNotes],
+                    notes: build.notes.length > 0 ? build.notes.map(plainNote) : [h.noNotes],
                     allHref: `${BOOK}changelog.html`,
                 }}
                 diagnostic={{
@@ -124,3 +130,5 @@ export default function Help({ build, roots }: Readonly<{ build: Build; roots: R
         </>
     );
 }
+
+Help.layout = (): FrameProps => ({ crumbs: [{ nav: 'help' }] });

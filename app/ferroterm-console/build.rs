@@ -67,7 +67,7 @@ fn main() {
         Err(reason) => format!(
             "compile_error!({reason:?});\n\
              /// The build this script could not read.\n\
-             const ABOUT: About = About {{ commit: \"\", built: \"\", notes: \"\", components: &[] }};\n"
+             const ABOUT: About = About {{ commit: \"\", built: \"\", notes: &[], components: &[] }};\n"
         ),
     };
     let path = Path::new(&out_dir).join("about.rs");
@@ -109,7 +109,10 @@ fn about(root: &Path) -> Result<String, String> {
     };
     let release = std::env::var("CARGO_PKG_VERSION")
         .map_err(|error| format!("cargo sets CARGO_PKG_VERSION: {error}"))?;
-    let notes = summary(&read(root, "CHANGELOG.md")?, &release);
+    let mut notes = String::new();
+    for change in changes(&read(root, "CHANGELOG.md")?, &release) {
+        line(&mut notes, &format!("        {change:?},"));
+    }
     let mut components = String::new();
     for (name, file) in COMPONENTS {
         let version = if file.ends_with("Cargo.lock") {
@@ -128,30 +131,58 @@ fn about(root: &Path) -> Result<String, String> {
          const ABOUT: About = About {{\n\
          \x20   commit: {:?},\n\
          \x20   built: {built:?},\n\
-         \x20   notes: {notes:?},\n\
+         \x20   notes: &[\n{notes}    ],\n\
          \x20   components: &[\n{components}    ],\n\
          }};\n",
         commit.trim()
     ))
 }
 
-/// The summary paragraph under the changelog's heading for `release`, on
-/// one line, or nothing when the changelog has no such heading yet.
-fn summary(changelog: &str, release: &str) -> String {
+/// The changes the changelog lists for `release`, each as the first sentence
+/// of its entry, or none when the changelog has no such heading yet.
+fn changes(changelog: &str, release: &str) -> Vec<String> {
     let heading = format!("## [{release}]");
-    let mut lines = changelog
+    let section = changelog
         .lines()
         .skip_while(|line| !line.starts_with(&heading))
         .skip(1)
-        .skip_while(|line| line.trim().is_empty());
-    let mut paragraph = Vec::new();
-    for line in lines.by_ref() {
-        if line.trim().is_empty() || line.starts_with('#') {
-            break;
+        .take_while(|line| !line.starts_with("## "));
+    let mut entries: Vec<String> = Vec::new();
+    // Whether the lines read belong to the entry above them, which a nested
+    // list, a heading and an empty line end.
+    let mut open = false;
+    for line in section {
+        if let Some(entry) = line.strip_prefix("- ") {
+            entries.push(entry.trim().to_owned());
+            open = true;
+        } else if let Some(rest) = line
+            .strip_prefix("  ")
+            .filter(|rest| open && !rest.trim_start().starts_with("- "))
+            && let Some(entry) = entries.last_mut()
+        {
+            entry.push(' ');
+            entry.push_str(rest.trim());
+        } else {
+            open = false;
         }
-        paragraph.push(line.trim());
     }
-    paragraph.join(" ")
+    entries.iter().map(|entry| first_sentence(entry)).collect()
+}
+
+/// The text of `entry` up to its first full stop before a capital or a code
+/// span, or all of it.
+fn first_sentence(entry: &str) -> String {
+    let end = entry.match_indices(". ").find_map(|(at, stop)| {
+        let after = at.checked_add(stop.len())?;
+        entry
+            .get(after..)?
+            .starts_with(|next: char| next.is_uppercase() || next == '`')
+            .then_some(at)
+    });
+    match end.and_then(|at| entry.get(..=at)) {
+        Some(sentence) => sentence.to_owned(),
+        None => entry.to_owned(),
+    }
 }
 
 /// The version `Cargo.lock` records for the package `name`.
