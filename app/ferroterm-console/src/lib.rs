@@ -39,6 +39,7 @@ mod evidence;
 pub mod fhir;
 mod http;
 mod lang;
+pub mod log;
 mod preferences;
 mod routes;
 #[expect(

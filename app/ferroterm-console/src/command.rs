@@ -99,7 +99,12 @@ fn serve(environment: &Environment) -> Result<ExitCode, Refusal> {
         .block_on(ConsoleState::new(settings))
         .map_err(|error| Refusal::Config(chain(&error)))?;
     drop(runtime);
-    Ok(crate::app::configure(state).run())
+    let application = crate::app::configure(state)
+        .try_create()
+        .map_err(|error| Refusal::Config(chain(&error)))?;
+    let _log = crate::log::start(&application.config().logging)
+        .map_err(|error| Refusal::Config(chain(&error)))?;
+    Ok(application.run())
 }
 
 /// Installs the family TLS provider as the rustls process default, unless one

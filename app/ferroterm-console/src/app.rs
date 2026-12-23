@@ -27,6 +27,7 @@ use laravel::prelude::*;
 
 use crate::http::middleware::handle_inertia_requests::HandleInertiaRequests;
 use crate::http::middleware::security::security_headers;
+use crate::log::request_line;
 use crate::state::{COOKIES, ConsoleState};
 
 /// The session flash key a notice for the next page is kept under.
@@ -69,6 +70,7 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             ]));
             middleware.append(security_headers);
             middleware.web(|web| {
+                web.append(request_line);
                 // A refused form goes back to its own page: `no-referrer` leaves the browser without a
                 // `Referer`, and the last page the session saw can be a page of another tab.
                 web.append(layer(from_fn(console_page::referer)))
