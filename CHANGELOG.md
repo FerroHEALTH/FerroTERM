@@ -18,6 +18,13 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-23
+
+### Fixed
+
+- A form the console refuses goes back to its own page, also with a second tab open. The console answers `Referrer-Policy: no-referrer`, so its script names the page a visit leaves in the `Console-Page` header (`withConsolePage` of `@ferrohealth/ui` 0.34.6), and `ferrohealth-server` 0.17.2 reads it. The console went back to the last page its session saw in any tab (#1980).
+- The operator console is built on `@ferrohealth/ui` 0.34.6, so its tables hold real data: a long name wraps, a date, a count or a badge stays on one line, and the header row stays in view while the page scrolls. A table wider than its place scrolls with its first column in view (#1982).
+
 ## [0.7.5] - 2026-12-22
 
 ### Added
@@ -4075,7 +4082,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...HEAD
+[0.7.6]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.2...v0.7.3
