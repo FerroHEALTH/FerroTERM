@@ -10,7 +10,9 @@ use ferrohealth_session::config::oidc::OidcSection;
 use http::header::{CONTENT_TYPE, COOKIE, IF_MATCH, REFERER};
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
-use wiremock::matchers::{body_string_contains, header, method, path, query_param};
+use wiremock::matchers::{
+    body_partial_json, body_string_contains, header, method, path, query_param,
+};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::provider::{Provider, console, get, location, page_props, send};
@@ -805,4 +807,129 @@ async fn a_code_a_system_calls_invalid_is_no_match() {
     )
     .await;
     assert_eq!(json!([]), props["unasked"], "{props}");
+}
+
+/// The form of a new code system of the canonical `url` with `concepts`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the bodies the page sends are JSON on the wire"
+)]
+fn new_system(url: &str, concepts: &Value) -> Request<Body> {
+    let body = json!({
+        "id": "",
+        "versionId": "",
+        "url": url,
+        "version": "",
+        "title": "Local codes",
+        "name": "LocalCodes",
+        "status": "draft",
+        "content": "complete",
+        "caseSensitive": true,
+        "properties": [],
+        "concepts": concepts,
+    });
+    Request::post("/code-system")
+        .header(CONTENT_TYPE, "application/json")
+        .header("sec-fetch-site", "same-origin")
+        .header("x-inertia", "true")
+        .header(REFERER, "https://console.example.org/code-system/new")
+        .body(Body::from(body.to_string()))
+        .expect("a request")
+}
+
+/// `request` with the session cookie `session`.
+fn signed(mut request: Request<Body>, session: &str) -> Request<Body> {
+    request
+        .headers_mut()
+        .insert(COOKIE, session.parse().expect("a cookie"));
+    request
+}
+
+/// The canonical of a system the server does not hold.
+const LOCAL: &str = "http://example.org/fhir/CodeSystem/local";
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the forms and the answers are JSON on the wire"
+)]
+async fn a_new_code_system_is_created_with_its_concepts() {
+    let server = server().await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/CodeSystem"))
+        .and(query_param("url", LOCAL))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(
+                json!({ "resourceType": "Bundle", "type": "searchset", "total": 0 }),
+            ),
+        )
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/CodeSystem"))
+        .and(body_partial_json(json!({
+            "resourceType": "CodeSystem",
+            "url": LOCAL,
+            "status": "draft",
+            "content": "complete",
+            "concept": [{ "code": "one", "display": "First" }]
+        })))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.cu"]).await;
+    let concepts =
+        json!([{ "code": "one", "display": "First", "definition": "", "lifecycle": "active" }]);
+    let answer = send(&state, signed(new_system(LOCAL, &concepts), &session)).await;
+    assert!(answer.status().is_redirection(), "{}", answer.status());
+    assert!(
+        location(&answer).contains("/code-system?url="),
+        "to the new system: {}",
+        location(&answer)
+    );
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the forms and the answers are JSON on the wire"
+)]
+async fn a_canonical_the_server_holds_and_a_code_named_twice_are_refused() {
+    let server = server().await;
+    Mock::given(method("POST"))
+        .and(path("/r4b/CodeSystem"))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.cu"]).await;
+    let one = json!({ "code": "one", "display": "", "definition": "", "lifecycle": "active" });
+    let answer = send(&state, signed(new_system(ANIMALS, &json!([one])), &session)).await;
+    answer.assert_session_where("errors", |errors: Value| {
+        errors == json!({ "default": { "url": ["taken"] } })
+    });
+    let answer = send(
+        &state,
+        signed(new_system(LOCAL, &json!([one, one])), &session),
+    )
+    .await;
+    answer.assert_session_where("errors", |errors: Value| {
+        errors == json!({ "default": { "concepts.1.code": ["twice"] } })
+    });
+}
+
+#[tokio::test]
+async fn a_reader_who_may_not_edit_code_systems_gets_no_new_form() {
+    let server = server().await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.rs"]).await;
+    let answer = send(&state, get("/code-system/new", &[session])).await;
+    assert_eq!(StatusCode::FORBIDDEN, answer.status());
 }

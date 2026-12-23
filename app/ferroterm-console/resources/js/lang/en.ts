@@ -70,6 +70,7 @@ export const en = {
     codeSystems: {
         title: 'Code systems',
         importRelease: 'Import a release',
+        create: 'New code system',
         description: 'Every code system the {version} root declares.',
         search: 'Search by name or canonical',
         caption: 'Code systems',
@@ -227,6 +228,11 @@ export const en = {
     },
     editor: {
         title: (name: string) => `Edit ${name}`,
+        newTitle: 'New code system',
+        newLine: 'A code system of your own, stored on this server.',
+        newNote: 'Once saved, a concept is retired and never removed.',
+        canonicalTaken: 'This server has a code system with this URL already.',
+        codeTwice: 'Another concept has this code.',
         description: (version: string) => `A code system stored on this server. Version ${version}.`,
         conflict: (version: string) =>
             version

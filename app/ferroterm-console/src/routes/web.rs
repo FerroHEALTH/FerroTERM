@@ -68,7 +68,9 @@ pub(crate) fn routes(route: &mut Router) {
     route
         .middleware(Authenticate::via::<ConsoleSession>())
         .group(|route| {
+            route.get("/code-system/new", code_system_editor::create);
             route.get("/code-system/edit", code_system_editor::edit);
+            route.post("/code-system", code_system_editor::store);
             route.put("/code-system", code_system_editor::update);
             route.get("/value-set/new", value_set_editor::create);
             route.get("/value-set/edit", value_set_editor::edit);

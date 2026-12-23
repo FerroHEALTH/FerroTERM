@@ -72,6 +72,7 @@ export const nl: ConsoleMessages = {
     codeSystems: {
         title: 'Codestelsels',
         importRelease: 'Release importeren',
+        create: 'Nieuw codestelsel',
         description: 'Elk codestelsel dat de {version}-root declareert.',
         search: 'Zoek op naam of canonical',
         caption: 'Codestelsels',
@@ -235,6 +236,11 @@ export const nl: ConsoleMessages = {
     },
     editor: {
         title: (name: string) => `${name} bewerken`,
+        newTitle: 'Nieuw codestelsel',
+        newLine: 'Een eigen codestelsel, opgeslagen op deze server.',
+        newNote: 'Eenmaal opgeslagen wordt een concept buiten gebruik gesteld en nooit verwijderd.',
+        canonicalTaken: 'Deze server heeft al een codestelsel met deze URL.',
+        codeTwice: 'Een ander concept heeft deze code.',
         description: (version: string) => `Een codestelsel dat op deze server is opgeslagen. Versie ${version}.`,
         conflict: (version: string) =>
             version
