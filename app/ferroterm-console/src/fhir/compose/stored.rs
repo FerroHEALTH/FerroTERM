@@ -95,27 +95,28 @@ impl StoredValueSet {
             next_key: 0,
             base: resource.clone(),
         };
+        let mut places = [0_usize, 0];
         for set in &self.clauses {
             let key = draft.add_clause(set.included);
+            let [includes, excludes] = &mut places;
+            let place = if set.included { includes } else { excludes };
+            if let Some(clause) = draft.clause_mut(key) {
+                clause.stored = Some(*place);
+            }
+            *place = place.saturating_add(1);
             for canonical in &set.value_sets {
                 draft.add_value_set(key, canonical);
             }
-            for (code, display) in &set.concepts {
-                draft.add_concept(key, code, display.as_deref().unwrap_or_default());
-                if let Some(display) = display.clone()
-                    && let Some(row) = draft
-                        .clause_mut(key)
-                        .and_then(|clause| clause.concepts.last_mut())
-                {
-                    row.display = display;
-                }
+            for (at, (code, display)) in set.concepts.iter().enumerate() {
+                draft.add_stored_concept(key, at, code, display.as_deref().unwrap_or_default());
             }
-            for (property, op, value) in &set.filters {
+            for (at, (property, op, value)) in set.filters.iter().enumerate() {
                 draft.add_filter(key, property, op);
                 if let Some(row) = draft
                     .clause_mut(key)
                     .and_then(|clause| clause.filters.last_mut())
                 {
+                    row.stored = Some(at);
                     row.value.clone_from(value);
                 }
             }

@@ -13,9 +13,9 @@
 //! R6 ballot carries the same four. Each difference is a parameter of the
 //! macro below, so each release's map is read and written in its own elements.
 
-use super::{MapDraft, MapElement, MapGroup, MapTarget, split_canonical, systemless};
+use super::{MapDraft, MapElement, MapGroup, MapTarget, split_canonical};
 use crate::authoring::code_system::Keys;
-use crate::fhir::release::{Reads, Rewrites, document};
+use crate::fhir::release::{Reads, Rewrites, document, kept};
 use crate::fhir::searchset::Found;
 
 /// The text of an optional primitive, empty where it states none.
@@ -33,42 +33,52 @@ fn stated<T: From<String>>(text: &str) -> Option<T> {
     (!text.is_empty()).then(|| T::from(text.to_owned()))
 }
 
-/// The row of `stored` whose code is `code`, as the server sent it.
-fn held<T: Clone + Default>(stored: &[T], code: &str, code_of: fn(&T) -> Option<&str>) -> T {
-    stored
-        .iter()
-        .find(|row| code_of(row) == Some(code))
+/// The row at `at` of `stored`, as the server sent it, or an empty one for a
+/// row the reader added.
+fn held<T: Clone + Default>(stored: &[T], at: Option<usize>) -> T {
+    at.and_then(|at| stored.get(at))
         .cloned()
         .unwrap_or_default()
 }
 
-/// One stored group as the editor opens it, its systems split from the
-/// versions beside them or inside their canonicals.
+/// A system and the version beside it or inside its canonical.
 ///
 /// A version stated beside the system wins over one inside the canonical:
 /// only one of the two is ever present on a given version, and the element
 /// is the version's own spelling.
+fn apart((system, beside): &(String, String)) -> (String, String) {
+    let (system, inside) = split_canonical(system);
+    let version = if beside.is_empty() {
+        inside
+    } else {
+        beside.clone()
+    };
+    (system, version)
+}
+
+/// Whether a group still names the system and version `held` was drawn as.
+fn same_system(held: &(String, String), system: &str, version: &str) -> bool {
+    let (held_system, held_version) = apart(held);
+    held_system.trim() == system.trim() && held_version.trim() == version.trim()
+}
+
+/// The stored group at `at` as the editor opens it, from its source and its
+/// target system, each with the version beside it.
 fn opened_group(
-    (source, source_version): (&str, &str),
-    (target, target_version): (&str, &str),
+    at: usize,
+    (source, target): &((String, String), (String, String)),
     elements: Vec<MapElement>,
     keys: &mut Keys,
 ) -> MapGroup {
-    let (source, inside_source) = split_canonical(source);
-    let (target, inside_target) = split_canonical(target);
-    let beside = |held: &str, inside: String| {
-        if held.is_empty() {
-            inside
-        } else {
-            held.to_owned()
-        }
-    };
+    let (source, source_version) = apart(source);
+    let (target, target_version) = apart(target);
     MapGroup {
+        stored: Some(at),
         key: keys.next(),
         source,
-        source_version: beside(source_version, inside_source),
+        source_version,
         target,
-        target_version: beside(target_version, inside_target),
+        target_version,
         elements,
     }
 }
@@ -85,7 +95,7 @@ macro_rules! concept_map {
 
             use super::{
                 Found, Keys, MapDraft, MapElement, MapTarget, Reads, Rewrites, document, held,
-                opened_group, stated, systemless, text,
+                kept, opened_group, same_system, stated, text,
             };
 
             /// The text of a `Code`.
@@ -99,8 +109,13 @@ macro_rules! concept_map {
             }
 
             /// One stored target, as the editor opens it.
-            fn opened_target(target: &ConceptMapGroupElementTarget, keys: &mut Keys) -> MapTarget {
+            fn opened_target(
+                at: (usize, usize),
+                target: &ConceptMapGroupElementTarget,
+                keys: &mut Keys,
+            ) -> MapTarget {
                 MapTarget {
+                    stored: Some(at),
                     key: keys.next(),
                     code: code_text(target.code.as_ref()),
                     display: string_text(target.display.as_ref()),
@@ -110,8 +125,13 @@ macro_rules! concept_map {
             }
 
             /// One stored element, as the editor opens it.
-            fn opened_element(element: &ConceptMapGroupElement, keys: &mut Keys) -> MapElement {
+            fn opened_element(
+                at: usize,
+                element: &ConceptMapGroupElement,
+                keys: &mut Keys,
+            ) -> MapElement {
                 MapElement {
+                    stored: Some(at),
                     key: keys.next(),
                     code: code_text(element.code.as_ref()),
                     display: string_text(element.display.as_ref()),
@@ -119,7 +139,8 @@ macro_rules! concept_map {
                     targets: element
                         .target
                         .iter()
-                        .map(|target| opened_target(target, keys))
+                        .enumerate()
+                        .map(|(place, target)| opened_target((at, place), target, keys))
                         .collect(),
                 }
             }
@@ -130,19 +151,16 @@ macro_rules! concept_map {
                     let groups = self
                         .group
                         .iter()
-                        .map(|group| {
+                        .enumerate()
+                        .map(|(at, group)| {
                             let elements = group
                                 .element
                                 .iter()
-                                .map(|element| opened_element(element, &mut keys))
+                                .enumerate()
+                                .map(|(place, element)| opened_element(place, element, &mut keys))
                                 .collect();
                             let (source, target) = $group!(read, group);
-                            opened_group(
-                                (&source.0, &source.1),
-                                (&target.0, &target.1),
-                                elements,
-                                &mut keys,
-                            )
+                            opened_group(at, &(source, target), elements, &mut keys)
                         })
                         .collect();
                     let (source_scope, target_scope) = $scope!(read, $module, self);
@@ -168,35 +186,37 @@ macro_rules! concept_map {
 
             crate::fhir::searchset::carries!($module, ConceptMap, MapDraft);
 
-            /// One target, written over the stored one of the same code.
+            /// One target, written over the stored one it was opened from.
             fn written_target(
-                stored: &[ConceptMapGroupElementTarget],
+                stored: &[ConceptMapGroupElement],
                 target: &MapTarget,
             ) -> ConceptMapGroupElementTarget {
-                let code = target.code.trim();
-                let mut written = held(stored, code, |held| {
-                    held.code.as_ref().and_then(|code| code.value.as_deref())
-                });
-                written.code = Some(code.into());
-                written.display = stated(target.display.trim());
-                written.$relationship = target.relationship.trim().into();
-                written.comment = stated(target.comment.trim());
+                let mut written = target
+                    .stored
+                    .and_then(|(element, place)| stored.get(element)?.target.get(place))
+                    .cloned()
+                    .unwrap_or_default();
+                written.code = kept(written.code, |code| &code.value, &target.code);
+                written.display = kept(written.display, |text| &text.value, &target.display);
+                written.$relationship = kept(
+                    Some(written.$relationship),
+                    |code| &code.value,
+                    &target.relationship,
+                )
+                .unwrap_or_default();
+                written.comment = kept(written.comment, |text| &text.value, &target.comment);
                 written
             }
 
-            /// One element, written over the stored one of the same code.
+            /// One element, written over the stored one it was opened from.
             fn written_element(
                 stored: &[ConceptMapGroupElement],
                 element: &MapElement,
             ) -> ConceptMapGroupElement {
-                let code = element.code.trim();
-                let mut written = held(stored, code, |held| {
-                    held.code.as_ref().and_then(|code| code.value.as_deref())
-                });
-                written.code = Some(code.into());
-                written.display = stated(element.display.trim());
+                let mut written = held(stored, element.stored);
+                written.code = kept(written.code, |code| &code.value, &element.code);
+                written.display = kept(written.display, |text| &text.value, &element.display);
                 let unmapped = $no_map!(write, &mut written, element.no_map);
-                let targets = std::mem::take(&mut written.target);
                 // `noMap` says the code maps to nothing, so a target beside it
                 // would say both things at once; `problems` refuses the draft
                 // before a save reaches here, and this keeps the map honest.
@@ -206,8 +226,8 @@ macro_rules! concept_map {
                     element
                         .targets
                         .iter()
-                        .filter(|target| !target.code.trim().is_empty())
-                        .map(|target| written_target(&targets, target))
+                        .filter(|target| target.stated())
+                        .map(|target| written_target(stored, target))
                         .collect()
                 };
                 written
@@ -216,11 +236,12 @@ macro_rules! concept_map {
             impl Rewrites<MapDraft> for ConceptMap {
                 fn rewritten(mut self, draft: &MapDraft) -> Self {
                     self.id = (!draft.id.is_empty()).then(|| draft.id.clone());
-                    self.url = Some(draft.url.trim().into());
-                    self.version = stated(draft.version.trim());
-                    self.title = stated(draft.title.trim());
-                    self.name = stated(draft.name.trim());
-                    self.status = draft.status.as_str().into();
+                    self.url = kept(self.url, |url| &url.value, &draft.url);
+                    self.version = kept(self.version, |text| &text.value, &draft.version);
+                    self.title = kept(self.title, |text| &text.value, &draft.title);
+                    self.name = kept(self.name, |text| &text.value, &draft.name);
+                    self.status = kept(Some(self.status), |code| &code.value, &draft.status)
+                        .unwrap_or_default();
                     $scope!(write, $module, self, draft);
                     let stored = std::mem::take(&mut self.group);
                     self.group = draft
@@ -230,23 +251,21 @@ macro_rules! concept_map {
                             !group.source.trim().is_empty() && !group.target.trim().is_empty()
                         })
                         .map(|group| {
-                            let source = group.source.trim();
-                            let target = group.target.trim();
-                            let mut written: ConceptMapGroup = stored
-                                .iter()
-                                .find(|held| {
-                                    let (held_source, held_target) = $group!(read, held);
-                                    systemless(&held_source.0) == source
-                                        && systemless(&held_target.0) == target
-                                })
-                                .cloned()
-                                .unwrap_or_default();
-                            $group!(write, &mut written, group);
+                            let mut written: ConceptMapGroup = held(&stored, group.stored);
+                            let (source, target) = $group!(read, &written);
+                            if !same_system(&source, &group.source, &group.source_version) {
+                                $group!(write_source, &mut written, group);
+                            }
+                            if !same_system(&target, &group.target, &group.target_version) {
+                                $group!(write_target, &mut written, group);
+                            }
                             let elements = std::mem::take(&mut written.element);
                             written.element = group
                                 .elements
                                 .iter()
-                                .filter(|element| !element.code.trim().is_empty())
+                                .filter(|element| {
+                                    !element.code.trim().is_empty() || element.stored.is_some()
+                                })
                                 .map(|element| written_element(&elements, element))
                                 .collect();
                             written
@@ -282,8 +301,13 @@ macro_rules! r4_scope {
     }};
     (write, $module:ident, $map:expr, $draft:expr) => {{
         use fhir_types::$module::concept_map::{ConceptMapSource, ConceptMapTarget};
-        $map.source = stated($draft.source_scope.trim()).map(ConceptMapSource::Canonical);
-        $map.target = stated($draft.target_scope.trim()).map(ConceptMapTarget::Canonical);
+        let (source, target) = r4_scope!(read, $module, $map);
+        if source.trim() != $draft.source_scope.trim() {
+            $map.source = stated($draft.source_scope.trim()).map(ConceptMapSource::Canonical);
+        }
+        if target.trim() != $draft.target_scope.trim() {
+            $map.target = stated($draft.target_scope.trim()).map(ConceptMapTarget::Canonical);
+        }
     }};
 }
 
@@ -310,10 +334,15 @@ macro_rules! r5_scope {
     }};
     (write, $module:ident, $map:expr, $draft:expr) => {{
         use fhir_types::$module::concept_map::{ConceptMapSourceScope, ConceptMapTargetScope};
-        $map.source_scope =
-            stated($draft.source_scope.trim()).map(ConceptMapSourceScope::Canonical);
-        $map.target_scope =
-            stated($draft.target_scope.trim()).map(ConceptMapTargetScope::Canonical);
+        let (source, target) = r5_scope!(read, $module, $map);
+        if source.trim() != $draft.source_scope.trim() {
+            $map.source_scope =
+                stated($draft.source_scope.trim()).map(ConceptMapSourceScope::Canonical);
+        }
+        if target.trim() != $draft.target_scope.trim() {
+            $map.target_scope =
+                stated($draft.target_scope.trim()).map(ConceptMapTargetScope::Canonical);
+        }
     }};
 }
 
@@ -331,10 +360,12 @@ macro_rules! r4_group {
             ),
         )
     };
-    (write, $written:expr, $group:expr) => {{
+    (write_source, $written:expr, $group:expr) => {{
         $written.source = Some($group.source.trim().into());
-        $written.target = Some($group.target.trim().into());
         $written.source_version = stated($group.source_version.trim());
+    }};
+    (write_target, $written:expr, $group:expr) => {{
+        $written.target = Some($group.target.trim().into());
         $written.target_version = stated($group.target_version.trim());
     }};
 }
@@ -357,10 +388,12 @@ macro_rules! r5_group {
             ),
         )
     };
-    (write, $written:expr, $group:expr) => {{
+    (write_source, $written:expr, $group:expr) => {{
         $written.source = Some(
             super::super::canonical($group.source.trim(), $group.source_version.trim()).into(),
         );
+    }};
+    (write_target, $written:expr, $group:expr) => {{
         $written.target = Some(
             super::super::canonical($group.target.trim(), $group.target_version.trim()).into(),
         );
@@ -387,10 +420,12 @@ macro_rules! no_map {
             .unwrap_or_default()
     };
     (write, $element:expr, $wanted:expr) => {{
-        $element.no_map = $wanted.then(|| primitives::Boolean {
-            value: Some(true),
-            ..primitives::Boolean::default()
-        });
+        if no_map!(read, $element) != $wanted {
+            $element.no_map = $wanted.then(|| primitives::Boolean {
+                value: Some(true),
+                ..primitives::Boolean::default()
+            });
+        }
         $wanted
     }};
 }

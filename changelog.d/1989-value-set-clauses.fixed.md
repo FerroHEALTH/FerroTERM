@@ -1,0 +1,1 @@
+- A value set edited in the console keeps the designations and extensions of each clause when another clause is removed or moved, and the displays in an exclude (#1989).

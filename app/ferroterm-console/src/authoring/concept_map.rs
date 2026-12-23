@@ -137,6 +137,8 @@ pub(crate) fn dialect(version: FhirVersion) -> Dialect {
 /// One target a source code maps to.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct MapTarget {
+    /// Its element and its own place in the stored group, absent for a new one.
+    pub(crate) stored: Option<(usize, usize)>,
     /// The row's key.
     pub(crate) key: Key,
     /// `target.code`.
@@ -153,6 +155,8 @@ pub(crate) struct MapTarget {
 /// One source code, with what it maps to.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct MapElement {
+    /// Its place in the stored group, absent for a new one.
+    pub(crate) stored: Option<usize>,
     /// The row's key.
     pub(crate) key: Key,
     /// `element.code`.
@@ -168,6 +172,8 @@ pub(crate) struct MapElement {
 /// One group: a pair of systems, and the codes mapped between them.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct MapGroup {
+    /// Its place in the stored resource, absent for a new one.
+    pub(crate) stored: Option<usize>,
     /// The row's key.
     pub(crate) key: Key,
     /// `group.source`, the system the codes on the left belong to.
@@ -308,6 +314,18 @@ pub(crate) enum Side {
     Target,
 }
 
+impl MapTarget {
+    /// Whether this target says anything a map can hold.
+    ///
+    /// A target may state a relationship and no code, as an R4 `unmatched`
+    /// does (<https://hl7.org/fhir/R4/conceptmap.html>).
+    fn stated(&self) -> bool {
+        !self.code.trim().is_empty()
+            || !self.relationship.trim().is_empty()
+            || self.stored.is_some()
+    }
+}
+
 impl Problem {
     /// The sentence the screen shows for this problem.
     pub(crate) fn text(&self) -> Said {
@@ -403,18 +421,13 @@ impl MapDraft {
                 found.push(Problem::GroupWithoutCodes { group: at });
             }
             for element in coded {
-                let mapped: Vec<&MapTarget> = element
-                    .targets
-                    .iter()
-                    .filter(|target| !target.code.trim().is_empty())
-                    .collect();
-                if dialect.no_map && element.no_map && !mapped.is_empty() {
+                if dialect.no_map && element.no_map && !element.targets.is_empty() {
                     found.push(Problem::MappedAndUnmapped {
                         group: at,
                         element: element.code.clone(),
                     });
                 }
-                for target in mapped {
+                for target in &element.targets {
                     let relationship = target.relationship.trim();
                     if relationship.is_empty() {
                         found.push(Problem::RelationshipMissing {
@@ -437,6 +450,42 @@ impl MapDraft {
             }
         }
         found
+    }
+
+    /// What the stored target at `at` of the stored group `group` carries
+    /// that the form does not edit: the rules it depends on, its products and
+    /// the value set it names, each as one line in FHIR's own words.
+    pub(crate) fn carried(&self, group: usize, (element, target): (usize, usize)) -> Vec<String> {
+        let Some(held) = self
+            .base
+            .pointer(&format!("/group/{group}/element/{element}/target/{target}"))
+        else {
+            return Vec::new();
+        };
+        let mut lines = Vec::new();
+        for member in ["dependsOn", "product"] {
+            let rules = held.get(member).and_then(Value::as_array);
+            for rule in rules.into_iter().flatten().filter_map(Value::as_object) {
+                let name = rule
+                    .get("property")
+                    .or_else(|| rule.get("attribute"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let value = rule
+                    .iter()
+                    .find(|(key, _)| key.starts_with("value"))
+                    .map_or_default(|(_, value)| {
+                        value
+                            .as_str()
+                            .map_or_else(|| value.to_string(), str::to_owned)
+                    });
+                lines.push(format!("{member} {name} = {value}"));
+            }
+        }
+        if let Some(value_set) = held.get("valueSet").and_then(Value::as_str) {
+            lines.push(format!("valueSet {value_set}"));
+        }
+        lines
     }
 
     /// The code system `scope` names, when it names one of the systems the

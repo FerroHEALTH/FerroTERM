@@ -551,6 +551,7 @@ export const en = {
                 : `The server refused the delete (${status}). Nothing was deleted.`,
     },
     mapEditor: {
+        carried: (rule: string) => `Kept as it is: ${rule}`,
         newTitle: 'New concept map',
         title: (name: string) => `Edit ${name}`,
         description: (version: string) =>

@@ -46,10 +46,23 @@ type Row = {
     targetDisplay: string;
     relationship: string;
     comment: string;
+    /** Where the row stood in the opened map, so a save finds what the form does not show of it. */
+    element: number | null;
+    place: number | null;
+    /** What the target carries beside these fields, which a save leaves as it is. */
+    carried: string[];
 };
 
 /** One group of the form (`view::map_editor::GroupForm`). */
-type Group = { source: string; sourceVersion: string; target: string; targetVersion: string; rows: Row[] };
+type Group = {
+    source: string;
+    sourceVersion: string;
+    target: string;
+    targetVersion: string;
+    /** Where the group stood in the opened map, null for a new one. */
+    stored: number | null;
+    rows: Row[];
+};
 
 /** The draft as the server opened it (`view::map_editor::MapForm`). */
 type Form = {
@@ -79,7 +92,17 @@ type Props = {
     spelling: Spelling;
 };
 
-const EMPTY_ROW: Row = { code: '', display: '', target: '', targetDisplay: '', relationship: '', comment: '' };
+const EMPTY_ROW: Row = {
+    code: '',
+    display: '',
+    target: '',
+    targetDisplay: '',
+    relationship: '',
+    comment: '',
+    element: null,
+    place: null,
+    carried: [],
+};
 
 /** The version a save writes: one past the version the draft was opened on, when that is a number. */
 function nextVersion(versionId: string): string {
@@ -224,6 +247,14 @@ function GroupCard({
                                                         setRow(index, { targetDisplay: event.target.value })
                                                     }
                                                 />
+                                                {row.carried.map((rule) => (
+                                                    <p
+                                                        key={rule}
+                                                        className="text-xs text-muted-foreground wrap-anywhere"
+                                                    >
+                                                        {t.carried(rule)}
+                                                    </p>
+                                                ))}
                                             </div>
                                         </TableCell>
                                         <TableCell className="min-w-44 align-top">
@@ -428,7 +459,14 @@ function Editor({
                     onClick={() =>
                         form.setData('groups', [
                             ...form.data.groups,
-                            { source: '', sourceVersion: '', target: '', targetVersion: '', rows: [EMPTY_ROW] },
+                            {
+                                source: '',
+                                sourceVersion: '',
+                                target: '',
+                                targetVersion: '',
+                                stored: null,
+                                rows: [EMPTY_ROW],
+                            },
                         ])
                     }
                 >

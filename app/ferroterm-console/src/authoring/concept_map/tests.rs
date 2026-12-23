@@ -34,17 +34,20 @@ fn one_mapping(relationship: &str) -> MapDraft {
     draft.source_scope = String::from("https://terminology.example/colours-vs");
     draft.target_scope = String::from("https://terminology.example/paints-vs");
     draft.groups = vec![MapGroup {
+        stored: None,
         key: group,
         source: String::from("https://terminology.example/colours"),
         source_version: String::from("1.0.0"),
         target: String::from("https://terminology.example/paints"),
         target_version: String::new(),
         elements: vec![MapElement {
+            stored: None,
             key: element,
             code: String::from("red"),
             display: String::from("Red"),
             no_map: false,
             targets: vec![MapTarget {
+                stored: None,
                 key: target,
                 code: String::from("vermilion"),
                 display: String::from("Vermilion"),

@@ -77,15 +77,10 @@ pub(super) fn typed_value(kind: &str, text: &str) -> Typed {
 }
 
 impl Draft {
-    /// The property values one concept writes: its lifecycle's, then the
-    /// values typed into its rows under the types they are declared with.
+    /// The values typed into the rows of one concept, under the types they
+    /// are declared with.
     fn values_of(&self, concept: &Concept) -> Vec<(String, Typed)> {
-        let mut values: Vec<(String, Typed)> = concept
-            .lifecycle
-            .properties()
-            .into_iter()
-            .map(|(code, value)| (code.to_owned(), value))
-            .collect();
+        let mut values: Vec<(String, Typed)> = Vec::new();
         for valued in &concept.values {
             let code = valued.code.trim();
             if code.is_empty() {
@@ -97,6 +92,39 @@ impl Draft {
             ));
         }
         values
+    }
+}
+
+impl Concept {
+    /// The properties this concept's lifecycle writes.
+    fn lifecycle_values(&self) -> Vec<(String, Typed)> {
+        self.lifecycle
+            .properties()
+            .into_iter()
+            .map(|(code, value)| (code.to_owned(), value))
+            .collect()
+    }
+
+    /// Whether the designations are still the `opened` ones.
+    fn names(&self, opened: &[(String, String, String)]) -> bool {
+        self.designations
+            .iter()
+            .map(|held| (&held.language, &held.usage, &held.value))
+            .eq(opened
+                .iter()
+                .map(|(language, usage, value)| (language, usage, value)))
+    }
+
+    /// Whether the property values are still the `opened` ones, the
+    /// lifecycle's own left out.
+    fn holds(&self, opened: &[(String, String)]) -> bool {
+        self.values
+            .iter()
+            .map(|held| (&held.code, &held.text))
+            .eq(opened
+                .iter()
+                .filter(|(code, _)| !Lifecycle::owned().contains(&code.as_str()))
+                .map(|(code, text)| (code, text)))
     }
 }
 
@@ -112,6 +140,7 @@ macro_rules! rewrites_code_system {
             use fhir_types::$module::coding::Coding;
             use fhir_types::$module::primitives;
 
+            use super::super::read::$module::opened;
             use super::{Draft, Lifecycle, Rewrites, Typed, coding_of};
 
             /// `text`, or nothing when the reader left it empty.
@@ -228,28 +257,58 @@ macro_rules! rewrites_code_system {
                             written.code = code.into();
                             written.display = stated(concept.display.trim());
                             written.definition = stated(concept.definition.trim());
-                            written.designation = concept
-                                .designations
-                                .iter()
-                                .filter(|designation| !designation.value.trim().is_empty())
-                                .map(|designation| CodeSystemConceptDesignation {
-                                    language: stated(designation.language.trim()),
-                                    r#use: coding_of(designation.usage.trim()).map(coding),
-                                    value: designation.value.trim().into(),
-                                    ..CodeSystemConceptDesignation::default()
-                                })
-                                .collect();
-                            written.property = draft
-                                .values_of(concept)
-                                .into_iter()
-                                .map(|(code, typed)| CodeSystemConceptProperty {
+                            // A designation and a value hold more than the editor
+                            // draws, the display of a coding among it, so the ones
+                            // that still read as they were opened stay as they are.
+                            let opened = opened(&written);
+                            if !concept.names(&opened.designations) {
+                                written.designation = concept
+                                    .designations
+                                    .iter()
+                                    .filter(|designation| !designation.value.trim().is_empty())
+                                    .map(|designation| CodeSystemConceptDesignation {
+                                        language: stated(designation.language.trim()),
+                                        r#use: coding_of(designation.usage.trim()).map(coding),
+                                        value: designation.value.trim().into(),
+                                        ..CodeSystemConceptDesignation::default()
+                                    })
+                                    .collect();
+                            }
+                            let retyped = concept.values.iter().any(|valued| {
+                                let code = valued.code.trim();
+                                let held = declared
+                                    .iter()
+                                    .find(|held| held.code.value.as_deref() == Some(code))
+                                    .and_then(|held| held.r#type.value.as_deref());
+                                held.is_some_and(|kind| kind != draft.kind_of(code))
+                            });
+                            let held = std::mem::take(&mut written.property);
+                            let property =
+                                |(code, typed): (String, Typed)| CodeSystemConceptProperty {
                                     id: None,
                                     extension: Vec::new(),
                                     modifier_extension: Vec::new(),
                                     code: code.into(),
                                     value: value(typed),
-                                })
+                                };
+                            written.property = concept
+                                .lifecycle_values()
+                                .into_iter()
+                                .map(property)
                                 .collect();
+                            if concept.holds(&opened.values) && !retyped {
+                                let owned = Lifecycle::owned();
+                                written.property.extend(held.into_iter().filter(|held| {
+                                    held.code
+                                        .value
+                                        .as_deref()
+                                        .is_none_or(|code| !owned.contains(&code))
+                                }));
+                            } else {
+                                written
+                                    .property
+                                    .extend(draft.values_of(concept).into_iter().map(property));
+                            }
                             written
                         })
                         .collect();
