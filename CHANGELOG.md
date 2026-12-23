@@ -18,6 +18,51 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-23
+
+### Changed
+
+- The console says more of what it knows (#2003). "What's new" in Help lists
+  the changes of the release, where it said the changelog has none. The Audit
+  trail says that each service keeps its last 1,000 events since it started.
+  The code systems list leaves out Content for a FHIR version whose
+  TerminologyCapabilities does not state it, R4 and R4B. The top bar names
+  the Overview, Preferences and Help. A page that takes longer than half a
+  second to load is drawn as loading.
+- The console is built on `@ferrohealth/ui` 0.34.9 (#2003). The buttons of a
+  page stay together beside its title or under it, a phone gives the line
+  under the title the whole width, a link under a row's first cell is large
+  enough to tap, and the title of a sheet stops before its close button. A
+  sidebar group opens when a link leads into it. The title of a card is a
+  heading, so a screen reader's list of headings names every card.
+- **Breaking:** the Caddy overlay `compose.caddy.yaml`, with its
+  `Caddyfile`, takes the place of the `proxied` profile in `compose.yaml`
+  (#2005). It serves the console and the FHIR roots over HTTPS on one host
+  name, and Caddy is the only service with a published port. Start it with
+  `docker compose -f compose.yaml -f compose.caddy.yaml up`, and set
+  `FERROTERM_HOST` and `FERROTERM_BIND_HOST` where you set
+  `FERROTERM_DOMAIN`.
+- **Breaking:** the console logs through the same log as the server. A line
+  names the template of a route and no longer the path, and the log goes to
+  standard output, as JSON in the image. `LOG_CHANNEL` and the framework's
+  other channels are no longer read. `LOG_LEVEL`, `RUST_LOG` and
+  `LOG_FORMAT` keep their meaning (#2006).
+- The console runs on laravel-rust 0.5.0 (#2006).
+- The book no longer promises a `[telemetry]` section in the console's file,
+  which the console refuses (#2006).
+
+### Fixed
+
+- Behind a proxy that ends TLS, a refused form in the console goes back to
+  its own page over `https` (#2005). Name the proxy in the console's new
+  `[server] trusted_proxies`. It is empty by default, and a forwarded header
+  from any other address is ignored.
+- The comparison pages describe the release a user runs. The console and the
+  synchronisation service are images of their own, FerroTERM can take releases
+  from a syndication feed, and the measured sizes name the release and the day
+  they were measured with, 0.1.4 on 2026-09-22. The claim that FerroTERM checks
+  its answers against Snowstorm is gone, since that check has not run.
+
 ## [0.7.8] - 2026-12-23
 
 ### Added
@@ -4111,7 +4156,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...HEAD
+[0.7.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...v0.7.6

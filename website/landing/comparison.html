@@ -83,8 +83,9 @@
             <a href="https://github.com/IHTSDO/snowstorm-lite/releases/tag/2.6.0" rel="noopener">Snowstorm Lite 2.6.0</a>
             (9 September 2026). SNOMED International's
             <a href="https://www.implementation.snomed.org/terminology-services" rel="noopener">terminology services page</a>
-            was read the same day. The FerroTERM column describes release
-            0.7.8.
+            was read the same day. The FerroTERM column was read
+            against release 0.7.9 on 23 December 2026. Its measured figures name
+            the release they were measured with beside them.
           </p>
           <p>
             Snowstorm Lite serves SNOMED CT and nothing else, by design. Rows
@@ -154,9 +155,9 @@
               A pure-Rust FHIR terminology server for SNOMED CT, LOINC, ICD-10,
               ICD-11, RxNorm, UCUM, and any FHIR <code>CodeSystem</code>, served
               from one binary over an index built once per release and read at
-              startup. No JVM, no Elasticsearch, no database to run. It checks
-              its own answers against Snowstorm, which is the behavioural
-              reference for the cases the specification leaves open.
+              startup. No JVM, no Elasticsearch, no database server to run.
+              Snowstorm is its behavioural reference for the cases the
+              specification leaves open.
             </p>
             <p class="src">
               <a href="https://github.com/FerroHEALTH/FerroTERM#readme" rel="noopener">FerroTERM README</a>
@@ -176,7 +177,7 @@
         <div class="prose prose-wide">
           <div class="table-wrap"><table class="compare">
             <thead>
-              <tr><th scope="col"></th><th scope="col">FerroTERM 0.7.8</th><th scope="col">Snowstorm</th><th scope="col">Snowstorm Lite</th></tr>
+              <tr><th scope="col"></th><th scope="col">FerroTERM</th><th scope="col">Snowstorm</th><th scope="col">Snowstorm Lite</th></tr>
             </thead>
             <tbody>
 
@@ -377,8 +378,8 @@
               <tr>
                 <th scope="row">SNOMED authoring, browser, history</th>
                 <td>
-                  None. The server is read-only over an index built offline
-                  from a release.
+                  None. The server reads SNOMED CT from an index built from a
+                  finished release.
                   <span class="src"><a href="https://github.com/FerroHEALTH/FerroTERM#readme" rel="noopener">README</a></span>
                 </td>
                 <td>
@@ -398,9 +399,9 @@
               <tr>
                 <th scope="row">A web UI in the box</th>
                 <td>
-                  A console at <code>/ui</code>, served by the same binary and
-                  nothing to deploy separately. It is a FHIR client over the
-                  public API, so it runs <code>$lookup</code>,
+                  Not in the server. The FerroTERM Console is a program and an
+                  image of its own, <code>ferroterm-console</code>, which you run
+                  beside it. It is a FHIR client over the public API, so it runs <code>$lookup</code>,
                   <code>$validate-code</code>, <code>$subsumes</code>,
                   <code>$expand</code>, and <code>$translate</code> against
                   whatever this deployment publishes.
@@ -434,7 +435,7 @@
         <div class="prose prose-wide">
           <div class="table-wrap"><table class="compare">
             <thead>
-              <tr><th scope="col"></th><th scope="col">FerroTERM 0.7.8</th><th scope="col">Snowstorm</th><th scope="col">Snowstorm Lite</th></tr>
+              <tr><th scope="col"></th><th scope="col">FerroTERM</th><th scope="col">Snowstorm</th><th scope="col">Snowstorm Lite</th></tr>
             </thead>
             <tbody>
 
@@ -442,7 +443,9 @@
                 <th scope="row">Runtime dependencies</th>
                 <td>
                   The binary and its artifact directory. No JVM, no
-                  Elasticsearch, no database.
+                  Elasticsearch, no database server. Resources that clients
+                  write go to one embedded database file, where the deployment
+                  names it.
                   <span class="src"><a href="https://github.com/FerroHEALTH/FerroTERM#readme" rel="noopener">README</a></span>
                 </td>
                 <td>
@@ -461,9 +464,10 @@
                 <th scope="row">Memory each project asks for</th>
                 <td>
                   The sizing guide puts an edition on a 2 to 4 GB box with two
-                  cores. The committed record set of 2026-09-23 reads 943 MB
+                  cores. Measured with FerroTERM 0.1.4 on 2026-09-22: 943 MB
                   resident for the International edition and 1.14 GB for the
-                  Dutch one, taken with <code>footprint</code> so the pages
+                  Dutch one. The repository holds no record of a later release.
+                  The figures were taken with <code>footprint</code> so the pages
                   macOS compresses are counted; <code>ps</code> does not count
                   them, and every figure published before that set understated
                   what a served edition holds.
@@ -487,10 +491,11 @@
               <tr>
                 <th scope="row">Deployment shape</th>
                 <td>
-                  One binary or a distroless container image, over an
-                  artifact directory built once per release by
-                  <code>ferroterm-build</code>. Releases carry signed SLSA
-                  Build Level 3 provenance and SBOMs.
+                  The server is one binary or a distroless container image, over
+                  an artifact directory built once per release by
+                  <code>ferroterm-build</code>. The console and the sync service
+                  are images of their own. Releases carry signed SLSA Build
+                  Level 3 provenance and SBOMs.
                   <span class="src"><a href="./docs/operate/install.html">Install and run</a></span>
                 </td>
                 <td>
@@ -511,9 +516,11 @@
                 <th scope="row">Getting the content in</th>
                 <td>
                   You bring the release you are licensed for and build it into
-                  an index offline, once per release. There is no syndication
-                  client.
-                  <span class="src"><a href="./docs/operate/loading-snomed.html">Loading code systems</a></span>
+                  an index offline, once per release. Or the sync service, an
+                  image beside the server, takes the releases you subscribe to
+                  from a national terminology service's syndication feed and
+                  builds them.
+                  <span class="src"><a href="./docs/operate/loading-snomed.html">Loading code systems</a>, <a href="./docs/operate/sync.html">Syncing</a></span>
                 </td>
                 <td>
                   RF2 import through the native SNOMED CT API, which is also the
@@ -573,9 +580,8 @@
               <strong>Snowstorm authors content; FerroTERM only serves it.</strong>
               Snowstorm maintains the International edition, nine national
               editions, and community extensions, and it answers for the SNOMED
-              International Browser. FerroTERM is read-only over an index built
-              from a finished release, and it checks its own answers against
-              Snowstorm.
+              International Browser. FerroTERM reads SNOMED CT from an index
+              built from a finished release and authors none.
             </li>
             <li>
               <strong>Both Snowstorm servers write client resources with no
@@ -588,10 +594,10 @@
               names none refuses every write with a <code>422</code>.
             </li>
             <li>
-              <strong>Snowstorm Lite fetches its own content.</strong> Give it
+              <strong>Snowstorm Lite fetches its own content by itself.</strong> Give it
               your MLDS credentials and it downloads the edition you are
-              licensed for. FerroTERM has no syndication client, so you download
-              the release and run the build tool.
+              licensed for. FerroTERM needs a second service for that, its sync
+              image, which reads the feed of a national terminology service.
             </li>
             <li>
               <strong>Both Snowstorm servers are Apache 2.0.</strong> That is a
@@ -603,8 +609,8 @@
             <li>
               <strong>Both have years of production behind them.</strong>
               Snowstorm carries the SNOMED International Browser and the
-              Authoring Platform. FerroTERM is at release 0.7.8 and states its
-              open items on its checklist.
+              Authoring Platform. FerroTERM is younger and states its open items
+              on its checklist.
             </li>
           </ul>
         </div>
@@ -644,7 +650,7 @@
             <li><a href="https://www.implementation.snomed.org/terminology-services" rel="noopener">Terminology services</a>: how SNOMED International describes both servers, including ECL v2.1 for Snowstorm and &ldquo;no need for Elasticsearch&rdquo; for Snowstorm Lite.</li>
           </ul>
 
-          <h3>FerroTERM, release 0.7.8</h3>
+          <h3>FerroTERM, release 0.7.9</h3>
           <ul>
             <li><a href="https://github.com/FerroHEALTH/FerroTERM#readme" rel="noopener">README</a> and the <a href="./docs/">book</a>: the API, the code systems, the languages, the deployment.</li>
             <li><a href="https://github.com/FerroHEALTH/FerroTERM/blob/main/docs/implementation.md" rel="noopener">implementation.md</a>: what is built and what is open, including multi-edition resolution.</li>

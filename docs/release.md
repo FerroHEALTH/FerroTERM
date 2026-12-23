@@ -71,6 +71,7 @@ cut follows, in order.
    bash scripts/checks/brand-contrast.sh
    bash scripts/checks/code-systems.sh
    bash scripts/checks/bench-table.sh check
+   bash scripts/checks/measured-release.sh
    bash scripts/checks/console-boundary.sh
    bash scripts/checks/addon-boundary.sh
    bash scripts/checks/no-client-in-server.sh
@@ -95,7 +96,12 @@ cut follows, in order.
    two figures a deployment plans capacity with: **the ingest time and the
    index size on disk**, beside the concept count and the peak build memory.
    The rendered footer names the FerroTERM version the records came from, so a
-   stale set is visible in the published table.
+   stale set is visible in the published table. The comparison pages name it
+   beside each figure, and `scripts/checks/measured-release.sh` holds that
+   sentence and its figures to the newest record set. A release that measures
+   nothing says so in its pull request and leaves the figures alone.
+   The comparison pages also say which release FerroTERM's column was last read
+   against. Move that sentence only when you have read the column row by row.
 7. **The crate line is publishable**: the `crate-version-guard` and
    `publish-dry-run` jobs are green (`.claude/rules/crates-publishing.md`),
    and `bash scripts/release/publish-crates.sh semver` finds that every

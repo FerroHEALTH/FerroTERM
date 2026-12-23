@@ -27,7 +27,7 @@ test('the preferences page', async ({ page }) => {
 
 test('the help page states the build and the server', async ({ page }) => {
     await page.goto('/help');
-    await expect(page.getByText('laravel-rust')).toBeVisible();
+    await expect(page.getByText('laravel-rust', { exact: true })).toBeVisible();
     await expect(page.getByText('The changelog has no summary of this release yet.')).toHaveCount(0);
     await capture(page, 'help');
 });

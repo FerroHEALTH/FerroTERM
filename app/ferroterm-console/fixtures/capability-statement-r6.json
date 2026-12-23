@@ -10,7 +10,7 @@
         },
         {
           "url": "value",
-          "valueCode": "0.7.8"
+          "valueCode": "0.7.9"
         }
       ],
       "url": "http://hl7.org/fhir/uv/application-feature/StructureDefinition/feature"
@@ -356,10 +356,10 @@
   "software": {
     "name": "FerroTERM",
     "releaseDate": "2026-12-23",
-    "version": "0.7.8"
+    "version": "0.7.9"
   },
   "status": "active",
   "title": "FerroTERM terminology server (R6 ballot)",
   "url": "https://ferroterm.eu/fhir/CapabilityStatement/ferroterm-r6",
-  "version": "0.7.8"
+  "version": "0.7.9"
 }
