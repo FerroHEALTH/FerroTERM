@@ -902,8 +902,8 @@ async fn a_canonical_the_server_holds_and_a_code_named_twice_are_refused() {
     let server = server().await;
     Mock::given(method("POST"))
         .and(path("/r4b/CodeSystem"))
-        .respond_with(ResponseTemplate::new(201))
-        .expect(0)
+        .respond_with(ResponseTemplate::new(409).set_body_json(outcome("duplicate")))
+        .expect(1)
         .mount(&server)
         .await;
     let provider = Provider::start().await;
@@ -932,4 +932,32 @@ async fn a_reader_who_may_not_edit_code_systems_gets_no_new_form() {
         signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.rs"]).await;
     let answer = send(&state, get("/code-system/new", &[session])).await;
     assert_eq!(StatusCode::FORBIDDEN, answer.status());
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the forms and the answers are JSON on the wire"
+)]
+async fn a_parent_that_is_no_concept_or_makes_a_circle_is_refused() {
+    let server = server().await;
+    let provider = Provider::start().await;
+    let (state, session) =
+        signed_in_with_scopes(&server, &provider, &["openid", "user/CodeSystem.cu"]).await;
+    let row = |code: &str, parent: &str| json!({ "code": code, "display": "", "definition": "", "parent": parent, "lifecycle": "active" });
+    let concepts = json!([
+        row("a", "b"),
+        row("b", "a"),
+        row("c", "gone"),
+        row("d", "a")
+    ]);
+    let answer = send(&state, signed(new_system(LOCAL, &concepts), &session)).await;
+    answer.assert_session_where("errors", |errors: Value| {
+        errors
+            == json!({ "default": {
+                "concepts.0.parent": ["circle"],
+                "concepts.1.parent": ["circle"],
+                "concepts.2.parent": ["unknown"]
+            } })
+    });
 }

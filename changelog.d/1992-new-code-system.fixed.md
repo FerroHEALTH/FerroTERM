@@ -1,1 +1,0 @@
-- An operator makes a new code system in the console again, with its first concepts, from **New code system** on the code systems page. It was gone since the console was rebuilt in v0.7.0, and an import or a request to the FHIR API was all that was left. The form refuses a canonical URL the server holds already, and the editor refuses a code two concepts name (#1992).

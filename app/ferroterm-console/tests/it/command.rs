@@ -163,6 +163,11 @@ fn a_healthcheck_of_a_serving_console_succeeds() {
             .await
             .expect("the console serves");
     });
+    // The probe gives up after its own few seconds, so the first request, which waits for
+    // the console to be ready however long that takes, is not the probe's.
+    runtime
+        .block_on(reqwest::get(format!("http://127.0.0.1:{port}/up")))
+        .expect("the console answers");
     assert_eq!(ExitCode::SUCCESS, exit(&["healthcheck"], None, Some(port)));
 }
 

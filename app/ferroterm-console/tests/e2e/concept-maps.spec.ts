@@ -160,6 +160,32 @@ test.describe('signed in', () => {
         await capture(page, 'concept-map-editor-invalid');
     });
 
+    test('a stored map that needs a correction says so when it opens', async ({ page, request }) => {
+        const address = 'http://127.0.0.1:18080/r4b/ConceptMap/e2e-uncommented-map';
+        const stored = await request.put(address, {
+            headers: { 'content-type': 'application/fhir+json' },
+            data: {
+                ...editable,
+                id: 'e2e-uncommented-map',
+                url: 'https://ferroterm.eu/fhir/ConceptMap/e2e-uncommented-map',
+                title: 'Map without its comment',
+                group: [
+                    {
+                        source: TAXONOMY,
+                        target: TARGET,
+                        element: [{ code: 'ba-branch', target: [{ code: 'ta-branch', equivalence: 'narrower' }] }],
+                    },
+                ],
+            },
+        });
+        expect(stored.ok()).toBe(true);
+        await page.goto('/concept-map/edit?id=e2e-uncommented-map');
+        await expect(page.getByText('This map cannot be saved as it is')).toBeVisible();
+        await expect(page.getByText('This relationship needs a comment in this FHIR version.')).toBeVisible();
+        await capture(page, 'concept-map-editor-needs');
+        expect((await request.delete(address)).ok()).toBe(true);
+    });
+
     test('a new concept map opens with no error before any input', async ({ page }) => {
         await page.goto('/concept-map/new');
         await expect(page.getByRole('heading', { level: 1, name: 'New concept map' })).toBeVisible();

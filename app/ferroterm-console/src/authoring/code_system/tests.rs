@@ -179,6 +179,8 @@ fn drafted() -> Draft {
             code: "red".to_owned(),
             display: "Red".to_owned(),
             definition: "The colour red".to_owned(),
+            parent: String::new(),
+            own_status: String::new(),
             lifecycle: Lifecycle::Active,
             designations: vec![Designation {
                 key: designation,
@@ -415,14 +417,8 @@ fn a_stored_code_system_round_trips_into_the_form_and_back_out() {
     let body = body_of(&draft);
     assert_eq!(body["id"], json!("colours"));
     assert_eq!(
-        body["concept"][0]["property"],
-        json!([
-            {"code": "status", "valueCode": "retired"},
-            {"code": "inactive", "valueBoolean": true},
-            {"code": "retirementDate", "valueDateTime": "2026-09-24"},
-            {"code": "hue", "valueInteger": 0},
-        ]),
-        "the value keeps the type its declaration names"
+        body["concept"][0]["property"], stored["concept"][0]["property"],
+        "each value keeps its place and the type its declaration names"
     );
 }
 
@@ -470,9 +466,8 @@ fn a_save_carries_back_every_element_the_form_does_not_draw() {
         );
     }
     assert_eq!(
-        body["property"][4]["description"],
-        json!("the hue angle"),
-        "a declaration keeps what the form does not draw of it"
+        body["property"], stored["property"],
+        "the declarations are the system's own while no concept moved in its life"
     );
     assert_eq!(
         body["concept"][0]["concept"],
@@ -711,5 +706,48 @@ fn what_a_concept_carries_beside_the_form_survives_an_untouched_save() {
             body["property"].as_array().and_then(|rows| rows.last()),
             "{version}"
         );
+    }
+}
+
+#[test]
+fn a_concept_whose_parent_is_not_here_is_written_at_the_top() {
+    let mut draft = drafted();
+    draft.concepts[1].parent = "none".to_owned();
+    let body = body_of(&draft);
+    assert_eq!(body["concept"][1]["code"], json!("vermilion"));
+}
+
+#[test]
+fn a_code_the_form_cannot_name_makes_the_system_unfit_for_it() {
+    for (codes, unfit) in [
+        (vec!["a", "b"], None),
+        (
+            vec!["a", "b", "a"],
+            Some(Unfit::Twice {
+                code: "a".to_owned(),
+            }),
+        ),
+        (
+            vec!["a", " "],
+            Some(Unfit::Spaced {
+                code: " ".to_owned(),
+            }),
+        ),
+        (
+            vec!["a "],
+            Some(Unfit::Spaced {
+                code: "a ".to_owned(),
+            }),
+        ),
+    ] {
+        let mut draft = Draft::new();
+        draft.concepts = codes
+            .into_iter()
+            .map(|code| Concept {
+                code: code.to_owned(),
+                ..Concept::default()
+            })
+            .collect();
+        assert_eq!(unfit, draft.unfit());
     }
 }

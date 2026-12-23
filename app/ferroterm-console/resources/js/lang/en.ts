@@ -228,10 +228,17 @@ export const en = {
     },
     editor: {
         title: (name: string) => `Edit ${name}`,
+        unfit: 'This code system cannot be edited here',
+        unfitLines: {
+            twice: (code: string) =>
+                `Two of its concepts have the code ${code}. Correct the resource and import it again.`,
+            spaced: (code: string) =>
+                `The code "${code}" of a concept is blank or has a space at its start or end. Correct the resource and import it again.`,
+        } as Record<string, (code: string) => string>,
         newTitle: 'New code system',
         newLine: 'A code system of your own, stored on this server.',
         newNote: 'Once saved, a concept is retired and never removed.',
-        canonicalTaken: 'This server has a code system with this URL already.',
+        canonicalTaken: 'This server has one with this URL and business version already.',
         codeTwice: 'Another concept has this code.',
         description: (version: string) => `A code system stored on this server. Version ${version}.`,
         conflict: (version: string) =>
@@ -262,6 +269,20 @@ export const en = {
         code: 'Code',
         display: 'Display',
         definition: 'Definition',
+        parent: 'Parent',
+        noParent: 'None',
+        ownStatus: (status: string) => `Its own status, ${status}, is kept.`,
+        parentUnknown: 'No concept here has this code.',
+        parentCircle: 'The concept would stand under itself.',
+        hierarchyMeaning: 'Hierarchy meaning',
+        hierarchyMeanings: {
+            none: 'Not stated',
+            'grouped-by': 'Grouped by',
+            'is-a': 'Is a',
+            'part-of': 'Part of',
+            'classified-with': 'Classified with',
+        } as Record<string, string>,
+        propertyDescription: 'Description',
         lifecycle: 'Lifecycle',
         lifecycles: {
             active: 'Active',
@@ -574,6 +595,8 @@ export const en = {
     },
     mapEditor: {
         carried: (rule: string) => `Kept as it is: ${rule}`,
+        needs: 'This map cannot be saved as it is',
+        needsLine: 'The fields marked below need a correction first.',
         newTitle: 'New concept map',
         title: (name: string) => `Edit ${name}`,
         description: (version: string) =>

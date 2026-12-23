@@ -18,6 +18,26 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-23
+
+### Added
+
+- The code system editor shows every concept of a nested code system with its parent, where it showed the top level alone. A concept can be put under another one; a parent that is not there or makes a circle is refused. `hierarchyMeaning` and the description of a property can be set (#1999).
+
+### Changed
+
+- The release's vulnerability scan says which database it read. It downloads the database from `ghcr.io/aquasecurity/trivy-db:2` first, prints when it was made and refuses one of more than 24 hours old, and the vulnerability record carries the date in `vulnerability_database`. The scan that gates the image tags and the weekly scan of the published images do the same; the gate runs Trivy itself now, since `trivy-action` could restore a database an earlier run had cached (#1996).
+
+### Fixed
+
+- **Check the status of concepts edited in the console.** From v0.1.5 up to and including v0.7.7, a save of the code system editor wrote `status = active` over every concept without a status and over every status it has no word for, such as `open`, also on concepts nobody touched. It replaced the code system's own declarations of `status`, `inactive`, `deprecationDate` and `retirementDate` with the standard ones, and stated `caseSensitive = true` where the resource said nothing. v0.7.7 fixed the other losses of the three editors and still had this one. It was reproduced with v0.7.7; for v0.1.5 it was read in the code. A save now writes the resource as it was but for what you changed. Compare a code system you edited with its earlier versions under History; resources written through the FHIR API and loaded releases are not affected (#2000).
+- The hierarchy page gives the true number of children of a concept and pages through them, 100 at a time. It gave the length of the first page as their number. What the tree leaves out is named beside it: a level with more children, children or a path that could not be read, and a path longer than the page walks. Children that could not be read are shown as that, and no longer as none (#1990).
+- A search by code names the code systems that gave no answer, and counts only `not-found` and `code-invalid` as a code that is not there. A refusal or a failure of the server read as "no concept has this code". The page of a release says when the runs could not be read (#1991).
+- An operator makes a new code system in the console again, with its first concepts, from **New code system** on the code systems page. It was gone since the console was rebuilt in v0.7.0, and an import or a request to the FHIR API was all that was left. The form refuses a canonical URL the server holds already, and the editor refuses a code two concepts name (#1992).
+- The code system pickers of the concept map editor stay inside their card on a phone (#1995).
+- The editors of concept maps, value sets and code systems are tested over whole resources HL7 publishes for R4, R4B, R5 and R6: one saved untouched is written member for member as it was, and one change changes that element alone. A concept map that a save would refuse says so when it opens, and a code system whose codes the form cannot name is not opened for editing (#2000).
+- A URL and business version another value set, concept map or code system has is named on its field, in all three editors, and the draft stays. The console said that somebody had saved a newer version while you were editing, and offered to reload it (#2002).
+
 ## [0.7.7] - 2026-12-23
 
 ### Fixed
@@ -4091,7 +4111,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...HEAD
+[0.7.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.4...v0.7.5

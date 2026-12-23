@@ -236,10 +236,17 @@ export const nl: ConsoleMessages = {
     },
     editor: {
         title: (name: string) => `${name} bewerken`,
+        unfit: 'Dit codestelsel kan hier niet worden bewerkt',
+        unfitLines: {
+            twice: (code: string) =>
+                `Twee concepten hebben de code ${code}. Verbeter de resource en importeer hem opnieuw.`,
+            spaced: (code: string) =>
+                `De code "${code}" van een concept is leeg of begint of eindigt met een spatie. Verbeter de resource en importeer hem opnieuw.`,
+        } as Record<string, (code: string) => string>,
         newTitle: 'Nieuw codestelsel',
         newLine: 'Een eigen codestelsel, opgeslagen op deze server.',
         newNote: 'Eenmaal opgeslagen wordt een concept buiten gebruik gesteld en nooit verwijderd.',
-        canonicalTaken: 'Deze server heeft al een codestelsel met deze URL.',
+        canonicalTaken: 'Deze server heeft er al een met deze URL en zakelijke versie.',
         codeTwice: 'Een ander concept heeft deze code.',
         description: (version: string) => `Een codestelsel dat op deze server is opgeslagen. Versie ${version}.`,
         conflict: (version: string) =>
@@ -267,6 +274,20 @@ export const nl: ConsoleMessages = {
         code: 'Code',
         display: 'Weergave',
         definition: 'Definitie',
+        parent: 'Bovenliggend',
+        noParent: 'Geen',
+        ownStatus: (status: string) => `De eigen status, ${status}, blijft behouden.`,
+        parentUnknown: 'Geen concept hier heeft deze code.',
+        parentCircle: 'Het concept zou onder zichzelf staan.',
+        hierarchyMeaning: 'Betekenis van de hiërarchie',
+        hierarchyMeanings: {
+            none: 'Niet vermeld',
+            'grouped-by': 'Gegroepeerd onder',
+            'is-a': 'Is een',
+            'part-of': 'Deel van',
+            'classified-with': 'Geclassificeerd met',
+        } as Record<string, string>,
+        propertyDescription: 'Omschrijving',
         lifecycle: 'Levenscyclus',
         lifecycles: {
             active: 'Actief',
@@ -584,6 +605,8 @@ export const nl: ConsoleMessages = {
     },
     mapEditor: {
         carried: (rule: string) => `Blijft zoals het is: ${rule}`,
+        needs: 'Deze conceptmapping kan zo niet worden opgeslagen',
+        needsLine: 'De velden die hieronder zijn aangegeven, moeten eerst worden verbeterd.',
         newTitle: 'Nieuwe conceptmapping',
         title: (name: string) => `${name} bewerken`,
         description: (version: string) =>

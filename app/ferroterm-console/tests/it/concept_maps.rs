@@ -445,6 +445,45 @@ async fn a_save_someone_overtook_goes_back_naming_the_newer_version() {
 #[tokio::test]
 #[expect(
     clippy::disallowed_types,
+    reason = "the server's answers and the session's errors are JSON on the wire"
+)]
+async fn a_canonical_another_resource_has_is_named_on_its_field() {
+    let server = server().await;
+    opened_version(&server).await;
+    Mock::given(method("PUT"))
+        .and(path("/r4b/ConceptMap/colours-to-paints"))
+        .respond_with(ResponseTemplate::new(409).set_body_json(outcome("duplicate")))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/r4b/ConceptMap/colours-to-paints"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(stored("3")))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    let provider = Provider::start().await;
+    let (state, session) = signed_in_with_scopes(&server, &provider, WRITER).await;
+    let answer = send(
+        &state,
+        visit(
+            Method::PUT,
+            "/concept-map",
+            "/concept-map/edit?id=colours-to-paints",
+            &draft("equivalent"),
+            &[session],
+        ),
+    )
+    .await;
+    assert!(answer.status().is_redirection(), "{}", answer.status());
+    answer.assert_session_where("errors", |errors: Value| {
+        errors == json!({ "default": { "url": ["taken"] } })
+    });
+}
+
+#[tokio::test]
+#[expect(
+    clippy::disallowed_types,
     reason = "the session's errors are JSON on the wire"
 )]
 async fn a_save_the_server_refuses_goes_back_with_its_status() {

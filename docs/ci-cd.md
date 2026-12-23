@@ -143,11 +143,13 @@ verifying its own output as a consumer would, and the release does not publish
 without it.
 
 The lane pushes the index by digest with no tag. The release's
-`vulnerability-record` job then scans every image and the server's glibc
+`vulnerability-record` job then downloads the vulnerability database
+(`scripts/release/trivy-db.sh`, which refuses one made more than 24 hours ago),
+scans every image and the server's glibc
 tarballs with every severity, unfixed findings included, and
 `scripts/checks/vex-coverage.sh` refuses the release while a finding has no
 judging statement under `security/vex/` (CRA Annex I Part I(2)(a));
-the record, `ferroterm-<tag>-vulnerability-record.json`, and the raw Trivy
+the record, which carries the date of that database, `ferroterm-<tag>-vulnerability-record.json`, and the raw Trivy
 reports are release assets. `scan-and-tag.yml` then fails on any HIGH or
 CRITICAL finding with a fix and only after that applies the tags, and the
 release publishes only after both, so a refused release leaves no tag and no

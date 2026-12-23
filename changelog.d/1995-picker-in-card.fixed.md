@@ -1,1 +1,0 @@
-- The code system pickers of the concept map editor stay inside their card on a phone (#1995).

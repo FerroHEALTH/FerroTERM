@@ -43,6 +43,7 @@ use crate::fhir::version::FhirVersion;
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
 use crate::upstream::Upstream;
+use crate::view::Failure;
 use crate::view::history::ResourceType;
 use http::StatusCode;
 
@@ -82,23 +83,38 @@ pub(crate) fn refusal(error: &FhirError) -> String {
     )
 }
 
-/// The form again with a save's refusal named by [`refusal`].
+/// Whether `error` says that another resource of the type has the canonical and
+/// the version of this one, which the server answers `409` with the issue
+/// `duplicate` (<https://hl7.org/fhir/R5/valueset-issue-type.html>).
+fn is_duplicate(error: &FhirError) -> bool {
+    error.status() == Some(StatusCode::CONFLICT)
+        && Failure::of(error)
+            .issues
+            .iter()
+            .any(|issue| issue.code == "duplicate")
+}
+
+/// The form again with a save's refusal: a canonical another resource has on
+/// its own field, else [`refusal`].
 ///
 /// # Errors
 ///
-/// Always: the refusal, as the form's `save` error.
+/// Always: the refusal, as the form's `url` or `save` error.
 pub(crate) fn save_refused(error: &FhirError) -> laravel::Result<Redirect> {
+    if is_duplicate(error) {
+        invalid!(url => "taken");
+    }
     invalid!(save => refusal(error));
 }
 
 /// The form again after the server refused an update of the stored
-/// `resource_type` `id`: `conflict` with the newer version after a `412` or
-/// a `409` (<https://hl7.org/fhir/R5/http.html#concurrency>), else the
-/// save's refusal.
+/// `resource_type` `id`: `conflict` with the newer version after a `412`
+/// (<https://hl7.org/fhir/R5/http.html#concurrency>), else the save's
+/// refusal.
 ///
 /// # Errors
 ///
-/// Always: the refusal, as the form's `conflict` or `save` error.
+/// Always: the refusal, as the form's `conflict`, `url` or `save` error.
 pub(crate) async fn update_refused(
     fhir: &FhirClient,
     version: FhirVersion,
@@ -106,10 +122,7 @@ pub(crate) async fn update_refused(
     id: &str,
     error: &FhirError,
 ) -> laravel::Result<Redirect> {
-    if matches!(
-        error.status(),
-        Some(StatusCode::PRECONDITION_FAILED | StatusCode::CONFLICT)
-    ) {
+    if error.status() == Some(StatusCode::PRECONDITION_FAILED) {
         // NOTE: the newer version only names what to reload; a read that fails leaves
         // the conflict unnamed, and the server still refused the save.
         let newer = fhir
