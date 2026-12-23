@@ -49,9 +49,11 @@ compose=(docker compose -f compose.yaml -f compose.caddy.yaml -f "$LANE_DIR/cons
 # A check is a throwaway run, never an installation, so it sends no report.
 export FERROTERM__USAGE_REPORT__ENABLED=false
 
+OLD_VOLUME=""
 cleanup() {
   "${compose[@]}" logs --no-color > "$LANE_DIR/compose.log" 2>&1 || true
   "${compose[@]}" down --volumes --remove-orphans > /dev/null 2>&1 || true
+  [[ -z "$OLD_VOLUME" ]] || docker volume rm "$OLD_VOLUME" > /dev/null 2>&1 || true
   rm -rf "$root/index" "$root/secrets" "$root/dist"
 }
 trap cleanup EXIT
@@ -66,6 +68,17 @@ docker build --quiet -f docker/console/Dockerfile -t "$IMAGE" . > /dev/null
 printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)" > secrets/console.env
 openssl rand -hex 16 > secrets/console_oidc_client_secret
 chmod 0644 secrets/console_oidc_client_secret
+
+# The volume an overlay up to 0.7.9 leaves behind, which belongs to root.
+caddy_image="$("${compose[@]}" config --format json | jq -r '.services.caddy.image')"
+OLD_VOLUME="$("${compose[@]}" config --format json | jq -r '.name')_caddy-data"
+docker volume create "$OLD_VOLUME" > /dev/null
+docker run --rm --user 0:0 --network none -v "$OLD_VOLUME:/data" --entrypoint sh "$caddy_image" \
+  -c 'mkdir -p /data/caddy/pki && chown -R 0:0 /data && chmod -R 0700 /data/caddy' ||
+  fail "the volume of an older overlay could not be made"
+docker run --rm --user 65532:65532 --network none -v "$OLD_VOLUME:/data" --entrypoint sh "$caddy_image" \
+  -c 'test ! -w /data/caddy' ||
+  fail "an ordinary user can write the volume of an older overlay"
 
 "${compose[@]}" up --detach --quiet-pull > "$LANE_DIR/up.log" 2>&1 ||
   fail "the quickstart did not come up behind Caddy ($LANE_DIR/up.log)"
@@ -89,6 +102,8 @@ answers https://localhost/up || fail "the console did not answer over HTTPS ($LA
 stated="$(curl -fsS 'https://localhost/r4b/metadata?mode=terminology' | jq -r '.implementation.url // empty')"
 [[ "$stated" = https://localhost/r4b ]] || fail "the server states its FHIR root as '$stated'"
 echo "https: the console and the FHIR roots answer over HTTPS"
+[[ "$("${compose[@]}" exec -T caddy id -u)" = 65532 ]] || fail "Caddy does not run as an ordinary user"
+echo "https: Caddy starts as an ordinary user beside the root-owned volume of an older overlay"
 
 for closed in 8080 3000; do
   status=0
@@ -102,7 +117,9 @@ echo "https: no plain port is open, and http goes on to https"
 
 # A form the console refuses, sent as a browser on its Preferences page sends it.
 jar="$LANE_DIR/cookies.txt"
-curl -fsS -c "$jar" -D "$LANE_DIR/page.txt" -o /dev/null https://localhost/preferences
+curl -fsS -c "$jar" -D "$LANE_DIR/page.txt" -o "$LANE_DIR/page.html" https://localhost/preferences
+# A page with no content is a 200 too, so the page object says which page it is.
+grep -qF '"component":"Preferences"' "$LANE_DIR/page.html" || fail "the console did not draw its Preferences page"
 grep -i '^set-cookie:' "$LANE_DIR/page.txt" > "$LANE_DIR/set.txt" || fail "the page set no cookie"
 ! grep -viE '; *secure' "$LANE_DIR/set.txt" || fail "a cookie of the console is not Secure"
 back="$(curl -sS -b "$jar" -o /dev/null -w '%{redirect_url}' -X PUT \
