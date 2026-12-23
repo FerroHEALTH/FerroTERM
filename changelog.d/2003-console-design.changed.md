@@ -5,7 +5,9 @@
   TerminologyCapabilities does not state it, R4 and R4B. The top bar names
   the Overview, Preferences and Help. A page that takes longer than half a
   second to load is drawn as loading.
-- The console is built on `@ferrohealth/ui` 0.34.8 (#2003). The buttons of a
+- The console is built on `@ferrohealth/ui` 0.34.9 (#2003). The buttons of a
   page stay together beside its title or under it, a phone gives the line
   under the title the whole width, a link under a row's first cell is large
-  enough to tap, and the title of a sheet stops before its close button.
+  enough to tap, and the title of a sheet stops before its close button. A
+  sidebar group opens when a link leads into it. The title of a card is a
+  heading, so a screen reader's list of headings names every card.

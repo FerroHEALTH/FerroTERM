@@ -57,6 +57,16 @@ async function shoot(page: Page, name: string, fullPage: boolean) {
         animations: 'disabled',
     });
     if (tall) await page.setViewportSize(screen);
+    // One title at most, and no heading level skipped on the way down (WCAG 2.2 SC 1.3.1), in the page
+    // or in the dialog over it.
+    const levels = await page.evaluate(() =>
+        [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+            .filter((heading) => heading.checkVisibility() && !heading.closest('[aria-hidden="true"], [inert]'))
+            .map((heading) => ({ level: Number(heading.tagName.slice(1)), text: heading.textContent })),
+    );
+    expect(levels.filter(({ level }) => level === 1).length, `one title on ${name}`).toBeLessThanOrEqual(1);
+    const jumps = levels.filter(({ level }, at) => level > (levels[at - 1]?.level ?? 1) + 1);
+    expect(jumps, `headings of ${name} that skip a level`).toEqual([]);
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations, `axe on ${name}`).toEqual([]);
 }
