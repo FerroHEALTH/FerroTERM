@@ -18,6 +18,25 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-23
+
+### Changed
+
+- Caddy runs as an ordinary user without a capability in the HTTPS overlay
+  (#2018). Its certificates live in a new volume, `caddy-state`, because the
+  old one belongs to root. At the first start Caddy obtains them again; on
+  localhost its CA is a new one, so export and trust its certificate again.
+  Nothing reads the old volume any more. It holds the private keys of the old
+  certificates, so remove it once the new start works: `docker volume ls`
+  names it, `<project>_caddy-data`, and `docker volume rm` removes it.
+
+### Fixed
+
+- The console's error line in the log carries the `request_id` of the request
+  that failed (#2012).
+- The overlay and the book name the address a sign-out from the console comes
+  back to, `https://<host>/signed-out`, beside the one of a sign-in (#2016).
+
 ## [0.7.9] - 2026-12-23
 
 ### Changed
@@ -4156,7 +4175,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...HEAD
+[0.7.10]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...v0.7.10
 [0.7.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.6...v0.7.7
