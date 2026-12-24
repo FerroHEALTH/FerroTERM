@@ -9,7 +9,7 @@
         },
         {
           "url": "value",
-          "valueCode": "0.7.10"
+          "valueCode": "0.8.0"
         }
       ],
       "url": "http://hl7.org/fhir/uv/application-feature/StructureDefinition/feature"
@@ -355,11 +355,11 @@
   ],
   "software": {
     "name": "FerroTERM",
-    "releaseDate": "2026-12-23",
-    "version": "0.7.10"
+    "releaseDate": "2026-12-24",
+    "version": "0.8.0"
   },
   "status": "active",
   "title": "FerroTERM terminology server (R4B)",
   "url": "https://ferroterm.eu/fhir/CapabilityStatement/ferroterm-r4b",
-  "version": "0.7.10"
+  "version": "0.8.0"
 }

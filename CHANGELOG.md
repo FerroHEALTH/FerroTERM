@@ -18,6 +18,51 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+### Added
+
+- A client or a proxy may now keep an operation's answer for five minutes
+  (#2023). So after a reload or a write it can still show the old answer for
+  that long. Set `terminology.answer_max_age = "0s"` to have every answer
+  checked before each use, or another time that suits your terminology. This
+  holds for a `GET` of `$translate`, `$lookup`, `$validate-code`, `$subsumes`
+  and `$expand`: each states its time in `Cache-Control` and carries an `ETag`,
+  and `If-None-Match` answers `304` without running the operation. Until now no
+  answer stated a time, so a proxy could choose one of its own. Every other read
+  says `no-cache`, and a refusal `no-store`.
+
+### Changed
+
+- The console's pages load only the components they draw (#2021). The first
+  visit to the sign-in page loads 318 kB instead of 478 kB (zstd).
+
+### Fixed
+
+- The console no longer shows a translation as plainly equivalent when it holds
+  only under a condition (#2025). Such a match, a target that holds for a child
+  alone, say, now reads "Equivalent, under a condition". Every match says what
+  it depends on, what it also gives, the map's properties, its comments and its
+  note. This holds on the Translate page, for a concept's mappings, and in a
+  concept map's table and graph; the graph draws one line between two codes and
+  names every relationship on it, where two lines lay on top of each other. A
+  map's page names what its groups do with any other code, and the errors the
+  server answers stand beside the matches.
+- Translate says that a code has no translation when the server answers so
+  (#2026), and shows the matches it names as what the concept maps say instead.
+  It counted them as matches.
+- The console says what it leaves out (#2027): the operation runner how many of
+  an expansion's concepts it lists, the runner and the value set editor's
+  preview that the server leaves codes out, every expansion which concepts are
+  inactive or cannot be selected, and the code systems, the concept search and
+  Translate that names or concept maps could not be read. On a phone the form
+  of Translate stays within its card.
+- The console writes a date as what it states (#2021): a day alone is that day
+  in every time zone, and a month or a year alone is written as such. The day of
+  a release could read one day early, or a month as its first day.
+- A long dialog or side sheet of the console keeps its title and its buttons in
+  sight on a small screen (#2021).
+
 ## [0.7.10] - 2026-12-23
 
 ### Changed
@@ -4175,7 +4220,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...v0.8.0
 [0.7.10]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...v0.7.10
 [0.7.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.7...v0.7.8
