@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+# The nextest configuration (https://nexte.st/docs/configuration/). A test
+# that runs past its slow-timeout period is reported as slow, and one that
+# runs past terminate-after periods is killed and fails the run by name, so a
+# hang never stalls a run (https://nexte.st/docs/features/slow-tests/).
+# No specification governs the limits: our own design.
+
+# The slowest test, the round trip of the printed ECL trees, takes 85 seconds
+# in CI, so ten minutes leave room for the instrumented run of the SonarQube
+# Cloud lane.
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 10 }
