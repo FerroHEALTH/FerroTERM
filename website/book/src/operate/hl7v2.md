@@ -49,6 +49,95 @@ curl -s 'http://localhost:8080/r4/NamingSystem?kind=codesystem&value:exact=LN'
 A code HL7 maps to nothing answers `result` `false` and names no code. The
 interface then keeps what the sender wrote.
 
+## Your laboratory's own test names
+
+An analyser names a test by its maker's own code. Which LOINC code that is,
+you know, or the maker does: ask for the LIVD file of your instrument.
+FerroTERM ships no such list.
+
+Put the file in `./releases` beside `compose.yaml` and load it with one
+command. You give two addresses of your own: one for the instrument's codes
+and one for the map.
+
+```sh
+docker compose run --rm build \
+  --lab-tests /releases/analyser-1.xlsx \
+  --lab-system https://lab.example.org/analyser-1 \
+  --lab-map https://lab.example.org/ConceptMap/analyser-1
+docker compose kill --signal HUP ferroterm
+```
+
+The second command has the server read the list. It answers at once with the
+new list, or keeps the old one when something is wrong. Give the interface
+the same two addresses: it asks for a code of the first through the second.
+
+### The files it takes
+
+| File | What is read |
+|---|---|
+| A LIVD workbook (`.xlsx`) | the worksheet `LOINC mapping` |
+| A delimited export (`.csv`), or a table of your own | the columns below |
+| A LIVD Bundle (`.json`, HL7's FHIR form) | its map, joined to the code the instrument sends |
+| Your own FHIR R4 `ConceptMap` (`.json`) | the map as you wrote it; its `url` and source are the two addresses |
+
+A table needs three columns, by the names LIVD gives them: `Vendor Analyte
+Code` (what the instrument sends), `Vendor Analyte Name` and `LOINC term`
+(empty when there is none; `LOINC Code` is read too). With these, the build
+also reads:
+
+- **To help you choose:** `Vendor Specimen Description`, `Vendor Result
+  Description`, `Vendor Comment` and `LOINC Long Name`.
+- **For the version:** `Publication Version ID`. Without it, add
+  `--lab-version`.
+- **For the instrument:** `Manufacturer` and `Model`. When a file covers
+  several models the build lists them, and you name one with `--lab-model`,
+  since two models may use one code for two tests.
+
+A wrong file is refused whole, with each row that is wrong, and the list you
+had stays.
+
+### One code, two LOINC codes
+
+A maker may list one test with several LOINC codes, for example one for each
+unit. LIVD leaves that choice to a person, so FerroTERM does not guess. The
+build names each such test with its rows:
+
+```text
+  1069 Glucose
+    <first LOINC code> <its name> (row 7: Serum, mmol/L)
+    <second LOINC code> <its name> (row 8: Serum, mg/dL)
+```
+
+Until you choose, a translation answers both, and an interface that needs one
+takes neither. Choose the one your instrument reports by adding
+`--lab-choose 1069=<LOINC code>`, once for each test.
+
+### What is loaded now
+
+The map is a resource like any other, and a record beside it says which file
+it came from, with its sha256, and when:
+
+```sh
+curl -s 'http://localhost:8080/r4/ConceptMap?url=https://lab.example.org/ConceptMap/analyser-1'
+curl -s 'http://localhost:8080/r4/Provenance?target=https://lab.example.org/ConceptMap/analyser-1%7C<version>'
+```
+
+A new list under the same `--lab-map` takes the place of the old one.
+
+### LOINC beside it
+
+A translation works without LOINC. With LOINC loaded, the server also checks
+that each code exists and gives its name. Download the release from
+<https://loinc.org/downloads/> with a free account and accept its licence,
+then build it once ([Loading LOINC](loading-snomed.md)):
+
+```sh
+docker compose run --rm build --loinc /releases/Loinc_2.83.zip
+```
+
+A LIVD file carries LOINC content too, so LOINC's terms hold for it
+(<https://loinc.org/license/>).
+
 ## What is in it
 
 | Directory | From | Holds |

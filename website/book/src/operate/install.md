@@ -144,6 +144,7 @@ what each source needs and what the build makes of it.
 | Nederlandse Labcodeset | `--labcodeset /releases/Labcodeset_v2026-08.zip` | `./index/labcodeset`, FHIR resources |
 | RxNorm | `--rxnorm /releases/RxNorm_full_prescribe_09082026.zip` | `./index/rxnorm` |
 | ICD-11 | `--icd11 /releases/icd11-cache` | `./index/mms`, `./index/icf`, `./index/entity` |
+| A laboratory's test names | `--lab-tests /releases/analyser-1.xlsx` with two addresses ([how](hl7v2.md#your-laboratorys-own-test-names)) | `./index/lab-` and the last part of `--lab-map`, served without a setting |
 
 Two releases of one source share a default child, so name one of them: the
 Dutch and the International SNOMED CT editions as `--out
