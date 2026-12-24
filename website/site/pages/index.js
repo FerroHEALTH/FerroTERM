@@ -72,7 +72,7 @@ const covers = [
   ],
   [
     'Your own resources',
-    'Code systems, value sets and concept maps that you write to the server are kept with their history. This needs a database.',
+    'Code systems, value sets and concept maps that you write to the server are kept with their history. They stand in one file, which you name and the server makes.',
     [['Writing resources', '/docs/integrate/persisted-resources.html']],
   ],
   [
@@ -82,7 +82,7 @@ const covers = [
   ],
   [
     at('console', 'Console'),
-    'A program of its own that uses the same public API.',
+    'A program of its own. It uses the public API, and the admin listeners of the server and of the sync service.',
     [['Console', '/docs/operate/console.html']],
   ],
 ];
@@ -110,7 +110,7 @@ const ways = [
   ],
   [
     'It needs',
-    'An index folder, built once per release of a code system. No database, unless you store your own resources.',
+    'An index folder, built once per release of a code system. No database server.',
     [
       ['Loading', '/docs/operate/loading-snomed.html'],
       ['hardware', '/docs/operate/hardware-sizing.html'],
@@ -248,11 +248,15 @@ export default async ({ figures, record }) => {
           heading('For the European Health Data Space') +
           measures([
             [
-              `MyHealth@EU value set catalogue ${release} imported`,
+              `Value sets of a made-up package in the form of the MyHealth@EU catalogue ${release}, imported and answered`,
               catalogue.message,
               '/docs/evaluate/conformance.html',
             ],
-            ['Code systems of the draft exchange format loaded', format.message, '/docs/evaluate/conformance.html'],
+            [
+              'Code systems of the draft exchange format, each loader tested with made-up or freely licensed files',
+              format.message,
+              '/docs/evaluate/conformance.html',
+            ],
           ]) +
           note(`Self-tested and self-assessed. <a href="${FAMILY}/ehds/">What this means</a>.`),
       }),
@@ -271,7 +275,7 @@ export default async ({ figures, record }) => {
           heading('Code systems it loads', 'code-systems') +
           facts(groups.map(({ group, words }) => [group, words])) +
           note(
-            '<a href="/docs/evaluate/code-systems.html">Each with its address, versions, build command and licence</a>. UCUM, BCP 47, BCP 13 and ISO 3166-1 are inside the program. FerroTERM ships no licensed content.',
+            '<a href="/docs/evaluate/code-systems.html">Each with its address, versions, build command and licence</a>. UCUM, BCP 47, BCP 13 and ISO 3166-1 are inside the program. FerroTERM ships no content you need a licence for.',
           ),
       }),
       section({
