@@ -96,7 +96,7 @@ fn default_child(cli: &Cli) -> Option<String> {
     {
         return None;
     }
-    if let Some(map) = &cli.lab.lab_map {
+    if let Some(map) = &cli.lab.map {
         return Some(crate::lab::child(map));
     }
     if let Some(child) = cli.releases.child() {

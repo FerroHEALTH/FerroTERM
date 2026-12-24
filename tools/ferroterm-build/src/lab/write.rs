@@ -226,26 +226,26 @@ fn provenance(list: &List, address: &Address<'_>, origin: &Origin<'_>, id: &str)
         }],
         recorded: now.as_str().into(),
         agent: vec![ProvenanceAgent {
-            who: Box::new(Reference {
+            who: Reference {
                 display: Some(program.into()),
                 ..Default::default()
-            }),
+            },
             ..Default::default()
         }],
         entity: vec![ProvenanceEntity {
             role: "source".into(),
-            what: Box::new(Reference {
+            what: Reference {
                 identifier: Some(Box::new(Identifier {
-                    r#type: Some(Box::new(CodeableConcept {
+                    r#type: Some(CodeableConcept {
                         text: Some("sha256".into()),
                         ..Default::default()
-                    })),
+                    }),
                     value: Some(origin.sha256.into()),
                     ..Default::default()
                 })),
                 display: Some(origin.file.into()),
                 ..Default::default()
-            }),
+            },
             ..Default::default()
         }],
         ..Default::default()

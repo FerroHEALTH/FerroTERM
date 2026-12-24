@@ -111,12 +111,12 @@ fn given(cli: &Cli, flag: &str) -> Option<bool> {
         "--udi-version" => r.udi_version.is_some(),
         "--gps" => r.gps.is_some(),
         "--gps-version" => r.gps_version.is_some(),
-        "--lab-tests" => cli.lab.lab_tests.is_some(),
-        "--lab-system" => cli.lab.lab_system.is_some(),
-        "--lab-map" => cli.lab.lab_map.is_some(),
-        "--lab-version" => cli.lab.lab_version.is_some(),
-        "--lab-model" => cli.lab.lab_model.is_some(),
-        "--lab-choose" => !cli.lab.lab_choose.is_empty(),
+        "--lab-tests" => cli.lab.tests.is_some(),
+        "--lab-system" => cli.lab.system.is_some(),
+        "--lab-map" => cli.lab.map.is_some(),
+        "--lab-version" => cli.lab.version.is_some(),
+        "--lab-model" => cli.lab.model.is_some(),
+        "--lab-choose" => !cli.lab.choose.is_empty(),
         _ => return None,
     })
 }

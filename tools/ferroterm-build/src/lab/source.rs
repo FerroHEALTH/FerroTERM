@@ -151,7 +151,7 @@ pub(super) fn read(
     } else {
         table(path, lab)?
     };
-    choose(path, &mut list.tests, &lab.lab_choose)?;
+    choose(path, &mut list.tests, &lab.choose)?;
     Ok(list)
 }
 
@@ -193,7 +193,7 @@ fn choose(path: &Path, tests: &mut Tests, choices: &[String]) -> Result<(), Erro
 /// The version of a list: the one the person names, else the one the file
 /// states.
 fn version(lab: &Lab, stated: &BTreeSet<&str>) -> Result<String, Error> {
-    if let Some(version) = &lab.lab_version {
+    if let Some(version) = &lab.version {
         return Ok(version.clone());
     }
     let mut stated = stated.iter();
@@ -279,7 +279,7 @@ fn table(path: &Path, lab: &Lab) -> Result<List, Error> {
         .collect();
     let model = |row: &[String]| about([header.cell(row, MANUFACTURER), header.cell(row, MODEL)]);
     let chosen = |row: &[String]| {
-        lab.lab_model
+        lab.model
             .as_deref()
             .is_none_or(|wanted| model(row) == wanted)
     };
@@ -288,7 +288,7 @@ fn table(path: &Path, lab: &Lab) -> Result<List, Error> {
         .map(|(_, row)| model(row))
         .filter(|model| !model.is_empty())
         .collect();
-    settle(&models, lab.lab_model.as_deref())?;
+    settle(&models, lab.model.as_deref())?;
     let mut reading = Reading::default();
     let mut versions = BTreeSet::new();
     let mut publishers = BTreeSet::new();
@@ -392,7 +392,7 @@ fn bundle(path: &Path, bundle: &Value, lab: &Lab) -> Result<List, Error> {
         })
         .collect();
     let models: BTreeSet<String> = devices.values().cloned().collect();
-    settle(&models, lab.lab_model.as_deref())?;
+    settle(&models, lab.model.as_deref())?;
     let observations: BTreeMap<&str, &Value> = of("ObservationDefinition")
         .filter_map(|test| Some((text(test, "/id")?, test)))
         .collect();
@@ -410,7 +410,7 @@ fn bundle(path: &Path, bundle: &Value, lab: &Lab) -> Result<List, Error> {
             ));
             continue;
         };
-        if let Some(wanted) = &lab.lab_model {
+        if let Some(wanted) = &lab.model {
             let mut on = each(test, "/extension")
                 .filter(|extension| text(extension, "/url") == Some(DEVICE))
                 .filter_map(|extension| text(extension, "/valueReference/reference"))
@@ -479,15 +479,17 @@ fn concept_map(
         path: path.to_path_buf(),
         source,
     })?;
-    ConceptMap::from_json(&object).map_err(|source| Error::Decode {
-        path: path.to_path_buf(),
-        source,
-    })?;
+    ConceptMap::from_json(&object, &mut fhir_types::codec::Path::root("ConceptMap")).map_err(
+        |source| Error::Decode {
+            path: path.to_path_buf(),
+            source,
+        },
+    )?;
     let mut reading = Reading::default();
     for (option, given) in [
-        ("--lab-version", lab.lab_version.is_some()),
-        ("--lab-model", lab.lab_model.is_some()),
-        ("--lab-choose", !lab.lab_choose.is_empty()),
+        ("--lab-version", lab.version.is_some()),
+        ("--lab-model", lab.model.is_some()),
+        ("--lab-choose", !lab.choose.is_empty()),
     ] {
         if given {
             reading.problems.push(format!(

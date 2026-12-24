@@ -87,9 +87,9 @@ pub fn write_delimited(path: &Path, table: &[Vec<&str>], delimiter: &str) -> std
 #[must_use]
 pub fn options(file: PathBuf) -> Lab {
     Lab {
-        lab_tests: Some(file),
-        lab_system: Some(SYSTEM.to_owned()),
-        lab_map: Some(MAP.to_owned()),
+        tests: Some(file),
+        system: Some(SYSTEM.to_owned()),
+        map: Some(MAP.to_owned()),
         ..Lab::default()
     }
 }

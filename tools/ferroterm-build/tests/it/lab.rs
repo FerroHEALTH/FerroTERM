@@ -31,8 +31,9 @@ fn map(report: &Report) -> Value {
 
 /// The LOINC codes the map of `report` gives `code`.
 fn loinc(report: &Report, code: &str) -> Vec<String> {
-    map(report)["group"][0]["element"]
-        .as_array()
+    map(report)
+        .pointer("/group/0/element")
+        .and_then(Value::as_array)
         .expect("elements")
         .iter()
         .find(|element| element["code"] == code)
@@ -223,7 +224,7 @@ fn a_list_of_two_models_is_loaded_for_one_of_them() {
         ["Invented Maker, Model A", "Invented Maker, Model B"]
     );
     let lab = Lab {
-        lab_model: Some(String::from("Invented Maker, Model B")),
+        model: Some(String::from("Invented Maker, Model B")),
         ..options(dir.path().join("list-2099-01.csv"))
     };
     let report = run(dir.path(), &lab).expect("loads");
@@ -235,7 +236,7 @@ fn a_choice_leaves_the_one_code_and_has_to_be_one_the_list_gives() {
     let dir = tempfile::tempdir().expect("tempdir");
     load(dir.path(), dir.path(), "2099-01", &ROWS).expect("loads");
     let with = |choice: &str| Lab {
-        lab_choose: vec![choice.to_owned()],
+        choose: vec![choice.to_owned()],
         ..options(dir.path().join("list-2099-01.csv"))
     };
     let report = run(dir.path(), &with(&format!("1069={SECOND}"))).expect("loads");
@@ -257,7 +258,7 @@ fn a_list_without_a_version_asks_for_one() {
     let refused = load(dir.path(), dir.path(), "", &ROWS).expect_err("refused");
     assert!(matches!(refused, Error::NoVersion), "{refused}");
     let lab = Lab {
-        lab_version: Some(String::from("mine")),
+        version: Some(String::from("mine")),
         ..options(dir.path().join("list-.csv"))
     };
     assert_eq!(run(dir.path(), &lab).expect("loads").version, "mine");
@@ -293,7 +294,7 @@ fn a_livd_bundle_is_joined_to_the_code_the_instrument_sends() {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = file(dir.path(), "livd.json", &livd("internal-1").to_string());
     let lab = Lab {
-        lab_model: Some(String::from("Invented Maker, Model A")),
+        model: Some(String::from("Invented Maker, Model A")),
         ..options(path)
     };
     let report = run(dir.path(), &lab).expect("loads");
@@ -354,7 +355,7 @@ fn a_concept_map_of_the_laboratory_is_kept_as_it_is_written() {
 fn an_address_that_is_no_uri_is_refused_and_a_map_names_its_directory() {
     let dir = tempfile::tempdir().expect("tempdir");
     let lab = Lab {
-        lab_system: Some(String::from("analyser 1")),
+        system: Some(String::from("analyser 1")),
         ..options(dir.path().join("none.csv"))
     };
     let refused = run(dir.path(), &lab).expect_err("refused");

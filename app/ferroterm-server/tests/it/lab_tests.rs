@@ -46,7 +46,10 @@ async fn loinc(server: &Server, code: &str) -> (bool, Vec<String>) {
         ))
         .await;
     assert_eq!(status, StatusCode::OK, "{code}: {body}");
-    let parameters = body["parameter"].as_array().expect("parameters");
+    let parameters = body
+        .get("parameter")
+        .and_then(Value::as_array)
+        .expect("parameters");
     let result = parameters
         .iter()
         .find(|held| held["name"] == "result")
@@ -68,7 +71,8 @@ async fn a_loaded_list_answers_from_the_index_root_without_a_setting() {
     let dir = tempfile::tempdir().expect("tempdir");
     load(dir.path(), &root(dir.path()), "2099-01", &ROWS).expect("loads");
     let server = over(dir, Vec::new());
-    assert!(server.state().refused().is_empty());
+    let state = server.state();
+    assert!(state.refused().is_empty(), "{:?}", state.refused());
     assert_eq!(loinc(&server, "1070").await, (true, vec![OTHER.to_owned()]));
     assert_eq!(
         loinc(&server, "1069").await,

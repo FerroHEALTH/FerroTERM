@@ -185,8 +185,7 @@ pub fn child(map: &str) -> String {
 /// Returns [`Error`] when the file is refused or the directory cannot be
 /// written. An earlier list then stands as it was.
 pub fn build(lab: &Lab, out: &Path) -> Result<Option<Report>, Error> {
-    let (Some(file), Some(system), Some(map)) = (&lab.lab_tests, &lab.lab_system, &lab.lab_map)
-    else {
+    let (Some(file), Some(system), Some(map)) = (&lab.tests, &lab.system, &lab.map) else {
         return Ok(None);
     };
     for (option, value) in [("--lab-system", system), ("--lab-map", map)] {
@@ -202,10 +201,7 @@ pub fn build(lab: &Lab, out: &Path) -> Result<Option<Report>, Error> {
         source,
     })?;
     let list = source::read(file, &bytes, lab, system, map)?;
-    let sha256: String = Sha256::digest(&bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let sha256 = crate::package::hex(&Sha256::digest(&bytes));
     let replaced = write::package(
         &list,
         &write::Address { system, map },
