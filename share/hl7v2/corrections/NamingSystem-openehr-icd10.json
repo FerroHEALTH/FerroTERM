@@ -1,0 +1,46 @@
+{
+  "resourceType": "NamingSystem",
+  "id": "openehr-icd10",
+  "name": "Icd10",
+  "status": "retired",
+  "kind": "codesystem",
+  "date": "2021-11-09T10:00:00+10:00",
+  "publisher": "WHO",
+  "contact": [
+    {
+      "name": "World Health Organization"
+    }
+  ],
+  "responsible": "WHO",
+  "description": "A correction of http://terminology.hl7.org/NamingSystem/icd10 of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with a name added. openEHR names the system ICD10, and that name is added: https://github.com/FerroHEALTH/FerroTERM/issues/2050.",
+  "uniqueId": [
+    {
+      "type": "oid",
+      "value": "2.16.840.1.113883.6.3",
+      "preferred": true
+    },
+    {
+      "type": "uri",
+      "value": "http://terminology.hl7.org/CodeSystem/icd10",
+      "preferred": false,
+      "comment": "Published as a stub for HL7 convenience; the official URL should be used in implementations."
+    },
+    {
+      "type": "uri",
+      "value": "http://hl7.org/fhir/sid/icd-10",
+      "preferred": true
+    },
+    {
+      "type": "other",
+      "value": "I10",
+      "preferred": true,
+      "comment": "This is the V2 code sytstem mnemonic."
+    },
+    {
+      "type": "other",
+      "value": "ICD10",
+      "preferred": false,
+      "comment": "The openEHR terminology identifier."
+    }
+  ]
+}

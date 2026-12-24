@@ -46,6 +46,8 @@ curl -s 'http://localhost:8080/r4/ConceptMap/$translate?url=http://hl7.org/fhir/
 curl -s 'http://localhost:8080/r4/NamingSystem?kind=codesystem&value:exact=LN'
 ```
 
+openEHR's names work the same way: `SNOMED-CT`, `LOINC` and `ICD10`.
+
 A code HL7 maps to nothing answers `result` `false` and names no code. The
 interface then keeps what the sender wrote.
 
@@ -142,9 +144,9 @@ A LIVD file carries LOINC content too, so LOINC's terms hold for it
 
 | Directory | From | Holds |
 |---|---|---|
-| `hl7.terminology.r4` | HL7 Terminology 7.5.0 | the version 2 tables with their value sets, the other systems the maps name, and the registry entries (`NamingSystem`) of code systems and organisations |
+| `hl7.terminology.r4` | HL7 Terminology 7.5.0 | the version 2 tables with their value sets, the other systems the maps name, five systems beside them, and the registry entries (`NamingSystem`) of code systems and organisations |
 | `hl7.fhir.uv.v2mappings` | HL7's v2-to-FHIR guide 1.0.0 | the maps from a table to FHIR |
-| `corrections` | FerroTERM and FerroBRIDGE | five entries that correct a published one, each saying which |
+| `corrections` | FerroTERM and FerroBRIDGE | six entries that correct a published one, each saying which |
 
 HL7's resources are there byte for byte. The corrections are few and each has a
 report:
@@ -153,9 +155,18 @@ report:
   registry entry says which address they stand for. The three entries are
   HL7's own with that name added
   ([FerroBRIDGE #3083](https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083)).
+- **openEHR's names:** a record in openEHR calls a system `SNOMED-CT`,
+  `LOINC` or `ICD10`, and no registry entry of HL7 says so. The name is
+  added to the entry of the system
+  ([#2050](https://github.com/FerroHEALTH/FerroTERM/issues/2050)).
 - **Mobile telephone:** the guide maps `CP` of table 0202 to a use where a
   kind of contact is asked. Two maps put it right
   ([FerroBRIDGE #1764](https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764)).
+
+The five systems beside the maps are `condition-clinical`,
+`v3-ParticipationType`, `admit-source`, `discharge-disposition` and
+`immunization-origin`. An interface asks which code lies under another, or
+translates from them to OMOP.
 
 ## What is left out
 

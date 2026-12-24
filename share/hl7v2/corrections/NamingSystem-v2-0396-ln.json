@@ -12,7 +12,7 @@
     }
   ],
   "responsible": "LOINC and Health Data Standards, Regenstrief Institute, Inc.",
-  "description": "A correction of http://terminology.hl7.org/NamingSystem/v3-loinc of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with one uniqueId added, the short name LN that HL7 table 0396 (http://terminology.hl7.org/CodeSystem/v2-0396) gives the system as \"Logical Observation Identifier Names and Codes (LOINC®)\". HL7 states such a name in this form for ICD-10 alone (http://terminology.hl7.org/NamingSystem/icd10). A uniqueId without the type FHIR R4 requires is left out. The report: https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083. This entry goes once HL7 states the name.",
+  "description": "A correction of http://terminology.hl7.org/NamingSystem/v3-loinc of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with one uniqueId added, the short name LN that HL7 table 0396 (http://terminology.hl7.org/CodeSystem/v2-0396) gives the system as \"Logical Observation Identifier Names and Codes (LOINC®)\". HL7 states such a name in this form for ICD-10 alone (http://terminology.hl7.org/NamingSystem/icd10). A uniqueId without the type FHIR R4 requires is left out. The report: https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083. This entry goes once HL7 states the name. openEHR names the system LOINC, and that name is added: https://github.com/FerroHEALTH/FerroTERM/issues/2050.",
   "uniqueId": [
     {
       "type": "oid",
@@ -29,6 +29,12 @@
       "value": "LN",
       "preferred": true,
       "comment": "The code system mnemonic of HL7 v2 table 0396."
+    },
+    {
+      "type": "other",
+      "value": "LOINC",
+      "preferred": false,
+      "comment": "The openEHR terminology identifier."
     }
   ]
 }
