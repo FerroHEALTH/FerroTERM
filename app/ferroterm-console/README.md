@@ -4,10 +4,10 @@
 # FerroTERM Console
 
 The FerroTERM Console is the browser interface to a FerroTERM terminology
-server. It renders every page on its own server and reaches FerroTERM over the
-same public FHIR API any client uses, so anything it does, your own client can
-do. It is one of the FerroHEALTH consoles and draws with their shared
-components.
+server. It renders every page on its own server. It reaches the terminology
+resources over the public FHIR API any client uses, and the operator pages
+over the admin listeners of the server and the sync service. It is one of the
+FerroHEALTH consoles and draws with their shared components.
 
 This archive holds the console server, `ferroterm-console`. The one binary
 carries everything the browser loads; there is no separate site bundle to

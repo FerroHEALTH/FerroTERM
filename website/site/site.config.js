@@ -6,7 +6,7 @@ export default {
   brand: 'ferroterm',
   name: 'FerroTERM',
   url: 'https://ferroterm.eu',
-  mark: '/assets/brand/ferroterm-icon-dark.svg',
+  mark: '/assets/brand/ferroterm-icon.svg',
   favicon: '/assets/brand/favicon.svg',
   card: '/assets/brand/ferroterm-social.png',
   nav: [

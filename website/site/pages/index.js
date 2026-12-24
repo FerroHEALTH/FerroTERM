@@ -19,6 +19,7 @@ import {
   rule,
   say,
   section,
+  stands,
   table,
   text,
 } from '@ferrohealth/site';
@@ -308,8 +309,10 @@ export default async ({ figures, record }) => {
         deep: true,
         body:
           say(`Release ${version}, <span class="whole">${day(published)}</span>.`) +
-          `<div class="stands"><p>FerroTERM is not certified and has no CE marking. The <a href="/docs/evaluate/conformance.html">test results</a> we publish are our own.</p>
-<p>Free to test, and free for non-commercial use. A hospital that runs it for its patients, or a company in its business, needs a <a href="${FAMILY}/licence/">commercial licence</a>.</p></div>`,
+          stands([
+            `FerroTERM is not certified and has no CE marking. The <a href="/docs/evaluate/conformance.html">test results</a> we publish are our own.`,
+            `Free to test, and free for non-commercial use. A hospital that runs it for its patients, or a company in its business, needs a <a href="${FAMILY}/licence/">commercial licence</a>.`,
+          ]),
       }),
     ].join('\n'),
   };
