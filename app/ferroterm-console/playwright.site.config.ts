@@ -20,7 +20,7 @@ export default defineConfig({
     projects: [
         {
             name: 'site',
-            use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 },
         },
         { name: 'site-phone', use: { ...devices['Pixel 7'] } },
     ],
