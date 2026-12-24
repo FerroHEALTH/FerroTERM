@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+
+# The console of the website's screens (`playwright.site.config.ts`): an invented
+# site over a FerroTERM server that holds ICD-10-CM and nothing else, with no
+# sync service, signed in at the loopback provider of `tests/e2e/provider.ts`.
+
+[site]
+organisation = "Example Hospital"
+profile_url = "http://127.0.0.1:18090/profile"
+time_zone = "Europe/Amsterdam"
+products = []
+
+[ferroterm.server]
+url = "http://127.0.0.1:18380/"
+
+[ferroterm.sync]
+url = "http://127.0.0.1:18299/"
+
+[ferroterm.admin]
+url = "http://127.0.0.1:18381/"
+
+[session]
+secure_cookie = false
+
+[oidc]
+issuer = "http://127.0.0.1:18090"
+authorization_endpoint = "http://127.0.0.1:18090/authorize"
+token_endpoint = "http://127.0.0.1:18090/token"
+jwks_uri = "http://127.0.0.1:18090/jwks.json"
+end_session_endpoint = "http://127.0.0.1:18090/end-session"
+revocation_endpoint = "http://127.0.0.1:18090/revoke"
+client_id = "ferroterm-console"
+redirect_uri = "http://127.0.0.1:8020/auth/callback"
+post_logout_redirect_uri = "http://127.0.0.1:8020/signed-out"
+scopes = ["openid", "user/*.rs"]

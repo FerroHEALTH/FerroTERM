@@ -96,7 +96,11 @@ and the console in front of it on loopback, and runs the Playwright screens
 (`tests/e2e/`): each page captured on a desktop and a phone, each held to
 WCAG 2.2 AA by axe. The captures and the Playwright report are the
 `console-screens` artifact, which a reviewer reads against the approved
-canvas. `scripts/checks/versions.sh` holds the pins of the Console toolchain
+canvas. A second, small set (`tests/site/`, `playwright.site.config.ts`) draws
+the screens the family's website shows, at double resolution, over ICD-10-CM:
+`scripts/site/icd10cm-index.sh` fetches the release from the CMS by its
+SHA-256, and a CMS server that does not answer leaves the set out with a
+warning. `scripts/checks/versions.sh` holds the pins of the Console toolchain
 table of `docs/VERSIONS.md` to the files that carry them.
 
 On a tag, `release-console.yml` (called by `release.yml`) builds the pages'

@@ -791,10 +791,19 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       # Built ahead so the 10-minute server timeout covers the start alone.
-      - name: Build the server, the sync service and the console
-        run: cargo build --locked -p ferroterm-server -p ferroterm-sync -p ferroterm-console
+      - name: Build the server, the sync service, the console and the index builder
+        run: cargo build --locked -p ferroterm-server -p ferroterm-sync -p ferroterm-console -p ferroterm-build
       - name: The screens, with axe
         run: npm run test:e2e
+      # The website's screens (#2032) show a public code system, which the script
+      # fetches by checksum and this repository never holds.
+      - name: Build the ICD-10-CM index of the website's screens
+        id: site
+        working-directory: .
+        run: scripts/site/icd10cm-index.sh target/site/index
+      - name: The website's screens, with axe
+        if: steps.site.outputs.ready == 'true'
+        run: npm run test:site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

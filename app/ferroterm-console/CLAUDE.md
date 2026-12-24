@@ -41,7 +41,7 @@ Four properties decide most questions in this crate:
 | `src/upstream.rs`, `src/fhir/` | the client of the FHIR server, the requests and the minimum the pages read of each answer |
 | `src/authoring/` | the editors' models, plain values with unit tests |
 | `resources/` | the root view, the stylesheet and theme, and the React pages, layouts and messages |
-| `tests/it/`, `tests/e2e/` | the Rust tests over Laravel's test client; the Playwright screens CI runs |
+| `tests/it/`, `tests/e2e/`, `tests/site/` | the Rust tests over Laravel's test client; the Playwright screens CI runs; the screens of the family's website |
 
 ## Gates
 

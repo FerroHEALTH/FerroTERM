@@ -12,7 +12,8 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "test": "vp test run",
-        "test:e2e": "playwright test"
+        "test:e2e": "playwright test",
+        "test:site": "playwright test --config playwright.site.config.ts"
     },
     "dependencies": {
         "@ferrohealth/ui": "0.35.5",
