@@ -242,7 +242,10 @@ fn subsumption_and_the_generic_filters_answer_from_the_tree() {
         Err(ProviderError::UnknownCode(_))
     ));
     assert_eq!(provider.all().expect("all").len(), 19);
-    let hits = provider.search("schedeldak", Some("nl")).expect("searches");
+    let hits = provider
+        .text_match("schedeldak", Some("nl"))
+        .expect("searches")
+        .concepts;
     assert_eq!(
         codes(&provider, hits),
         [VAULT, "S02.00", "S02.01"],
@@ -250,8 +253,9 @@ fn subsumption_and_the_generic_filters_answer_from_the_tree() {
     );
     assert_eq!(
         provider
-            .search("vault", Some("en"))
+            .text_match("vault", Some("en"))
             .expect("searches")
+            .concepts
             .len(),
         3
     );
@@ -424,8 +428,9 @@ fn the_dhd_artifact_serves_a_flat_thesaurus_with_dutch_terms() {
         Err(ProviderError::UnsupportedFilter { .. })
     ));
     let found = provider
-        .search("knobbel fract", Some("nl"))
-        .expect("searches");
+        .text_match("knobbel fract", Some("nl"))
+        .expect("searches")
+        .concepts;
     assert_eq!(codes(&provider, found), [ferroterm_testkit::dhd::FRACTURE]);
 }
 
@@ -484,7 +489,12 @@ fn the_gstandaard_rungs_serve_flat_with_the_ladder_as_properties() {
         .expect("filters");
     assert_eq!(codes(&gpk, with_atc), [ferroterm_testkit::gstandaard::GPK]);
     assert_eq!(
-        codes(&gpk, gpk.search("metform", Some("nl")).expect("searches")),
+        codes(
+            &gpk,
+            gpk.text_match("metform", Some("nl"))
+                .expect("searches")
+                .concepts
+        ),
         [ferroterm_testkit::gstandaard::GPK]
     );
 }

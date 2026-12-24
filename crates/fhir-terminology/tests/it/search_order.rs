@@ -20,9 +20,10 @@ use fhir_terminology::classification::ClassificationProvider;
 use fhir_terminology::compose::{Expander, Options};
 use fhir_terminology::fhir_codesystem::load::{FhirVersion, load_file};
 use fhir_terminology::fhir_codesystem::provider::FhirCodeSystem;
-use fhir_terminology::provider::CodeSystemProvider;
 use fhir_terminology::provider::compose::{Compose, Include, SystemRef};
+use fhir_terminology::provider::{CodeSystemProvider, Designation};
 use fhir_terminology::registry::Registry;
+use fhir_terminology::supplement::{Additions, Supplement, Supplemented};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -145,6 +146,72 @@ fn a_stored_classification_answers_the_shorter_title_first() {
     };
     // The category's code comes first, and its title is longer.
     assert!(place("Fracture of vault of skull") < place("Fracture of skull and facial bones"));
+}
+
+/// A system with a supplement that names the concept searched for, `c2`, and
+/// gives `c3` a shorter name than its display.
+fn supplemented() -> Registry {
+    let mut plain = Registry::default();
+    let concepts = [
+        named("c1", "Calm wheeze"),
+        named("c2", "Broken arm"),
+        named("c3", "Mild wheeze in sleep"),
+        named("c4", "Weak pump"),
+    ];
+    add(&mut plain, FIRST, &concepts);
+    let inner = Arc::clone(&plain.resolve(FIRST, None).expect("resolves").provider);
+    let additions = [
+        ("c2", "Wheeze"),
+        ("c3", "Old wheeze"),
+        ("c4", "Wheeze, old"),
+    ];
+    let supplement = Supplement {
+        url: "https://example.org/fhir/CodeSystem/names".to_owned(),
+        concepts: additions
+            .into_iter()
+            .map(|(code, name)| {
+                let designation = Designation {
+                    language: Some("en".to_owned()),
+                    use_: None,
+                    value: name.to_owned(),
+                    standards_status: None,
+                };
+                let additions = Additions {
+                    designations: vec![designation],
+                    properties: Vec::new(),
+                };
+                (code.to_owned(), additions)
+            })
+            .collect(),
+        ..Supplement::default()
+    };
+    let mut registry = Registry::default();
+    registry
+        .register(Arc::new(Supplemented::new(inner, vec![supplement])))
+        .expect("registers");
+    registry
+}
+
+/// FHIR R4B `CodeSystem`, `supplements`: a supplement adds designations, so a
+/// name it adds ranks as a designation of the system does.
+#[test]
+fn a_name_a_supplement_adds_is_ranked_on_every_page() {
+    let registry = supplemented();
+    let compose = Compose {
+        include: vec![whole(FIRST)],
+        ..Compose::default()
+    };
+    // The exact name, the displays by length, and the name only the supplement gives.
+    let all = ["c2", "c1", "c3", "c4"];
+    assert_eq!(search(&registry, &compose, &text("wheeze")), all);
+    for (offset, code) in all.into_iter().enumerate() {
+        let options = Options {
+            offset,
+            count: Some(1),
+            ..text("wheeze")
+        };
+        assert_eq!(search(&registry, &compose, &options), [code]);
+    }
 }
 
 fn name() -> impl Strategy<Value = String> {

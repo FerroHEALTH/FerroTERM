@@ -476,17 +476,9 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
     /// Returns [`ProviderError::NotEnumerable`] for a grammar-defined system.
     fn all(&self) -> Result<ConceptSet, ProviderError>;
 
-    /// The concepts with a designation whose words start with the words of `text`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ProviderError::Storage`] when the substrate fails.
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
-        Ok(self.text_match(text, language)?.concepts)
-    }
-
-    /// The concepts [`Self::search`] answers with, and what ranks them:
-    /// [`TextMatch::unranked`] for a system that has nothing to rank by.
+    /// The concepts with a designation whose words start with the words of
+    /// `text`, and what ranks them: [`TextMatch::unranked`] for a system that
+    /// has nothing to rank by.
     ///
     /// # Errors
     ///

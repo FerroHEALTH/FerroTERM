@@ -324,9 +324,9 @@ reference set and active status, ranked by matched-term length, not relevance
 scoring (Snowstorm search docs,
 <https://github.com/IHTSDO/snowstorm/blob/master/docs/search.md>). Every system
 ranks alike: the name that is the searched text, then a match on the display,
-then one on another designation, each by length, then the order the compose names
-the systems in and the concept order. An include that names its concepts states
-an order, which the expansion keeps. The structure
+then one on another designation, a supplement's included, each by length, then
+the order the compose names the systems in and the concept order. An include
+that names its concepts states an order, which the expansion keeps. The structure
 is a **word inverted index**: each word token maps to a roaring-bitmap postings
 list of the descriptions containing it. A finite-state transducer (`fst`) holds
 the word dictionary and answers per-word prefix (and Levenshtein-fuzzy) lookup,

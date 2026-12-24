@@ -17,6 +17,8 @@ pub struct TextMatch {
     pub concepts: ConceptSet,
     /// What the system ranks the matches by.
     pub(crate) evidence: Evidence,
+    /// The best rank the designations of the supplements in use give a concept.
+    pub(crate) supplemented: BTreeMap<u32, Rank>,
 }
 
 /// What a system ranks its matches by.
@@ -41,7 +43,7 @@ impl TextMatch {
     pub fn unranked(concepts: ConceptSet) -> Self {
         Self {
             concepts,
-            evidence: Evidence::None,
+            ..Self::default()
         }
     }
 

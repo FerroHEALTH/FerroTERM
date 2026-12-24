@@ -284,7 +284,9 @@ struct Selection {
     spellings: BTreeMap<u32, String>,
     /// What the text filter matched in the system. Every include of one
     /// expansion searches one text in one language, so one answer serves all.
-    matched: Option<TextMatch>,
+    /// Boxed, since a selection stands in a map whose nodes hold room for eleven
+    /// and an expansion without a text has no match.
+    matched: Option<Box<TextMatch>>,
 }
 
 /// What one include contributed to a selection.
@@ -778,7 +780,7 @@ impl<'a> Expander<'a> {
                 )
                 .map_err(failed)?;
             selected.set &= &matched.concepts;
-            selected.matched = Some(matched);
+            selected.matched = Some(Box::new(matched));
         }
         if let Some(stated) = selected.stated.as_mut() {
             stated.retain(|index| selected.set.contains(*index));

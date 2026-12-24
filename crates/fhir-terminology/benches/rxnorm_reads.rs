@@ -62,7 +62,7 @@ fn reads(c: &mut Criterion) {
         b.iter(|| provider.status(concept).expect("reads"));
     });
     group.bench_function("search_metformin", |b| {
-        b.iter(|| provider.search("metformin", None).expect("reads"));
+        b.iter(|| provider.text_match("metformin", None).expect("reads"));
     });
     group.finish();
 

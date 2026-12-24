@@ -356,11 +356,12 @@ pub(super) fn narrow_by_text(
             language::for_provider(selection.provider.as_ref(), options.language.as_deref());
         selection.set &= selection
             .provider
-            .search(text, asked.as_deref())
+            .text_match(text, asked.as_deref())
             .map_err(|source| ComposeError::Provider {
                 system: url.clone(),
                 source,
-            })?;
+            })?
+            .concepts;
     }
     Ok(())
 }

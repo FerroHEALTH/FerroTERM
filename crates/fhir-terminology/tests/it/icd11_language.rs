@@ -141,7 +141,7 @@ fn the_text_filter_never_matches_a_definition_a_note_or_a_criterion() {
     let dir = tempfile::tempdir().expect("tempdir");
     write_artifacts(dir.path()).expect("builds");
     let mms = Icd11Provider::open(&dir.path().join("mms")).expect("opens mms");
-    let matched = |text: &str| mms.search(text, None).expect("searches").len();
+    let matched = |text: &str| mms.text_match(text, None).expect("searches").concepts.len();
     assert!(matched("asiatic") > 0, "an index term is matched");
     assert_eq!(0, matched("quillotropic"), "a criterion is not");
     assert_eq!(0, matched("waterborne"), "a long definition is not");

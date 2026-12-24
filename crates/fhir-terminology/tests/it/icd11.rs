@@ -614,11 +614,23 @@ fn scales_are_implicit_value_sets_and_the_tree_answers_filters() {
         "an expression has no place in the tree"
     );
     assert_eq!(mms.all().expect("all").len(), 12);
-    assert_eq!(mms.search("chol", Some("fr")).expect("searches").len(), 1);
-    assert_eq!(mms.search("asiatic", None).expect("searches").len(), 1);
+    assert_eq!(
+        mms.text_match("chol", Some("fr"))
+            .expect("searches")
+            .concepts
+            .len(),
+        1
+    );
+    assert_eq!(
+        mms.text_match("asiatic", None)
+            .expect("searches")
+            .concepts
+            .len(),
+        1
+    );
     // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Filter Properties: the text
     // filter matches the start of the classification code.
-    let xn = mms.search("XN", None).expect("searches");
+    let xn = mms.text_match("XN", None).expect("searches").concepts;
     for id in [VIBRIO, CLASSICAL] {
         assert!(xn.contains(located(&mms, id).index()), "{id}");
     }

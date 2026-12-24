@@ -271,10 +271,17 @@ fn filters_follow_the_fhir_page() {
         13,
         "4 terms, 5 parts, the class part only the hierarchy names, 1 list, 2 answers"
     );
-    let hits = provider.search("bloed", Some("nl")).expect("searches");
+    let hits = provider
+        .text_match("bloed", Some("nl"))
+        .expect("searches")
+        .concepts;
     assert_eq!(hits.len(), 1);
     assert!(
-        provider.search("bloed", None).expect("searches").is_empty(),
+        provider
+            .text_match("bloed", None)
+            .expect("searches")
+            .concepts
+            .is_empty(),
         "with no language asked for, the display language is searched"
     );
 }
@@ -499,7 +506,14 @@ fn the_configured_default_language_leads_where_the_release_carries_it() {
             .as_deref(),
         Some("Glucose [massa/volume] in bloed")
     );
-    assert_eq!(dutch.search("bloed", None).expect("searches").len(), 1);
+    assert_eq!(
+        dutch
+            .text_match("bloed", None)
+            .expect("searches")
+            .concepts
+            .len(),
+        1
+    );
     let german = LoincProvider::open(dir.path(), "de").expect("opens");
     assert_eq!(
         german.language(),

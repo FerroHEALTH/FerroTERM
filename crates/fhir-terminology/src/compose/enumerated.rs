@@ -27,7 +27,7 @@ pub(super) struct Selected {
     /// The enumerated codes the system lacks, in the order the include named them.
     pub(super) unknown: Vec<String>,
     /// What the text filter matched in the system, when the request has one.
-    pub(super) matched: Option<TextMatch>,
+    pub(super) matched: Option<Box<TextMatch>>,
 }
 
 /// The concepts `include` names, in the order it names them, with its

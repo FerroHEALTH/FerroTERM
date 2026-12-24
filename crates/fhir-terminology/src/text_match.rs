@@ -35,7 +35,7 @@ pub fn matches_all(words: &[String], terms: &[&str]) -> bool {
 /// `words` are the query words of a text of `searched` characters, and each of
 /// `terms` says whether it is the display. A concept whose terms hold the words
 /// only between them ranks last.
-fn best_rank(words: &[String], searched: u16, terms: &[(&str, bool)]) -> Rank {
+pub(crate) fn best_rank(words: &[String], searched: u16, terms: &[(&str, bool)]) -> Rank {
     terms
         .iter()
         .filter(|(term, _)| matches_all(words, &[term]))
@@ -90,6 +90,7 @@ pub(crate) fn search(model: &CodeSystemModel, text: &str, language: Option<&str>
     TextMatch {
         concepts: hits,
         evidence: Evidence::Concepts(ranks),
+        supplemented: BTreeMap::new(),
     }
 }
 

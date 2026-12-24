@@ -3,6 +3,7 @@
 
 //! The provider every stored system is served by, and what a system decides.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use concept_graph::subsumption::Outcome;
@@ -604,6 +605,7 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
                 designations,
                 searched: rank::length(text),
             },
+            supplemented: BTreeMap::new(),
         })
     }
 

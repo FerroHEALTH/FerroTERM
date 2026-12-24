@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use concept_graph::subsumption::Outcome;
-use designation_index::rank::Rank;
+use designation_index::rank::{self, Rank};
 
 use crate::provider::code_system::{SupplementKind, Supplementing};
 use crate::provider::compose::{Compose, ImplicitMetadata};
@@ -21,6 +21,7 @@ use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property,
     PropertyValue, Status, error::ProviderError,
 };
+use crate::text_match;
 
 /// What a supplement adds to one concept.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -44,6 +45,22 @@ pub struct Supplement {
     pub supplementing: Supplementing,
     /// The properties it defines (`CodeSystem.property`).
     pub properties: Vec<PropertyDefinition>,
+}
+
+impl Additions {
+    /// The designations in the language `searched`.
+    fn terms_in(&self, searched: Option<&str>) -> Vec<&str> {
+        self.designations
+            .iter()
+            .filter(|d| {
+                d.language
+                    .as_deref()
+                    .zip(searched)
+                    .is_some_and(|(l, wanted)| text_match::same_language(l, wanted))
+            })
+            .map(|d| d.value.as_str())
+            .collect()
+    }
 }
 
 impl Supplement {
@@ -101,21 +118,10 @@ impl Supplement {
     /// `designation_index::tokenize::prefixes`).
     #[must_use]
     pub fn matches_text(&self, code: &str, words: &[String], searched: Option<&str>) -> bool {
-        let Some(additions) = self.concepts.get(code) else {
-            return false;
-        };
-        let terms: Vec<&str> = additions
-            .designations
-            .iter()
-            .filter(|d| {
-                d.language
-                    .as_deref()
-                    .zip(searched)
-                    .is_some_and(|(l, wanted)| crate::text_match::same_language(l, wanted))
-            })
-            .map(|d| d.value.as_str())
-            .collect();
-        !terms.is_empty() && crate::text_match::matches_all(words, &terms)
+        self.concepts.get(code).is_some_and(|additions| {
+            let terms = additions.terms_in(searched);
+            !terms.is_empty() && text_match::matches_all(words, &terms)
+        })
     }
 
     /// Whether this supplement gave `code` its `display`, shown in `language`,
@@ -562,16 +568,27 @@ impl CodeSystemProvider for Supplemented {
     // the language searched (terminology ecosystem IG test cases 1.11.0,
     // `search-all-supplement-fr-yes`).
     fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
-        // A concept only a supplement names has no rank, so it follows the ranked ones.
         let mut matched = self.inner.text_match(text, language)?;
         let words = designation_index::tokenize::prefixes(text);
+        let length = rank::length(text);
         let searched = language.or_else(|| self.inner.language());
         for supplement in &self.supplements {
-            for code in supplement.concepts.keys() {
-                if supplement.matches_text(code, &words, searched)
+            for (code, additions) in &supplement.concepts {
+                let terms = additions.terms_in(searched);
+                if !terms.is_empty()
+                    && text_match::matches_all(&words, &terms)
                     && let Some(located) = self.inner.locate(code)?
                 {
-                    matched.concepts.insert(located.concept.index());
+                    let named: Vec<(&str, bool)> =
+                        terms.iter().map(|term| (*term, false)).collect();
+                    let rank = text_match::best_rank(&words, length, &named);
+                    let concept = located.concept.index();
+                    matched.concepts.insert(concept);
+                    matched
+                        .supplemented
+                        .entry(concept)
+                        .and_modify(|best| *best = rank.min(*best))
+                        .or_insert(rank);
                 }
             }
         }
@@ -579,7 +596,29 @@ impl CodeSystemProvider for Supplemented {
     }
 
     fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
-        self.inner.best(matched, within, wanted)
+        let mut best = self.inner.best(matched, within, wanted);
+        if matched.supplemented.is_empty() {
+            return best;
+        }
+        let own: BTreeMap<u32, Rank> = best
+            .iter()
+            .map(|(rank, concept)| (*concept, *rank))
+            .collect();
+        let better: BTreeMap<u32, Rank> = matched
+            .supplemented
+            .iter()
+            .filter(|(concept, rank)| {
+                within.contains(**concept) && own.get(concept).is_none_or(|own| *rank < own)
+            })
+            .map(|(concept, rank)| (*concept, *rank))
+            .collect();
+        best.retain(|(_, concept)| !better.contains_key(concept));
+        best.extend(better.into_iter().map(|(concept, rank)| (rank, concept)));
+        // The sort is stable, so at one rank the names of the system stand first. A
+        // concept whose own rank lies past `wanted` then stays past it, and pages partition.
+        best.sort_by_key(|(rank, _)| *rank);
+        best.truncate(wanted);
+        best
     }
 
     fn implicit_value_set(&self, url: &str) -> Option<Result<Compose, ProviderError>> {
