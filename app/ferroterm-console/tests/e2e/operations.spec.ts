@@ -43,7 +43,8 @@ test('an expansion', async ({ page }) => {
 
 test('a translation', async ({ page }) => {
     await page.goto(`/translate?system=${TAXONOMY}&code=ca-leaf`);
-    await expect(page.getByRole('cell', { name: 'ta-first' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'ta-first', exact: true })).toBeVisible();
+    await expect(page.getByText(/so the code 'ta-first' has not been validated/)).toBeVisible();
     await capture(page, 'translate');
 });
 

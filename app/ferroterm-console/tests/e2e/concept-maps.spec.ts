@@ -147,8 +147,8 @@ test.describe('signed in', () => {
         await page.getByRole('button', { name: /^Save/ }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Map with rules by age' })).toBeVisible();
         expect((await (await request.get(address)).json()).group).toEqual(group);
-        await expect(page.getByText('Only when urn:oid:2.999.1 is child')).toBeVisible();
-        await expect(page.getByText('Equivalent, under a condition')).toBeVisible();
+        await expect(page.getByText('Only when urn:oid:2.999.1 is child').filter({ visible: true })).toBeVisible();
+        await expect(page.getByText('Equivalent, under a condition').filter({ visible: true })).toBeVisible();
         await capture(page, 'concept-map-rules');
         await page.goto('/concept-map?id=e2e-ruled-map&tab=graph');
         await expect(page.getByRole('heading', { level: 1, name: 'Map with rules by age' })).toBeVisible();
