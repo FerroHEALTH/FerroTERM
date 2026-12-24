@@ -128,15 +128,15 @@ the full enforcement register.
   ([`.claude/rules/spec-adherence.md`](.claude/rules/spec-adherence.md)).
   Enforced by review against the cited text and by the tests below.
 - **Executed conformance.** The HL7 `fhir-tx-ecosystem-ig` test cases run
-  per FHIR version against a running server, and terminology answers are
-  differentially tested against Snowstorm and Hermes over the same SNOMED
-  edition ([`.claude/rules/testing.md`](.claude/rules/testing.md)). This is
-  the control that catches a plausible-but-wrong implementation regardless of
-  who wrote it.
+  per FHIR version against a running server. This is the control that catches a
+  plausible-but-wrong implementation regardless of who wrote it. By hand, a
+  sample of answers is also compared with Snowstorm Lite over the same SNOMED
+  edition; each run is on record in
+  [`conformance/differential`](conformance/differential/README.md).
 - **Failure attribution.** A failing test is adjudicated against the FHIR and
   SNOMED specification first, and the implementation is never presumed correct
   because it was written carefully. A reference server is prior art, so a bug
-  in Snowstorm or Hermes is not a requirement. Tests, fixtures, and
+  in a reference server is not a requirement. Tests, fixtures, and
   expectations **shall not** be weakened to make a build pass; a fixture
   defect is adjudicated with a first-hand spec citation, never routed around
   ([`.claude/rules/testing.md`](.claude/rules/testing.md),
@@ -215,8 +215,8 @@ This section exists because a disclosure without one is marketing.
 - **The gates prove what they test, not correctness.** The conformance and
   differential tests demonstrate the behaviours their cases cover; coverage is
   meant to ratchet upward and is itself reviewed, and it is still a boundary.
-- **The reference comparison needs a licensed edition.** Differential testing
-  against Snowstorm and Hermes runs against a locally provisioned SNOMED
+- **The reference comparison needs a licensed edition.** The comparison
+  with Snowstorm Lite is made by hand over a locally provisioned SNOMED
   edition that is never committed, so it is a periodic gate rather than a
   per-pull-request one.
 - **Review depth is one person's.** The project has a single maintainer;

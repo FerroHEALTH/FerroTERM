@@ -42,7 +42,6 @@ exist.
 | `ci.yml` (`tx-ecosystem` job) | the HL7 terminology ecosystem suite (`general` mode) against a release build through the FHIR Validator's `txTests`, gated by the committed pass list `conformance/tx-ecosystem/passing.txt` (`scripts/checks/tx-ecosystem.sh`) | on workspace |
 | `tx-ecosystem-modes.yml` | the suite's other modes that CI may run (`conformance/tx-ecosystem/ci-modes.tsv`), each over content `scripts/checks/tx-ecosystem-mode.sh` fetches from its public source, checks against a pinned sha256 and deletes at the end of the run, gated by the mode's pass list and count; no artifact is uploaded, and the log carries only case names, counts, and each failing case's structure from `scripts/checks/tx-ecosystem-structure.sh` (the HTTP statuses, the issue codes, the parameter names and the element paths that differ, never a value of an answer, as WHO's ICD-11 licence 1.1 and 1.2.2 require), all held to the script's allow-list, self-tested in `guards`; a failed scheduled or dispatched run files an issue per mode and surface, or comments on the open one | weekly, on dispatch, and on a pull request that touches the suite's scripts or lists |
 | `ci.yml` (`console` job) | the console's Node lane (Vite Plus lint and format, the type check, Vitest, the build, `npm audit`) and its Playwright screens over a FerroTERM server, each page held to WCAG 2.2 AA by axe, the captures uploaded as `console-screens` | on workspace |
-| `differential.yml` | weekly: the request sample of `conformance/differential/` answered by FerroTERM and by Snowstorm over the same licensed edition (`scripts/checks/differential.sh`), an issue filed on divergence | when `SNOMED_RF2_URL` and `SNOWSTORM_URL` are set |
 | `pin-freshness.yml` | weekly: every pin no Dependabot ecosystem reads (the ECL grammar, the ecosystem test cases and the FHIR Validator, CLDR, UCUM, SCG, the R6 core package, jscpd) compared with its newest upstream release by `scripts/checks/pin-freshness.sh`, one issue filed when a pin is behind; a pin held on purpose names its reason in `docs/VERSIONS.md` | weekly |
 | `ratchet-tighten.yml` | daily: each ratchet guard (`duplication.sh`, `file-size.sh`, `forwarders.sh`) run with `--update` on `main`, and one pull request opened or moved with only the lowered ratchet files; nothing when nothing fell | daily |
 
@@ -239,7 +238,7 @@ screens, the quickstart and the performance gate are skipped at job level,
 so they start no runner, and run on the pull request and on every push to
 `main`. `conclusion` keeps its name and reads a skipped lane as a pass, so
 it judges the merge group on the light set and the pull request on the full
-one. The fuzz and differential lanes never ran in a merge group. No gate is
+one. The fuzz lane never ran in a merge group. No gate is
 weakened: the thresholds, the phases and the retry rule are the same, and
 only the event a lane runs on changes. A regression two pull requests cause
 only together surfaces on the push to `main`, and its fix is a follow-up

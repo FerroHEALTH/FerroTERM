@@ -83,7 +83,9 @@ cut follows, in order.
    in the steps below or in their own lanes: `bench-bars.sh` in step 5,
    `served-bars.sh` over the record set of step 6, `served-artifacts.sh
    --server URL --index DIRS` against a server over the local editions, and
-   `tx-ecosystem.sh` and `differential.sh --index DIR` in their CI lanes.
+   `tx-ecosystem.sh` in its CI lane. `differential.sh --index DIR` runs by hand
+   beside a reference server (`conformance/differential/README.md`); a release
+   that did not run it claims no comparison.
    `conformance-badges.sh <out-dir>` writes the badge files the Docs workflow
    publishes and checks nothing.
 5. **The latency bars hold**: `scripts/checks/bench-bars.sh` measures the four
