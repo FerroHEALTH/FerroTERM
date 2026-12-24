@@ -29,6 +29,7 @@ fn main() -> anyhow::Result<()> {
             }
         }
         ferroterm_build::Report::FhirPackage(report) => print_package(&report),
+        ferroterm_build::Report::LabTests(report) => print_lab_tests(&report),
         ferroterm_build::Report::Labcodeset(report) => println!(
             "Labcodeset {}: {} active concepts, {} retired, {} ordinal value sets, written to {}",
             report.release,
@@ -132,4 +133,47 @@ fn print_omop(report: &ferroterm_build::omop::Report, out: &std::path::Path) {
         report.words,
         out.display()
     );
+}
+
+/// Reports a laboratory's list: what was loaded, and every test the
+/// laboratory still has to decide.
+fn print_lab_tests(report: &ferroterm_build::lab::Report) {
+    let without = report
+        .tests
+        .values()
+        .filter(|test| test.loinc.is_empty())
+        .count();
+    println!(
+        "{} {}: {} tests, {without} of them without a LOINC code, {} {} (sha256 {})",
+        report.map,
+        report.version,
+        report.tests.len(),
+        if report.replaced {
+            "in place of the list in"
+        } else {
+            "written to"
+        },
+        report.dir.display(),
+        report.sha256
+    );
+    let undecided: Vec<_> = report.undecided().collect();
+    if undecided.is_empty() {
+        return;
+    }
+    println!(
+        "{} tests have more than one LOINC code. A translation answers all of them, so an \
+         interface takes none. Choose with `--lab-choose CODE=LOINC`, or leave one row:",
+        undecided.len()
+    );
+    for (code, test) in undecided {
+        println!("  {code} {}", test.name);
+        for given in &test.loinc {
+            println!(
+                "    {} {} ({})",
+                given.code,
+                given.name.as_deref().unwrap_or_default(),
+                given.places.join("; ")
+            );
+        }
+    }
 }

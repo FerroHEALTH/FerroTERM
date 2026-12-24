@@ -18,6 +18,7 @@ pub mod gstandaard;
 pub mod icd11;
 #[cfg(feature = "tls")]
 pub mod kx;
+pub mod lab;
 pub mod labcodeset;
 pub mod loinc;
 pub mod mvc;

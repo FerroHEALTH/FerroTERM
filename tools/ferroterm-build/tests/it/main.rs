@@ -19,6 +19,7 @@ mod fixture;
 mod gstandaard;
 mod icd11;
 mod icd11_walk;
+mod lab;
 mod labcodeset;
 mod layered;
 mod local_edition;

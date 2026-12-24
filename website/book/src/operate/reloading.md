@@ -78,7 +78,9 @@ The server reads each path in `terminology.index` in one of two ways:
   that directory as one code system version.
 - **An index root** holds no `manifest.json`. The server lists it and opens
   every child directory that holds one, in the order their names sort. A child
-  without a manifest is passed over, as is a file beside the children.
+  that holds a laboratory's list of test names
+  ([one command loads it](hl7v2.md#your-laboratorys-own-test-names)) is served
+  too. Any other child is passed over, as is a file beside the children.
 
 ```text
 /srv/ferroterm/snomed-nl/        terminology.index names this root

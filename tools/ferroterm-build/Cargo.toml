@@ -28,6 +28,7 @@ labcodeset.workspace = true
 fhir-types.workspace = true
 flate2.workspace = true
 concept-graph.workspace = true
+jiff.workspace = true
 icd11 = { workspace = true, features = ["api"] }
 # The process default provider the ICD-API client takes (RFC 10024).
 rustls.workspace = true

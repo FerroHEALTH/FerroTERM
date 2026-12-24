@@ -13,7 +13,7 @@
 use crate::Cli;
 
 /// Every option that belongs to one source, and the flag of that source.
-const OPTIONS: [(&str, &str); 28] = [
+const OPTIONS: [(&str, &str); 33] = [
     ("--rf2-refset", "--rf2"),
     ("--rf2-unpublished", "--rf2"),
     ("--report", "--rf2"),
@@ -42,6 +42,11 @@ const OPTIONS: [(&str, &str); 28] = [
     ("--udi-issuer", "--udi"),
     ("--udi-version", "--udi"),
     ("--gps-version", "--gps"),
+    ("--lab-system", "--lab-tests"),
+    ("--lab-map", "--lab-tests"),
+    ("--lab-version", "--lab-tests"),
+    ("--lab-model", "--lab-tests"),
+    ("--lab-choose", "--lab-tests"),
 ];
 
 /// The first option given without the source it belongs to: its flag and the
@@ -106,6 +111,12 @@ fn given(cli: &Cli, flag: &str) -> Option<bool> {
         "--udi-version" => r.udi_version.is_some(),
         "--gps" => r.gps.is_some(),
         "--gps-version" => r.gps_version.is_some(),
+        "--lab-tests" => cli.lab.tests.is_some(),
+        "--lab-system" => cli.lab.system.is_some(),
+        "--lab-map" => cli.lab.map.is_some(),
+        "--lab-version" => cli.lab.version.is_some(),
+        "--lab-model" => cli.lab.model.is_some(),
+        "--lab-choose" => !cli.lab.choose.is_empty(),
         _ => return None,
     })
 }

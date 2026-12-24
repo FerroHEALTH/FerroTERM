@@ -57,7 +57,8 @@ pub fn output(cli: &Cli) -> Result<PathBuf, OutputError> {
 /// `--out` wins when given. Without it, the build writes into a child of the
 /// index root named for the source (`snomed`, `loinc`, `rxnorm`, `omop`, `atc`, `dhd`,
 /// `icd-10-cm`, `npu`, `icd-o-3`, `emdn`, `isco-08`, `orphanet`, `dicom`,
-/// `edqm`, `spor`, `udi`, the last segment of a `ClaML` system), or into the root itself
+/// `edqm`, `spor`, `udi`, the last segment of a `ClaML` system, `lab-` and the last
+/// part of a `--lab-map`), or into the root itself
 /// for the sources that already lay out their own children (ICD-11, the
 /// G-Standaard, the Labcodeset, the GPS).
 ///
@@ -94,6 +95,9 @@ fn default_child(cli: &Cli) -> Option<String> {
         || cli.releases.gps.is_some()
     {
         return None;
+    }
+    if let Some(map) = &cli.lab.map {
+        return Some(crate::lab::child(map));
     }
     if let Some(child) = cli.releases.child() {
         return Some(child.to_owned());

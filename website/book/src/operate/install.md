@@ -144,6 +144,7 @@ what each source needs and what the build makes of it.
 | Nederlandse Labcodeset | `--labcodeset /releases/Labcodeset_v2026-08.zip` | `./index/labcodeset`, FHIR resources |
 | RxNorm | `--rxnorm /releases/RxNorm_full_prescribe_09082026.zip` | `./index/rxnorm` |
 | ICD-11 | `--icd11 /releases/icd11-cache` | `./index/mms`, `./index/icf`, `./index/entity` |
+| A laboratory's test names | `--lab-tests /releases/analyser-1.xlsx` with two addresses ([how](hl7v2.md#your-laboratorys-own-test-names)) | `./index/lab-` and the last part of `--lab-map`, served without a setting |
 
 Two releases of one source share a default child, so name one of them: the
 Dutch and the International SNOMED CT editions as `--out
@@ -209,7 +210,7 @@ a numeric non-root user (`65532`), and the listen address preset to
 $ docker run --rm -p 8080:8080 \
     -v /srv/ferroterm/index:/data/index:ro \
     -e FERROTERM__TERMINOLOGY__INDEX=/data/index \
-    ghcr.io/ferrohealth/ferroterm:0.8.2
+    ghcr.io/ferrohealth/ferroterm:0.8.3
 ```
 
 Mount the index root read-only; each child directory under it is one
@@ -219,7 +220,7 @@ container runs with a read-only root filesystem. Tags are `<version>`,
 provenance first (see [Verifying releases](verifying-releases.md)):
 
 ```console
-$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.8.2 \
+$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.8.3 \
     -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-image.yml
 ```
@@ -241,10 +242,10 @@ musl) holding `ferroterm`, `ferroterm-build` and `ferroterm-sync`, with a
 checksum, a CycloneDX SBOM per binary, and Sigstore attestations beside it. Download, verify, unpack, run:
 
 ```console
-$ gh release download v0.8.2 -R FerroHEALTH/FerroTERM -p 'ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz*'
-$ gh attestation verify ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz -R FerroHEALTH/FerroTERM \
+$ gh release download v0.8.3 -R FerroHEALTH/FerroTERM -p 'ferroterm-v0.8.3-x86_64-unknown-linux-musl.tar.gz*'
+$ gh attestation verify ferroterm-v0.8.3-x86_64-unknown-linux-musl.tar.gz -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-build.yml
-$ tar xzf ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz
+$ tar xzf ferroterm-v0.8.3-x86_64-unknown-linux-musl.tar.gz
 $ FERROTERM__TERMINOLOGY__INDEX=/srv/ferroterm/index ./ferroterm
 ```
 

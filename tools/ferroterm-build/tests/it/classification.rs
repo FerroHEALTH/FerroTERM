@@ -291,6 +291,7 @@ fn no_input() -> ferroterm_build::Cli {
         omop_vocabularies: Vec::new(),
         rxnorm_sources: Vec::new(),
         releases: ferroterm_build::releases::Releases::default(),
+        lab: ferroterm_build::lab::options::Lab::default(),
         out: None,
         index_root: None,
     }
