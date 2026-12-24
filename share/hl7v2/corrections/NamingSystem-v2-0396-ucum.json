@@ -1,0 +1,34 @@
+{
+  "resourceType": "NamingSystem",
+  "id": "v2-0396-ucum",
+  "name": "UCUM",
+  "status": "active",
+  "kind": "codesystem",
+  "date": "2020-11-03",
+  "publisher": "Regenstrief",
+  "contact": [
+    {
+      "name": "LOINC and Health Data Standards, Regenstrief Institute, Inc."
+    }
+  ],
+  "responsible": "LOINC and Health Data Standards, Regenstrief Institute, Inc.",
+  "description": "A correction of http://terminology.hl7.org/NamingSystem/v3-ucum of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with one uniqueId added, the short name UCUM that HL7 table 0396 (http://terminology.hl7.org/CodeSystem/v2-0396) gives the system as \"UCUM code set for units of measure(from Regenstrief)\". HL7 states such a name in this form for ICD-10 alone (http://terminology.hl7.org/NamingSystem/icd10). A uniqueId without the type FHIR R4 requires is left out. The report: https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083. This entry goes once HL7 states the name.",
+  "uniqueId": [
+    {
+      "type": "oid",
+      "value": "2.16.840.1.113883.6.8",
+      "preferred": true
+    },
+    {
+      "type": "uri",
+      "value": "http://unitsofmeasure.org",
+      "preferred": true
+    },
+    {
+      "type": "other",
+      "value": "UCUM",
+      "preferred": true,
+      "comment": "The code system mnemonic of HL7 v2 table 0396."
+    }
+  ]
+}

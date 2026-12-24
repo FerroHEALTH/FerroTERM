@@ -17,9 +17,12 @@ live source, and is re-checked when the provider is built.
 
 Two rules apply to every system:
 
-- **Content is never committed.** The repository ships no code system content,
-  licensed or open. A deployment brings its own release; test fixtures are
-  synthetic unless the section below says real codes are permitted and how.
+- **Licensed content is never committed.** A deployment brings its own release
+  of a code system its owner licenses. Free content is vendored by a committed
+  script with its provenance (`.claude/rules/vendored-inputs.md`): UCUM, the
+  IANA and Unicode registries, the FHIR core terminology and HL7's version 2
+  tables and maps. Test fixtures are synthetic unless the section below says
+  real codes are permitted and how.
 - **The FHIR page is the contract.** What a provider filters on, which
   properties `$lookup` returns, and which implicit value sets it parses is what
   the FHIR specification defines for that system, nothing more and nothing

@@ -21,6 +21,7 @@
 - [Install and run](operate/install.md)
 - [Loading code systems](operate/loading-snomed.md)
   - [Loading the EEHRxF code systems](operate/loading-eehrxf.md)
+  - [Serving an HL7 version 2 interface](operate/hl7v2.md)
 - [Reloading and replacing content](operate/reloading.md)
 - [Upgrading](operate/upgrades.md)
 - [Syncing from a national terminology service](operate/sync.md)

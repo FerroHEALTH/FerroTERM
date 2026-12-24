@@ -108,6 +108,9 @@ server. Every crate carries its own `CLAUDE.md` with crate-local discipline.
 - `tools/forwarders`: the forwarder ratchet's detector, which parses the
   hand-written Rust with `syn` and lists every function whose whole body
   forwards to one other call; never shipped.
+- `share/hl7v2`: what HL7 publishes for version 2 (CC0 1.0), written by
+  `scripts/vendor/hl7v2.sh` and carried by the server image at
+  `/usr/share/ferroterm/hl7v2`; no code of a licensed system stands in it.
 - `scripts/checks/`: the committed guards. Two hold code to one owner
   (`.claude/rules/rust-style.md`, Code is written once): `duplication.sh`,
   the ratchet on the duplicated lines jscpd measures in `addons/*/src`,

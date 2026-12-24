@@ -27,6 +27,11 @@ ARG TARGETARCH
 COPY --chmod=0555 dist/${TARGETOS}/${TARGETARCH}/ferroterm /usr/local/bin/ferroterm
 COPY --chmod=0555 dist/${TARGETOS}/${TARGETARCH}/ferroterm-build /usr/local/bin/ferroterm-build
 
+# What HL7 publishes for version 2 (CC0 1.0): its tables, its maps to FHIR and
+# its registry entries (scripts/vendor/hl7v2.sh). Nothing serves it until
+# FERROTERM__TERMINOLOGY__CODE_SYSTEMS names the path.
+COPY --chmod=0555 share/hl7v2/ /usr/share/ferroterm/hl7v2/
+
 # The directory a deployment mounts for the server's own state (the usage
 # report's instance id), owned by the runtime user so a named volume mounted
 # here starts with that ownership. The base has no shell to `mkdir`, so the

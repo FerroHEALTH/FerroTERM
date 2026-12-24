@@ -1,0 +1,11 @@
+{
+  "name": "eu.ferroterm.hl7v2.corrections",
+  "version": "7.5.0",
+  "license": "BUSL-1.1",
+  "canonical": "https://ferroterm.eu",
+  "fhirVersions": [
+    "4.0.1"
+  ],
+  "description": "Corrections of HL7 resources, each naming the one it corrects",
+  "author": "Cadasto B.V."
+}

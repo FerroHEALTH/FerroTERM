@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+# Fetches what a server needs to answer for HL7 version 2 into share/hl7v2/,
+# which the server image carries at /usr/share/ferroterm/hl7v2: the version 2
+# tables, HL7's own maps from those tables to FHIR, and the registry entries
+# that give a code system its address. Every pin is a row of
+# docs/VERSIONS.md. Re-run to refresh; commit the result.
+#
+#   scripts/vendor/hl7v2.sh           fetch and write
+#   scripts/vendor/hl7v2.sh --check   check the committed tree, no network
+#
+# A file of HL7 is taken byte for byte or not at all. Left out are the maps
+# that name SNOMED CT codes, whose content is never distributed here
+# (.claude/rules/vendored-inputs.md), the maps of message structure, which
+# translate no code, and the registry entries that R4 refuses. No
+# specification governs the choice: our own design.
+#
+# corrections/ holds the few entries that correct a published one. Each says
+# in its description what it corrects, and the script refuses one that HL7
+# has made needless.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+dest=share/hl7v2
+readonly dest
+readonly THO=hl7.terminology.r4
+readonly GUIDE=hl7.fhir.uv.v2mappings
+readonly REPORT=https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083
+
+# The short names of HL7 table 0396 that no registry entry states, each with
+# the entry it belongs to.
+readonly MNEMONICS=('LN v3-loinc' 'SCT v3-snomed-CT' 'UCUM v3-ucum')
+# FerroBRIDGE's corrections of the guide's map of table 0202.
+readonly TELEPHONE=(
+  ConceptMap-table-hl70202-equipment-to-contact-point-system.json
+  ConceptMap-table-hl70202-to-contact-point-use.json
+)
+
+# check: the tree holds the three packages, no code of a licensed system, and
+# no entry twice.
+check() {
+  local found id
+  for found in "$dest/$THO" "$dest/$GUIDE" "$dest/corrections"; do
+    if [[ "$(jq -r '.fhirVersions[0]' "$found/package.json")" != 4.0.1 ]]; then
+      echo "hl7v2: $found is no FHIR R4 package" >&2
+      return 1
+    fi
+  done
+  found="$(jq -r 'select([.. | objects | select((.system? // .source? // .target? // "") | tostring
+      | test("^http://(snomed\\.info|loinc\\.org)")) | select(has("concept") or has("element"))]
+      | length > 0) | input_filename' "$dest"/*/*.json)"
+  if [[ -n "$found" ]]; then
+    printf 'hl7v2: a file lists codes of a licensed system:\n%s\n' "$found" >&2
+    return 1
+  fi
+  id="$(jq -r 'select(.resourceType != null) | "\(.resourceType)/\(.id)"' "$dest"/*/*.json | sort | uniq -d)"
+  if [[ -n "$id" ]]; then
+    printf 'hl7v2: two files carry one id:\n%s\n' "$id" >&2
+    return 1
+  fi
+  echo "hl7v2: OK ($(find "$dest" -name '*.json' | wc -l | tr -d ' ') files)."
+}
+
+if [[ "${1:-}" == --check ]]; then
+  check
+  exit
+elif [[ $# -gt 0 ]]; then
+  echo "usage: $0 [--check]" >&2
+  exit 2
+fi
+
+# pin LABEL: the version and the sha256 of the docs/VERSIONS.md row LABEL.
+pin() {
+  awk -F'|' -v want="$1" '{ label = $2; gsub(/^[[:space:]]+|[[:space:]]+$/, "", label) }
+    label == want { v = $3; gsub(/^[[:space:]]+/, "", v); split(v, w, /[[:space:]]/); print w[1], w[3]; exit }' docs/VERSIONS.md
+}
+
+work="$(mktemp -d)"
+trap 'rm -r "$work"' EXIT
+
+# fetch PACKAGE VERSION SHA256: unpacks the package under $work/PACKAGE.
+fetch() {
+  curl --proto '=https' --tlsv1.2 -fsSL -o "$work/$1.tgz" "https://packages.fhir.org/$1/$2"
+  echo "$3  $work/$1.tgz" | shasum -a 256 -c - >/dev/null
+  mkdir "$work/$1"
+  tar -xzf "$work/$1.tgz" -C "$work/$1" package
+}
+
+read -r tho_version tho_sha <<<"$(pin 'HL7 Terminology (THO)')"
+read -r guide_version guide_sha <<<"$(pin 'HL7 v2-to-FHIR guide')"
+read -r bridge_commit _ <<<"$(pin 'FerroBRIDGE table 0202 corrections')"
+[[ -n "$tho_sha" && -n "$guide_sha" && "$bridge_commit" =~ ^[0-9a-f]{40}$ ]] || {
+  echo "hl7v2: docs/VERSIONS.md lacks a pin" >&2
+  exit 1
+}
+fetch "$THO" "$tho_version" "$tho_sha"
+fetch "$GUIDE" "$guide_version" "$guide_sha"
+tho="$work/$THO/package"
+guide="$work/$GUIDE/package"
+
+mkdir -p "$dest/$THO" "$dest/$GUIDE" "$dest/corrections"
+find "$dest" -name '*.json' -delete
+
+# The guide's maps of a table, but for those that name SNOMED CT.
+cp "$guide/package.json" "$dest/$GUIDE/"
+left=()
+for map in "$guide"/ConceptMap-table-*.json; do
+  if jq -e '[.group[]? | .source, .target] | index("http://snomed.info/sct")' "$map" >/dev/null; then
+    left+=("$(basename "$map")")
+  else
+    cp "$map" "$dest/$GUIDE/"
+  fi
+done
+
+# The tables, and every system and value set of HL7 Terminology a map names.
+cp "$tho/package.json" "$tho"/CodeSystem-v2-*.json "$tho"/ValueSet-v2-*.json "$dest/$THO/"
+while read -r url; do
+  kind="${url#http://terminology.hl7.org/}"
+  file="$tho/${kind%%/*}-${kind#*/}.json"
+  [[ -f "$file" ]] || { echo "hl7v2: $url is not in $THO" >&2; exit 1; }
+  cp "$file" "$dest/$THO/"
+done < <(jq -r '.sourceUri, .sourceCanonical, .targetUri, .targetCanonical, (.group[]? | .source, .target)
+  | strings | select(startswith("http://terminology.hl7.org/"))' "$dest/$GUIDE"/ConceptMap-*.json | sort -u)
+
+# The registry entries. One without the type R4 requires (1..1) is refused by
+# every R4 reader (#1705); one that a correction replaces would answer twice.
+refused=()
+replaced=()
+for entry in "$tho"/NamingSystem-*.json; do
+  id="$(jq -r .id "$entry")"
+  if [[ " ${MNEMONICS[*]} " == *" $id "* ]]; then
+    replaced+=("$(basename "$entry")")
+  elif jq -e 'any(.uniqueId[]; .type == null)' "$entry" >/dev/null; then
+    refused+=("$(basename "$entry")")
+  else
+    cp "$entry" "$dest/$THO/"
+  fi
+done
+
+# The corrections.
+for pair in "${MNEMONICS[@]}"; do
+  read -r name entry <<<"$pair"
+  source="$tho/NamingSystem-$entry.json"
+  title="$(jq -er --arg code "$name" '.concept[] | select(.code == $code) | .display' "$tho/CodeSystem-v2-0396.json")"
+  if jq -e --arg code "$name" 'any(.uniqueId[]; .value == $code)' "$source" >/dev/null; then
+    echo "hl7v2: HL7 states $name in $entry now; drop its correction" >&2
+    exit 1
+  fi
+  id="v2-0396-$(tr '[:upper:]' '[:lower:]' <<<"$name")"
+  jq --arg id "$id" --arg code "$name" --arg entry "$entry" --arg title "$title" \
+    --arg version "$tho_version" --arg report "$REPORT" '
+    del(.text, .meta, .extension)
+    | .id = $id
+    | .description = ("A correction of http://terminology.hl7.org/NamingSystem/\($entry) of HL7 Terminology \($version), "
+        + "served in its place: the entry of HL7 with one uniqueId added, the short name \($code) that HL7 table 0396 "
+        + "(http://terminology.hl7.org/CodeSystem/v2-0396) gives the system as \"\($title)\". HL7 states such a name in this "
+        + "form for ICD-10 alone (http://terminology.hl7.org/NamingSystem/icd10). A uniqueId without the type FHIR R4 "
+        + "requires is left out. The report: \($report). This entry goes once HL7 states the name.")
+    | .uniqueId = [.uniqueId[] | select(.type != null)]
+        + [{type: "other", value: $code, preferred: true, comment: "The code system mnemonic of HL7 v2 table 0396."}]
+  ' "$source" >"$dest/corrections/NamingSystem-$id.json"
+done
+for map in "${TELEPHONE[@]}"; do
+  curl --proto '=https' --tlsv1.2 -fsSL -o "$dest/corrections/$map" \
+    "https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/$bridge_commit/terminology/hl7v2-values/$map"
+done
+jq -n --arg version "$tho_version" '{name: "eu.ferroterm.hl7v2.corrections", version: $version,
+  license: "BUSL-1.1", canonical: "https://ferroterm.eu", fhirVersions: ["4.0.1"],
+  description: "Corrections of HL7 resources, each naming the one it corrects",
+  author: "Cadasto B.V."}' >"$dest/corrections/package.json"
+
+# The names, with a comma between two.
+named() {
+  local joined
+  joined="$(printf ', %s' "$@")"
+  printf '%s' "${joined:2}"
+}
+
+{
+  cat <<PROV
+# Provenance: HL7 version 2 tables, maps and registry entries
+
+Written by \`scripts/vendor/hl7v2.sh\`; never edit a file here, re-run the
+script. The server image carries this directory at
+\`/usr/share/ferroterm/hl7v2\`.
+
+## $THO
+
+- Source: \`$THO\` $tho_version, <https://packages.fhir.org/$THO/$tho_version>
+- Package sha256: $tho_sha
+- License: CC0 1.0 (the package's \`license\`)
+- Taken, byte for byte: every version 2 table (\`CodeSystem-v2-*\`,
+  \`ValueSet-v2-*\`), every other code system and value set a map below names,
+  and the \`NamingSystem\` entries.
+- Left out, since FHIR R4 requires a \`type\` they lack (#1705): $(named "${refused[@]}")
+- Left out, since a correction stands in their place: $(named "${replaced[@]}")
+
+## $GUIDE
+
+- Source: \`$GUIDE\` $guide_version, <https://packages.fhir.org/$GUIDE/$guide_version>
+- Package sha256: $guide_sha
+- License: CC0 1.0 (the package's \`license\`)
+- Taken, byte for byte: the maps of a table (\`ConceptMap-table-*\`).
+- Left out, since they list SNOMED CT codes: $(named "${left[@]}")
+
+## corrections
+
+- The \`NamingSystem\` entries are HL7's with one line added, the short name
+  of table 0396: <$REPORT>
+- The \`ConceptMap\` files correct the guide's map of table 0202 and are
+  FerroBRIDGE's, byte for byte, at commit $bridge_commit:
+  <https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764>
+- License: BUSL-1.1
+
+Fetched: $(date -u +%Y-%m-%d)
+PROV
+} >"$dest/PROVENANCE.md"
+check

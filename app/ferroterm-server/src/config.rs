@@ -136,7 +136,8 @@ pub struct TerminologySection {
     /// The artifact directories to load, each one code system version.
     pub index: Vec<PathBuf>,
     /// The directories of FHIR `CodeSystem` resources to load, each a FHIR
-    /// package's `package/` directory or a directory of JSON files.
+    /// package's `package/` directory or a directory of JSON files, or
+    /// a directory whose child directories are such packages.
     pub code_systems: Vec<PathBuf>,
     /// The database of persisted client resources; unset means the server
     /// persists none and refuses every write.

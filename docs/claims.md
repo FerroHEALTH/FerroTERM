@@ -175,7 +175,7 @@ claim, not a test that merely touches the area.
 |---|---|
 | v0.1.0 ships Linux binaries for `x86_64` and `aarch64` (glibc and musl), an image for `linux/amd64` and `linux/arm64`, and a Compose file, with signed provenance | `.github/workflows/release.yml` job `build-binaries` (the four targets of its matrix), `release-image.yml` step `Build and push` (`platforms`), `release.yml` job `github-release` (`files: compose.yaml`), and the attest steps |
 | The CI lane runs the tx-ecosystem suite on every change and holds a committed pass list per version | `.github/workflows/ci.yml` job `tx-ecosystem`; `conformance/tx-ecosystem/passing*.txt` |
-| BUSL 1.1, Apache 2.0 after four years, no code system content in any build | `LICENSE`; `git ls-files data` |
+| BUSL 1.1, Apache 2.0 after four years, no licensed code system content in any build | `LICENSE`; `git ls-files data`; `scripts/vendor/hl7v2.sh` |
 | "hierarchical expansion, persisted client resources, `Bundle` batch, `$closure`, and the SNOMED implicit concept maps" are still on the roadmap | **WRONG.** See [S2](#s2) |
 
 ### What FerroTERM is
@@ -247,7 +247,7 @@ Per system, the loader flag, the provider, and the test that exercises it:
 | NHG ICPC-1 to SNOMED CT map | **NO EVIDENCE.** See [E5](#e5) |
 | FHIR `CodeSystem`, `ValueSet`, `ConceptMap` through `FERROTERM__TERMINOLOGY__CODE_SYSTEMS`, supplements included | `app/ferroterm-server/tests/it/config.rs::code_system_directories_load_and_supplements_apply`; `crates/fhir-terminology/tests/it/supplement.rs::a_supplement_layers_designations_and_properties_over_the_system` |
 | "HL7 Terminology's 900+ systems load this way" | `crates/fhir-terminology/src/fhir_codesystem/load.rs::load_dir` loads a package directory; `crates/fhir-terminology/tests/it/fhir_core.rs::every_version_bundle_loads` asserts more than 200 systems per version build into providers. The 928-resource HL7 Terminology corpus that carried the 900+ figure left with the vendored packages (#300), so that figure has no test behind it here |
-| The repository ships no code system content | `git ls-files data` returns 10 `.gitkeep` files |
+| The repository ships no licensed code system content | `git ls-files data` returns 10 `.gitkeep` files; `scripts/vendor/hl7v2.sh` |
 
 ### Benchmarks
 
