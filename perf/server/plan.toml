@@ -5,17 +5,17 @@
 # FerroHEALTH/FerroSYS#249), run by scripts/perf/gate.sh in the tool's A/B
 # mode against the base and the head of a change. The server reads
 # the scaled synthetic SNOMED CT edition of ferroterm-testkit, 50,000
-# invented concepts written by `ferroterm-fixture snomed-scaled`, and the
-# e2e CodeSystem fixtures. Every code below is a concept of that edition:
-# concept 0 (the root), 5 and 42, read through the R4 base. The server
-# holds no database, so the idle phase judges its CPU alone. No
+# invented concepts written by `ferroterm-fixture snomed-scaled`, the e2e
+# CodeSystem fixtures and the HL7 version 2 content the image carries. Every
+# SNOMED CT code below is a concept of that edition: concept 0 (the root), 5
+# and 42, read through the R4 base. The server holds no database, so the idle phase judges its CPU alone. No
 # specification governs this: our own design.
 
 [idle]
 duration_secs = 60
 max_cpu_percent = 2.0
 
-# Each phase sends rate x duration = 11,000 requests round the eleven requests
+# Each phase sends rate x duration = 12,000 requests round the twelve requests
 # below, so a group of one request holds 1,000 samples: its p99 is rank 990
 # with the 95 % rank interval 983 to 997 (ferrohealth-perf `quantile`). At
 # 60 seconds it held 333, whose p99 interval reached past the slowest sample,
@@ -23,7 +23,7 @@ max_cpu_percent = 2.0
 [load]
 rate = 50.0
 warmup_secs = 10
-duration_secs = 220
+duration_secs = 240
 
 # How far the head may stray from the base, beyond the noise the two arms
 # show: the family's tolerances (FerroHEALTH/FerroSYS#249). Neither service
@@ -104,3 +104,50 @@ group = "subsumes"
 method = "GET"
 path = "/r4/CodeSystem/$subsumes?system=http%3A%2F%2Fsnomed.info%2Fsct&codeA=100011234567109&codeB=100431234567106"
 status = 200
+
+# The codes of one HL7 v2 laboratory message, as an interface asks them: one
+# batch of $translate over HL7's own maps (share/hl7v2), twelve for the
+# patient, the visit, the report and the specimen, and a flag and a status for
+# each of ten results.
+[[requests]]
+group = "hl7v2-message"
+method = "POST"
+path = "/r4"
+headers = { content-type = "application/fhir+json" }
+status = 200
+body = '''
+{"resourceType": "Bundle", "type": "batch", "entry": [
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70203-to-v2-0203&system=http://terminology.hl7.org/CodeSystem/v2-0203&code=MR&targetsystem=http://terminology.hl7.org/CodeSystem/v2-0203"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70200-to-name-use&system=http://terminology.hl7.org/CodeSystem/v2-0200&code=L&targetsystem=http://hl7.org/fhir/name-use"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70001-to-administrative-gender&system=http://terminology.hl7.org/CodeSystem/v2-0001&code=F&targetsystem=http://hl7.org/fhir/administrative-gender"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70190-to-address-use&system=http://terminology.hl7.org/CodeSystem/v2-0190&code=H&targetsystem=http://hl7.org/fhir/address-use"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70190-to-address-type&system=http://terminology.hl7.org/CodeSystem/v2-0190&code=M&targetsystem=http://hl7.org/fhir/address-type"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70201-to-contact-point-use&system=http://terminology.hl7.org/CodeSystem/v2-0201&code=PRN&targetsystem=http://hl7.org/fhir/contact-point-use"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=https://ferrobridge.eu/fhir/v2mappings/ConceptMap/table-hl70202-equipment-to-contact-point-system&system=http://terminology.hl7.org/CodeSystem/v2-0202&code=PH&targetsystem=http://hl7.org/fhir/contact-point-system"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=https://ferrobridge.eu/fhir/v2mappings/ConceptMap/table-hl70202-equipment-to-contact-point-system&system=http://terminology.hl7.org/CodeSystem/v2-0202&code=CP&targetsystem=http://hl7.org/fhir/contact-point-system"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=https://ferrobridge.eu/fhir/v2mappings/ConceptMap/table-hl70202-to-contact-point-use&system=http://terminology.hl7.org/CodeSystem/v2-0202&code=CP&targetsystem=http://hl7.org/fhir/contact-point-use"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70004-to-v3-actcode&system=http://terminology.hl7.org/CodeSystem/v2-0004&code=I&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ActCode"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70123-queries-to-diagnostic-report-status&system=http://terminology.hl7.org/CodeSystem/v2-0123&code=F&targetsystem=http://hl7.org/fhir/diagnostic-report-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70487-to-v2-0487&system=http://terminology.hl7.org/CodeSystem/v2-0487&code=SER&targetsystem=http://terminology.hl7.org/CodeSystem/v2-0487"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=N&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=H&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=HH&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=L&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=LL&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=A&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=AA&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=N&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=H&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70078-to-v3-observationinterpretation&system=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation&code=L&targetsystem=http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=C&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=P&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=C&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F&targetsystem=http://hl7.org/fhir/observation-status"}},
+  {"request": {"method": "GET", "url": "ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=X&targetsystem=http://hl7.org/fhir/observation-status"}}
+]}
+'''

@@ -212,7 +212,7 @@ start_sync() {
 
 # start_server NAME BIN TREE PORT ADMIN WRITER: writes the scaled edition
 # with WRITER and starts BIN/ferroterm over it and TREE's e2e CodeSystem
-# fixtures under $WORK/NAME, and prints its process id.
+# fixtures and HL7 version 2 content under $WORK/NAME, and prints its process id.
 start_server() {
   local name="$1" bin="$2" tree="$3" port="$4" admin="$5" writer="$6" dir
   dir="$WORK/$name"
@@ -223,7 +223,7 @@ start_server() {
     FERROTERM__ADMIN__LISTEN="127.0.0.1:$admin" \
     FERROTERM__AUTH__ENABLED=false \
     FERROTERM__TERMINOLOGY__INDEX="$dir/index/snomed" \
-    FERROTERM__TERMINOLOGY__CODE_SYSTEMS="$tree/e2e/fixtures/codesystems" \
+    FERROTERM__TERMINOLOGY__CODE_SYSTEMS="$tree/e2e/fixtures/codesystems,$tree/share/hl7v2" \
     FERROTERM__TERMINOLOGY__RESOURCES="$dir/resources.redb" \
     "$bin/ferroterm" > "$dir.log" 2>&1 &
   echo $!

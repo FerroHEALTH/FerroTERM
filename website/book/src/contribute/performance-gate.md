@@ -41,8 +41,8 @@ alone. `scripts/perf/gate.sh run` starts two instances of each side. Each
 instance writes its own copy of the scaled synthetic SNOMED CT edition of
 the testkit, 50,000 invented concepts, with its side's `ferroterm-fixture
 snomed-scaled`, the head's for a base without one. It starts a server over
-that edition and its side's e2e CodeSystem fixtures, with its admin
-listener on: the head's on ports 8080 and 8081 and on 8082 and 8083, the
+that edition, its side's e2e CodeSystem fixtures and the HL7 version 2
+content of `share/hl7v2`, with its admin listener on: the head's on ports 8080 and 8081 and on 8082 and 8083, the
 base's on 8090 and 8091 and on 8092 and 8093. Against each server it starts
 a sync service with a daily schedule whose next run is twelve hours away:
 the head's on 8181 and 8184, the base's on 8191 and 8192. Then it runs
@@ -52,7 +52,7 @@ the head's on 8181 and 8184, the base's on 8191 and 8192. Then it runs
    2 % of one core. The limit is absolute and compared with nothing.
    Neither service holds a database, so the gate counts no transactions.
 2. **Load, in pairs.** Four pairs of load phases, each phase 50 requests a
-   second after a 10-second warm-up, open loop, against one side: 180
+   second after a 10-second warm-up, open loop, against one side: 240
    seconds for the server, so each of its single-request groups holds 1,000
    samples and its p99 rests on the 10 slowest of them, and 60 seconds for
    the sync service, whose two groups hold 1,500 each. The first two pairs take each side's first instance and the next
@@ -62,8 +62,10 @@ the head's on 8181 and 8184, the base's on 8191 and 8192. Then it runs
    between phases and put an unchanged head up to a third off its base.
    For the server (`perf/server/plan.toml`):
    `$lookup`, `$validate-code` on a code system and on an ECL value set,
-   `$expand` with a text filter, two ECL expansions, `$translate` over the
-   implicit ICD-10 map and `$subsumes`, through the R4 base. For the sync
+   `$expand` with a text filter, a broad search and a page deep in it, two ECL
+   expansions, `$translate` over the implicit ICD-10 map, `$subsumes`, and the
+   codes of an HL7 v2 message with ten results as one `batch` of 32
+   `$translate`, through the R4 base. For the sync
    service (`perf/sync/plan.toml`): `GET /runs` and the readiness probe.
    Every request must be answered with the status the plan names.
 
