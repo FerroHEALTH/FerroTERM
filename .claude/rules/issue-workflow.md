@@ -81,7 +81,7 @@ SessionStart dump and `/phase-status` print type and priority as
 `<Type/Priority>` after the title.
 
 **An issue a scheduled lane files arrives without the three, and whoever
-picks it up sets them.** `differential.yml` runs with the workflow's default
+picks it up sets them.** `tx-ecosystem-modes.yml` runs with the workflow's default
 token, which may not read the organisation's issue types and issue fields:
 GraphQL answers `organization: null` rather than an error. `fields.sh new`
 probes for that, says so on stderr, and files the issue with the labels it was

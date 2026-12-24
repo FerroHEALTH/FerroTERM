@@ -11,7 +11,7 @@ decided during development, and every item here is in scope until it is built.
 
 Conformance is verified, not asserted: the HL7 `fhir-tx-ecosystem-ig` test cases
 (run through the FHIR Validator's `txTests` mode) are the wire check, and
-differential testing against Snowstorm and Hermes over a licensed edition is the
+a comparison by hand with a reference server over a licensed edition is the
 behavioural check (`.claude/rules/testing.md`). An item counts as done when its
 tests and the relevant conformance cases pass.
 

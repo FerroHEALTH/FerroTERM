@@ -44,7 +44,7 @@ places that cannot drift out of sync with the tree
 | Why a change looks the way it does | the pull request description that landed it, and the issue's closing comment                               |
 | What a release contains            | [`CHANGELOG.md`](CHANGELOG.md) and the `vX.Y.Z` milestone                                                  |
 | Standing architectural rules       | [`docs/architecture.md`](docs/architecture.md) and the `CLAUDE.md` files                                   |
-| What conformance means             | the tests: the HL7 `fhir-tx-ecosystem-ig` cases and the differential comparison against Snowstorm and Hermes (`.claude/rules/testing.md`) |
+| What conformance means             | the tests: the HL7 `fhir-tx-ecosystem-ig` cases, and the comparison with Snowstorm Lite made by hand (`conformance/differential/README.md`) |
 
 Owner rulings and releases are milestones on the tracker. A decision that
 exists only in a conversation is not a decision this project made.

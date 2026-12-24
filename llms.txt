@@ -21,7 +21,7 @@
 - [fhir-terminology.md](.claude/rules/fhir-terminology.md): FHIR wire conformance for the terminology operations, versioning, and paging.
 - [snomed-terminology.md](.claude/rules/snomed-terminology.md): the SNOMED URI standard, implicit value sets and concept maps, ECL, and RF2 handling.
 - [codegen.md](.claude/rules/codegen.md): the generated `fhir-types` layer, consumed from crates.io and generated in the FerroBRIDGE repository.
-- [testing.md](.claude/rules/testing.md): test discipline, and the acceptance oracles (the HL7 `fhir-tx-ecosystem-ig` cases, and differential testing against Snowstorm and Hermes).
+- [testing.md](.claude/rules/testing.md): test discipline, and the acceptance oracles (the HL7 `fhir-tx-ecosystem-ig` cases, and the comparison with Snowstorm Lite made by hand).
 - [reliability.md](.claude/rules/reliability.md): the machine-enforced safety rules (no `unsafe`, typed errors, deny-tier lints).
 - [rust-style.md](.claude/rules/rust-style.md): idiomatic Rust style and import discipline.
 - [comments.md](.claude/rules/comments.md): comment budgets (RFC 505 and RFC 1574).
