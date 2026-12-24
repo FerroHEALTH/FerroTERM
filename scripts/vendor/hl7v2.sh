@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: BUSL-1.1
 # Fetches what a server needs to answer for HL7 version 2 into share/hl7v2/,
 # which the server image carries at /usr/share/ferroterm/hl7v2: the version 2
-# tables, HL7's own maps from those tables to FHIR, and the registry entries
-# that give a code system its address. Every pin is a row of
-# docs/VERSIONS.md. Re-run to refresh; commit the result.
+# tables, HL7's own maps from those tables to FHIR, the registry entries
+# that give a code system its address, and the few other systems an
+# interface asks about (#2050). Every pin is a row of docs/VERSIONS.md. Re-run
+# to refresh; commit the result.
 #
 #   scripts/vendor/hl7v2.sh           fetch and write
 #   scripts/vendor/hl7v2.sh --check   check the committed tree, no network
@@ -31,6 +32,14 @@ readonly REPORT=https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083
 # The short names of HL7 table 0396 that no registry entry states, each with
 # the entry it belongs to.
 readonly MNEMONICS=('LN v3-loinc' 'SCT v3-snomed-CT' 'UCUM v3-ucum')
+# openEHR's names of three code systems, each with the entry it belongs to:
+# the table of terminology identifiers in the RM 1.1.0 Support Information
+# Model (SNOMED-CT, LOINC) and BASE 1.1.0 Base Types, TERMINOLOGY_ID (ICD10).
+readonly OPENEHR=('SNOMED-CT v3-snomed-CT' 'LOINC v3-loinc' 'ICD10 icd10')
+readonly OPENEHR_REPORT=https://github.com/FerroHEALTH/FerroTERM/issues/2050
+# Systems no map of a table names: two whose hierarchy an interface asks for,
+# and three the FHIR to OMOP guide 2.0.0 maps from.
+readonly SYSTEMS=(condition-clinical v3-ParticipationType admit-source discharge-disposition immunization-origin)
 # FerroBRIDGE's corrections of the guide's map of table 0202.
 readonly TELEPHONE=(
   ConceptMap-table-hl70202-equipment-to-contact-point-system.json
@@ -131,13 +140,17 @@ while read -r url; do
 done < <(jq -r '.sourceUri, .sourceCanonical, .targetUri, .targetCanonical, (.group[]? | .source, .target)
   | strings | select(startswith("http://terminology.hl7.org/"))' "$dest/$GUIDE"/ConceptMap-*.json | sort -u)
 
+for id in "${SYSTEMS[@]}"; do
+  cp "$tho/CodeSystem-$id.json" "$dest/$THO/"
+done
+
 # The registry entries. One without the type R4 requires (1..1) is refused by
 # every R4 reader (#1705); one that a correction replaces would answer twice.
 refused=()
 replaced=()
 for entry in "$tho"/NamingSystem-*.json; do
   id="$(jq -r .id "$entry")"
-  if [[ " ${MNEMONICS[*]} " == *" $id "* ]]; then
+  if [[ " ${MNEMONICS[*]} ${OPENEHR[*]} " == *" $id "* ]]; then
     replaced+=("$(basename "$entry")")
   elif jq -e 'any(.uniqueId[]; .type == null)' "$entry" >/dev/null; then
     refused+=("$(basename "$entry")")
@@ -168,6 +181,24 @@ for pair in "${MNEMONICS[@]}"; do
     | .uniqueId = [.uniqueId[] | select(.type != null)]
         + [{type: "other", value: $code, preferred: true, comment: "The code system mnemonic of HL7 v2 table 0396."}]
   ' "$source" >"$dest/corrections/NamingSystem-$id.json"
+done
+# openEHR's names, added to the correction of the same entry where there is
+# one, so that a system has one entry.
+for pair in "${OPENEHR[@]}"; do
+  read -r name entry <<<"$pair"
+  file="$(grep -lF "terminology.hl7.org/NamingSystem/$entry of" "$dest"/corrections/NamingSystem-*.json || true)"
+  if [[ -z "$file" ]]; then
+    file="$dest/corrections/NamingSystem-openehr-$entry.json"
+    jq --arg id "openehr-$entry" --arg entry "$entry" --arg version "$tho_version" '
+      del(.text, .meta, .extension) | .id = $id
+      | .description = ("A correction of http://terminology.hl7.org/NamingSystem/\($entry) of HL7 Terminology \($version), "
+          + "served in its place: the entry of HL7 with a name added.")' "$tho/NamingSystem-$entry.json" >"$file"
+  fi
+  jq --arg code "$name" --arg report "$OPENEHR_REPORT" '
+    .description += " openEHR names the system \($code), and that name is added: \($report)."
+    | .uniqueId += [{type: "other", value: $code, preferred: false, comment: "The openEHR terminology identifier."}]
+  ' "$file" >"$work/named.json"
+  mv "$work/named.json" "$file"
 done
 for map in "${TELEPHONE[@]}"; do
   curl --proto '=https' --tlsv1.2 -fsSL -o "$dest/corrections/$map" \
@@ -200,7 +231,8 @@ script. The server image carries this directory at
 - License: CC0 1.0 (the package's \`license\`)
 - Taken, byte for byte: every version 2 table (\`CodeSystem-v2-*\`,
   \`ValueSet-v2-*\`), every other code system and value set a map below names,
-  and the \`NamingSystem\` entries.
+  and the \`NamingSystem\` entries. Also these systems, which no map names:
+  $(named "${SYSTEMS[@]}")
 - \`package.json\` states no \`dependencies\`, here and below: a scanner reads
   them as npm packages, and those of the same name are not HL7's.
 - Left out, since FHIR R4 requires a \`type\` they lack (#1705): $(named "${refused[@]}")
@@ -217,7 +249,8 @@ script. The server image carries this directory at
 ## corrections
 
 - The \`NamingSystem\` entries are HL7's with one line added, the short name
-  of table 0396: <$REPORT>
+  of table 0396 (<$REPORT>) or openEHR's name of the system
+  (<$OPENEHR_REPORT>)
 - The \`ConceptMap\` files correct the guide's map of table 0202 and are
   FerroBRIDGE's, byte for byte, at commit $bridge_commit:
   <https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764>

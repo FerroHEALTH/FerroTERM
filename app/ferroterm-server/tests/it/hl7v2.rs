@@ -229,6 +229,9 @@ async fn a_code_system_is_found_once_by_its_short_name_and_by_its_oid() {
         ("SCT", "http://snomed.info/sct"),
         ("2.16.840.1.113883.6.96", "http://snomed.info/sct"),
         ("I10", "http://hl7.org/fhir/sid/icd-10"),
+        ("SNOMED-CT", "http://snomed.info/sct"),
+        ("LOINC", "http://loinc.org"),
+        ("ICD10", "http://hl7.org/fhir/sid/icd-10"),
     ] {
         let (status, body) = server
             .get(&format!(
@@ -246,6 +249,50 @@ async fn a_code_system_is_found_once_by_its_short_name_and_by_its_oid() {
                 .any(|id| id["type"] == "uri" && id["preferred"] == true && id["value"] == address),
             "{name}: {body}"
         );
+    }
+}
+
+#[tokio::test]
+async fn a_system_says_which_code_lies_under_another() {
+    let server = shipped();
+    for (system, wide, narrow, outcome) in [
+        ("condition-clinical", "inactive", "remission", "subsumes"),
+        ("condition-clinical", "inactive", "resolved", "subsumes"),
+        ("condition-clinical", "active", "resolved", "not-subsumed"),
+        ("v3-ParticipationType", "IRCP", "PRCP", "subsumes"),
+        ("v3-ParticipationType", "IRCP", "AUT", "not-subsumed"),
+        ("v3-ActCode", "IMP", "NONAC", "subsumes"),
+        ("v3-ActCode", "IMP", "AMB", "not-subsumed"),
+    ] {
+        let (status, body) = server
+            .get(&format!(
+                "/r4/CodeSystem/$subsumes?system={TABLE}/{system}&codeA={wide}&codeB={narrow}"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{system} {narrow}: {body}");
+        assert_eq!(
+            parameter(&body, "outcome"),
+            Some(&json!(outcome)),
+            "{system} {wide} {narrow}: {body}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_systems_the_omop_guide_maps_from_are_served() {
+    let server = shipped();
+    for (system, code) in [
+        ("admit-source", "emd"),
+        ("discharge-disposition", "home"),
+        ("immunization-origin", "recall"),
+    ] {
+        let (status, body) = server
+            .get(&format!(
+                "/r4/CodeSystem/$validate-code?url={TABLE}/{system}&code={code}"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{system}: {body}");
+        assert_eq!(parameter(&body, "result"), Some(&json!(true)), "{body}");
     }
 }
 
