@@ -335,15 +335,15 @@ fn the_hierarchy_answers_subsumption_and_the_filters_from_the_closure() {
 #[test]
 fn search_reads_the_designation_index() {
     let (_dir, p) = provider();
-    let ka = p.search("ka", Some("nl")).expect("searches");
+    let ka = p.text_match("ka", Some("nl")).expect("searches").concepts;
     assert_eq!(ka.iter().collect::<Vec<_>>(), [CAT]);
-    let synth = p.search("synth", None).expect("searches");
+    let synth = p.text_match("synth", None).expect("searches").concepts;
     assert_eq!(
         synth.len(),
         7,
         "every FSN except the two attribute FSNs carries the tag"
     );
-    let none = p.search("zebra", None).expect("searches");
+    let none = p.text_match("zebra", None).expect("searches").concepts;
     assert!(none.is_empty());
 }
 

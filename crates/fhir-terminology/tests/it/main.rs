@@ -45,6 +45,7 @@ mod registry;
 mod reserved_codes;
 mod rxnorm;
 mod scaled;
+mod search_order;
 mod snomed;
 mod snomed_concept_map;
 mod snomed_edition_map;

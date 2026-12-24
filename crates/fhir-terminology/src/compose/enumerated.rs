@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use super::{ComposeError, Options};
 use crate::provider::compose::Include;
+use crate::provider::matched::TextMatch;
 use crate::provider::{CodeSystemProvider, ConceptSet, error::ProviderError};
 
 /// What one include selects: the concept set with the compose's display
@@ -25,6 +26,8 @@ pub(super) struct Selected {
     pub(super) spellings: BTreeMap<u32, String>,
     /// The enumerated codes the system lacks, in the order the include named them.
     pub(super) unknown: Vec<String>,
+    /// What the text filter matched in the system, when the request has one.
+    pub(super) matched: Option<Box<TextMatch>>,
 }
 
 /// The concepts `include` names, in the order it names them, with its
@@ -78,5 +81,6 @@ pub(super) fn enumerated(
         overrides,
         spellings,
         unknown,
+        matched: None,
     })
 }

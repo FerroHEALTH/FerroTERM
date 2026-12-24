@@ -134,7 +134,7 @@ fn reads(c: &mut Criterion) {
 
     let mut group = c.benchmark_group("provider");
     group.bench_function("search_hart_nl", |b| {
-        b.iter(|| provider.search("hart", Some("nl")).expect("reads"));
+        b.iter(|| provider.text_match("hart", Some("nl")).expect("reads"));
     });
     // The steps a page of an expansion pays before it cuts anything (#309).
     let isa = Filter {

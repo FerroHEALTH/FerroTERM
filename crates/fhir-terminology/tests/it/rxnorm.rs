@@ -210,11 +210,21 @@ fn the_fhir_filters_answer_from_the_indexes_and_the_typed_edges() {
     assert_eq!(
         codes(
             &provider,
-            provider.search("acetylsal", None).expect("searches")
+            provider
+                .text_match("acetylsal", None)
+                .expect("searches")
+                .concepts
         ),
         [ASPIRIN]
     );
-    assert_eq!(provider.search("81mg", None).expect("searches").len(), 1);
+    assert_eq!(
+        provider
+            .text_match("81mg", None)
+            .expect("searches")
+            .concepts
+            .len(),
+        1
+    );
 }
 
 #[test]

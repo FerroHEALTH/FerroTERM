@@ -399,14 +399,16 @@ fn search_finds_a_supplement_designation_in_the_language_searched() {
         .concept;
     assert!(
         supplemented
-            .search("chat", Some("fr"))
+            .text_match("chat", Some("fr"))
             .expect("searches")
+            .concepts
             .contains(cat.index())
     );
     assert!(
         !supplemented
-            .search("chat", Some("de"))
+            .text_match("chat", Some("de"))
             .expect("searches")
+            .concepts
             .contains(cat.index())
     );
 }

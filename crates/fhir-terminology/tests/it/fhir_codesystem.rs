@@ -259,19 +259,37 @@ fn search_folds_case_and_diacritics_and_respects_language() {
     assert_eq!(
         codes(
             animals,
-            &animals.search("kat", Some("de")).expect("searches")
+            &animals
+                .text_match("kat", Some("de"))
+                .expect("searches")
+                .concepts
         ),
         ["cat"]
     );
     assert_eq!(
-        codes(animals, &animals.search("dom cat", None).expect("searches")),
+        codes(
+            animals,
+            &animals
+                .text_match("dom cat", None)
+                .expect("searches")
+                .concepts
+        ),
         ["cat"]
     );
     assert_eq!(
-        codes(animals, &animals.search("PLA", None).expect("searches")),
+        codes(
+            animals,
+            &animals.text_match("PLA", None).expect("searches").concepts
+        ),
         ["plant"]
     );
-    assert!(animals.search("zebra", None).expect("searches").is_empty());
+    assert!(
+        animals
+            .text_match("zebra", None)
+            .expect("searches")
+            .concepts
+            .is_empty()
+    );
 }
 
 #[test]

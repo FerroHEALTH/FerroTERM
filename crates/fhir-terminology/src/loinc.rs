@@ -493,6 +493,10 @@ impl StoredSystem for Loinc {
         provider.stored().located(&code.trim().to_ascii_uppercase())
     }
 
+    fn display_uses(_provider: &LoincProvider) -> Option<Vec<u32>> {
+        Some(vec![LONG_COMMON_NAME, DISPLAY])
+    }
+
     /// The long common name (or the display of a part, list, or answer) in
     /// the requested language, else in the release's own language, else any.
     fn display(

@@ -17,6 +17,7 @@ pub mod declaration;
 pub mod error;
 pub mod filter;
 pub mod hierarchy;
+pub mod matched;
 pub mod source;
 pub mod standing;
 pub mod subproperty;
@@ -26,12 +27,14 @@ use std::fmt;
 use roaring::RoaringBitmap;
 
 use concept_graph::subsumption::Outcome;
+use designation_index::rank::Rank;
 
 use compose::{Compose, ImplicitMetadata};
 use declaration::Declaration;
 use error::ProviderError;
 use filter::Filter;
 use hierarchy::Hierarchy;
+use matched::TextMatch;
 use standing::{DisplayStanding, Standing};
 use subproperty::Subproperty;
 
@@ -473,12 +476,21 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
     /// Returns [`ProviderError::NotEnumerable`] for a grammar-defined system.
     fn all(&self) -> Result<ConceptSet, ProviderError>;
 
-    /// The concepts with a designation whose words start with the words of `text`.
+    /// The concepts with a designation whose words start with the words of
+    /// `text`, and what ranks them: [`TextMatch::unranked`] for a system that
+    /// has nothing to rank by.
     ///
     /// # Errors
     ///
     /// Returns [`ProviderError::Storage`] when the substrate fails.
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError>;
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError>;
+
+    /// The best `wanted` concepts of `within` that `matched` ranks, the best
+    /// first; fewer when it ranks fewer. `matched` is an answer of
+    /// [`Self::text_match`].
+    fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
+        matched.best_of_concepts(within, wanted)
+    }
 
     /// The compose an implicit value set URI of this system denotes, when the
     /// system defines implicit value sets and `url` is one of them.

@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 
+use super::ranked::{ranked, ranks};
 use super::{
     ComposeError, Gathered, Item, Options, Page, STATUS_SCAN_LIMIT, Selection, SelectionKey,
 };
@@ -15,7 +16,8 @@ use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
 use crate::provider::{CodeSystemProvider, Concept, ConceptSet, error::ProviderError};
 
-/// The page `options` asks for, over the order the compose stated.
+/// The page `options` asks for: the best match first for a text search no
+/// include ordered, else over the order the compose stated.
 ///
 /// A nested expansion pages over its pre-order flattening, so `count` and
 /// `offset` mean the same thing they do in a flat one.
@@ -24,6 +26,9 @@ pub(super) fn paged(
     options: &Options,
     gathered: &Gathered,
 ) -> Result<Page, ComposeError> {
+    if !nests(compose, options) && ranks(options, gathered) {
+        return ranked(options, gathered);
+    }
     let mut page = Page {
         items: Vec::new(),
         nested: false,
@@ -351,11 +356,12 @@ pub(super) fn narrow_by_text(
             language::for_provider(selection.provider.as_ref(), options.language.as_deref());
         selection.set &= selection
             .provider
-            .search(text, asked.as_deref())
+            .text_match(text, asked.as_deref())
             .map_err(|source| ComposeError::Provider {
                 system: url.clone(),
                 source,
-            })?;
+            })?
+            .concepts;
     }
     Ok(())
 }

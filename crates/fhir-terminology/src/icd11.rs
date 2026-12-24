@@ -353,6 +353,10 @@ impl Icd11Provider {
 }
 
 impl StoredSystem for Icd11 {
+    fn display_uses(_provider: &Icd11Provider) -> Option<Vec<u32>> {
+        Some(vec![TITLE])
+    }
+
     /// The title is the display, `preferredForLanguage`; every other use is
     /// a code of the ICD schema.
     // NOTE: tx-ecosystem IG `icd-11.md` at 9c2bbce, Display Terms: the display is the title, and the

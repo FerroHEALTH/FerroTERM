@@ -14,6 +14,7 @@ use fhir_terminology::provider::declaration::{
 };
 use fhir_terminology::provider::filter::{Filter, FilterOperator};
 use fhir_terminology::provider::hierarchy::Hierarchy;
+use fhir_terminology::provider::matched::TextMatch;
 use fhir_terminology::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
     Property, PropertyValue, Status, error::ProviderError,
@@ -356,7 +357,7 @@ impl CodeSystemProvider for Fixture {
         Ok((0..ord(self.rows.len())).collect())
     }
 
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
         let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
         let mut hits = ConceptSet::new();
         for i in 0..self.rows.len() {
@@ -372,7 +373,7 @@ impl CodeSystemProvider for Fixture {
                 hits.insert(ord(i));
             }
         }
-        Ok(hits)
+        Ok(TextMatch::unranked(hits))
     }
 }
 

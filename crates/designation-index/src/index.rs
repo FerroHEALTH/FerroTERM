@@ -295,6 +295,18 @@ impl TextIndex {
         out
     }
 
+    /// The designations by term length, the shortest first.
+    pub(crate) fn lengths(&self) -> &BTreeMap<u16, RoaringBitmap> {
+        &self.lengths
+    }
+
+    /// The designations of any of `uses`.
+    pub(crate) fn of_uses(&self, uses: &[u32]) -> RoaringBitmap {
+        uses.iter()
+            .filter_map(|use_ordinal| self.uses.get(use_ordinal))
+            .fold(RoaringBitmap::new(), |all, one| all | one)
+    }
+
     /// The designations matching `query`, before paging, as a bitmap.
     #[must_use]
     pub fn matches(&self, query: &Query) -> RoaringBitmap {
@@ -315,11 +327,7 @@ impl TextIndex {
             result &= self.refsets.get(&refset).unwrap_or(&EMPTY);
         }
         if let Some(uses) = &query.uses {
-            let mut allowed = RoaringBitmap::new();
-            for use_ordinal in uses {
-                allowed |= self.uses.get(use_ordinal).unwrap_or(&EMPTY);
-            }
-            result &= allowed;
+            result &= self.of_uses(uses);
         }
         if query.active_only {
             result &= &self.active;

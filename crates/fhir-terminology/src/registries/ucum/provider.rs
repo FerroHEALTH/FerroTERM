@@ -18,6 +18,7 @@ use crate::provider::declaration::{
 };
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::matched::TextMatch;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
     Property, PropertyValue, Status, error::ProviderError,
@@ -475,7 +476,7 @@ impl CodeSystemProvider for UcumProvider {
         Err(ProviderError::NotEnumerable)
     }
 
-    fn search(&self, _text: &str, _language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+    fn text_match(&self, _text: &str, _language: Option<&str>) -> Result<TextMatch, ProviderError> {
         Err(ProviderError::NotEnumerable)
     }
 

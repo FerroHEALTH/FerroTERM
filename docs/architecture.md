@@ -322,13 +322,18 @@ Description search is a separate concern from the graph, kept in its own index.
 SNOMED search is per-word prefix matching in any order, filtered by language
 reference set and active status, ranked by matched-term length, not relevance
 scoring (Snowstorm search docs,
-<https://github.com/IHTSDO/snowstorm/blob/master/docs/search.md>). The structure
+<https://github.com/IHTSDO/snowstorm/blob/master/docs/search.md>). Every system
+ranks alike: the name that is the searched text, then a match on the display,
+then one on another designation, a supplement's included, each by length, then
+the order the compose names the systems in and the concept order. An include
+that names its concepts states an order, which the expansion keeps. The structure
 is a **word inverted index**: each word token maps to a roaring-bitmap postings
 list of the descriptions containing it. A finite-state transducer (`fst`) holds
 the word dictionary and answers per-word prefix (and Levenshtein-fuzzy) lookup,
 expanding a typed prefix to its matching word ids; the query intersects those
-words' postings, ANDs the language-refset and active-status filter bitmaps, and
-sorts the surviving descriptions by matched-term length. The `fst` alone is not
+words' postings and ANDs the language-refset and active-status filter bitmaps.
+A page then reads the surviving descriptions from the shortest length up and stops
+at its last item, so it never sorts every match. The `fst` alone is not
 the index. It is the prefix front end over the inverted postings. Pure Rust,
 built once per edition and read into memory when the server opens the artifact.
 
