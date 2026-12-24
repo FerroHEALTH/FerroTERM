@@ -45,14 +45,6 @@ fn the_export_builds_codes_names_synonyms_properties_and_relations() {
         serde_json::json!(["Is a", "Subsumes"])
     );
     assert_eq!(manifest["languages"], serde_json::json!(["en"]));
-    assert_eq!(
-        manifest["vocabularySystems"],
-        serde_json::json!({"LOINC": "http://loinc.org"})
-    );
-    assert_eq!(
-        manifest["vocabulariesWithoutSystem"],
-        serde_json::json!(["EXAMPLE"])
-    );
     let store = Store::open(&report.store).expect("opens");
     let measurement = store
         .ordinal(MEASUREMENT)
@@ -216,6 +208,27 @@ fn an_export_naming_no_release_needs_a_version() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+fn the_manifest_keeps_the_system_the_site_states_for_each_vocabulary() {
+    let (out, _report) = built(&[]);
+    let manifest: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(out.path().join("manifest.json")).expect("manifest"),
+    )
+    .expect("json");
+    assert_eq!(
+        manifest["vocabularySystems"],
+        serde_json::json!({"LOINC": "http://loinc.org"})
+    );
+    assert_eq!(
+        manifest["vocabulariesWithoutSystem"],
+        serde_json::json!(["EXAMPLE"])
+    );
+}
+
+#[test]
 fn a_vocabulary_the_site_states_no_system_for_is_named() {
     let (_out, report) = built(&[]);
     assert_eq!(
@@ -226,7 +239,7 @@ fn a_vocabulary_the_site_states_no_system_for_is_named() {
     let (_out, report) = built(&[String::from("EXAMPLE"), String::from("LOINC")]);
     assert_eq!(
         report.unstated,
-        [] as [&str; 0],
+        Vec::<String>::new(),
         "a vocabulary left out is not asked for"
     );
 
