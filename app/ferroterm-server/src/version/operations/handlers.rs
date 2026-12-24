@@ -55,7 +55,7 @@ macro_rules! handlers {
                 handle: impl FnOnce(&[(String, String)]) -> Handled,
             ) -> Response {
                 parameters::respond_in(query, headers, |wire| {
-                    handle(&without_format(query)).map(|answer| answer.respond(wire))
+                    handle(&without(query, FORMAT)).map(|answer| answer.respond(wire))
                 })
             }
 
@@ -261,12 +261,12 @@ macro_rules! handlers {
 /// and a failure rendered, once.
 macro_rules! handler {
     (get $(#[$doc:meta])* $name:ident, |$state:ident, $headers:ident, $query:ident| $body:block) => {
-        $crate::version::operations::handlers::handler!(@fn $(#[$doc])* $name, $headers, |$query| $body,
+        $crate::version::operations::handlers::handler!(@get $(#[$doc])* $name, $state, $headers, |$query| $body,
             [State($state): State<Arc<AppState>>, $headers: HeaderMap,] []
         );
     };
     (get_raw $(#[$doc:meta])* $name:ident, |$state:ident, $headers:ident, $raw:ident, $query:ident| $body:block) => {
-        $crate::version::operations::handlers::handler!(@fn $(#[$doc])* $name, $headers, |$query| $body,
+        $crate::version::operations::handlers::handler!(@get $(#[$doc])* $name, $state, $headers, |$query| $body,
             [State($state): State<Arc<AppState>>, $headers: HeaderMap, RawQuery($raw): RawQuery,] []
         );
     };
@@ -276,7 +276,7 @@ macro_rules! handler {
         );
     };
     (get_instance $(#[$doc:meta])* $name:ident, |$state:ident, $id:ident, $headers:ident, $query:ident| $body:block) => {
-        $crate::version::operations::handlers::handler!(@fn $(#[$doc])* $name, $headers, |$query| $body,
+        $crate::version::operations::handlers::handler!(@get $(#[$doc])* $name, $state, $headers, |$query| $body,
             [State($state): State<Arc<AppState>>, UrlPath($id): UrlPath<String>, $headers: HeaderMap,] []
         );
     };
@@ -285,6 +285,20 @@ macro_rules! handler {
             [State($state): State<Arc<AppState>>, UrlPath($id): UrlPath<String>, $headers: HeaderMap,]
             [$bytes: Bytes,]
         );
+    };
+    // A `GET` states how long its answer holds, and answers `304` to a client
+    // that holds it (`crate::freshness`).
+    (@get $(#[$doc:meta])* $name:ident, $state:ident, $headers:ident, |$arg:pat_param| $body:block,
+        [$($before:tt)*] []) => {
+        $(#[$doc])*
+        pub async fn $name(
+            uri: http::Uri,
+            $($before)*
+            Query(query): Query<Vec<(String, String)>>,
+        ) -> Response {
+            let asked = $crate::freshness::Asked::of(&$state, FHIR, &uri, &$headers);
+            asked.answered(|| respond_to(&$headers, &query, |$arg| $body))
+        }
     };
     // Every handler takes the query, which negotiates the format, between the
     // extractors before it and those after it (a body is the last).

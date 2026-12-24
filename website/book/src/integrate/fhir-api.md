@@ -128,6 +128,41 @@ under `contains`
 the pre-order walk. `excludeNested=true` flattens it, and a text `filter` over a
 whole system is flat already, because its matches have no root to hang from.
 
+## Keeping an answer
+
+An answer to a `GET` of `$translate`, `$lookup`, `$validate-code`,
+`$subsumes` or `$expand` says how long it holds, so a client that asks the
+same thing for every message can keep it:
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: max-age=300, must-revalidate
+ETag: W/"5f1c0c3d9f0e4b7a8d2e6c1b3a495867"
+Vary: Accept, Accept-Language, X-Cache-Id
+```
+
+- **While it holds,** use it without asking. The operator sets the time
+  (`terminology.answer_max_age`).
+- **After that,** ask again with `If-None-Match` and the `ETag`. `304` says
+  the answer still stands, and the operation does not run. The `ETag` changes
+  when an artifact is loaded or withdrawn, when a resource is written, and
+  when the server restarts.
+- **An answer that says no** (`result` is `false`: a translation with no
+  match, a code that is not valid) and every other read say `no-cache`. You may
+  keep it, and check it before each use.
+- **A refusal,** and an answer over a `$cache-control` cache, say `no-store`.
+  Never keep it.
+- **An answer to a request with `Authorization`** is `private`: a shared proxy
+  does not keep it.
+
+A `POST` and a `batch` have no answer that HTTP lets you keep. Ask with `GET`
+for what you want to keep, and remember that a `GET` puts the code in the
+address, where a server or a proxy may log it.
+
+These headers mean what [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) and
+[RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) say. No FHIR specification
+says how long a terminology answer holds: the time is FerroTERM's own.
+
 ## Request-scoped resources
 
 A client can bring its own `CodeSystem`, `ValueSet`, and `ConceptMap`

@@ -59,6 +59,17 @@ leave it out of the reverse proxy that publishes the FHIR surface (see
 `/reload`: that path is the `not-found` `OperationOutcome` any unknown path
 answers.
 
+## What clients keep
+
+A client or a proxy may keep an answer it asked with `GET` for
+`terminology.answer_max_age`, five minutes unless you set it. So after a reload
+or a write an old answer can live that long, and no longer: past it the
+client has to ask, also when it cannot reach the server.
+
+Before you withdraw content that is wrong, count on that time. With
+`answer_max_age = "0s"` every answer is checked before each use, and a reload
+reaches every client at its next question. A new value takes a restart.
+
 ## Index roots
 
 The server reads each path in `terminology.index` in one of two ways:
