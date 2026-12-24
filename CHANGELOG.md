@@ -18,6 +18,23 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
+### Changed
+
+- A search for a name shows the exact name first. A text search (`filter` in
+  `$expand`, and the console's concept search) used to answer in code order, so
+  the concept that was asked for could stand many pages down. It now answers with
+  the name that is the searched text, then the shortest names, a display before
+  any other designation, over every code system searched. A name a supplement adds
+  ranks as a designation does. An include that names its concepts keeps the order
+  it states. The same concepts are found, on other pages: a client that keeps a
+  page or an `offset` of an earlier search starts that search again (#2034).
+- For code that builds on the `fhir-terminology` crate: 0.22.0 replaces
+  `CodeSystemProvider::search` with `text_match`, which answers with the concepts
+  and with what ranks them. A code system of your own implements `text_match`; one
+  with nothing to rank by returns `TextMatch::unranked` (#2034).
+
 ## [0.8.0] - 2026-12-24
 
 ### Added
@@ -4220,7 +4237,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...v0.8.0
 [0.7.10]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...v0.7.10
 [0.7.9]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.8...v0.7.9
