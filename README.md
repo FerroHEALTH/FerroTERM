@@ -112,7 +112,8 @@ position.
 ## Quick start
 
 The quickstart runs the published image with nothing loaded: it serves UCUM,
-BCP 47, BCP 13 and ISO 3166-1 from the binary. You need Docker Compose
+BCP 47, BCP 13 and ISO 3166-1 from the binary, and the tables and maps HL7
+publishes for version 2 from the image. You need Docker Compose
 2.23.1 or newer, `curl`, `jq` and `openssl`, and no checkout. Every release
 attaches the quickstart as one self-contained `compose.yaml`; download the
 latest release's into an empty directory:
@@ -139,7 +140,15 @@ curl --fail-with-body -s 'http://localhost:8080/r4b/CodeSystem/$lookup?system=ht
   | jq -e '.resourceType == "Parameters"'
 ```
 
-Both steps are part of
+Translate a code of HL7 version 2, here the status `F` of a laboratory result:
+
+<!-- tour:translate -->
+```sh
+curl --fail-with-body -s 'http://localhost:8080/r4/ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F' \
+  | jq -e '.parameter[] | select(.name == "match") | .part[] | select(.name == "concept") | .valueCoding.code == "final"'
+```
+
+The steps are part of
 [`scripts/quickstart/tour.sh`](scripts/quickstart/tour.sh), which CI runs
 over the repository's `compose.yaml`, the file each release attaches. A
 clinical code system such as SNOMED CT is a release you hold a licence for:

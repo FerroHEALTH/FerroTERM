@@ -18,6 +18,17 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-24
+
+### Added
+
+- The server image carries what HL7 publishes for version 2 at `/usr/share/ferroterm/hl7v2`: the tables, their maps to FHIR and the registry entries that say what `LN` or `UCUM` stands for. Name the path in `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` and an HL7 v2 interface finds every code it asks for (#2040).
+- A path in `terminology.code_systems` may name a directory of FHIR packages: each child directory with a `package.json` is loaded (#2040).
+
+### Changed
+
+- The release's `compose.yaml` serves HL7's version 2 tables and maps without a setting. A deployment that sets `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` keeps its own value (#2040).
+
 ## [0.8.1] - 2026-12-24
 
 ### Changed
@@ -4237,7 +4248,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...v0.8.0
 [0.7.10]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.9...v0.7.10

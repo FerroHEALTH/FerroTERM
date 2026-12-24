@@ -153,10 +153,17 @@ Diagnosethesaurus and the Verrichtingenthesaurus as `--out
 fallback child is `claml` when `--system` ends in no plain name (an `urn:oid`).
 
 The Labcodeset resources and the DHD concept maps are FHIR resources, read
-through `FERROTERM__TERMINOLOGY__CODE_SYSTEMS`. They already sit on the index mount, so add
-the variable to the `ferroterm` service's `environment` in `compose.yaml`, with
-the paths separated by commas, for example `FERROTERM__TERMINOLOGY__CODE_SYSTEMS:
-/data/index/labcodeset,/data/index/dhd/conceptmaps`. The release mount is
+through `FERROTERM__TERMINOLOGY__CODE_SYSTEMS`. They already sit on the index mount, so set
+the variable when you start the server, with the paths separated by commas.
+Keep the first path, which holds HL7's version 2 tables
+([Serving an HL7 version 2 interface](hl7v2.md)):
+
+```sh
+FERROTERM__TERMINOLOGY__CODE_SYSTEMS=/usr/share/ferroterm/hl7v2,/data/index/labcodeset,/data/index/dhd/conceptmaps \
+  docker compose up --wait
+```
+
+The release mount is
 read-only, so filling an ICD-11 cache with `--icd11-api` (which writes into
 the cache) runs with the binary; a build from a filled cache in `./releases`
 runs here. `docker compose run --rm build` with no arguments prints the
@@ -202,7 +209,7 @@ a numeric non-root user (`65532`), and the listen address preset to
 $ docker run --rm -p 8080:8080 \
     -v /srv/ferroterm/index:/data/index:ro \
     -e FERROTERM__TERMINOLOGY__INDEX=/data/index \
-    ghcr.io/ferrohealth/ferroterm:0.8.1
+    ghcr.io/ferrohealth/ferroterm:0.8.2
 ```
 
 Mount the index root read-only; each child directory under it is one
@@ -212,7 +219,7 @@ container runs with a read-only root filesystem. Tags are `<version>`,
 provenance first (see [Verifying releases](verifying-releases.md)):
 
 ```console
-$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.8.1 \
+$ gh attestation verify oci://ghcr.io/ferrohealth/ferroterm:0.8.2 \
     -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-image.yml
 ```
@@ -234,10 +241,10 @@ musl) holding `ferroterm`, `ferroterm-build` and `ferroterm-sync`, with a
 checksum, a CycloneDX SBOM per binary, and Sigstore attestations beside it. Download, verify, unpack, run:
 
 ```console
-$ gh release download v0.8.1 -R FerroHEALTH/FerroTERM -p 'ferroterm-v0.8.1-x86_64-unknown-linux-musl.tar.gz*'
-$ gh attestation verify ferroterm-v0.8.1-x86_64-unknown-linux-musl.tar.gz -R FerroHEALTH/FerroTERM \
+$ gh release download v0.8.2 -R FerroHEALTH/FerroTERM -p 'ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz*'
+$ gh attestation verify ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz -R FerroHEALTH/FerroTERM \
     --signer-workflow FerroHEALTH/FerroTERM/.github/workflows/release-build.yml
-$ tar xzf ferroterm-v0.8.1-x86_64-unknown-linux-musl.tar.gz
+$ tar xzf ferroterm-v0.8.2-x86_64-unknown-linux-musl.tar.gz
 $ FERROTERM__TERMINOLOGY__INDEX=/srv/ferroterm/index ./ferroterm
 ```
 
