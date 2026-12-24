@@ -3,6 +3,6 @@
   a match that depends on something reads "Equivalent, under a condition". Until
   now a target that holds for a child alone, say, read as plainly equivalent.
   This holds on the Translate page, for a concept's mappings, and in a concept
-  map's table and graph, which also draw one code mapped under two conditions
-  as two mappings. A map's page names what its groups do with any other code,
+  map's table and graph; the graph draws one line between two codes and names
+  every relationship on it, where two lines lay on top of each other. A map's page names what its groups do with any other code,
   and the errors the server answers stand beside the matches.

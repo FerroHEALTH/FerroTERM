@@ -220,7 +220,7 @@ export default function Translate({ asked, systems, maps, unlisted, request, res
                 <CardContent>
                     <form
                         onSubmit={submit}
-                        className="grid items-end gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+                        className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
                     >
                         <Field>
                             <FieldLabel htmlFor="from">{t.from}</FieldLabel>

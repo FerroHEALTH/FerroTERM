@@ -2,4 +2,5 @@
   an expansion's concepts it lists, the runner and the value set editor's
   preview that the server leaves codes out, every expansion which concepts are
   inactive or cannot be selected, and the code systems, the concept search and
-  Translate that names or concept maps could not be read.
+  Translate that names or concept maps could not be read. On a phone the form
+  of Translate stays within its card.

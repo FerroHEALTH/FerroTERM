@@ -39,6 +39,7 @@ import { conceptMapEditHref, conceptMapHref, translateHref } from '@/lib/concept
 import { useListing } from '@/lib/listing';
 import { STATUS_TONES, historyHref } from '@/lib/value-sets';
 import type { FrameProps } from '@/types/global';
+import { mappingLines } from '@/lib/mapping-lines';
 import type { NamedValue, Part, Source, Window } from '@/types/view';
 
 type Tab = 'mappings' | 'graph' | 'json';
@@ -289,16 +290,15 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
                     partition: node.side === 'source' ? 0 : 2,
                 };
             }),
-            edges: graph.edges.map((edge) => ({
-                id: edge.id,
-                source: edge.source,
-                target: edge.target,
-                type: 'state',
-                label:
-                    edge.dependsOn.length > 0
-                        ? conditional(relationshipWord(t.relationships, edge.relationship))
-                        : relationshipWord(t.relationships, edge.relationship),
-            })),
+            edges: mappingLines(
+                graph.edges.map((edge) => ({
+                    source: edge.source,
+                    target: edge.target,
+                    word: relationshipWord(t.relationships, edge.relationship),
+                    conditional: edge.dependsOn.length > 0,
+                })),
+                conditional,
+            ).map((line) => ({ ...line, type: 'state' })),
         }),
         [graph, t, conditional],
     );

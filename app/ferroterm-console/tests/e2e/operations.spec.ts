@@ -45,6 +45,12 @@ test('a translation', async ({ page }) => {
     await page.goto(`/translate?system=${TAXONOMY}&code=ca-leaf`);
     await expect(page.getByRole('cell', { name: 'ta-first', exact: true })).toBeVisible();
     await expect(page.getByText(/so the code 'ta-first' has not been validated/)).toBeVisible();
+    const run = page.getByRole('button', { name: 'Translate', exact: true });
+    const card = page.locator('[data-slot="card"]').filter({ has: run });
+    const [button, frame] = [await run.boundingBox(), await card.boundingBox()];
+    expect((button?.x ?? 0) + (button?.width ?? 0), 'the form stays within its card').toBeLessThanOrEqual(
+        (frame?.x ?? 0) + (frame?.width ?? 0),
+    );
     await capture(page, 'translate');
 });
 

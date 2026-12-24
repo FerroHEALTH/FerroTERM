@@ -312,6 +312,10 @@ pub(crate) fn primitive_text(value: &PropertyValue) -> Option<String> {
 /// What the readers' tests share: an answer read as the console reads it.
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::collections::BTreeMap;
+
+    use fhir_types::codec::Value;
+
     use ferrobridge_term::outcome::BatchOutcome;
     use ferrobridge_term::request::Request;
 
@@ -328,20 +332,21 @@ pub(crate) mod tests {
         request: &Request,
         json: &str,
     ) -> Result<BatchOutcome, FhirError> {
-        let mut document: serde_json::Map<String, serde_json::Value> =
+        // The codec's own value keeps a decimal as the fixture writes it.
+        let mut document: BTreeMap<String, Value> =
             serde_json::from_str(json).expect("the fixture is a JSON object");
         let resource_type = match request {
             Request::Expand(_) => "ValueSet",
             _ => "Parameters",
         };
         document
-            .entry("resourceType")
-            .or_insert_with(|| serde_json::Value::from(resource_type));
+            .entry("resourceType".to_owned())
+            .or_insert_with(|| Value::String(resource_type.to_owned()));
         let answer = Answer {
             status: 200,
             etag: None,
             location: None,
-            body: serde_json::Value::Object(document).to_string(),
+            body: serde_json::to_string(&document).expect("the answer is JSON"),
         };
         FhirClient::answered(version, request, "https://tx.example.org/", &answer)
             .map(|document| document.value)
