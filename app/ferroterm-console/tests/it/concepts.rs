@@ -311,7 +311,7 @@ async fn the_preview_opens_the_concept_in_a_sheet_beside_its_mappings() {
     assert_eq!(json!("Cat"), sheet["concept"]["display"]);
     assert_eq!(json!("mammal"), sheet["concept"]["parents"][0]["code"]);
     assert_eq!(json!("ready"), sheet["mappings"]["state"]);
-    assert_eq!(json!([]), sheet["mappings"]["value"]);
+    assert_eq!(json!([]), sheet["mappings"]["value"]["matches"]);
 }
 
 #[tokio::test]

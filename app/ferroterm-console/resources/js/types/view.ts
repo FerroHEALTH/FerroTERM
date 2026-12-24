@@ -68,6 +68,21 @@ export type ConceptName = { language: string | null; usage: string | null; value
 /** One property `$lookup` answered (`view::concept::PropertyLine`). */
 export type PropertyLine = { code: string; value: string | null; description: string | null };
 
+/** One value a match depends on or also gives (`fhir::translate::NamedValue`). */
+export type NamedValue = { name: string; value: string | null };
+
+/** What a match says beside its target (`view::concept::Terms`). */
+export type Terms = {
+    dependsOn: NamedValue[];
+    products: NamedValue[];
+    properties: NamedValue[];
+    comments: string[];
+    note: string | null;
+};
+
+/** What the concept maps say of one code (`view::concept::Mappings`). */
+export type Mappings = { matches: Mapping[]; errors: string[] };
+
 /** One translation (`view::concept::Mapping`). */
 export type Mapping = {
     system: string | null;
@@ -76,6 +91,7 @@ export type Mapping = {
     relationship: string | null;
     noMap: boolean;
     map: string | null;
+    terms: Terms;
 };
 
 /** One concept (`view::concept::ConceptView`). */
@@ -97,7 +113,7 @@ export type ConceptView = {
 };
 
 /** The sheet over the search (`view::concept::ConceptSheet`). */
-export type ConceptSheetView = { concept: ConceptView; mappings: Part<Mapping[]> };
+export type ConceptSheetView = { concept: ConceptView; mappings: Part<Mappings> };
 
 /** One line of the hierarchy (`view::concept::TreeRow`). */
 export type TreeRow = ConceptNode & { depth: number; open: boolean; current: boolean };

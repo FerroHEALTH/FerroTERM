@@ -360,6 +360,44 @@ async fn a_translation_lists_each_match_with_its_map() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the server's answers are JSON on the wire"
+)]
+async fn a_match_keeps_what_it_also_produces_and_a_false_result_stays_false() {
+    let server = server().await;
+    Mock::given(path("/r4b/ConceptMap/$translate"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(parameters(&json!([
+            { "name": "result", "valueBoolean": false },
+            { "name": "match", "part": [
+                { "name": "equivalence", "valueCode": "disjoint" },
+                { "name": "concept", "valueCoding": { "system": ANIMALS, "code": "mammal" } },
+                { "name": "product", "part": [
+                    { "name": "element", "valueUri": "http://example.org/size" },
+                    { "name": "concept", "valueCoding": { "system": ANIMALS, "code": "small" } }
+                ]}
+            ]}
+        ]))))
+        .mount(&server)
+        .await;
+    let state = reading(&server).await;
+    let props = page_props(
+        &state,
+        &format!("/translate?system={ANIMALS_QUERY}&code=cat"),
+        &[],
+    )
+    .await;
+    let result = &props["result"]["value"];
+    assert_eq!(json!(false), result["result"], "{props}");
+    let terms = &result["matches"][0]["terms"];
+    assert_eq!(
+        json!([{ "name": "http://example.org/size", "value": format!("{ANIMALS}|small") }]),
+        terms["products"]
+    );
+    assert_eq!(json!(false), props["unlisted"], "the maps were read");
+}
+
+#[tokio::test]
 async fn a_translation_the_server_refuses_draws_its_outcome() {
     let server = server().await;
     Mock::given(path("/r4b/ConceptMap/$translate"))

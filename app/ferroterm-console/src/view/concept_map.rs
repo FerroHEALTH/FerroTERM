@@ -15,7 +15,8 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::fhir::concept_map::{MappingRow, PublishedConceptMap};
+use crate::fhir::concept_map::{MappingRow, PublishedConceptMap, Unmapped};
+use crate::fhir::translate::NamedValue;
 use crate::view::code_system::Source;
 use crate::view::concept::{SystemChoice, name_of};
 use crate::view::listing::{Ask, Window};
@@ -121,6 +122,8 @@ pub(crate) struct GroupView {
     pub(crate) target_name: Option<String>,
     /// How many source codes it maps.
     pub(crate) elements: u32,
+    /// What it does with a source code it does not name.
+    pub(crate) unmapped: Option<Unmapped>,
 }
 
 /// A concept map's page.
@@ -195,6 +198,7 @@ impl ConceptMapPage {
                     source: group.source,
                     target: group.target,
                     elements: group.elements,
+                    unmapped: group.unmapped,
                 })
                 .collect(),
             unmapped: mappings
@@ -242,6 +246,10 @@ pub(crate) struct MappingView {
     pub(crate) target_display: Option<String>,
     /// The publisher's comment.
     pub(crate) comment: Option<String>,
+    /// The values the mapping holds under.
+    pub(crate) depends_on: Vec<NamedValue>,
+    /// The values the mapping also produces.
+    pub(crate) products: Vec<NamedValue>,
 }
 
 /// The mappings tab: one page of the mappings and the relationships the
@@ -303,6 +311,8 @@ impl MappingsView {
                 target_code: row.target_code,
                 target_display: row.target_display,
                 comment: row.comment,
+                depends_on: row.depends_on,
+                products: row.products,
             })
             .collect();
         Self {
@@ -354,6 +364,10 @@ pub(crate) struct GraphEdge {
     pub(crate) relationship: Option<String>,
     /// The publisher's comment.
     pub(crate) comment: Option<String>,
+    /// The values the mapping holds under.
+    pub(crate) depends_on: Vec<NamedValue>,
+    /// The values the mapping also produces.
+    pub(crate) products: Vec<NamedValue>,
 }
 
 /// The graph tab: the mappings of the first source codes that hold the
@@ -430,11 +444,15 @@ impl GraphView {
                 });
             }
             edges.push(GraphEdge {
-                id: format!("{source}>{target}"),
+                // NOTE: ConceptMap `target` repeats a code under other conditions, so the place of
+                // the mapping keeps the two edges apart.
+                id: format!("{source}>{target}#{}", edges.len()),
                 source,
                 target,
                 relationship: row.relationship.clone(),
                 comment: row.comment.clone(),
+                depends_on: row.depends_on.clone(),
+                products: row.products.clone(),
             });
         }
         nodes.extend(targets);
@@ -506,6 +524,72 @@ mod tests {
         assert_eq!(graph.matching, 3);
         assert_eq!(graph.nodes.len(), 5, "three source codes and two targets");
         assert_eq!(graph.edges.len(), 3);
+    }
+
+    #[test]
+    fn a_mapping_that_depends_on_a_value_says_so_in_the_table_and_on_its_own_edge() {
+        let map: PublishedConceptMap = FhirVersion::R4B
+            .decode(&completed(
+                "ConceptMap",
+                r#"{"id":"m","url":"urn:m","status":"active",
+                  "group":[{"source":"urn:a","target":"urn:b",
+                    "unmapped":{"mode":"fixed","code":"o","display":"Other"},
+                    "element":[{"code":"x","target":[
+                      {"code":"p","equivalence":"equivalent",
+                        "dependsOn":[{"property":"urn:age","value":"adult"}]},
+                      {"code":"p","equivalence":"wider",
+                        "dependsOn":[{"property":"urn:age","value":"child"}],
+                        "product":[{"property":"urn:dose","system":"urn:d","value":"low","display":"Low"}]}]}]}]}"#,
+            ))
+            .expect("the fixture is a valid R4B ConceptMap");
+        let rows = MappingsView::of(&map, &Ask::default(), &MappingFilters::default(), &[])
+            .rows
+            .rows;
+        let rule = |name: &str, value: &str| NamedValue {
+            name: name.to_owned(),
+            value: Some(value.to_owned()),
+        };
+        assert_eq!(rows[0].depends_on, vec![rule("urn:age", "adult")]);
+        assert_eq!(rows[1].depends_on, vec![rule("urn:age", "child")]);
+        assert_eq!(rows[1].products, vec![rule("urn:dose", "urn:d|low (Low)")]);
+        let graph = GraphView::of(&map, &Ask::default(), &[]);
+        assert_eq!(graph.edges.len(), 2, "one code under two conditions");
+        assert_ne!(graph.edges[0].id, graph.edges[1].id);
+        assert_eq!(graph.edges[1].depends_on, vec![rule("urn:age", "child")]);
+        let page = ConceptMapPage::of("m", &map, String::new(), &[]);
+        let unmapped = page.groups[0].unmapped.as_ref().expect("the group's rule");
+        assert_eq!(unmapped.mode.as_deref(), Some("fixed"));
+        assert_eq!(unmapped.code.as_deref(), Some("o"));
+    }
+
+    #[test]
+    fn an_r5_rule_reads_every_type_its_value_takes() {
+        let map: PublishedConceptMap = FhirVersion::R5
+            .decode(&completed(
+                "ConceptMap",
+                r#"{"id":"m","url":"urn:m","status":"active",
+                  "group":[{"source":"urn:a","target":"urn:b",
+                    "unmapped":{"mode":"other-map","otherMap":"urn:other"},
+                    "element":[{"code":"x","target":[
+                      {"code":"p","relationship":"equivalent","dependsOn":[
+                        {"attribute":"stage","valueCode":"two"},
+                        {"attribute":"text","valueString":"left"},
+                        {"attribute":"fasting","valueBoolean":true},
+                        {"attribute":"side","valueCoding":{"system":"urn:s","code":"l"}},
+                        {"attribute":"weight","valueQuantity":{"value":50,"comparator":"<","unit":"kg"}},
+                        {"attribute":"site","valueSet":"urn:sites"}]}]}]}]}"#,
+            ))
+            .expect("the fixture is a valid R5 ConceptMap");
+        let values: Vec<Option<String>> = map.mappings()[0]
+            .depends_on
+            .iter()
+            .map(|rule| rule.value.clone())
+            .collect();
+        let expected = ["two", "left", "true", "urn:s|l", "<50 kg", "urn:sites"];
+        assert_eq!(values, expected.map(|value| Some(value.to_owned())));
+        let groups = map.groups();
+        let unmapped = groups[0].unmapped.as_ref().expect("the group's rule");
+        assert_eq!(unmapped.canonical.as_deref(), Some("urn:other"));
     }
 
     #[test]
