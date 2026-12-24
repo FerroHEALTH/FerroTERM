@@ -518,7 +518,7 @@ fn part(edition: &SnomedProvider, table: &Table, row: usize, name: &str) -> Opti
         attribute: name.to_owned(),
         system,
         value,
-        display: None,
+        ..DependsOn::default()
     })
 }
 

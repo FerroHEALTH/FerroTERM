@@ -6,9 +6,9 @@
 //! `requirements.md` at c624672, `$translate`, Choosing the `ConceptMap`).
 
 use super::scope::Scope;
-use super::{Consulted, Fate, Subject, TranslateInput, Translation};
-use crate::operations::Issue;
+use super::{Consulted, Fate, ImplicitUse, Subject, TranslateInput, Translation};
 use crate::operations::message_id::MessageId;
+use crate::operations::{Issue, OperationError, sources::Sources};
 use crate::provider::concept_map::ConceptMapModel;
 use crate::versioned::Versioned;
 
@@ -204,4 +204,113 @@ fn groups_to(
         };
         from == Some(subject.system.as_str()) && target.is_none_or(|target| to == Some(target))
     })
+}
+
+/// The message when every map that could translate `subject` leaves it out
+/// of its source scope (spec-silent wording, our own).
+fn out_of_scope_message(subject: &Subject, maps: &[String]) -> String {
+    format!(
+        "The code '{}' of '{}' is not in the source scope of the ConceptMaps {}",
+        subject.code,
+        subject.system,
+        maps.iter()
+            .map(|m| format!("'{m}'"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+/// The message when a map applied and gave no translation; a reverse read
+/// names both systems, as the ecosystem's `translate-reverse-r4-a` asks.
+fn no_translation_message(
+    subject: Option<&Subject>,
+    target_system: Option<&str>,
+    reverse: bool,
+) -> String {
+    match (reverse, subject, target_system) {
+        (true, Some(subject), Some(target)) => format!(
+            "No translations found for '{}' from '{}' in reverse to '{target}'",
+            subject.code, subject.system
+        ),
+        _ => String::from("No translations found"),
+    }
+}
+
+/// The ecosystem's message when no concept map fits the request.
+fn no_map_message(subject: Option<&Subject>, target_system: Option<&str>, reverse: bool) -> String {
+    let subject_system = subject.map(|s| s.system.as_str());
+    let (from, to) = if reverse {
+        (target_system, subject_system)
+    } else {
+        (subject_system, target_system)
+    };
+    match (from, to) {
+        (Some(from), Some(to)) => {
+            format!("No ConceptMap is available to translate from '{from}' to '{to}'")
+        }
+        (Some(from), None) => format!("No ConceptMap is available to translate from '{from}'"),
+        (None, Some(to)) => format!("No ConceptMap is available to translate to '{to}'"),
+        (None, None) => String::from("No ConceptMap is available"),
+    }
+}
+
+/// Why the request has no match, in one sentence.
+///
+/// `scope` is the last scope the request names, and `dropped` the first that
+/// left matches out, with their codes.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a provider cannot be read.
+pub(super) fn message(
+    sources: &Sources<'_>,
+    input: &TranslateInput,
+    subjects: &[Subject],
+    consulted: &Consulted,
+    scope: Option<&Scope>,
+    dropped: Option<&(&Scope, Vec<String>)>,
+) -> Result<String, OperationError> {
+    let target_system = input.target_system.as_deref();
+    let reverse = input.reverse.unwrap_or(false);
+    let subject = subjects.first();
+    Ok(
+        if let Some(subject) = subject
+            && !consulted.out_of_scope.is_empty()
+        {
+            out_of_scope_message(subject, &consulted.out_of_scope)
+        } else if let (Some(subject), Some((scope, codes))) = (subject, dropped) {
+            scope.left_out_message(subject, codes, reverse)
+        } else if let (Some(subject), Some(scope)) = (subject, scope)
+            && !consulted.mapped
+        {
+            scope.no_map_message(sources, subject, reverse)
+        } else if let Some(reason) = untranslated(&consulted.implicit, subject)? {
+            reason
+        } else if consulted.mapped {
+            no_translation_message(subject, target_system, reverse)
+        } else {
+            no_map_message(subject, target_system, reverse)
+        },
+    )
+}
+
+/// What the code system behind a consulted implicit map says about why the
+/// first subject has no translation.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a provider cannot be read.
+fn untranslated(
+    implicit: &[ImplicitUse],
+    subject: Option<&Subject>,
+) -> Result<Option<String>, OperationError> {
+    let Some(subject) = subject else {
+        return Ok(None);
+    };
+    for used in implicit {
+        if let Some(reason) = used.provider.untranslated(&used.url, &subject.code)? {
+            return Ok(Some(reason));
+        }
+    }
+    Ok(None)
 }

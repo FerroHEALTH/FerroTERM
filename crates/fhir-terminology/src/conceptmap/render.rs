@@ -308,7 +308,8 @@ macro_rules! render_concept_map {
                 };
                 ConceptMapGroupElementTargetDependsOn {
                     attribute: held.attribute.as_str().into(),
-                    value: Some(value),
+                    value: held.value_set.is_none().then_some(value),
+                    value_set: held.value_set.as_deref().map(Into::into),
                     ..Default::default()
                 }
             }

@@ -15,9 +15,12 @@
 //! without a target, or an `unmapped` rule, still yields a match, so a client
 //! sees why nothing translated. `result` is true when a match has
 //! a relationship other than `unmatched` or `disjoint`. When a map the
-//! request names gives no translation, `issues` says why.
+//! request names gives no translation, `issues` says why. A target that holds
+//! under conditions is a match only when the request's `dependency` inputs
+//! meet them all (`conditions`).
 
 mod candidates;
+mod conditions;
 mod groups;
 mod reasons;
 mod scope;
@@ -33,6 +36,7 @@ use crate::provider::declaration::ContentMode;
 use crate::valueset::store::Resolver;
 use crate::versioned::Versioned;
 use candidates::{Candidate, Candidates, candidate_maps, maps_for};
+use conditions::Reading;
 use scope::Scope;
 
 /// What the ecosystem reports beside each R4B `match`: the map the match
@@ -89,6 +93,9 @@ pub struct Match {
     pub concept: Option<CodingRef>,
     /// The other elements the match depends on (`product`).
     pub products: Vec<Product>,
+    /// The elements the match depended on, each met by the request
+    /// (`dependsOn`, R5).
+    pub depends_on: Vec<Product>,
     /// The canonical of the map the match came from (`source`).
     pub source: Option<String>,
     /// Where the match came from, beyond what every version declares.
@@ -102,6 +109,16 @@ pub struct Product {
     pub element: String,
     /// The concept.
     pub concept: CodingRef,
+}
+
+/// One `dependency` of a request: a data element and what it holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dependency {
+    /// The element (`element`, R4) or attribute (`attribute`, R5).
+    pub element: String,
+    /// The value: every coding of a concept and its text, a code or a text
+    /// without a system.
+    pub values: Vec<CodingRef>,
 }
 
 /// The input of `$translate`: the union of the parameters the served versions
@@ -132,8 +149,9 @@ pub struct TranslateInput {
     pub target_system: Option<String>,
     /// Whether the groups are read the other way.
     pub reverse: Option<bool>,
-    /// Whether `dependency` was given; not supported.
-    pub dependency: bool,
+    /// The `dependency` inputs, which decide the mappings that hold under a
+    /// condition.
+    pub dependencies: Vec<Dependency>,
     /// Whether each match is reported as the map states it, source to target:
     /// the R5 `target*` inputs, and an R4 `reverse`.
     pub target_input: bool,
@@ -170,14 +188,19 @@ impl Subject {
 ///
 /// Returns [`OperationError`] when the translation cannot be performed: no
 /// or several code inputs, a code without a system, both `url` and
-/// `conceptMap`, an unknown or invalid map, or `dependency`.
+/// `conceptMap`, an unknown or invalid map, or a `dependency` without its
+/// element or value.
 pub fn translate(
     sources: &Sources<'_>,
     input: &TranslateInput,
 ) -> Result<Translation, OperationError> {
-    if input.dependency {
-        return Err(OperationError::NotSupported(String::from(
-            "`dependency` is not supported",
+    if input
+        .dependencies
+        .iter()
+        .any(|given| given.element.is_empty() || given.values.is_empty())
+    {
+        return Err(OperationError::Invalid(String::from(
+            "a `dependency` needs its element and its value",
         )));
     }
     let candidates = candidate_maps(sources, input)?;
@@ -185,16 +208,22 @@ pub fn translate(
     let target_system = input.target_system.as_deref();
     let subjects = subjects(input)?;
     let scopes = Scope::of_request(sources, input.source.as_deref(), input.target.as_deref())?;
-    let mut used = Vec::new();
-    let (mut matches, consulted) =
-        match translated(sources, &candidates, input, &subjects, &scopes, &mut used) {
-            Err(OperationError::UnknownConceptMap(name))
-                if reasons::names_the_request(input, &name) =>
-            {
-                return Ok(reasons::unknown_map(&name, subjects.first()));
-            }
-            other => other?,
-        };
+    let mut reading = Reading::new(&input.dependencies);
+    let (mut matches, consulted) = match translated(
+        sources,
+        &candidates,
+        input,
+        &subjects,
+        &scopes,
+        &mut reading,
+    ) {
+        Err(OperationError::UnknownConceptMap(name))
+            if reasons::names_the_request(input, &name) =>
+        {
+            return Ok(reasons::unknown_map(&name, subjects.first()));
+        }
+        other => other?,
+    };
     if matches.is_empty() && input.url.is_none() {
         matches = successors(sources, &subjects, target_system)?;
     }
@@ -213,29 +242,25 @@ pub fn translate(
     // an equivalence other than unmatched or disjoint (R5: `not-related-to`),
     // <https://hl7.org/fhir/R4B/conceptmap-operation-translate.html>.
     let result = matches.iter().any(translates);
-    let message = if !matches.is_empty() {
+    let message = if let Some(held_back) = conditions::message(&reading.held_back, result) {
+        Some(held_back)
+    } else if !matches.is_empty() {
         None
-    } else if let Some(subject) = subjects.first()
-        && !consulted.out_of_scope.is_empty()
-    {
-        Some(out_of_scope_message(subject, &consulted.out_of_scope))
-    } else if let (Some(subject), Some((scope, codes))) = (subjects.first(), &left_out) {
-        Some(scope.left_out_message(subject, codes, reverse))
-    } else if let (Some(subject), Some(scope)) = (subjects.first(), scopes.last())
-        && !consulted.mapped
-    {
-        Some(scope.no_map_message(sources, subject, reverse))
-    } else if let Some(reason) = untranslated(&consulted.implicit, subjects.first())? {
-        Some(reason)
-    } else if consulted.mapped {
-        Some(no_translation_message(
-            subjects.first(),
-            target_system,
-            reverse,
-        ))
     } else {
-        Some(no_map_message(subjects.first(), target_system, reverse))
+        Some(reasons::message(
+            sources,
+            input,
+            &subjects,
+            &consulted,
+            scopes.last(),
+            left_out.as_ref(),
+        )?)
     };
+    let Reading {
+        used_maps: mut used,
+        held_back,
+        ..
+    } = reading;
     let mut used_systems: Vec<String> = Vec::new();
     for implicit in &consulted.implicit {
         let identity = implicit.provider.identity();
@@ -247,11 +272,12 @@ pub fn translate(
             used.push(implicit.url.clone());
         }
     }
-    let issues = if result {
+    let mut issues = if result {
         Vec::new()
     } else {
         reasons::reasons_for(input, &subjects, &consulted, left_out.as_ref())
     };
+    issues.extend(conditions::issues(&held_back, result));
     Ok(Translation {
         result,
         message,
@@ -261,27 +287,6 @@ pub fn translate(
         errors,
         issues,
     })
-}
-
-/// What the code system behind a consulted implicit map says about why the
-/// first subject has no translation.
-///
-/// # Errors
-///
-/// Returns [`OperationError`] when a provider cannot be read.
-fn untranslated(
-    implicit: &[ImplicitUse],
-    subject: Option<&Subject>,
-) -> Result<Option<String>, OperationError> {
-    let Some(subject) = subject else {
-        return Ok(None);
-    };
-    for used in implicit {
-        if let Some(reason) = used.provider.untranslated(&used.url, &subject.code)? {
-            return Ok(Some(reason));
-        }
-    }
-    Ok(None)
 }
 
 /// Checks the target concept of every match against its code system, noting
@@ -401,6 +406,8 @@ enum Fate {
     Translated,
     /// The map applied and no match translates the code.
     Untranslated,
+    /// The map applied, and every mapping of the code is held back.
+    HeldBack,
 }
 
 /// An implicit map a translation consulted.
@@ -423,7 +430,7 @@ fn translated(
     input: &TranslateInput,
     subjects: &[Subject],
     scopes: &[Scope],
-    used: &mut Vec<String>,
+    reading: &mut Reading<'_>,
 ) -> Result<(Vec<Match>, Consulted), OperationError> {
     let target_system = input.target_system.as_deref();
     let reverse = input.reverse.unwrap_or(false);
@@ -471,8 +478,9 @@ fn translated(
         for Candidate { map, implicit } in &maps {
             let mut answered = false;
             let mut translated = false;
+            let held_back = reading.held_back.len();
             for mut found in
-                groups::matches_in(sources, map, subject, target_system, reverse, 0, used)?
+                groups::matches_in(sources, map, subject, target_system, reverse, 0, reading)?
             {
                 translated |= translates(&found);
                 // NOTE: the ecosystem's cases name an implicit map in `originMap` by its
@@ -498,6 +506,8 @@ fn translated(
                     map: Arc::clone(map),
                     fate: if translated {
                         Fate::Translated
+                    } else if reading.held_back.len() > held_back {
+                        Fate::HeldBack
                     } else {
                         Fate::Untranslated
                     },
@@ -582,20 +592,6 @@ fn in_source_scope(
     Ok(found.is_some())
 }
 
-/// The message when every map that could translate `subject` leaves it out
-/// of its source scope (spec-silent wording, our own).
-fn out_of_scope_message(subject: &Subject, maps: &[String]) -> String {
-    format!(
-        "The code '{}' of '{}' is not in the source scope of the ConceptMaps {}",
-        subject.code,
-        subject.system,
-        maps.iter()
-            .map(|m| format!("'{m}'"))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-}
-
 /// Whether `found` names a target `matches` already reports.
 fn already_matched(matches: &[Match], found: &Match) -> bool {
     found.concept.is_some()
@@ -656,6 +652,7 @@ fn successors(
                     display: successor.display,
                 }),
                 products: Vec::new(),
+                depends_on: Vec::new(),
                 source: Some(successor.map.clone()),
                 origin: MatchOrigin {
                     origin_map: successor.map,
@@ -666,40 +663,6 @@ fn successors(
         }
     }
     Ok(matches)
-}
-
-/// The message when a map applied and gave no translation; a reverse read
-/// names both systems, as the ecosystem's `translate-reverse-r4-a` asks.
-fn no_translation_message(
-    subject: Option<&Subject>,
-    target_system: Option<&str>,
-    reverse: bool,
-) -> String {
-    match (reverse, subject, target_system) {
-        (true, Some(subject), Some(target)) => format!(
-            "No translations found for '{}' from '{}' in reverse to '{target}'",
-            subject.code, subject.system
-        ),
-        _ => String::from("No translations found"),
-    }
-}
-
-/// The ecosystem's message when no concept map fits the request.
-fn no_map_message(subject: Option<&Subject>, target_system: Option<&str>, reverse: bool) -> String {
-    let subject_system = subject.map(|s| s.system.as_str());
-    let (from, to) = if reverse {
-        (target_system, subject_system)
-    } else {
-        (subject_system, target_system)
-    };
-    match (from, to) {
-        (Some(from), Some(to)) => {
-            format!("No ConceptMap is available to translate from '{from}' to '{to}'")
-        }
-        (Some(from), None) => format!("No ConceptMap is available to translate from '{from}'"),
-        (None, Some(to)) => format!("No ConceptMap is available to translate to '{to}'"),
-        (None, None) => String::from("No ConceptMap is available"),
-    }
 }
 
 /// The codes to translate: the one `code`/`system`, the `coding`, or every
@@ -760,6 +723,7 @@ mod tests {
             relationship,
             concept: None,
             products: Vec::new(),
+            depends_on: Vec::new(),
             source: None,
             origin: MatchOrigin {
                 no_map,
