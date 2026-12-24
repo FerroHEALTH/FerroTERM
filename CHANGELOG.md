@@ -18,6 +18,17 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-24
+
+### Added
+
+- One command loads a laboratory's own test names over LOINC: `ferroterm-build --lab-tests` takes a LIVD workbook, its table as a delimited file, a LIVD Bundle or a `ConceptMap`. It refuses a wrong file whole, names every test with more than one LOINC code, and replaces the list loaded before. The server says over the API which file a list came from and when (#2041).
+
+### Fixed
+
+- **FerroTERM 0.8.2 and earlier answered a mapping that holds under a condition (`dependsOn`) as if it always held,** so a code could be given that the map ties to another unit or specimen. If you serve such a map, upgrade before you use it. Such a mapping is a match only when the request gives the element it depends on, with the value the map asks for, in the `dependency` input, which is now answered. Otherwise its code is left out and the answer names the map, the code and the condition (#2045).
+- For code that builds on the `fhir-terminology` crate: 0.23.0 replaces `TranslateInput::dependency` with `dependencies`, and `Match` and `DependsOn` carry the conditions (#2045).
+
 ## [0.8.2] - 2026-12-24
 
 ### Added
@@ -4248,7 +4259,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.7.10...v0.8.0
