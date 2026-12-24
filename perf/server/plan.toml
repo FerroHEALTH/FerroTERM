@@ -8,8 +8,8 @@
 # invented concepts written by `ferroterm-fixture snomed-scaled`, the e2e
 # CodeSystem fixtures and the HL7 version 2 content the image carries. Every
 # SNOMED CT code below is a concept of that edition: concept 0 (the root), 5
-# and 42, read through the R4 base. The server holds no database, so the idle phase judges its CPU alone. No
-# specification governs this: our own design.
+# and 42, read through the R4 base. The server holds no database, so the idle
+# phase judges its CPU alone. No specification governs this: our own design.
 
 [idle]
 duration_secs = 60
