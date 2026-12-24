@@ -1,0 +1,1 @@
+- One command loads a laboratory's own test names over LOINC: `ferroterm-build --lab-tests` takes a LIVD workbook, its table as a delimited file, a LIVD Bundle or a `ConceptMap`. It refuses a wrong file whole, names every test with more than one LOINC code, and replaces the list loaded before. The server says over the API which file a list came from and when (#2041).

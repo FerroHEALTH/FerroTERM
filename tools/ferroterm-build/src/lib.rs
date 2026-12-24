@@ -18,6 +18,7 @@ pub mod classification;
 pub mod dhd;
 pub mod gps;
 pub mod icd11;
+pub mod lab;
 pub mod labcodeset;
 pub mod loinc;
 pub mod omop;
@@ -135,6 +136,9 @@ pub struct Cli {
     /// The publisher releases the European exchange format binds.
     #[command(flatten)]
     pub releases: releases::Releases,
+    /// A laboratory's own test names.
+    #[command(flatten)]
+    pub lab: lab::options::Lab,
     /// The directory to write the artifacts into; a child of `--index-root` named for the source when absent.
     #[arg(long, value_name = "DIR")]
     pub out: Option<PathBuf>,
@@ -188,6 +192,9 @@ pub fn run_into(cli: &Cli, out: &Path) -> Result<Report, RunError> {
             cli.releases.gps_version.as_deref(),
             out,
         )?));
+    }
+    if let Some(report) = lab::build(&cli.lab, out)? {
+        return Ok(Report::LabTests(report));
     }
     if let Some(report) = cli.releases.build(out)? {
         return Ok(Report::Classification(report));
@@ -515,6 +522,8 @@ pub enum Report {
     FhirPackage(package::Report),
     /// The SNOMED CT Global Patient Set as a value set.
     Gps(gps::Report),
+    /// A laboratory's test names over LOINC.
+    LabTests(lab::Report),
 }
 
 /// A failure of the command as a whole.
@@ -522,9 +531,12 @@ pub enum Report {
 pub enum RunError {
     /// No input was given.
     #[error(
-        "give `--rf2`, `--loinc`, `--claml`, `--icd10cm`, `--rxnorm`, `--omop`, `--icd11`, `--atc`, `--dhd`, `--gstandaard`, `--labcodeset`, `--npu`, `--icdo`, `--emdn`, `--isco`, `--orpha`, `--dicom`, `--edqm`, `--spor`, or `--gps`"
+        "give `--rf2`, `--loinc`, `--claml`, `--icd10cm`, `--rxnorm`, `--omop`, `--icd11`, `--atc`, `--dhd`, `--gstandaard`, `--labcodeset`, `--npu`, `--icdo`, `--emdn`, `--isco`, `--orpha`, `--dicom`, `--edqm`, `--spor`, `--gps`, or `--lab-tests`"
     )]
     NoInput,
+    /// A `--lab-tests` list that is refused or cannot be written.
+    #[error(transparent)]
+    LabTests(#[from] lab::Error),
     /// A `--fhir-package` that cannot be imported.
     #[error(transparent)]
     FhirPackage(#[from] package::Error),

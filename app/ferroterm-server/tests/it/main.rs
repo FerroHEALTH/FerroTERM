@@ -39,6 +39,7 @@ mod history;
 mod hl7v2;
 mod icd11_lookup;
 mod incomplete;
+mod lab_tests;
 mod logical_id;
 mod metadata;
 mod metrics;

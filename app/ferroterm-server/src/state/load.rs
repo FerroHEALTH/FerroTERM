@@ -37,7 +37,7 @@ use crate::state::ids::{
     canonical, check_distinct_ids, registered_id, split_canonical, unique_id_of,
 };
 use crate::state::layer::Layer;
-use crate::state::packages::package_directories;
+use crate::state::packages::{lists_under, package_directories};
 use crate::state::persisted::Persisted;
 use crate::state::refused::{Refused, chain, record};
 use crate::state::{AppState, LoadError, Origin, instance_id};
@@ -304,7 +304,7 @@ pub(super) fn artifact_paths(index: &[PathBuf]) -> Result<Vec<PathBuf>, LoadErro
             continue;
         }
         let children = artifacts_under(path)?;
-        if children.is_empty() {
+        if children.is_empty() && lists_under(path)?.is_empty() {
             tracing::warn!(root = %path.display(), "the index root holds no artifact");
         }
         out.extend(children);
@@ -478,7 +478,8 @@ impl AppState {
         // Everything pushed from here on came from a `CodeSystem` directory.
         let from_code_systems = loaded.len();
         let mut gathered = Gathered::default();
-        let packages = package_directories(&config.terminology.code_systems)?;
+        let packages =
+            package_directories(&config.terminology.code_systems, &config.terminology.index)?;
         for path in &packages {
             load_code_systems(path, &mut loaded, &mut gathered)?;
         }

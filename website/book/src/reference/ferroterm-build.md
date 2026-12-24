@@ -191,6 +191,28 @@ Options:
       --gps-version <RELEASE>
           The GPS release to record (`20260101`); the date in the file name when absent
 
+      --lab-tests <FILE>
+          A list of an instrument's test names over LOINC: a LIVD workbook (`.xlsx`), its mapping
+          table as a delimited export, a LIVD Bundle or a FHIR R4 `ConceptMap` (`.json`); replaces
+          the list loaded before under the same `--lab-map`
+
+      --lab-system <URI>
+          The URI you give the instrument's own codes (`https://lab.example.org/analyser-1`); the
+          interface names it when it asks
+
+      --lab-map <URL>
+          The canonical URL of the map (`https://lab.example.org/ConceptMap/analyser-1`); the
+          interface asks through it
+
+      --lab-version <VERSION>
+          The version of the list, when the file names none
+
+      --lab-model <MODEL>
+          The instrument model to take, when a LIVD file covers several
+
+      --lab-choose <CODE=LOINC>
+          The LOINC code you choose for a code the file gives several (`1069=2345-7`, repeatable)
+
       --out <DIR>
           The directory to write the artifacts into; a child of `--index-root` named for the source
           when absent

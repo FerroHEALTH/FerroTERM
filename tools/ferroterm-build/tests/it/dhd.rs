@@ -47,6 +47,7 @@ fn cli(
         omop_vocabularies: Vec::new(),
         rxnorm_sources: Vec::new(),
         releases: ferroterm_build::releases::Releases::default(),
+        lab: ferroterm_build::lab::options::Lab::default(),
         out: Some(out.to_path_buf()),
         index_root: None,
     }

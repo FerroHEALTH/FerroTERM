@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The rows of a publisher's table: the first worksheet of an Office Open XML
+//! The rows of a publisher's table: the first worksheet, or one named, of an Office Open XML
 //! workbook (`.xlsx`, ECMA-376 Part 1 §18.3), or a delimited text export.
 //!
 //! A workbook cell is a shared string (`t="s"`, §18.4.8), an inline string
@@ -50,6 +50,14 @@ pub enum SheetError {
     NoSheet {
         /// The path.
         path: PathBuf,
+    },
+    /// The workbook has no worksheet of the name asked for.
+    #[error("{path} has no worksheet `{name}`")]
+    NoWorksheet {
+        /// The path.
+        path: PathBuf,
+        /// The name asked for.
+        name: String,
     },
     /// The delimited text does not parse.
     #[error("cannot parse {path}")]
@@ -190,14 +198,32 @@ impl Sheet {
 ///
 /// Returns [`SheetError`] when the file does not read or parse.
 pub fn read(path: &Path) -> Result<Sheet, SheetError> {
-    let is_workbook = path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"));
-    if is_workbook {
-        read_workbook(path)
+    if is_workbook(path) {
+        read_workbook(path, None)
     } else {
         read_delimited(path)
     }
+}
+
+/// Reads the worksheet `name` of `path` when it is a workbook, comparing names
+/// without case, otherwise the delimited text, which holds one table.
+///
+/// # Errors
+///
+/// Returns [`SheetError`] when the file does not read or parse, and
+/// [`SheetError::NoWorksheet`] when the workbook has no worksheet `name`.
+pub fn read_worksheet(path: &Path, name: &str) -> Result<Sheet, SheetError> {
+    if is_workbook(path) {
+        read_workbook(path, Some(name))
+    } else {
+        read_delimited(path)
+    }
+}
+
+/// Whether the name of `path` is a workbook's.
+fn is_workbook(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
 }
 
 /// The delimiter of a text export: the first of tab, `|`, `;`, and `,` on the header line.
@@ -301,7 +327,8 @@ fn column_of(reference: &str) -> Option<usize> {
     (letters > 0).then(|| column.saturating_sub(1))
 }
 
-fn read_workbook(path: &Path) -> Result<Sheet, SheetError> {
+/// The first worksheet of the workbook `path`, or the one `named`.
+fn read_workbook(path: &Path, named: Option<&str>) -> Result<Sheet, SheetError> {
     let file = std::fs::File::open(path).map_err(|source| SheetError::Io {
         path: path.to_path_buf(),
         source,
@@ -314,11 +341,21 @@ fn read_workbook(path: &Path) -> Result<Sheet, SheetError> {
         path: path.to_path_buf(),
     };
     let workbook = part(&mut archive, "xl/workbook.xml", path)?.ok_or_else(no_sheet)?;
-    let first = elements(&workbook, "sheet", path)?
-        .into_iter()
-        .next()
-        .ok_or_else(no_sheet)?;
-    let relation = first.attr("id").map(str::to_owned);
+    let mut sheets = elements(&workbook, "sheet", path)?.into_iter();
+    let sheet_entry = match named {
+        None => sheets.next().ok_or_else(no_sheet)?,
+        Some(name) => sheets
+            .find(|sheet| {
+                sheet
+                    .attr("name")
+                    .is_some_and(|held| held.trim().eq_ignore_ascii_case(name))
+            })
+            .ok_or_else(|| SheetError::NoWorksheet {
+                path: path.to_path_buf(),
+                name: name.to_owned(),
+            })?,
+    };
+    let relation = sheet_entry.attr("id").map(str::to_owned);
     let relations = part(&mut archive, "xl/_rels/workbook.xml.rels", path)?.unwrap_or_default();
     let target = elements(&relations, "Relationship", path)?
         .into_iter()
@@ -361,7 +398,7 @@ fn read_workbook(path: &Path) -> Result<Sheet, SheetError> {
         rows.push(cells);
     }
     Ok(Sheet {
-        name: first.attr("name").map(str::to_owned),
+        name: sheet_entry.attr("name").map(str::to_owned),
         rows,
     })
 }
