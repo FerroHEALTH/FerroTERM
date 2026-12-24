@@ -269,7 +269,10 @@ pub(crate) fn coding_of(value: &PropertyValue) -> Option<Coding> {
 /// The quantity a `valueQuantity` carries, as one line.
 pub(crate) fn quantity_of(value: &PropertyValue) -> Option<String> {
     (value.member == "valueQuantity").then(|| {
-        let number = value.value.get("value").map(ToString::to_string);
+        let number = match value.value.get("value") {
+            Some(Value::Number(number)) => Some(number.to_string()),
+            _ => None,
+        };
         let unit = member(&value.value, "unit").or_else(|| member(&value.value, "code"));
         quantity_text(member(&value.value, "comparator"), number, unit)
     })
