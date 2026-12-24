@@ -225,7 +225,7 @@ pub fn build(lab: &Lab, out: &Path) -> Result<Option<Report>, Error> {
 
 /// Whether `value` is an absolute URI without white space: a scheme, a colon
 /// and more (RFC 3986 §4.3).
-fn is_absolute(value: &str) -> bool {
+pub(crate) fn is_absolute(value: &str) -> bool {
     value.split_once(':').is_some_and(|(scheme, rest)| {
         scheme.starts_with(|c: char| c.is_ascii_alphabetic())
             && scheme

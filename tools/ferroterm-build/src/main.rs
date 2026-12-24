@@ -133,6 +133,13 @@ fn print_omop(report: &ferroterm_build::omop::Report, out: &std::path::Path) {
         report.words,
         out.display()
     );
+    if !report.unstated.is_empty() {
+        println!(
+            "No FHIR code system is stated for {} of its vocabularies, so their codes are served without one: {}. State each with --omop-systems.",
+            report.unstated.len(),
+            report.unstated.join(", ")
+        );
+    }
 }
 
 /// Reports a laboratory's list: what was loaded, and every test the

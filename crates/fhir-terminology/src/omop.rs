@@ -62,21 +62,9 @@ const NAME_USE: &str = "preferredForLanguage";
 /// The stored use of a synonym.
 const SYNONYM_USE: &str = "synonym";
 
-/// The FHIR system of an OMOP vocabulary, for the vocabularies FHIR names
-/// (<https://hl7.org/fhir/R4/terminologies-systems.html>).
-const VOCABULARY_SYSTEMS: [(&str, &str); 11] = [
-    ("ATC", "http://www.whocc.no/atc"),
-    ("CPT4", "http://www.ama-assn.org/go/cpt"),
-    ("CVX", "http://hl7.org/fhir/sid/cvx"),
-    ("ICD10", "http://hl7.org/fhir/sid/icd-10"),
-    ("ICD10CM", "http://hl7.org/fhir/sid/icd-10-cm"),
-    ("ICD9CM", "http://hl7.org/fhir/sid/icd-9-cm"),
-    ("LOINC", "http://loinc.org"),
-    ("NDC", "http://hl7.org/fhir/sid/ndc"),
-    ("RxNorm", "http://www.nlm.nih.gov/research/umls/rxnorm"),
-    ("SNOMED", "http://snomed.info/sct"),
-    ("UCUM", "http://unitsofmeasure.org"),
-];
+/// The property that names the vocabulary of a concept whose FHIR system the
+/// site did not state when it built the artifact.
+pub const UNSTATED: &str = "source-system-not-stated";
 
 /// A failure to open an artifact as OMOP.
 #[derive(Debug, thiserror::Error)]
@@ -104,6 +92,10 @@ struct Manifest {
     language: String,
     #[serde(default)]
     languages: Vec<String>,
+    #[serde(default, rename = "vocabularySystems")]
+    systems: BTreeMap<String, String>,
+    #[serde(default, rename = "vocabulariesWithoutSystem")]
+    without_system: BTreeSet<String>,
 }
 
 /// What OMOP decides: the typed relationships, the codes by ordinal, and the
@@ -119,6 +111,10 @@ pub struct Omop {
     vocabularies: BTreeMap<String, RoaringBitmap>,
     /// The `vocabulary_concept_id` of each vocabulary.
     vocabulary_concepts: BTreeMap<String, String>,
+    /// The FHIR system the site states for each vocabulary.
+    systems: BTreeMap<String, String>,
+    /// The vocabularies the site states to have no system in FHIR.
+    without_system: BTreeSet<String>,
     /// The language of the `concept_name`s.
     language: String,
 }
@@ -129,6 +125,14 @@ impl std::fmt::Debug for Omop {
             .field("relationships", &self.relations.edges())
             .field("domains", &self.domains.len())
             .finish_non_exhaustive()
+    }
+}
+
+impl Omop {
+    /// Whether nobody stated which FHIR system `vocabulary` is, or that it
+    /// has none.
+    fn unstated(&self, vocabulary: &str) -> bool {
+        !self.systems.contains_key(vocabulary) && !self.without_system.contains(vocabulary)
     }
 }
 
@@ -207,6 +211,10 @@ impl OmopProvider {
         })?;
         let relations = Relations::read_from(&mut stored::side_file(dir, &manifest.relations)?)?;
         let columns = columns(&artifact)?;
+        let unstated = columns
+            .vocabularies
+            .keys()
+            .any(|id| !manifest.systems.contains_key(id) && !manifest.without_system.contains(id));
         Ok(Self::new(
             Identity {
                 url: SYSTEM.to_owned(),
@@ -215,7 +223,7 @@ impl OmopProvider {
                 version_needed: false,
                 version: manifest.version.clone(),
             },
-            declaration(&artifact.keys, &relations, manifest.languages),
+            declaration(&artifact.keys, &relations, manifest.languages, unstated),
             Source::new(dir, &manifest.version),
             artifact,
             Omop {
@@ -224,6 +232,8 @@ impl OmopProvider {
                 domains: columns.domains,
                 vocabularies: columns.vocabularies,
                 vocabulary_concepts: columns.vocabulary_concepts,
+                systems: manifest.systems,
+                without_system: manifest.without_system,
                 language: if manifest.language.is_empty() {
                     String::from(DEFAULT_LANGUAGE)
                 } else {
@@ -231,6 +241,19 @@ impl OmopProvider {
                 },
             },
         ))
+    }
+
+    /// The loaded vocabularies whose FHIR system the site did not state when
+    /// it built the artifact.
+    #[must_use]
+    pub fn unstated(&self) -> Vec<&str> {
+        let system = self.system();
+        system
+            .vocabularies
+            .keys()
+            .map(String::as_str)
+            .filter(|id| system.unstated(id))
+            .collect()
     }
 
     /// The code at `ordinal`.
@@ -312,7 +335,8 @@ impl StoredSystem for Omop {
     }
 
     /// The stored columns, the source code as a `Coding` of its vocabulary's
-    /// FHIR system, and every relationship as a `Coding` of its target, in the
+    /// FHIR system, or as stored beside [`UNSTATED`] when nobody stated the
+    /// system, and every relationship as a `Coding` of its target, in the
     /// order of their codes.
     fn properties(
         provider: &OmopProvider,
@@ -328,18 +352,16 @@ impl StoredSystem for Omop {
                 .and_then(|p| p.value.as_ref())
                 .map(PropertyValue::as_text)
         };
-        let source = text(VOCABULARY_KEY)
-            .and_then(|vocabulary| {
-                VOCABULARY_SYSTEMS
-                    .iter()
-                    .find(|(id, _)| *id == vocabulary)
-                    .map(|(_, system)| *system)
-            })
+        let system = provider.system();
+        let vocabulary = text(VOCABULARY_KEY);
+        let unstated = vocabulary.clone().filter(|id| system.unstated(id));
+        let source = vocabulary
+            .and_then(|id| system.systems.get(&id))
             .zip(text(CONCEPT_CODE_KEY))
             .map(|(system, code)| Property {
                 code: String::from(SOURCE_CODE),
                 value: Some(PropertyValue::Coding {
-                    system: system.to_owned(),
+                    system: system.clone(),
                     code,
                     display: None,
                 }),
@@ -347,10 +369,14 @@ impl StoredSystem for Omop {
             });
         let mut out: Vec<Property> = stored
             .into_iter()
-            .filter(|p| p.code != CONCEPT_CODE_KEY)
+            .filter(|p| p.code != CONCEPT_CODE_KEY || unstated.is_some())
             .chain(source)
             .collect();
-        let system = provider.system();
+        out.extend(unstated.map(|vocabulary| Property {
+            code: String::from(UNSTATED),
+            value: Some(PropertyValue::String(vocabulary)),
+            ..Property::default()
+        }));
         for (kind, target) in system.relations.outgoing(Ordinal::new(concept.index())) {
             let (Some(name), Some(code)) = (
                 usize::try_from(kind)
@@ -418,7 +444,7 @@ impl StoredSystem for Omop {
         }
     }
 
-    /// The map from OMOP to a vocabulary FHIR names a system for: each
+    /// The map from OMOP to a vocabulary the site states a system for: each
     /// concept of the vocabulary to its own code there (#1759).
     fn implicit_concept_map(
         provider: &OmopProvider,
@@ -428,7 +454,7 @@ impl StoredSystem for Omop {
         maps::concept_map(provider, url, selection)
     }
 
-    /// The map to `target`, when the release holds the vocabulary FHIR names
+    /// The maps to `target`, one for each loaded vocabulary the site states
     /// that system for.
     fn implicit_concept_maps(
         provider: &OmopProvider,
@@ -445,6 +471,11 @@ impl StoredSystem for Omop {
         code: &str,
     ) -> Result<Option<String>, ProviderError> {
         maps::untranslated(provider, url, code)
+    }
+
+    /// A concept of a vocabulary whose system nobody stated.
+    fn unmapped(provider: &OmopProvider, code: &str) -> Result<Option<String>, ProviderError> {
+        maps::unmapped(provider, code)
     }
 
     /// `domain` from the index of the concepts per `domain_id`; everything
@@ -493,6 +524,10 @@ fn key_property(name: &str) -> PropertyDefinition {
             "When the concept was first recorded",
         ),
         "valid-end-date" => (PropertyKind::DateTime, "When the concept became invalid"),
+        CONCEPT_CODE_KEY => (
+            PropertyKind::String,
+            "The code of the concept in its source vocabulary (concept_code)",
+        ),
         "invalid-reason" => (
             PropertyKind::String,
             "D deleted, U updated (invalid_reason)",
@@ -508,15 +543,17 @@ fn key_property(name: &str) -> PropertyDefinition {
 }
 
 /// What the provider declares: the stored properties, the source code, every
-/// relationship, the `domain` filter and the domain value sets.
+/// relationship, the `domain` filter and the domain value sets; the stored
+/// code and [`UNSTATED`] too when a vocabulary has no stated system.
 fn declaration(
     keys: &BTreeMap<u32, String>,
     relations: &Relations,
     languages: Vec<String>,
+    unstated: bool,
 ) -> Declaration {
     let mut properties: Vec<PropertyDefinition> = keys
         .values()
-        .filter(|name| name.as_str() != CONCEPT_CODE_KEY)
+        .filter(|name| unstated || name.as_str() != CONCEPT_CODE_KEY)
         .map(|name| key_property(name))
         .collect();
     properties.push(PropertyDefinition {
@@ -527,6 +564,16 @@ fn declaration(
         )),
         kind: PropertyKind::Coding,
     });
+    if unstated {
+        properties.push(PropertyDefinition {
+            code: String::from(UNSTATED),
+            uri: None,
+            description: Some(String::from(
+                "The vocabulary of the concept, when no FHIR system was stated for it at the load",
+            )),
+            kind: PropertyKind::String,
+        });
+    }
     for name in relations.types() {
         properties.push(PropertyDefinition {
             code: name.clone(),

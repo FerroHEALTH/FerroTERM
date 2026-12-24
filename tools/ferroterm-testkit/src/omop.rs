@@ -12,6 +12,8 @@
 
 use std::path::Path;
 
+use ferroterm_build::omop::systems::Systems;
+
 /// The release the `None` vocabulary row names, as `YYYYMMDD`.
 pub const VERSION: &str = "20990131";
 /// The `vocabulary_version` of the `None` row that names [`VERSION`].
@@ -226,6 +228,10 @@ pub fn concept_class() -> String {
         .to_owned()
 }
 
+/// The FHIR systems a site states for the export: `EXAMPLE` has none, and
+/// `RESTRICTED` is left unstated.
+pub const SYSTEMS: &str = "vocabulary_id,system\nLOINC,http://loinc.org\nEXAMPLE,\n";
+
 /// Writes the export under `root`, one file per table, as Athena names them.
 ///
 /// # Errors
@@ -245,7 +251,8 @@ pub fn write_export(root: &Path) -> std::io::Result<()> {
     std::fs::write(root.join("CONCEPT_CLASS.csv"), concept_class())
 }
 
-/// Builds the export into an artifact directory.
+/// Builds the export into an artifact directory, with the systems of
+/// [`SYSTEMS`].
 ///
 /// # Errors
 ///
@@ -253,7 +260,8 @@ pub fn write_export(root: &Path) -> std::io::Result<()> {
 pub fn write_artifact(dir: &Path) -> std::io::Result<()> {
     let export = tempfile::tempdir()?;
     write_export(export.path())?;
-    ferroterm_build::omop::build(export.path(), None, &[], dir)
+    let systems = Systems::parse(SYSTEMS).map_err(std::io::Error::other)?;
+    ferroterm_build::omop::build(export.path(), None, &[], &systems, dir)
         .map(|_| ())
         .map_err(std::io::Error::other)
 }

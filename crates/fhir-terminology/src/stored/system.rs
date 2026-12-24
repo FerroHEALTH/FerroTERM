@@ -327,6 +327,18 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         Ok(None)
     }
 
+    /// As [`CodeSystemProvider::unmapped`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn unmapped(
+        _provider: &StoredProvider<Self>,
+        _code: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        Ok(None)
+    }
+
     /// As [`CodeSystemProvider::unclosed`].
     fn unclosed(_provider: &StoredProvider<Self>, _filters: &[Filter]) -> bool {
         false
@@ -688,6 +700,10 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
 
     fn untranslated(&self, url: &str, code: &str) -> Result<Option<String>, ProviderError> {
         S::untranslated(self, url, code)
+    }
+
+    fn unmapped(&self, code: &str) -> Result<Option<String>, ProviderError> {
+        S::unmapped(self, code)
     }
 
     fn filter(&self, filter: &Filter) -> Result<ConceptSet, ProviderError> {

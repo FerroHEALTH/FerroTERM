@@ -632,6 +632,15 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
         Ok(None)
     }
 
+    /// Why no implicit concept map can hold `code`, if known.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError`] when the substrate fails.
+    fn unmapped(&self, _code: &str) -> Result<Option<String>, ProviderError> {
+        Ok(None)
+    }
+
     /// The concepts a filter selects.
     ///
     /// The default answers the generic operators on `concept` and `code`, the

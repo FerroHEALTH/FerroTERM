@@ -501,7 +501,7 @@ and it does so **without reading an openEHR artefact**.
   standard concepts; value sets filtered by OMOP domain; translating to LOINC
   without a named map is optional (`requirements.md` §OMOP).
 - **Built.** `ferroterm-build --omop <dir> [--omop-version <YYYYMMDD>]
-  [--omop-vocabularies <ID,...>]` reads `CONCEPT`, `CONCEPT_SYNONYM`,
+  [--omop-vocabularies <ID,...>] [--omop-systems <csv>]` reads `CONCEPT`, `CONCEPT_SYNONYM`,
   `CONCEPT_RELATIONSHIP`, `RELATIONSHIP`, `VOCABULARY`, `DOMAIN` and
   `CONCEPT_CLASS`: the name is the first designation (English), the synonyms
   follow with the language their language concept names, the columns of
@@ -509,21 +509,25 @@ and it does so **without reading an openEHR artefact**.
   are properties, and the valid relationships are typed edges under their
   `relationship_id` (`relations.bin`). A concept with an `invalid_reason` is
   inactive. `--omop-vocabularies` keeps only the vocabularies named, so an
-  operator leaves out what they are not licensed for.
+  operator leaves out what they are not licensed for. `--omop-systems` states
+  the FHIR system of each vocabulary, since no publication connects the two;
+  one it does not name is reported at the build and at the start.
 - **Served.** `OmopProvider` answers the name as the display (`en`,
   `preferredForLanguage`) and a synonym under the designation use
   `900000000000013009`; the columns, the concept ids of the domain, class and
-  vocabulary, `source-concept-code` as a `Coding` of the vocabularies FHIR
-  names a system for, and each relationship as a `Coding` are `$lookup`
+  vocabulary, `source-concept-code` as a `Coding` of the vocabularies the
+  site states a system for (`concept-code` and `source-system-not-stated` for
+  one nobody stated), and each relationship as a `Coding` are `$lookup`
   properties; the `domain` filter (`=`, `in`) and the implicit value sets
   `https://fhir-terminology.ohdsi.org/ValueSet/[domain]` select one domain.
   `inactive` follows FHIR's definition, so a concept with an `invalid_reason`
   is inactive.
-- **Translated.** `$translate` from OMOP to a vocabulary FHIR names a system
-  for (LOINC, SNOMED CT, RxNorm, ICD-10-CM, ...) finds the implicit map
+- **Translated.** `$translate` from OMOP to a system the site states for a
+  loaded vocabulary finds the implicit map
   `https://fhir-terminology.ohdsi.org/ConceptMap/[vocabulary_concept_id]`: a
   concept of that vocabulary translates to its own `concept_code`,
-  `equivalent`, and any other concept to nothing. The map is built from the
+  `equivalent`, and any other concept to nothing. A concept of a vocabulary
+  nobody stated a system for says so by name. The map is built from the
   loaded release; no value map is embedded.
 
 ## BCP 47, BCP 13, ISO 3166

@@ -288,10 +288,28 @@ pub(super) fn message(
             reason
         } else if consulted.mapped {
             no_translation_message(subject, target_system, reverse)
+        } else if let (Some(subject), false) = (subject, reverse)
+            && let Some(reason) = unmapped(sources, subject)?
+        {
+            reason
         } else {
             no_map_message(subject, target_system, reverse)
         },
     )
+}
+
+/// What the code system of `subject` says about why no map holds it.
+///
+/// # Errors
+///
+/// Returns [`OperationError`] when a provider cannot be read.
+fn unmapped(sources: &Sources<'_>, subject: &Subject) -> Result<Option<String>, OperationError> {
+    for provider in sources.registry.versions(&subject.system) {
+        if let Some(reason) = provider.unmapped(&subject.code)? {
+            return Ok(Some(reason));
+        }
+    }
+    Ok(None)
 }
 
 /// What the code system behind a consulted implicit map says about why the

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The implicit concept maps from OMOP to the vocabularies FHIR names a
-//! system for: an OMOP concept of a vocabulary keeps that vocabulary's code
+//! The implicit concept maps from OMOP to the vocabularies the site states a
+//! FHIR system for: an OMOP concept of a vocabulary keeps that vocabulary's code
 //! as its `concept_code` (<https://ohdsi.github.io/CommonDataModel/cdm54.html#concept>),
 //! so it translates to that code, `equivalent`.
 //!
@@ -13,7 +13,7 @@
 
 use concept_graph::ordinal::Ordinal;
 
-use super::{CONCEPT_CODE_KEY, OmopProvider, SYSTEM, StoredSystem, VOCABULARY_SYSTEMS};
+use super::{CONCEPT_CODE_KEY, OmopProvider, SYSTEM, StoredSystem, VOCABULARY_KEY};
 use crate::provider::concept_map::{
     ConceptMapModel, Element, Group, MapSelection, Relationship, Target,
 };
@@ -33,30 +33,27 @@ fn bare(system: &str) -> &str {
 }
 
 /// The vocabulary and FHIR system an OMOP map URL names.
-fn vocabulary_of<'a>(provider: &'a OmopProvider, url: &str) -> Option<(&'a str, &'static str)> {
+fn vocabulary_of<'a>(provider: &'a OmopProvider, url: &str) -> Option<(&'a str, &'a str)> {
     let concept_id = url.strip_prefix(MAP_PREFIX)?;
-    let (vocabulary, _) = provider
-        .system()
+    let omop = provider.system();
+    let (vocabulary, _) = omop
         .vocabulary_concepts
         .iter()
         .find(|(_, id)| id.as_str() == concept_id)?;
-    let (_, system) = VOCABULARY_SYSTEMS
-        .iter()
-        .find(|(id, _)| *id == vocabulary.as_str())?;
-    Some((vocabulary.as_str(), system))
+    Some((vocabulary, omop.systems.get(vocabulary)?))
 }
 
 /// The OMOP map from `source` to `target`, when `source` is OMOP and the
-/// release holds the vocabulary FHIR names `target` for.
+/// release holds a vocabulary the site states `target` for.
 pub(super) fn urls(provider: &OmopProvider, source: &str, target: &str) -> Vec<String> {
     if bare(source) != SYSTEM {
         return Vec::new();
     }
-    let concepts = &provider.system().vocabulary_concepts;
-    VOCABULARY_SYSTEMS
+    let omop = provider.system();
+    omop.systems
         .iter()
         .filter(|(_, system)| *system == bare(target))
-        .filter_map(|(vocabulary, _)| concepts.get(*vocabulary))
+        .filter_map(|(vocabulary, _)| omop.vocabulary_concepts.get(vocabulary))
         .map(|concept_id| format!("{MAP_PREFIX}{concept_id}"))
         .collect()
 }
@@ -177,8 +174,26 @@ pub(super) fn concept_map(
     Some(Ok(map))
 }
 
-/// Why `code` has no translation in the map `url`: it is no concept of the
-/// map's vocabulary.
+/// Why the concept `code` translates to nothing whatever the target: nobody
+/// stated the FHIR system of its vocabulary.
+pub(super) fn unmapped(
+    provider: &OmopProvider,
+    code: &str,
+) -> Result<Option<String>, ProviderError> {
+    let Some(located) = provider.locate(code)? else {
+        return Ok(None);
+    };
+    Ok(property(provider, located.concept, VOCABULARY_KEY)?
+        .filter(|vocabulary| provider.system().unstated(vocabulary))
+        .map(|vocabulary| {
+            format!(
+                "No FHIR code system was stated for the OMOP vocabulary '{vocabulary}' when it was loaded, so the concept {code} has no translation"
+            )
+        }))
+}
+
+/// Why `code` has no translation in the map `url`: nobody stated the system
+/// of its vocabulary, or it is no concept of the map's.
 pub(super) fn untranslated(
     provider: &OmopProvider,
     url: &str,
@@ -187,7 +202,10 @@ pub(super) fn untranslated(
     let Some((vocabulary, _)) = vocabulary_of(provider, url) else {
         return Ok(None);
     };
-    Ok(selected(provider, vocabulary, MapSelection::Source(code))?
-        .is_empty()
-        .then(|| String::from(UNTRANSLATED)))
+    if !selected(provider, vocabulary, MapSelection::Source(code))?.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(
+        unmapped(provider, code)?.unwrap_or_else(|| String::from(UNTRANSLATED)),
+    ))
 }

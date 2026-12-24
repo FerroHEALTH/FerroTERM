@@ -45,6 +45,7 @@ fn cli(
         omop: None,
         omop_version: None,
         omop_vocabularies: Vec::new(),
+        omop_systems: None,
         rxnorm_sources: Vec::new(),
         releases: ferroterm_build::releases::Releases::default(),
         lab: ferroterm_build::lab::options::Lab::default(),

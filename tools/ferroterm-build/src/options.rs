@@ -13,7 +13,7 @@
 use crate::Cli;
 
 /// Every option that belongs to one source, and the flag of that source.
-const OPTIONS: [(&str, &str); 33] = [
+const OPTIONS: [(&str, &str); 34] = [
     ("--rf2-refset", "--rf2"),
     ("--rf2-unpublished", "--rf2"),
     ("--report", "--rf2"),
@@ -31,6 +31,7 @@ const OPTIONS: [(&str, &str); 33] = [
     ("--fhir-package-sha256", "--fhir-package"),
     ("--omop-version", "--omop"),
     ("--omop-vocabularies", "--omop"),
+    ("--omop-systems", "--omop"),
     ("--npu-version", "--npu"),
     ("--icdo-version", "--icdo"),
     ("--emdn-version", "--emdn"),
@@ -90,6 +91,7 @@ fn given(cli: &Cli, flag: &str) -> Option<bool> {
         "--omop" => cli.omop.is_some(),
         "--omop-version" => cli.omop_version.is_some(),
         "--omop-vocabularies" => !cli.omop_vocabularies.is_empty(),
+        "--omop-systems" => cli.omop_systems.is_some(),
         "--npu" => r.npu.is_some(),
         "--npu-version" => r.npu_version.is_some(),
         "--icdo" => !r.icdo.is_empty(),

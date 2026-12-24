@@ -42,6 +42,7 @@ fn cli(labcodeset: std::path::PathBuf, out: &std::path::Path) -> ferroterm_build
         omop: None,
         omop_version: None,
         omop_vocabularies: Vec::new(),
+        omop_systems: None,
         rxnorm_sources: Vec::new(),
         releases: ferroterm_build::releases::Releases::default(),
         lab: ferroterm_build::lab::options::Lab::default(),

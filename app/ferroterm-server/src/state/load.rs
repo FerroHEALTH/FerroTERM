@@ -383,12 +383,19 @@ pub(super) fn open_artifact(
             )
         }
         omop::SYSTEM => {
-            Arc::new(
-                OmopProvider::open(path).map_err(|source| LoadError::OpenOmop {
-                    path: path.to_path_buf(),
-                    source: Box::new(source),
-                })?,
-            )
+            let provider = OmopProvider::open(path).map_err(|source| LoadError::OpenOmop {
+                path: path.to_path_buf(),
+                source: Box::new(source),
+            })?;
+            let unstated = provider.unstated();
+            if !unstated.is_empty() {
+                tracing::warn!(
+                    index = %path.display(),
+                    vocabularies = unstated.join(", "),
+                    "no FHIR code system was stated for these OMOP vocabularies; build the index with --omop-systems"
+                );
+            }
+            Arc::new(provider)
         }
         _ if described.kind.as_deref() == Some(icd11::KIND) => Arc::new(
             Icd11Provider::open(path).map_err(|source| LoadError::OpenIcd11 {

@@ -164,7 +164,7 @@ case "$mode" in
     index="$scratch/index/omop"
     status=0
     { scripts/checks/omop-suite-fixture.sh "$ig/tests/omop" "$scratch/omop" \
-        && target/release/ferroterm-build --omop "$scratch/omop" --out "$index"; } > "$scratch/build.log" 2>&1 || status=$?
+        && target/release/ferroterm-build --omop "$scratch/omop" --omop-systems "$scratch/omop/systems.csv" --out "$index"; } > "$scratch/build.log" 2>&1 || status=$?
     print_allowed "$scratch/build.log" || status=1
     [[ "$status" == 0 ]] || { echo "tx-ecosystem-mode: the OMOP fixture did not build" >&2; exit 1; }
     rm -rf "$ig" "$scratch/omop"
