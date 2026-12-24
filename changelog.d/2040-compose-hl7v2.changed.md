@@ -1,0 +1,1 @@
+- The release's `compose.yaml` serves HL7's version 2 tables and maps without a setting. A deployment that sets `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` keeps its own value (#2040).
