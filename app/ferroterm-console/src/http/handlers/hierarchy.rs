@@ -123,7 +123,7 @@ struct Shows {
     /// How the hierarchy was read.
     walk: Walk,
     /// The concept's translations, or why there are none to show.
-    mappings: Part<Vec<crate::view::concept::Mapping>>,
+    mappings: Part<crate::view::concept::Mappings>,
 }
 
 /// Reads the concept `code`, its tree and its mappings.
@@ -149,7 +149,9 @@ async fn read(
                 tree: Vec::new(),
                 notes: Vec::new(),
                 walk,
-                mappings: Part::Ready { value: Vec::new() },
+                mappings: Part::Ready {
+                    value: crate::view::concept::Mappings::default(),
+                },
             };
         }
     };

@@ -35,7 +35,8 @@ use crate::http::handlers::client;
 use crate::preferences::Preferences;
 use crate::state::ConsoleState;
 use crate::view::concept::{
-    ConceptSheet, ConceptView, FindFilters, FindRow, Mapping, Mode, Node, SystemChoice, name_of,
+    ConceptSheet, ConceptView, FindFilters, FindRow, Mapping, Mappings, Mode, Node, SystemChoice,
+    name_of,
 };
 use crate::view::listing::{Ask, Window};
 use crate::view::{Failure, Part};
@@ -49,20 +50,31 @@ pub(crate) async fn choices(
     fhir: &FhirClient,
     version: FhirVersion,
 ) -> Result<(Vec<SystemCard>, Vec<SystemChoice>), FhirError> {
+    declared(fhir, version)
+        .await
+        .map(|(cards, choices, _unnamed)| (cards, choices))
+}
+
+/// The code systems the root declares, the choices that name them, and
+/// whether the search for their names failed, or why the root could not say.
+async fn declared(
+    fhir: &FhirClient,
+    version: FhirVersion,
+) -> Result<(Vec<SystemCard>, Vec<SystemChoice>, bool), FhirError> {
     let (capabilities, named) = tokio::join!(
         fhir.terminology_capabilities(version),
         fhir.published_names(version, CODE_SYSTEM),
     );
-    let listed = match named {
-        Ok(named) => NamedSearch::listed(&named),
+    let (listed, unnamed) = match named {
+        Ok(named) => (NamedSearch::listed(&named), false),
         // NOTE: a root that refuses the search still declares its systems, which the
         // choices name by canonical; an answer that does not decode is a defect and fails.
         Err(error @ FhirError::Decode { .. }) => return Err(error),
-        Err(_refused) => Vec::new(),
+        Err(_refused) => (Vec::new(), true),
     };
     let cards = capabilities?.cards();
     let choices = SystemChoice::of(&cards, &listed);
-    Ok((cards, choices))
+    Ok((cards, choices, unnamed))
 }
 
 /// `GET /concepts`: the search.
@@ -75,8 +87,8 @@ pub(crate) async fn index(
 ) -> Page {
     let fhir = client(&state, &held);
     let version = Preferences::of(&request).fhir_version;
-    let (choices, results, unasked, preview) = match choices(&fhir, version).await {
-        Ok((_cards, choices)) => {
+    let (choices, unnamed, results, unasked, preview) = match declared(&fhir, version).await {
+        Ok((_cards, choices, unnamed)) => {
             let found = if ask.q.trim().is_empty() {
                 None
             } else {
@@ -98,14 +110,21 @@ pub(crate) async fn index(
                 )),
                 None => None,
             };
-            (Part::Ready { value: choices }, results, unasked, preview)
+            (
+                Part::Ready { value: choices },
+                unnamed,
+                results,
+                unasked,
+                preview,
+            )
         }
-        Err(error) => (Part::of(Err(error)), None, Vec::new(), None),
+        Err(error) => (Part::of(Err(error)), false, None, Vec::new(), None),
     };
     inertia::render(
         "Concepts/Index",
         props! {
             systems => choices,
+            unnamed => unnamed,
             results => results,
             unasked => unasked,
             preview => preview,
@@ -337,14 +356,17 @@ pub(crate) async fn mappings(
     version: FhirVersion,
     system: &str,
     code: &str,
-) -> Result<Vec<Mapping>, FhirError> {
+) -> Result<Mappings, FhirError> {
     let asked = TranslateRequest {
         system: system.to_owned(),
         code: code.to_owned(),
         ..TranslateRequest::default()
     };
     let answer = fhir.translate(version, &asked).await?.value;
-    Ok(answer.matches().into_iter().map(Mapping::from).collect())
+    Ok(Mappings {
+        matches: answer.matches().into_iter().map(Mapping::from).collect(),
+        errors: answer.errors(),
+    })
 }
 
 /// The sheet of the concept `code` of `system`.

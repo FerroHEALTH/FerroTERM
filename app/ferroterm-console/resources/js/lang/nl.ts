@@ -72,6 +72,7 @@ export const nl: ConsoleMessages = {
         request: 'Verzoek',
     },
     codeSystems: {
+        unnamed: 'De namen van de codestelsels konden niet worden gelezen, dus elk staat onder zijn canonical.',
         title: 'Codestelsels',
         importRelease: 'Release importeren',
         create: 'Nieuw codestelsel',
@@ -137,6 +138,7 @@ export const nl: ConsoleMessages = {
             'Dit codestelsel komt uit een release of wordt bij de start geladen, dus het kan hier niet worden bewerkt.',
     },
     concepts: {
+        unnamed: 'De namen van de codestelsels konden niet worden gelezen, dus elk staat onder zijn canonical.',
         title: 'Concepten',
         description: 'Zoek op woorden, op code of met een expressie.',
         browse: 'De hiërarchie bekijken',
@@ -310,6 +312,10 @@ export const nl: ConsoleMessages = {
         required: 'Verplicht',
     },
     operations: {
+        extent: (listed: number, total: number) => `De eerste ${listed} van ${total} concepten`,
+        extentUnknown: (listed: number) => `${listed} concepten; de server zei niet hoeveel het er zijn`,
+        unclosed: 'De server meldt dat deze expansie codes weglaat.',
+        marks: { inactive: 'inactief', abstract: 'niet te kiezen' },
         title: 'Operaties',
         description: 'Voer een FHIR-terminologieoperatie uit. De parameters blijven in het adres.',
         label: 'Operatie',
@@ -373,7 +379,19 @@ export const nl: ConsoleMessages = {
         copyRequest: 'Verzoek kopiëren',
         json: 'Parameters-JSON',
     },
+    terms: {
+        dependsOn: 'Alleen als',
+        products: 'Geeft ook',
+        properties: 'De mapping zegt ook',
+        rule: (name: string, value: string) => `${name} is ${value}`,
+        unread: 'een waarde die deze pagina niet kan tonen',
+        conditional: (relationship: string) => `${relationship}, onder een voorwaarde`,
+        errors: 'Wat de server mis vond aan een doel',
+    },
     translate: {
+        untranslated: (code: string) => `${code} heeft geen vertaling`,
+        said: 'Wat de conceptmaps in plaats daarvan zeggen',
+        unlisted: 'De conceptmaps konden niet worden opgehaald, dus u kunt alleen elke die van toepassing is vragen.',
         title: 'Een code vertalen',
         description: 'Zoek wat een code betekent in een ander codestelsel, via de conceptmaps.',
         from: 'Van codestelsel',
@@ -450,6 +468,7 @@ export const nl: ConsoleMessages = {
         delete: 'Verwijderen…',
     },
     valueSet: {
+        abstract: 'Groepeert andere, niet te kiezen',
         meta: (version: string | null) => (version ? `Versie ${version}` : 'Geen zakelijke versie'),
         tabs: { label: 'Weergaven van de waardelijst', definition: 'Definitie', expansion: 'Expansie', json: 'JSON' },
         include: 'Opnemen',
@@ -533,6 +552,11 @@ export const nl: ConsoleMessages = {
         delete: 'Verwijderen…',
     },
     conceptMap: {
+        unmappedRule: {
+            provided: 'Elke andere code mapt naar zichzelf',
+            fixed: (code: string) => `Elke andere code mapt naar ${code}`,
+            'other-map': (map: string) => `Elke andere code wordt vertaald door ${map}`,
+        },
         meta: (version: string | null, mappings: number, groups: number) =>
             [
                 version ? `Versie ${version}` : 'Geen zakelijke versie',
@@ -672,6 +696,7 @@ export const nl: ConsoleMessages = {
                 : `De server weigerde het opslaan (${status}). Uw concept blijft bewaard.`,
     },
     composer: {
+        unclosed: 'De server meldt dat het concept codes selecteert die hij weglaat.',
         newTitle: 'Nieuwe waardelijst',
         title: (name: string) => `${name} bewerken`,
         description: (version: string) =>

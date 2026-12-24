@@ -16,7 +16,7 @@ use crate::fhir::concept::Concept;
 use crate::fhir::expansion::Expansion;
 use crate::fhir::translate::TranslateAnswer;
 use crate::fhir::validation::{SubsumesAnswer, ValidateOn, ValidateRequest, ValidationAnswer};
-use crate::view::concept::SystemChoice;
+use crate::view::concept::{SystemChoice, Terms};
 
 /// The operations the runner page offers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +115,30 @@ pub(crate) struct Line {
     pub(crate) key: String,
     /// What the server said.
     pub(crate) value: String,
+    /// What a concept is marked as.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) marks: Vec<Mark>,
+}
+
+/// A mark a concept of an expansion carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Mark {
+    /// The code is inactive.
+    Inactive,
+    /// The concept groups others and is no code to select.
+    Abstract,
+}
+
+/// How much of an expansion an answer lists.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub(crate) struct Extent {
+    /// How many concepts it lists.
+    pub(crate) listed: u32,
+    /// How many the expansion holds, when the server counted them.
+    pub(crate) total: Option<u32>,
+    /// Whether the server says that the expansion leaves codes out.
+    pub(crate) unclosed: bool,
 }
 
 impl Line {
@@ -124,6 +148,7 @@ impl Line {
             kind: LineKind::Output,
             key: key.to_owned(),
             value,
+            marks: Vec::new(),
         })
     }
 }
@@ -136,6 +161,8 @@ pub(crate) struct Answered {
     pub(crate) verdict: String,
     /// Every line of the answer, in the order the server sent them.
     pub(crate) lines: Vec<Line>,
+    /// How much of an expansion the lines hold, for an `$expand`.
+    pub(crate) extent: Option<Extent>,
     /// The answer as the server sent it.
     pub(crate) json: String,
 }
@@ -161,15 +188,18 @@ impl Answered {
             kind: LineKind::Designation,
             key: designation.language.clone().unwrap_or_default(),
             value: designation.value.clone(),
+            marks: Vec::new(),
         }));
         lines.extend(concept.properties.iter().map(|property| Line {
             kind: LineKind::Property,
             key: property.code.clone(),
             value: property.value.clone().unwrap_or_default(),
+            marks: Vec::new(),
         }));
         Self {
             verdict: String::from("found"),
             lines,
+            extent: None,
             json,
         }
     }
@@ -203,11 +233,13 @@ impl Answered {
                     .text
                     .clone()
                     .unwrap_or_else(|| issue.issue_code.clone()),
+                marks: Vec::new(),
             }
         }));
         Self {
             verdict: verdict.to_owned(),
             lines,
+            extent: None,
             json,
         }
     }
@@ -218,6 +250,7 @@ impl Answered {
         Self {
             verdict: outcome.clone().unwrap_or_else(|| String::from("unstated")),
             lines: Line::output("outcome", outcome).into_iter().collect(),
+            extent: None,
             json,
         }
     }
@@ -235,15 +268,30 @@ impl Answered {
             kind: LineKind::Output,
             key: parameter.name.clone(),
             value: parameter.value.clone(),
+            marks: Vec::new(),
         }));
-        lines.extend(expansion.concepts.iter().map(|concept| Line {
-            kind: LineKind::Concept,
-            key: concept.code.clone(),
-            value: concept.display.clone().unwrap_or_default(),
+        lines.extend(expansion.concepts.iter().map(|concept| {
+            Line {
+                kind: LineKind::Concept,
+                key: concept.code.clone(),
+                value: concept.display.clone().unwrap_or_default(),
+                marks: [
+                    concept.inactive.then_some(Mark::Inactive),
+                    concept.abstract_concept.then_some(Mark::Abstract),
+                ]
+                .into_iter()
+                .flatten()
+                .collect(),
+            }
         }));
         Self {
             verdict: String::from("expanded"),
             lines,
+            extent: Some(Extent {
+                listed: expansion.listed(),
+                total: expansion.total,
+                unclosed: expansion.unclosed.is_some(),
+            }),
             json,
         }
     }
@@ -281,8 +329,8 @@ pub(crate) struct MatchRow {
     pub(crate) no_map: bool,
     /// The concept map the match came from.
     pub(crate) map: Option<String>,
-    /// The comment the map carries for the match.
-    pub(crate) comment: Option<String>,
+    /// What the match depends on and what stands beside it.
+    pub(crate) terms: Terms,
 }
 
 /// What a translation answered.
@@ -295,6 +343,8 @@ pub(crate) struct Translated {
     pub(crate) message: Option<String>,
     /// Every match, in the server's order.
     pub(crate) matches: Vec<MatchRow>,
+    /// What the server found wrong with the targets, in its own words.
+    pub(crate) errors: Vec<String>,
     /// The concept maps the server used.
     pub(crate) used_maps: Vec<String>,
     /// The answer as the server sent it.
@@ -309,6 +359,7 @@ impl Translated {
             .matches()
             .into_iter()
             .map(|found| {
+                let terms = Terms::from(&found);
                 let target = found.target.unwrap_or_default();
                 let system_name = target.system.as_deref().and_then(|system| {
                     choices
@@ -324,7 +375,7 @@ impl Translated {
                     relationship: found.relationship.or(found.equivalence),
                     no_map: found.no_map,
                     map: found.origin_map,
-                    comment: found.target_comment.or(found.source_comment),
+                    terms,
                 }
             })
             .collect();
@@ -332,6 +383,7 @@ impl Translated {
             result: answer.result(),
             message: answer.message(),
             matches,
+            errors: answer.errors(),
             used_maps: answer.used_maps(),
             json,
         }
@@ -340,9 +392,9 @@ impl Translated {
 
 #[cfg(test)]
 mod tests {
-    use super::{Answered, LineKind};
+    use super::{Answered, Extent, LineKind, Mark};
     use crate::fhir::concept::{Concept, PropertyRow};
-    use crate::fhir::expansion::{ConceptRow, Expansion};
+    use crate::fhir::expansion::{ConceptRow, Expansion, Unclosed};
 
     #[test]
     fn a_lookup_lists_its_outputs_before_its_properties() {
@@ -379,5 +431,31 @@ mod tests {
         assert_eq!("expanded", answered.verdict);
         assert_eq!("total", answered.lines[0].key);
         assert_eq!(LineKind::Concept, answered.lines[1].kind);
+    }
+
+    #[test]
+    fn an_expansion_says_how_much_it_lists_and_marks_its_concepts() {
+        let expansion = Expansion {
+            total: Some(173),
+            concepts: vec![ConceptRow {
+                code: String::from("pets"),
+                inactive: true,
+                abstract_concept: true,
+                ..ConceptRow::default()
+            }],
+            unclosed: Some(Unclosed::default()),
+            ..Expansion::default()
+        };
+        let answered = Answered::expansion(&expansion, String::new());
+        assert_eq!(
+            Some(Extent {
+                listed: 1,
+                total: Some(173),
+                unclosed: true
+            }),
+            answered.extent
+        );
+        let concept = answered.lines.last().expect("the concept");
+        assert_eq!(vec![Mark::Inactive, Mark::Abstract], concept.marks);
     }
 }

@@ -15,9 +15,10 @@ import {
 } from '@ferrohealth/ui';
 
 import { FailureNote } from '@/components/FailureNote';
+import { MatchErrors, MatchTerms, useRelationship } from '@/components/MatchTerms';
 import { useConsoleMessages } from '@/lang';
 import { conceptHref } from '@/lib/code-systems';
-import type { ConceptName, ConceptNode, ConceptSheetView, Mapping, Part } from '@/types/view';
+import type { ConceptName, ConceptNode, ConceptSheetView, Mappings, Part } from '@/types/view';
 
 /** The status badge of a concept: active, inactive, or none when the server did not say. */
 export function ConceptStatus({ inactive }: Readonly<{ inactive: boolean | null }>) {
@@ -49,28 +50,44 @@ export function NameList({ names }: Readonly<{ names: ConceptName[] }>) {
 }
 
 /** A concept map's answer for a concept, one line per target. */
-export function MappingList({ mappings }: Readonly<{ mappings: Part<Mapping[]> }>) {
+export function MappingList({ mappings }: Readonly<{ mappings: Part<Mappings> }>) {
     const t = useConsoleMessages().concept;
+    const relationship = useRelationship();
     if (mappings.state === 'failed') return <FailureNote failure={mappings.failure} />;
-    if (mappings.value.length === 0) return <p className="text-sm text-muted-foreground">{t.noMappings}</p>;
+    const { matches, errors } = mappings.value;
+    if (matches.length === 0 && errors.length === 0)
+        return <p className="text-sm text-muted-foreground">{t.noMappings}</p>;
     return (
-        <ul className="flex flex-col gap-1.5 text-sm">
-            {mappings.value.map((mapping, index) => (
-                <li key={`${mapping.map}-${mapping.code}-${index}`} className="flex flex-wrap items-baseline gap-x-2">
-                    {mapping.noMap ? (
-                        <span>{t.noMap}</span>
-                    ) : (
-                        <>
-                            <code className="text-xs">{mapping.code}</code>
-                            <span>{mapping.display}</span>
-                        </>
-                    )}
-                    <span className="text-xs text-muted-foreground">
-                        {[mapping.relationship, mapping.system].filter(Boolean).join(' · ')}
-                    </span>
-                </li>
-            ))}
-        </ul>
+        <div className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-1.5 text-sm">
+                {matches.map((mapping, index) => (
+                    <li key={`${mapping.map}-${mapping.code}-${index}`} className="flex flex-col gap-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                            {mapping.noMap ? (
+                                <span>{t.noMap}</span>
+                            ) : (
+                                <>
+                                    <code className="text-xs">{mapping.code}</code>
+                                    <span>{mapping.display}</span>
+                                </>
+                            )}
+                            <span className="text-xs text-muted-foreground">
+                                {[
+                                    mapping.relationship
+                                        ? relationship(mapping.relationship, mapping.terms.dependsOn)
+                                        : null,
+                                    mapping.system,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </span>
+                        </span>
+                        <MatchTerms terms={mapping.terms} />
+                    </li>
+                ))}
+            </ul>
+            <MatchErrors errors={errors} />
+        </div>
     );
 }
 

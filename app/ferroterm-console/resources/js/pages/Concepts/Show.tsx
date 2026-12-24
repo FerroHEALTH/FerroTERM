@@ -46,14 +46,14 @@ import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { codeSystemHref, conceptHref, hierarchyHref } from '@/lib/code-systems';
 import type { FrameCrumb, FrameProps } from '@/types/global';
-import type { ConceptView, Mapping, Part, SystemChoice, TreeNote, TreeRow, Walk } from '@/types/view';
+import type { ConceptView, Mappings, Part, SystemChoice, TreeNote, TreeRow, Walk } from '@/types/view';
 
 type Shows = {
     concept: Part<ConceptView>;
     tree: TreeRow[];
     notes: TreeNote[];
     walk: Walk;
-    mappings: Part<Mapping[]>;
+    mappings: Part<Mappings>;
 };
 
 /** How many children one page lists, as the server pages them (`concepts::LEVEL`). */

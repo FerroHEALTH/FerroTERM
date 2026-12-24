@@ -266,6 +266,34 @@ pub(crate) fn coding_of(value: &PropertyValue) -> Option<Coding> {
     })
 }
 
+/// The quantity a `valueQuantity` carries, as one line.
+pub(crate) fn quantity_of(value: &PropertyValue) -> Option<String> {
+    (value.member == "valueQuantity").then(|| {
+        let number = value.value.get("value").map(ToString::to_string);
+        let unit = member(&value.value, "unit").or_else(|| member(&value.value, "code"));
+        quantity_text(member(&value.value, "comparator"), number, unit)
+    })
+}
+
+/// A quantity as one line: its comparator, its number and its unit.
+pub(crate) fn quantity_text(
+    comparator: Option<String>,
+    number: Option<String>,
+    unit: Option<String>,
+) -> String {
+    let amount = format!(
+        "{}{}",
+        comparator.unwrap_or_default(),
+        number.unwrap_or_default()
+    );
+    [Some(amount), unit]
+        .into_iter()
+        .flatten()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// A primitive value as one line of text: a string, a code, a URI, a date
 /// and time, a boolean, an integer or a decimal in the lexical form the
 /// server wrote.

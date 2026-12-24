@@ -43,14 +43,14 @@ pub(crate) async fn index(
         fhir.terminology_capabilities(version),
         fhir.published_names(version, CODE_SYSTEM),
     );
-    let listed = match named {
-        Ok(named) => NamedSearch::listed(&named),
+    let (listed, unnamed) = match named {
+        Ok(named) => (NamedSearch::listed(&named), false),
         // NOTE: a root that refuses the search still declares its systems, which the
         // list names by canonical; an answer that does not decode is a defect and fails.
         Err(error @ FhirError::Decode { .. }) => {
-            return list_page(version.label(), Part::of(Err(error)), &filters);
+            return list_page(version.label(), Part::of(Err(error)), &filters, false);
         }
-        Err(_refused) => Vec::new(),
+        Err(_refused) => (Vec::new(), true),
     };
     let rows = capabilities.map(|capabilities| {
         let rows = CodeSystemRow::rows(capabilities.cards(), &listed)
@@ -61,16 +61,22 @@ pub(crate) async fn index(
             .collect();
         Window::of(rows, &ask, CodeSystemRow::order)
     });
-    list_page(version.label(), Part::of(rows), &filters)
+    list_page(version.label(), Part::of(rows), &filters, unnamed)
 }
 
-/// The list page of `rows`.
-fn list_page(version: &str, rows: Part<Window<CodeSystemRow>>, filters: &Filters) -> Page {
+/// The list page of `rows`, `unnamed` when the search for their names failed.
+fn list_page(
+    version: &str,
+    rows: Part<Window<CodeSystemRow>>,
+    filters: &Filters,
+    unnamed: bool,
+) -> Page {
     inertia::render(
         "CodeSystems/Index",
         props! {
             version => version,
             codeSystems => rows,
+            unnamed => unnamed,
             source => &filters.source,
         },
     )

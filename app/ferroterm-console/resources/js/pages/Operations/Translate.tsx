@@ -30,10 +30,11 @@ import { LanguagesIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
+import { MatchErrors, MatchTerms, useRelationship } from '@/components/MatchTerms';
 import { useConsoleMessages } from '@/lang';
 import { conceptHref } from '@/lib/code-systems';
 import type { FrameProps } from '@/types/global';
-import type { Part, SystemChoice } from '@/types/view';
+import type { Part, SystemChoice, Terms } from '@/types/view';
 
 /** What translate was asked (`view::operation::TranslateAsked`). */
 type Asked = { system: string; code: string; target: string; map: string };
@@ -47,7 +48,7 @@ type Match = {
     relationship: string | null;
     noMap: boolean;
     map: string | null;
-    comment: string | null;
+    terms: Terms;
 };
 
 /** What the run answered (`view::operation::Translated`). */
@@ -55,6 +56,7 @@ type Translated = {
     result: boolean | null;
     message: string | null;
     matches: Match[];
+    errors: string[];
     usedMaps: string[];
     json: string;
 };
@@ -66,6 +68,7 @@ type Props = {
     asked: Asked;
     systems: Part<SystemChoice[]>;
     maps: MapChoice[];
+    unlisted: boolean;
     request: string | null;
     result: Part<Translated> | null;
 };
@@ -116,6 +119,8 @@ function Matches({
     maps,
 }: Readonly<{ asked: Asked; request: string; answer: Translated; maps: MapChoice[] }>) {
     const t = useConsoleMessages().translate;
+    const relationship = useRelationship();
+    const translated = answer.result !== false;
     // A server names the map it used as a canonical, often with `|version` after it.
     const mapName = (canonical: string | null) => {
         if (!canonical) return '–';
@@ -123,15 +128,20 @@ function Matches({
         return maps.find((map) => map.url === url)?.name ?? canonical;
     };
     const used = new Set([...answer.usedMaps, ...answer.matches.flatMap((found) => (found.map ? [found.map] : []))]);
+    let title = t.none;
+    if (answer.matches.length > 0) {
+        title = translated ? t.found(answer.matches.length, asked.code) : t.untranslated(asked.code);
+    }
     return (
         <RunResult
-            title={answer.matches.length > 0 ? t.found(answer.matches.length, asked.code) : t.none}
+            title={title}
             meta={used.size > 0 ? t.fromMaps(used.size) : undefined}
             request={request}
             copyLabel={t.copyRequest}
             json={answer.json}
             jsonLabel={t.json}
         >
+            {answer.matches.length > 0 && !translated ? <p className="text-sm">{t.said}</p> : null}
             {answer.matches.length > 0 ? (
                 <Table>
                     <TableCaption className="sr-only">{t.caption}</TableCaption>
@@ -160,12 +170,18 @@ function Matches({
                                     )}
                                 </TableCell>
                                 <TableCell className="min-w-48">
-                                    {found.noMap ? t.noMap : (found.display ?? '–')}
+                                    <span className="flex flex-col gap-1">
+                                        <span>{found.noMap ? t.noMap : (found.display ?? '–')}</span>
+                                        <MatchTerms terms={found.terms} />
+                                    </span>
                                 </TableCell>
                                 <TableCell className="break-all">{found.systemName ?? found.system ?? '–'}</TableCell>
                                 <TableCell>
                                     {found.relationship
-                                        ? (t.relationships[found.relationship] ?? found.relationship)
+                                        ? relationship(
+                                              t.relationships[found.relationship] ?? found.relationship,
+                                              found.terms.dependsOn,
+                                          )
                                         : '–'}
                                 </TableCell>
                                 <TableCell className="break-all">{mapName(found.map)}</TableCell>
@@ -174,13 +190,14 @@ function Matches({
                     </TableBody>
                 </Table>
             ) : null}
+            <MatchErrors errors={answer.errors} />
             {answer.message ? <p className="text-sm text-muted-foreground">{answer.message}</p> : null}
         </RunResult>
     );
 }
 
 /** The translate page. */
-export default function Translate({ asked, systems, maps, request, result }: Readonly<Props>) {
+export default function Translate({ asked, systems, maps, unlisted, request, result }: Readonly<Props>) {
     const t = useConsoleMessages().translate;
     const [draft, setDraft] = useState<Asked>(asked);
     const change = (patch: Partial<Asked>) => setDraft((was) => ({ ...was, ...patch }));
@@ -198,6 +215,7 @@ export default function Translate({ asked, systems, maps, request, result }: Rea
             <Head title={t.title} />
             <PageHeader title={t.title} description={t.description} />
             {systems.state === 'failed' ? <FailureNote failure={systems.failure} /> : null}
+            {unlisted ? <p className="text-sm text-muted-foreground">{t.unlisted}</p> : null}
             <Card>
                 <CardContent>
                     <form

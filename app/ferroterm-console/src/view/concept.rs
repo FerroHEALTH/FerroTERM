@@ -16,7 +16,7 @@ use crate::fhir::concept::{Concept, takes_expressions};
 use crate::fhir::expansion::{ConceptRow, DesignationRow};
 use crate::fhir::named::Listed;
 use crate::fhir::terminology::SystemCard;
-use crate::fhir::translate::TranslationMatch;
+use crate::fhir::translate::{NamedValue, TranslationMatch};
 use crate::view::listing::comma_list;
 use crate::view::{Failure, Part};
 
@@ -300,6 +300,50 @@ pub(crate) struct PropertyLine {
     pub(crate) description: Option<String>,
 }
 
+/// What a match says beside its target: what it depends on, what it also
+/// produces and what was written about it.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Terms {
+    /// The values the match holds under; it holds without condition when
+    /// there is none.
+    pub(crate) depends_on: Vec<NamedValue>,
+    /// The values the translation also yields.
+    pub(crate) products: Vec<NamedValue>,
+    /// The map's own properties of the match.
+    pub(crate) properties: Vec<NamedValue>,
+    /// The map's comments, on the source and on the target.
+    pub(crate) comments: Vec<String>,
+    /// The server's note on the match.
+    pub(crate) note: Option<String>,
+}
+
+impl From<&TranslationMatch> for Terms {
+    fn from(found: &TranslationMatch) -> Self {
+        Self {
+            depends_on: found.depends_on.clone(),
+            products: found.products.clone(),
+            properties: found.properties.clone(),
+            comments: [&found.source_comment, &found.target_comment]
+                .into_iter()
+                .flatten()
+                .cloned()
+                .collect(),
+            note: found.note.clone(),
+        }
+    }
+}
+
+/// What the concept maps say of one code.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Mappings {
+    /// Every match, in the server's order.
+    pub(crate) matches: Vec<Mapping>,
+    /// What the server found wrong with the targets, in its own words.
+    pub(crate) errors: Vec<String>,
+}
+
 /// One translation of a concept, from a concept map the server holds.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -316,10 +360,13 @@ pub(crate) struct Mapping {
     pub(crate) no_map: bool,
     /// The concept map the match came from.
     pub(crate) map: Option<String>,
+    /// What the match depends on and what stands beside it.
+    pub(crate) terms: Terms,
 }
 
 impl From<TranslationMatch> for Mapping {
     fn from(found: TranslationMatch) -> Self {
+        let terms = Terms::from(&found);
         let target = found.target.unwrap_or_default();
         Self {
             system: target.system,
@@ -328,6 +375,7 @@ impl From<TranslationMatch> for Mapping {
             relationship: found.relationship.or(found.equivalence),
             no_map: found.no_map,
             map: found.origin_map,
+            terms,
         }
     }
 }
@@ -431,7 +479,7 @@ pub(crate) struct ConceptSheet {
     /// The concept.
     pub(crate) concept: ConceptView,
     /// Its translations, or why the server could not translate it.
-    pub(crate) mappings: Part<Vec<Mapping>>,
+    pub(crate) mappings: Part<Mappings>,
 }
 
 /// One line of the hierarchy, drawn as an indented list.
@@ -468,7 +516,38 @@ pub(crate) enum Walk {
 mod tests {
     use crate::fhir::expansion::{ConceptRow, DesignationRow};
 
-    use super::{FindFilters, Matched, Mode, Status};
+    use super::{FindFilters, Mapping, Matched, Mode, Status, Terms};
+    use crate::fhir::translate::{NamedValue, TranslationMatch};
+
+    #[test]
+    fn a_mapping_keeps_everything_its_match_says_beside_the_target() {
+        let rule = |name: &str| NamedValue {
+            name: name.to_owned(),
+            value: Some(String::from("left")),
+        };
+        let mapping = Mapping::from(TranslationMatch {
+            relationship: Some(String::from("equivalent")),
+            source_comment: Some(String::from("on the source")),
+            target_comment: Some(String::from("on the target")),
+            products: vec![rule("product")],
+            depends_on: vec![rule("side")],
+            properties: vec![rule("property")],
+            note: Some(String::from("a note")),
+            ..TranslationMatch::default()
+        });
+        let Terms {
+            depends_on,
+            products,
+            properties,
+            comments,
+            note,
+        } = mapping.terms;
+        assert_eq!(vec![rule("side")], depends_on);
+        assert_eq!(vec![rule("product")], products);
+        assert_eq!(vec![rule("property")], properties);
+        assert_eq!(vec!["on the source", "on the target"], comments);
+        assert_eq!(Some("a note"), note.as_deref());
+    }
 
     fn row(display: &str, designations: &[(&str, &str)]) -> ConceptRow {
         ConceptRow {

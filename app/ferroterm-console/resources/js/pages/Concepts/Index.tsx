@@ -30,6 +30,8 @@ type Props = {
     results: Part<Window<FindRow>> | null;
     /** The code systems a search by code got no answer from (`concepts::Unasked`). */
     unasked: { name: string; failure: Failure }[];
+    /** Whether the names of the code systems could not be read. */
+    unnamed: boolean;
     preview: Part<ConceptSheetView> | null;
     q: string;
     mode: Mode;
@@ -271,6 +273,7 @@ export default function Concepts(props: Readonly<Props>) {
             ) : (
                 <>
                     <SearchForm props={props} visit={visit} />
+                    {props.unnamed ? <p className="text-sm text-muted-foreground">{t.unnamed}</p> : null}
                     {noExpressions ? <p className="text-sm text-muted-foreground">{t.noExpressions}</p> : null}
                     {props.results === null ? (
                         <EmptyState

@@ -328,6 +328,8 @@ pub(crate) struct PreviewPage {
     pub(crate) total: Option<u32>,
     /// Where this page starts.
     pub(crate) offset: u32,
+    /// Whether the server says that the draft selects codes it leaves out.
+    pub(crate) unclosed: bool,
     /// The codes of this page.
     pub(crate) rows: Vec<PreviewRow>,
 }
@@ -352,6 +354,7 @@ impl PreviewPage {
         Self {
             total: expansion.total,
             offset,
+            unclosed: expansion.unclosed.is_some(),
             rows: expansion
                 .concepts
                 .into_iter()
