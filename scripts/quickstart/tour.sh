@@ -16,8 +16,9 @@
 # README lacks.
 #
 # It starts the repository's compose.yaml, the file each release attaches,
-# with an empty index directory, so the server serves UCUM, BCP 47, BCP 13
-# and ISO 3166-1 with nothing loaded, and looks a unit up. Run it beside
+# with an empty index directory, so the server serves UCUM, BCP 47, BCP 13,
+# ISO 3166-1 and HL7's version 2 tables with nothing loaded, looks a unit up
+# and translates a version 2 code. Run it beside
 # compose.yaml with docker compose, curl, jq and openssl.
 # `docker compose down --volumes` removes what it started.
 
@@ -105,4 +106,11 @@ docker compose up --wait
 curl --fail-with-body -s 'http://localhost:8080/r4b/CodeSystem/$lookup?system=http://unitsofmeasure.org&code=mg/dL' \
   | jq -e '.resourceType == "Parameters"'
 # ANCHOR_END: lookup
+
+# The status of a laboratory result, translated by the map HL7 publishes.
+# shellcheck disable=SC2016
+# ANCHOR: translate
+curl --fail-with-body -s 'http://localhost:8080/r4/ConceptMap/$translate?url=http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=F' \
+  | jq -e '.parameter[] | select(.name == "match") | .part[] | select(.name == "concept") | .valueCoding.code == "final"'
+# ANCHOR_END: translate
 echo "tour: every step answered as the README describes."

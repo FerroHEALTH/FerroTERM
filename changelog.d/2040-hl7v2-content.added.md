@@ -1,2 +1,0 @@
-- The server image carries what HL7 publishes for version 2 at `/usr/share/ferroterm/hl7v2`: the tables, their maps to FHIR and the registry entries that say what `LN` or `UCUM` stands for. Name the path in `FERROTERM__TERMINOLOGY__CODE_SYSTEMS` and an HL7 v2 interface finds every code it asks for (#2040).
-- A path in `terminology.code_systems` may name a directory of FHIR packages: each child directory with a `package.json` is loaded (#2040).

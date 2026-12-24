@@ -12,7 +12,7 @@ members = ["crates/*", "addons/*", "app/*", "tools/*"]
 exclude = ["fuzz", "e2e"]
 
 [workspace.package]
-version = "0.8.1"
+version = "0.8.2"
 edition = "2024"
 rust-version = "1.99"
 license = "BUSL-1.1"
@@ -91,7 +91,7 @@ ferrohealth-session = { version = "=0.45.0", features = ["axum"] }
 # The FerroHEALTH health family: the readiness document, the indicator
 # registry and the process lifecycle, and the HTTP plumbing whose `health`
 # module serves `/health`, `/health/liveness` and `/health/readiness` over
-# them. Pinned exactly; 0.8 builds on ferrohealth-config 0.4, and 0.8.1 adds
+# them. Pinned exactly; 0.8 builds on ferrohealth-config 0.4, and 0.8.2 adds
 # the run-path calls (`run::config_check`, `telemetry::install`); 0.9 builds
 # on ferrohealth-telemetry 0.5, and 0.10 bounds the requests served at once
 # by default. Verified against crates.io on 2026-11-16.

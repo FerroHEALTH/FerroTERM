@@ -15,19 +15,22 @@ them.
 
 ## Turn it on
 
-Name the directory in the image as a resource path. In the `ferroterm`
-service of `compose.yaml`:
+The `compose.yaml` of a release serves it with no setting: start the server
+as [Install and run](install.md) shows. Anywhere else, name the directory in
+the image:
 
 ```yaml
 environment:
   FERROTERM__TERMINOLOGY__CODE_SYSTEMS: /usr/share/ferroterm/hl7v2
 ```
 
-With other packages beside it, list the paths with commas between them. The
-image serves none of this until you name the path. If you run the binary,
-import HL7's packages with
-[`ferroterm-build --fhir-package`](loading-snomed.md#loading-the-myhealtheu-master-value-sets-catalogue)
-instead.
+- **With packages of your own:** list the paths with commas between them, this
+  one among them.
+- **With the synchronisation overlay:** `compose.sync.yaml` names the
+  directory the service writes and nothing else. Add this path there unless
+  the national service sends HL7 Terminology itself.
+- **From the binary:** import HL7's packages with
+  [`ferroterm-build --fhir-package`](loading-snomed.md#loading-the-myhealtheu-master-value-sets-catalogue).
 
 ## Check it
 
