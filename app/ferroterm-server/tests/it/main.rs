@@ -36,6 +36,7 @@ mod freshness;
 mod health;
 mod healthcheck;
 mod history;
+mod hl7v2;
 mod icd11_lookup;
 mod incomplete;
 mod logical_id;

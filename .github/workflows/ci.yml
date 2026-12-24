@@ -294,6 +294,11 @@ jobs:
       - name: tree-guards / vendor-dests
         if: ${{ !cancelled() }}
         run: bash scripts/checks/vendor-dests.sh
+      # The HL7 version 2 content the image carries lists no code of a system
+      # its owner licenses (.claude/rules/vendored-inputs.md).
+      - name: tree-guards / hl7v2 content
+        if: ${{ !cancelled() }}
+        run: bash scripts/vendor/hl7v2.sh --check
       - name: tree-guards / repo-map
         if: ${{ !cancelled() }}
         run: bash scripts/checks/repo-map.sh

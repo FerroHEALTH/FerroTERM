@@ -112,6 +112,14 @@ resources under `crates/fhir-terminology/data/tho/`.
 |---|---|
 | HL7 Terminology (THO) | 7.5.0 sha256 1da3004587602c3f5120061abc2309fef1f96668a477a9964354fa9af6fa6e60 (the `hl7.terminology.r4` package tarball; `ValueSet-Languages.json`, the common languages an expansion of all of BCP 47 returns) |
 
+`scripts/vendor/hl7v2.sh` reads that pin and these two, and writes what the
+server image carries for HL7 version 2 under `share/hl7v2/`.
+
+| Item | Pin |
+|---|---|
+| HL7 v2-to-FHIR guide | 1.0.0 sha256 49004948e7589ccc663b3df89f831b3cbf4c2dd1ef67c859633dd50cc81581a0 (the `hl7.fhir.uv.v2mappings` package tarball, CC0 1.0; its maps of a table) |
+| FerroBRIDGE table 0202 corrections | 824267b4a654c0d76d8d225e3900070b5d7134b0 (the commit whose `terminology/hl7v2-values/` holds the two maps) |
+
 `scripts/vendor/fhir-published.sh` reads these pins and vendors the published
 resources the console's editors are tested over, under
 `app/ferroterm-console/tests/fixtures/published/`.

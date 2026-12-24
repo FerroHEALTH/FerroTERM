@@ -13,8 +13,9 @@ command for every supported source; the sections below name each system.
 ## You bring your own content
 
 > [!WARNING]
-> This repository ships no code system content, and no build of FerroTERM
-> contains any. SNOMED CT is licensed by SNOMED International, LOINC by
+> FerroTERM ships no code system that its owner licenses. What it carries is
+> free: UCUM, the IANA lists, the codes of the FHIR specification and HL7's
+> version 2 tables. SNOMED CT is licensed by SNOMED International, LOINC by
 > Regenstrief, ICD by the WHO, RxNorm by the NLM. You must hold whatever
 > licence the release you load requires.
 

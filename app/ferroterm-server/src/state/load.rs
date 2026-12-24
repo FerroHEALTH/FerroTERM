@@ -37,6 +37,7 @@ use crate::state::ids::{
     canonical, check_distinct_ids, registered_id, split_canonical, unique_id_of,
 };
 use crate::state::layer::Layer;
+use crate::state::packages::package_directories;
 use crate::state::persisted::Persisted;
 use crate::state::refused::{Refused, chain, record};
 use crate::state::{AppState, LoadError, Origin, instance_id};
@@ -477,7 +478,8 @@ impl AppState {
         // Everything pushed from here on came from a `CodeSystem` directory.
         let from_code_systems = loaded.len();
         let mut gathered = Gathered::default();
-        for path in &config.terminology.code_systems {
+        let packages = package_directories(&config.terminology.code_systems)?;
+        for path in &packages {
             load_code_systems(path, &mut loaded, &mut gathered)?;
         }
         let supplements = cascade(&mut gathered, &loaded);
@@ -487,7 +489,7 @@ impl AppState {
             mut refused,
             ..
         } = gathered;
-        let (held, held_refused) = load_held(&config.terminology.code_systems)?;
+        let (held, held_refused) = load_held(&packages)?;
         refused.extend(held_refused);
         check_supplement_targets(&loaded, &supplements)?;
         check_distinct_ids(

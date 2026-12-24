@@ -90,6 +90,6 @@ commercial licence is the normal path for them.
 The licence above covers the software. The content of each code system is
 licensed by its publisher: SNOMED CT by SNOMED International, LOINC by
 Regenstrief, ICD by the WHO, RxNorm by the NLM. The repository ships none of
-it, and a deployment brings the release it is licensed for. UCUM and the IANA
-and Unicode registries are vendored under their own licences, recorded beside
-the data.
+it, and a deployment brings the release it is licensed for. UCUM, the IANA
+and Unicode registries and the HL7 version 2 tables and maps (CC0 1.0) are
+vendored under their own licences, recorded beside the data.
