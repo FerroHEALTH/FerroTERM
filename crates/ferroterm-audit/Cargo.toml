@@ -3,7 +3,7 @@
 [package]
 name = "ferroterm-audit"
 description = "The audit trail of FerroTERM's services: IHE ATNA events sent to an Audit Record Repository and the recent ones read on the admin listener"
-version = "0.22.0"
+version = "0.23.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

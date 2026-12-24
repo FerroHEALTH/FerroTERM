@@ -9,7 +9,7 @@
 //! family arm per version keeps the four conversions aligned:
 //! `convert::r4b::convert(&resource)`.
 
-use crate::provider::concept_map::{ModelError, Relationship};
+use crate::provider::concept_map::{Group, ModelError, Relationship};
 
 fn text<T: AsRef<str>>(value: Option<T>) -> Option<String> {
     value.map(|v| v.as_ref().to_owned())
@@ -38,6 +38,26 @@ fn relationship(
         target: target.to_owned(),
         code: code.to_owned(),
     })
+}
+
+/// Gives every rule of `groups` that names the attribute `code` the `uri` the
+/// map declares for it (`additionalAttribute`,
+/// <https://hl7.org/fhir/R5/conceptmap-definitions.html#ConceptMap.additionalAttribute.uri>).
+fn name_attribute(groups: &mut [Group], code: Option<&str>, uri: Option<&str>) {
+    let (Some(code), Some(uri)) = (code, uri) else {
+        return;
+    };
+    let targets = groups
+        .iter_mut()
+        .flat_map(|group| &mut group.elements)
+        .flat_map(|element| &mut element.targets);
+    for target in targets {
+        for rule in target.depends_on.iter_mut().chain(&mut target.product) {
+            if rule.attribute == code {
+                rule.attribute_uri = Some(uri.to_owned());
+            }
+        }
+    }
 }
 
 /// The R6 element comment extension R5 resources carry.
@@ -69,6 +89,7 @@ macro_rules! convert_concept_map {
                     system: text(d.system.as_ref().and_then(|s| s.value.as_deref())),
                     value: text(d.value.value.as_deref()).unwrap_or_default(),
                     display: text(d.display.as_ref().and_then(|s| s.value.as_deref())),
+                    ..DependsOn::default()
                 }
             }
 
@@ -209,7 +230,7 @@ macro_rules! convert_concept_map {
             use super::{ELEMENT_COMMENT, split_canonical, text};
             use crate::provider::concept_map::{
                 ConceptMapModel, DependsOn, Element, Group, ModelError, Relationship, Target,
-                Unmapped, UnmappedMode,
+                Unmapped, UnmappedMode, quantity_text,
             };
 
             fn depends_on(d: &ConceptMapGroupElementTargetDependsOn) -> DependsOn {
@@ -230,7 +251,13 @@ macro_rules! convert_concept_map {
                     }
                     Some(ConceptMapGroupElementTargetDependsOnValue::Quantity(q)) => (
                         None,
-                        text(q.value.as_ref().and_then(|v| v.value.as_deref())),
+                        quantity_text(
+                            q.value.as_ref().and_then(|v| v.value.as_deref()),
+                            q.code
+                                .as_ref()
+                                .and_then(|c| c.value.as_deref())
+                                .or_else(|| q.unit.as_ref().and_then(|u| u.value.as_deref())),
+                        ),
                         None,
                     ),
                     None => (
@@ -243,7 +270,9 @@ macro_rules! convert_concept_map {
                     attribute: text(d.attribute.value.as_deref()).unwrap_or_default(),
                     system,
                     value: value.unwrap_or_default(),
+                    value_set: text(d.value_set.as_ref().and_then(|v| v.value.as_deref())),
                     display,
+                    ..DependsOn::default()
                 }
             }
 
@@ -336,6 +365,13 @@ macro_rules! convert_concept_map {
                 let mut groups = Vec::with_capacity(resource.group.len());
                 for g in &resource.group {
                     groups.push(group(g)?);
+                }
+                for declared in &resource.additional_attribute {
+                    super::name_attribute(
+                        &mut groups,
+                        declared.code.value.as_deref(),
+                        declared.uri.as_ref().and_then(|uri| uri.value.as_deref()),
+                    );
                 }
                 Ok(ConceptMapModel {
                     id: resource.id.clone(),
