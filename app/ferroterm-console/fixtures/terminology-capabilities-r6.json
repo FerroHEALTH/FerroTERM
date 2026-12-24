@@ -1203,9 +1203,9 @@
   "resourceType": "TerminologyCapabilities",
   "software": {
     "name": "FerroTERM",
-    "version": "0.8.0"
+    "version": "0.8.1"
   },
   "status": "active",
   "title": "FerroTERM terminology capabilities (R6 ballot)",
-  "version": "0.8.0"
+  "version": "0.8.1"
 }
