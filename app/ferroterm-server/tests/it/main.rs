@@ -65,6 +65,7 @@ mod stack;
 mod telemetry;
 mod tls;
 mod translate;
+mod translate_conditions;
 mod unknown_systems;
 mod usage_report;
 mod validate_echo;

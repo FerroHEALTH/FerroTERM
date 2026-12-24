@@ -202,10 +202,12 @@ macro_rules! family_input {
                         .concept_map
                         .as_ref()
                         .map(conceptmap::convert::$fhir::convert),
-                    dependency: !request.dependency.is_empty(),
+                    dependencies: request.dependency.iter().map(dependency).collect(),
                     ..translate_inputs(request, targeted)
                 }
             }
+
+            $crate::version::map::input::family_input!(@dependency $fhir, $flavour);
 
             /// Whether a `$translate` request names a `target*` input, which reads the
             /// map in reverse (<https://hl7.org/fhir/R5/conceptmap-operation-translate.html>).
@@ -347,6 +349,71 @@ macro_rules! family_input {
     }};
     (@validate_unsupported $flavour:ident, $request:expr) => {
         Vec::new()
+    };
+    // `$translate` `dependency`: R4 gives an `element` and a `concept`, R5 an
+    // `attribute` and a `value` of any type.
+    (@dependency $fhir:ident, r4) => {
+            /// One `dependency` as the engine's: the codings of its `concept`, and
+            /// its `text` as a value without a system.
+            fn dependency(
+                given: &fhir_types::$fhir::operations::concept_map_translate::ConceptMapTranslateRequestDependency,
+            ) -> Dependency {
+                Dependency {
+                    element: uri(given.element.as_ref()).unwrap_or_default(),
+                    values: given.concept.as_ref().map(concept_values).unwrap_or_default(),
+                }
+            }
+
+            $crate::version::map::input::family_input!(@concept_values);
+    };
+    (@dependency $fhir:ident, $flavour:ident) => {
+            /// One `dependency` as the engine's. A value of a type no `dependsOn`
+            /// states is left out, so the engine refuses the input as valueless.
+            fn dependency(
+                given: &fhir_types::$fhir::operations::concept_map_translate::ConceptMapTranslateRequestDependency,
+            ) -> Dependency {
+                let plain = |code: Option<String>| {
+                    code.map(|code| CodingRef { code: Some(code), ..CodingRef::default() })
+                        .into_iter()
+                        .collect()
+                };
+                Dependency {
+                    element: uri(given.attribute.as_ref()).unwrap_or_default(),
+                    values: match &given.value {
+                        Some(ParametersParameterValue::CodeableConcept(concept)) => {
+                            concept_values(concept)
+                        }
+                        Some(ParametersParameterValue::Coding(coding)) => vec![coding_ref(coding)],
+                        Some(ParametersParameterValue::Code(code)) => plain(code.value.clone()),
+                        Some(ParametersParameterValue::String(text)) => plain(text.value.clone()),
+                        Some(ParametersParameterValue::Boolean(flag)) => {
+                            plain(flag.value.map(|flag| flag.to_string()))
+                        }
+                        Some(ParametersParameterValue::Quantity(quantity)) => plain(fhir_terminology::provider::concept_map::quantity_text(
+                            quantity.value.as_ref().and_then(|v| v.value.as_deref()),
+                            quantity
+                                .code
+                                .as_ref()
+                                .and_then(|c| c.value.as_deref())
+                                .or_else(|| quantity.unit.as_ref().and_then(|u| u.value.as_deref())),
+                        )),
+                        _ => Vec::new(),
+                    },
+                }
+            }
+
+            $crate::version::map::input::family_input!(@concept_values);
+    };
+    (@concept_values) => {
+            /// The codings of `concept`, and its `text` as a value without a system.
+            fn concept_values(concept: &CodeableConcept) -> Vec<CodingRef> {
+                let concept = concept_ref(concept);
+                let text = concept.text.map(|text| CodingRef {
+                    code: Some(text),
+                    ..CodingRef::default()
+                });
+                concept.coding.into_iter().chain(text).collect()
+            }
     };
     // `$translate`: R5 renames the R4 inputs.
     (@translate_inputs $fhir:ident, r4) => {

@@ -118,16 +118,40 @@ impl Relationship {
 }
 
 /// `group.element.target.dependsOn` and `.product`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DependsOn {
     /// `property` (R4) or `attribute` (R5).
     pub attribute: String,
+    /// `additionalAttribute.uri` (R5) of the attribute `attribute` names, which
+    /// identifies the data element.
+    pub attribute_uri: Option<String>,
     /// `system`, when the value is a code of one.
     pub system: Option<String>,
-    /// `value` as text.
+    /// `value` as text; the canonical of `value_set` when that is stated.
     pub value: String,
+    /// `valueSet` (R5): the value is a code from it.
+    pub value_set: Option<String>,
     /// `display`.
     pub display: Option<String>,
+}
+
+impl DependsOn {
+    /// The data element: the URI the map gives the attribute, else the
+    /// attribute as the rule names it.
+    #[must_use]
+    pub fn element(&self) -> &str {
+        self.attribute_uri.as_deref().unwrap_or(&self.attribute)
+    }
+}
+
+/// A quantity as the text a rule and a request are compared by: its value,
+/// and its unit code or unit after a space.
+#[must_use]
+pub fn quantity_text(value: Option<&str>, unit: Option<&str>) -> Option<String> {
+    value.map(|value| match unit {
+        Some(unit) => format!("{value} {unit}"),
+        None => value.to_owned(),
+    })
 }
 
 /// One `group.element.target`.

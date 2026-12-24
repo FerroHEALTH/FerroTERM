@@ -224,6 +224,35 @@ A language the code system does not carry falls back to the system's own
 document, the default language for SNOMED CT), and the response states what
 it used. Designations carry their BCP 47 language and their use.
 
+## Mappings that hold under a condition
+
+A map can say that a mapping holds only when another data element has a given
+value (`dependsOn`). A laboratory's map does this when one test has one LOINC
+code for `mmol/L` and another for `mg/dL`. FHIR says such a mapping "is only
+applicable if the specified element can be resolved, and it has the specified
+value" (<https://hl7.org/fhir/R4/conceptmap-definitions.html#ConceptMap.group.element.target.dependsOn>).
+
+Give the element with the `dependency` input:
+
+| | The element | Its value |
+|---|---|---|
+| R4, R4B | `element`, the `property` of the rule | `concept`, a `CodeableConcept` |
+| R5, R6 | `attribute`, the `uri` the map declares for the attribute, else its code | `value` |
+
+- **Every condition met:** the mapping is a match. R5 and R6 repeat in
+  `dependsOn` what it depended on.
+- **Another value, or none given:** the mapping is no match, so its code never
+  reads as a translation, and the map's `unmapped` rule does not answer in its
+  place. `message` and `issues` name the map, the code, the condition and
+  whether the request states another value or none.
+- **Beside a match without a condition:** `result` is `true`, and `message`
+  names a mapping whose element the request does not give.
+
+A value is compared as it is written, with no conversion between units. A rule
+that states a code system asks for a code of that system. No FHIR version says
+how an answer reports a condition that is not met, so leaving the code out of
+the matches is FerroTERM's own choice.
+
 ## SNOMED CT implicit concept maps
 
 `ConceptMap/$translate` answers `url=http://snomed.info/sct?fhir_cm=[sctid]`,

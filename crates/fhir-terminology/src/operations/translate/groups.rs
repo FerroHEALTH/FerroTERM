@@ -6,6 +6,7 @@
 //! name the code, and the `unmapped` rule when none does
 //! (<https://hl7.org/fhir/R5/conceptmap-operation-translate.html>).
 
+use super::conditions::{self, Reading};
 use super::{Match, MatchOrigin, Product, Subject, in_source_scope};
 use crate::compose::ValueSetResolver;
 use crate::operations::{CodingRef, OperationError, sources::Sources};
@@ -19,7 +20,7 @@ use crate::versioned::Versioned;
 const OTHER_MAP_DEPTH: usize = 8;
 
 /// The matches for `subject` in `map`; the maps an `other-map` rule chains
-/// to are recorded in `used`.
+/// to and the mappings held back are recorded in `reading`.
 pub(super) fn matches_in(
     sources: &Sources<'_>,
     map: &ConceptMapModel,
@@ -27,7 +28,7 @@ pub(super) fn matches_in(
     target_system: Option<&str>,
     reverse: bool,
     depth: usize,
-    used: &mut Vec<String>,
+    reading: &mut Reading<'_>,
 ) -> Result<Vec<Match>, OperationError> {
     let mut out = Vec::new();
     for group in &map.groups {
@@ -41,7 +42,7 @@ pub(super) fn matches_in(
             continue;
         }
         let mut found = group_matches(
-            sources, map, group, subject, reverse, to, to_version, &mut out,
+            sources, map, group, subject, reverse, to, to_version, reading, &mut out,
         )?;
         // NOTE: the map's own codes are not normalised, so the normal form is looked for
         // only after the code as given (`requirements.md` at 9c2bbce, $translate).
@@ -62,6 +63,7 @@ pub(super) fn matches_in(
                 reverse,
                 to,
                 to_version,
+                reading,
                 &mut out,
             )?;
         }
@@ -77,7 +79,7 @@ pub(super) fn matches_in(
                 subject,
                 target_system,
                 depth,
-                used,
+                reading,
             )?);
         }
     }
@@ -167,6 +169,7 @@ fn group_matches(
     reverse: bool,
     to: Option<&str>,
     to_version: Option<&str>,
+    reading: &mut Reading<'_>,
     out: &mut Vec<Match>,
 ) -> Result<bool, OperationError> {
     let origin = |element: Option<&Element>| MatchOrigin {
@@ -186,11 +189,23 @@ fn group_matches(
                 relationship: Relationship::Unmatched,
                 concept: None,
                 products: Vec::new(),
+                depends_on: Vec::new(),
                 source: Some(map.canonical()),
                 origin: origin(Some(element)),
             });
         }
         for hit in hits {
+            if let Some(held_back) = conditions::held_back(
+                sources,
+                reading.dependencies,
+                map,
+                subject,
+                hit.code.as_deref(),
+                hit.depends_on,
+            )? {
+                reading.held_back.push(held_back);
+                continue;
+            }
             out.push(Match {
                 relationship: hit.relationship,
                 concept: Some(CodingRef {
@@ -200,6 +215,7 @@ fn group_matches(
                     display: hit.display,
                 }),
                 products: hit.product.iter().map(product_of).collect(),
+                depends_on: hit.depends_on.iter().map(product_of).collect(),
                 source: Some(map.canonical()),
                 origin: MatchOrigin {
                     target_comment: hit.comment.map(str::to_owned),
@@ -218,6 +234,7 @@ struct Hit<'a> {
     display: Option<String>,
     relationship: Relationship,
     product: &'a [DependsOn],
+    depends_on: &'a [DependsOn],
     comment: Option<&'a str>,
 }
 
@@ -234,6 +251,7 @@ impl<'a> Hit<'a> {
             display,
             relationship,
             product: &target.product,
+            depends_on: &target.depends_on,
             comment: target.comment.as_deref(),
         }
     }
@@ -413,7 +431,7 @@ fn unmapped_matches(
     subject: &Subject,
     target_system: Option<&str>,
     depth: usize,
-    used: &mut Vec<String>,
+    reading: &mut Reading<'_>,
 ) -> Result<Vec<Match>, OperationError> {
     let origin = MatchOrigin {
         origin_map: map.canonical(),
@@ -433,6 +451,7 @@ fn unmapped_matches(
             display: display.map(str::to_owned),
         }),
         products: Vec::new(),
+        depends_on: Vec::new(),
         source: Some(map.canonical()),
         origin: origin.clone(),
     };
@@ -487,13 +506,13 @@ fn unmapped_matches(
                 target_system,
                 false,
                 depth + 1,
-                used,
+                reading,
             )?;
             // NOTE: a chained match is answered as this map's, and the map it came
             // from is reported in `used-conceptmap` (the ecosystem's `translate-5`).
             let canonical = other_map.canonical();
-            if !used.contains(&canonical) {
-                used.push(canonical);
+            if !reading.used_maps.contains(&canonical) {
+                reading.used_maps.push(canonical);
             }
             chained
                 .into_iter()
@@ -509,7 +528,7 @@ fn unmapped_matches(
 
 fn product_of(d: &DependsOn) -> Product {
     Product {
-        element: d.attribute.clone(),
+        element: d.element().to_owned(),
         concept: CodingRef {
             system: d.system.clone(),
             version: None,

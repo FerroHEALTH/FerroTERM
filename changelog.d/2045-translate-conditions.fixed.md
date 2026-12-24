@@ -1,0 +1,2 @@
+- `$translate` no longer answers a mapping that holds under a condition (`dependsOn`) as if it always held. Such a mapping is a match only when the request gives the element it depends on, with the value the map asks for, in the `dependency` input, which is now answered. Otherwise its code is left out and the answer names the map, the code and the condition (#2045).
+- For code that builds on the `fhir-terminology` crate: 0.23.0 replaces `TranslateInput::dependency` with `dependencies`, and `Match` and `DependsOn` carry the conditions (#2045).

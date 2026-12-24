@@ -28,7 +28,7 @@ macro_rules! family_map {
             use fhir_terminology::operations::expand::ExpandInput;
             use fhir_terminology::operations::lookup::{LookupInput, LookupOutcome};
             use fhir_terminology::operations::subsumes::SubsumesInput;
-            use fhir_terminology::operations::translate::{TranslateInput, Translation};
+            use fhir_terminology::operations::translate::{Dependency, TranslateInput, Translation};
             use fhir_terminology::operations::validate_code::{ValidateCodeInput, ValidationOutcome};
             use fhir_terminology::operations::value_set_validate_code::{
                 TX_ISSUE_TYPE, Validation, ValueSetValidateInput,
@@ -395,7 +395,7 @@ macro_rules! family_map {
                 }
             }
 
-            $crate::version::map::family_map!(@translation_match $flavour);
+            $crate::version::map::family_map!(@translation_match $fhir, $flavour);
 
             /// The `$translate` outcome as the `Parameters`: `result`, `message`, each
             /// `match`, and the overlay's `used-conceptmap`, `used-system`, `error` and
@@ -529,7 +529,7 @@ macro_rules! family_map {
     };
     // `$translate`: R5 renames the R4 inputs and states `relationship` where R4
     // states `equivalence`.
-    (@translation_match r4) => {
+    (@translation_match $fhir:ident, r4) => {
             /// One `match` of the `$translate` response: `equivalence`, `concept`,
             /// `product`, and `source`, the declared shape, plus the overlay's
             /// `originMap`, `sourceConcept`, the comments, `noMap` and `note`; a `noMap`
@@ -559,9 +559,12 @@ macro_rules! family_map {
                 }
             }
     };
-    (@translation_match $flavour:ident) => {
+    (@translation_match $fhir:ident, $flavour:ident) => {
+            use fhir_types::$fhir::operations::concept_map_translate::ConceptMapTranslateResponseMatchDependsOn;
+
             /// One `match` of the `$translate` response: `relationship`, `concept`,
-            /// `product` (an `attribute` and a `value`), and `originMap`, plus the
+            /// `product` (an `attribute` and a `value`), `dependsOn` (what the request
+            /// met), and `originMap`, plus the
             /// overlay's `sourceConcept`, the comments, `noMap` and `note`; a `noMap`
             /// match has no `relationship`.
             fn translation_match(m: &Match) -> ConceptMapTranslateResponseMatch {
@@ -583,7 +586,22 @@ macro_rules! family_map {
                             value: ParametersParameterValue::Coding(Box::new(coding_of(&p.concept))),
                         })
                         .collect(),
-                    depends_on: Vec::new(),
+                    depends_on: m
+                        .depends_on
+                        .iter()
+                        .map(|met| ConceptMapTranslateResponseMatchDependsOn {
+                            extension: Vec::new(),
+                            attribute: met.element.as_str().into(),
+                            value: match &met.concept.system {
+                                Some(_) => {
+                                    ParametersParameterValue::Coding(Box::new(coding_of(&met.concept)))
+                                }
+                                None => ParametersParameterValue::String(
+                                    met.concept.code.as_deref().unwrap_or_default().into(),
+                                ),
+                            },
+                        })
+                        .collect(),
                     origin_map: Some(m.origin.origin_map.as_str().into()),
                     note: m.origin.note.as_deref().map(Into::into),
                     normalized_concept: m.origin.normalized_concept.as_ref().map(coding_of),
