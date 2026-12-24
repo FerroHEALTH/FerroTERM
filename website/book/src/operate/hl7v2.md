@@ -140,6 +140,26 @@ docker compose run --rm build --loinc /releases/Loinc_2.83.zip
 A LIVD file carries LOINC content too, so LOINC's terms hold for it
 (<https://loinc.org/license/>).
 
+## What it costs
+
+An interface sends the codes of one message as one `batch`. For a laboratory
+message with ten results that is 32 translations, and the server answers them in
+one go:
+
+| Half of the batches within | 95 of 100 within | 99 of 100 within |
+|---|---|---|
+| 1.2 ms | 1.3 ms | 1.5 ms |
+
+- **Memory:** about 35 MB more than without the content.
+- **Start-up:** less than one second in all, the content included.
+
+These figures come from the [performance gate](../contribute/performance-gate.md)
+of 2026-12-24, over 1,000 batches at 50 requests a second, sent from the same
+machine: a GitHub runner with 4 virtual processors of an AMD EPYC 9V74 and 16 GB
+of memory. The server also held a test edition of 50,000 concepts. The gate
+measures the batch on every change to the server and refuses one that makes it a
+quarter slower. Over a network, the time of the network comes on top.
+
 ## What is in it
 
 | Directory | From | Holds |
