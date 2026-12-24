@@ -355,8 +355,6 @@ You find the address of a vocabulary in one of these places:
 
 1. The FHIR specification, [Code systems](https://hl7.org/fhir/R4/terminologies-systems.html).
 2. HL7 Terminology, [external code systems](https://terminology.hl7.org/external_code_systems.html).
-   The server searches the same registry: `GET /r4/NamingSystem?name=<part of the name>`,
-   when it serves [HL7's version 2 content](hl7v2.md).
 3. The organisation that owns the vocabulary.
 
 Take the address of the edition your export holds. A national edition of ICD-10,
