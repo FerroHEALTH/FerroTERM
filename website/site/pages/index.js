@@ -268,7 +268,7 @@ export default async ({ figures, record }) => {
             ...covers,
             [
               'Encryption',
-              `Safe against quantum computers in ${safe} of ${uses} uses that a standard covers.`,
+              `Counted as safe against quantum computers: ${safe} of the ${uses} uses that a standard covers. The list says how each use is counted.`,
               [['Every use', `${REPO}/blob/main/docs/post-quantum.md`]],
             ],
           ]) +
