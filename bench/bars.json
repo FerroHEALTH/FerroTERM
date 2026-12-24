@@ -98,11 +98,13 @@
     {
       "bench": "search/ranked_first_10",
       "max_us": 1000,
+      "measured_us": 74,
       "claim": "the first page of a broad search over an index of SNOMED CT's size is ranked without sorting its matches"
     },
     {
       "bench": "search/ranked_deep_10",
       "max_us": 1000,
+      "measured_us": 894,
       "claim": "a page ten thousand matches into a broad search is ranked under the millisecond every read holds"
     },
     {

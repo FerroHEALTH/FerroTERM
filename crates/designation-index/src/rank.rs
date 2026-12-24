@@ -74,6 +74,32 @@ pub struct Ranking<'a> {
     pub display_uses: Option<&'a [u32]>,
 }
 
+/// The concepts a walk has met, one bit each: a deep page meets thousands in
+/// no order, which a compressed set inserts slowly.
+struct Seen(Vec<u64>);
+
+impl Seen {
+    /// Room for every concept of `within`.
+    fn over(within: &RoaringBitmap) -> Self {
+        let words = within.max().map_or(0, |last| (last >> 6).saturating_add(1));
+        Self(vec![0; usize::try_from(words).unwrap_or(usize::MAX)])
+    }
+
+    /// Marks `concept`; whether it was met for the first time. A concept past
+    /// the last of `within` is never new.
+    fn insert(&mut self, concept: u32) -> bool {
+        let word = usize::try_from(concept >> 6)
+            .ok()
+            .and_then(|at| self.0.get_mut(at));
+        word.is_some_and(|word| {
+            let bit = 1_u64 << (concept & 63);
+            let fresh = *word & bit == 0;
+            *word |= bit;
+            fresh
+        })
+    }
+}
+
 impl TextIndex {
     /// The best `wanted` concepts among `within` that a designation of
     /// `matches` names, each once at its best rank: by [`Rank`], then in
@@ -92,7 +118,7 @@ impl TextIndex {
     ) -> Vec<(Rank, u32)> {
         let displays = ranking.display_uses.map(|uses| self.of_uses(uses));
         let mut out = Vec::new();
-        let mut seen = RoaringBitmap::new();
+        let mut seen = Seen::over(within);
         for tier in [Tier::Exact, Tier::Display, Tier::Designation] {
             let pool = match (tier, &displays) {
                 (Tier::Exact, _) | (Tier::Display, None) => None,
@@ -113,7 +139,7 @@ impl TextIndex {
                         continue;
                     };
                     let concept = entry.concept.index();
-                    if within.contains(concept) && seen.insert(concept) {
+                    if seen.insert(concept) && within.contains(concept) {
                         let rank = Rank {
                             tier,
                             length: *length,
