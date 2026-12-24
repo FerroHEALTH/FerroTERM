@@ -503,6 +503,7 @@ dependencies = [
  "flate2",
  "gstandaard",
  "icd11",
+ "jiff",
  "labcodeset",
  "loinc",
  "omop-vocabulary",
