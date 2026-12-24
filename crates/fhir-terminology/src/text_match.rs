@@ -6,6 +6,7 @@
 //! The fold and the word rules are `designation-index`'s, so a resource-backed
 //! system and an indexed edition answer a text filter alike.
 
+use designation_index::rank::{Rank, Tier, length};
 use designation_index::tokenize::fold;
 
 /// Whether every query word is a prefix of some word of some term.
@@ -23,6 +24,24 @@ pub fn matches_all(words: &[String], terms: &[&str]) -> bool {
     })
 }
 
+/// The best rank a term gives the concept it names.
+///
+/// `words` are the query words of a text of `searched` characters, and each of
+/// `terms` says whether it is the display. A concept whose terms hold the words
+/// only between them ranks last.
+#[must_use]
+pub fn best_rank(words: &[String], searched: u16, terms: &[(&str, bool)]) -> Rank {
+    terms
+        .iter()
+        .filter(|(term, _)| matches_all(words, &[term]))
+        .map(|(term, display)| Rank::of(length(term), searched, *display))
+        .min()
+        .unwrap_or(Rank {
+            tier: Tier::Designation,
+            length: u16::MAX,
+        })
+}
+
 /// Whether two BCP 47 tags share a primary language subtag, case-insensitively.
 #[must_use]
 pub fn same_language(a: &str, b: &str) -> bool {
@@ -34,7 +53,18 @@ pub fn same_language(a: &str, b: &str) -> bool {
 mod tests {
     use designation_index::tokenize::prefixes;
 
-    use super::{matches_all, same_language};
+    use designation_index::rank::Tier;
+
+    use super::{best_rank, matches_all, same_language};
+
+    #[test]
+    fn the_exact_term_ranks_before_the_display_and_words_apart_rank_last() {
+        let words = prefixes("heart failure");
+        let rank = |terms: &[(&str, bool)]| best_rank(&words, 13, terms);
+        assert_eq!(rank(&[("Heart failure", false)]).tier, Tier::Exact);
+        assert!(rank(&[("Heart failure, mild", true)]) < rank(&[("Heart failures", false)]));
+        assert!(rank(&[("Heart failures", false)]) < rank(&[("Heart", true), ("Failure", false)]));
+    }
 
     #[test]
     fn prefixes_match_folded_words_in_any_order() {

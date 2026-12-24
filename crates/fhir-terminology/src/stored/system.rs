@@ -7,6 +7,7 @@ use std::fmt;
 
 use concept_graph::subsumption::Outcome;
 use designation_index::index::Query;
+use designation_index::rank::{self, Rank, Ranking};
 
 use super::artifact::Artifact;
 use super::primary_subtag;
@@ -17,6 +18,7 @@ use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::{Capability, Declaration};
 use crate::provider::filter::Filter;
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::matched::{Evidence, TextMatch};
 use crate::provider::source::Source;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, DesignationUse, Identity, Located,
@@ -119,6 +121,12 @@ pub trait StoredSystem: fmt::Debug + Send + Sync + Sized {
         _concept: Concept,
     ) -> Result<Option<String>, ProviderError> {
         Ok(None)
+    }
+
+    /// The designation uses that are a display of the system, `None` when a use
+    /// does not tell; a text search ranks a match on one before any other name.
+    fn display_uses(_provider: &StoredProvider<Self>) -> Option<Vec<u32>> {
+        None
     }
 
     /// The concepts a text filter matches beside their designations, when the
@@ -576,20 +584,49 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
     ///
     /// No specification picks the language of a text `filter` that names
     /// none: our own design, the rule the system's displays follow.
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
         let query = Query {
             text: text.to_owned(),
             language: language.or_else(|| S::language(self)).map(primary_subtag),
             ..Query::default()
         };
+        let designations = self.artifact.text.matches(&query);
         let mut concepts = ConceptSet::new();
-        for designation in self.artifact.text.matches(&query) {
+        for designation in &designations {
             if let Some(entry) = self.artifact.text.entry(designation) {
                 concepts.insert(entry.concept.index());
             }
         }
         concepts |= S::search_codes(self, text);
-        Ok(concepts)
+        Ok(TextMatch {
+            concepts,
+            evidence: Evidence::Designations {
+                designations,
+                searched: rank::length(text),
+            },
+        })
+    }
+
+    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+        Ok(self.text_match(text, language)?.concepts)
+    }
+
+    fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
+        let Evidence::Designations {
+            designations,
+            searched,
+        } = &matched.evidence
+        else {
+            return Vec::new();
+        };
+        let displays = S::display_uses(self);
+        let ranking = Ranking {
+            searched: *searched,
+            display_uses: displays.as_deref(),
+        };
+        self.artifact
+            .text
+            .ranked(designations, ranking, within, wanted)
     }
 
     fn implicit_value_set(&self, url: &str) -> Option<Result<Compose, ProviderError>> {

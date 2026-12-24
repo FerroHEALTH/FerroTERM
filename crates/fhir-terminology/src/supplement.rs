@@ -8,12 +8,14 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use concept_graph::subsumption::Outcome;
+use designation_index::rank::Rank;
 
 use crate::provider::code_system::{SupplementKind, Supplementing};
 use crate::provider::compose::{Compose, ImplicitMetadata};
 use crate::provider::concept_map::{MapSelection, Successor};
 use crate::provider::declaration::{Declaration, PropertyDefinition};
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::matched::TextMatch;
 use crate::provider::standing::{DisplayStanding, Standing};
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property,
@@ -559,8 +561,9 @@ impl CodeSystemProvider for Supplemented {
     // NOTE: a text filter searches the designations of the supplements in use, in
     // the language searched (terminology ecosystem IG test cases 1.11.0,
     // `search-all-supplement-fr-yes`).
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
-        let mut hits = self.inner.search(text, language)?;
+    // A concept only a supplement names has no rank, so it follows the ranked ones.
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
+        let mut matched = self.inner.text_match(text, language)?;
         let words = designation_index::tokenize::prefixes(text);
         let searched = language.or_else(|| self.inner.language());
         for supplement in &self.supplements {
@@ -568,11 +571,19 @@ impl CodeSystemProvider for Supplemented {
                 if supplement.matches_text(code, &words, searched)
                     && let Some(located) = self.inner.locate(code)?
                 {
-                    hits.insert(located.concept.index());
+                    matched.concepts.insert(located.concept.index());
                 }
             }
         }
-        Ok(hits)
+        Ok(matched)
+    }
+
+    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+        Ok(self.text_match(text, language)?.concepts)
+    }
+
+    fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
+        self.inner.best(matched, within, wanted)
     }
 
     fn implicit_value_set(&self, url: &str) -> Option<Result<Compose, ProviderError>> {

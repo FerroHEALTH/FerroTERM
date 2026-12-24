@@ -19,12 +19,14 @@ mod qualifier;
 use std::sync::Arc;
 
 use concept_graph::subsumption::Outcome;
+use designation_index::rank::Rank;
 
 use crate::fhir_codesystem::provider::{BuildError, FhirCodeSystem};
 use crate::provider::code_system::CodeSystemModel;
 use crate::provider::declaration::{Declaration, HierarchyMeaning};
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::matched::TextMatch;
 use crate::provider::standing::{DisplayStanding, Standing};
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property,
@@ -359,6 +361,14 @@ impl CodeSystemProvider for StandaloneIcf {
 
     fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
         self.inner.search(text, language)
+    }
+
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
+        self.inner.text_match(text, language)
+    }
+
+    fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
+        self.inner.best(matched, within, wanted)
     }
 
     // NOTE: qualified codes "cannot be enumerated", so a selection holds the plain codes and

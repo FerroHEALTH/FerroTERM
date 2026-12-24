@@ -9,7 +9,8 @@
 //! <https://hl7.org/fhir/R5/valueset.html#union-intersection>). A flat
 //! expansion answers in the order the compose selected: the includes in order,
 //! each include's named concepts as it named them and each filter's concepts in
-//! the provider's concept order, first occurrence winning. No version fixes an
+//! the provider's concept order, first occurrence winning. A text search over
+//! filters answers with the best match first ([`ranked`]). No version fixes an
 //! expansion order, and `ValueSet.compose.include.concept` says an expansion
 //! typically follows the compose, so this is our own design. Includes and
 //! excludes are bitmap algebra; only the page asked for is read from the store.
@@ -19,6 +20,7 @@ mod contains;
 mod enumerated;
 pub mod negotiation;
 mod page;
+mod ranked;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -26,6 +28,7 @@ use std::sync::Arc;
 use crate::language;
 use crate::provider::compose::{Compose, Include};
 use crate::provider::declaration::ContentMode;
+use crate::provider::matched::TextMatch;
 use crate::provider::{CodeSystemProvider, ConceptSet, error::ProviderError};
 use crate::registry::{Registry, ResolveError};
 use enumerated::Selected;
@@ -279,6 +282,9 @@ struct Selection {
     // system admits several; the compose's is kept unless the system's own specification
     // makes it an alternative spelling of a normal form: our own design.
     spellings: BTreeMap<u32, String>,
+    /// What the text filter matched in the system. Every include of one
+    /// expansion searches one text in one language, so one answer serves all.
+    matched: Option<TextMatch>,
 }
 
 /// What one include contributed to a selection.
@@ -340,6 +346,9 @@ impl Selection {
             self.segments.push(fresh);
         }
         self.set |= &part.set;
+        if self.matched.is_none() {
+            self.matched = part.matched;
+        }
         self.unclosed |= part.unclosed;
         if self.unclosed_reason.is_none() {
             self.unclosed_reason = part.unclosed_reason;
@@ -550,6 +559,7 @@ impl<'a> Expander<'a> {
                 overrides,
                 spellings,
                 unknown,
+                matched,
             } = Self::select(provider, include, options)?;
             self.unknown
                 .borrow_mut()
@@ -578,6 +588,7 @@ impl<'a> Expander<'a> {
                     overrides,
                     spellings,
                     stored: false,
+                    matched,
                 },
             );
             parts = Some(selected);
@@ -649,6 +660,7 @@ impl<'a> Expander<'a> {
                         overrides: BTreeMap::new(),
                         spellings: BTreeMap::new(),
                         stored,
+                        matched: None,
                     },
                 );
             }
@@ -748,6 +760,7 @@ impl<'a> Expander<'a> {
                 overrides: BTreeMap::new(),
                 spellings: BTreeMap::new(),
                 unknown: Vec::new(),
+                matched: None,
             }
         } else {
             enumerated::enumerated(provider, include, options)?
@@ -757,13 +770,15 @@ impl<'a> Expander<'a> {
             .as_deref()
             .filter(|text| !text.trim().is_empty())
         {
-            selected.set &= provider
-                .search(
+            let matched = provider
+                .text_match(
                     text,
                     language::for_provider(provider.as_ref(), options.language.as_deref())
                         .as_deref(),
                 )
                 .map_err(failed)?;
+            selected.set &= &matched.concepts;
+            selected.matched = Some(matched);
         }
         if let Some(stated) = selected.stated.as_mut() {
             stated.retain(|index| selected.set.contains(*index));

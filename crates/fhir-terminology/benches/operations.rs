@@ -18,7 +18,10 @@
 
 use std::sync::Arc;
 
+use concept_graph::ordinal::Ordinal;
 use criterion::{Criterion, criterion_group, criterion_main};
+use designation_index::index::{IndexBuilder, Input, Query, TextIndex};
+use designation_index::rank::{Ranking, length};
 use fhir_terminology::compose::{Expander, Options};
 use fhir_terminology::conceptmap::store::ConceptMapStore;
 use fhir_terminology::operations::{
@@ -34,6 +37,10 @@ const SCT: &str = "http://snomed.info/sct";
 const CONCEPTS: u32 = 20_000;
 /// A concept deep in the tree, so a read is never the first ordinal.
 const DEEP: u32 = 17_777;
+
+/// The concepts of the text index the search benches read, about as many as
+/// the SNOMED CT International Edition holds.
+const INDEXED: u32 = 535_000;
 
 fn edition() -> (tempfile::TempDir, SnomedProvider) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -136,5 +143,62 @@ fn operations(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, operations);
+/// A text index of invented names at the size of SNOMED CT: every tenth
+/// concept holds the word `disorder`, the lengths spread over about a hundred
+/// values.
+fn index() -> TextIndex {
+    let mut builder = IndexBuilder::default();
+    for concept in 0..INDEXED {
+        let kind = if concept % 10 == 0 {
+            "disorder"
+        } else {
+            "structure"
+        };
+        let filler = "x".repeat(usize::try_from(concept % 97).expect("fits"));
+        let name = format!("Invented {kind} {concept} {filler}");
+        for (use_ordinal, term) in [(0, name.clone()), (1, format!("{name} (full name)"))] {
+            builder
+                .add(&Input {
+                    concept: Ordinal::new(concept),
+                    index: use_ordinal,
+                    term: &term,
+                    language: "en",
+                    use_ordinal,
+                    active: true,
+                    refsets: &[],
+                })
+                .expect("adds");
+        }
+    }
+    builder.build().expect("builds")
+}
+
+/// One page of a broad search, ranked from its matches: the first ten, and
+/// ten from place ten thousand on.
+fn search(c: &mut Criterion) {
+    let index = index();
+    let matches = index.matches(&Query {
+        text: String::from("disorder"),
+        ..Query::default()
+    });
+    let within = (0..INDEXED).step_by(10).collect();
+    let ranking = Ranking {
+        searched: length("disorder"),
+        display_uses: Some(&[0]),
+    };
+    let mut group = c.benchmark_group("search");
+    for (name, wanted) in [("ranked_first_10", 10), ("ranked_deep_10", 10_010)] {
+        assert_eq!(
+            index.ranked(&matches, ranking, &within, wanted).len(),
+            wanted,
+            "the search matches enough concepts for the page"
+        );
+        group.bench_function(name, |b| {
+            b.iter(|| index.ranked(&matches, ranking, &within, wanted));
+        });
+    }
+    group.finish();
+}
+
+criterion_group!(benches, operations, search);
 criterion_main!(benches);

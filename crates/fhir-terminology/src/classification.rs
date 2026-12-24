@@ -132,6 +132,10 @@ impl StoredSystem for Classification {
         provider.stored().located(code.trim())
     }
 
+    fn display_uses(_provider: &ClassificationProvider) -> Option<Vec<u32>> {
+        Some(vec![PREFERRED])
+    }
+
     /// The title in the requested language, else in the classification's own
     /// language, else any.
     fn display(

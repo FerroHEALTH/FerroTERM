@@ -241,6 +241,16 @@ impl OmopProvider {
     }
 }
 
+/// The use the `concept_name` is stored under.
+fn name_use(provider: &OmopProvider) -> Option<u32> {
+    provider
+        .stored()
+        .uses
+        .iter()
+        .find(|(_, use_)| use_.as_str() == NAME_USE)
+        .map(|(ordinal, _)| *ordinal)
+}
+
 impl StoredSystem for Omop {
     fn language(provider: &OmopProvider) -> Option<&str> {
         Some(&provider.system().language)
@@ -252,18 +262,17 @@ impl StoredSystem for Omop {
         provider.stored().located(code)
     }
 
+    fn display_uses(provider: &OmopProvider) -> Option<Vec<u32>> {
+        Some(name_use(provider).into_iter().collect())
+    }
+
     /// The `concept_name`, the one designation under the name's use.
     fn display(
         provider: &OmopProvider,
         concept: Concept,
         _language: Option<&str>,
     ) -> Result<Option<String>, ProviderError> {
-        let name = provider
-            .stored()
-            .uses
-            .iter()
-            .find(|(_, use_)| use_.as_str() == NAME_USE)
-            .map(|(ordinal, _)| *ordinal);
+        let name = name_use(provider);
         provider
             .stored()
             .first_term(Ordinal::new(concept.index()), &[None], |use_ordinal| {

@@ -20,6 +20,7 @@ use crate::provider::declaration::{
 };
 use crate::provider::filter::{Filter, FilterOperator};
 use crate::provider::hierarchy::Hierarchy;
+use crate::provider::matched::{Evidence, TextMatch};
 use crate::provider::standing::DisplayStanding;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property,
@@ -672,15 +673,22 @@ impl CodeSystemProvider for FhirCodeSystem {
     }
 
     fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+        Ok(self.text_match(text, language)?.concepts)
+    }
+
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
         self.complete_enough()?;
         let words = designation_index::tokenize::prefixes(text);
+        let searched = designation_index::rank::length(text);
         let own = self.model.language.as_deref();
         let mut hits = ConceptSet::new();
+        let mut ranks = BTreeMap::new();
         for (i, entry) in self.model.concepts.iter().enumerate() {
             let mut terms: Vec<&str> = Vec::new();
             if language.is_none() {
                 terms.extend(entry.display.as_deref());
             }
+            let displays = terms.len();
             // NOTE: a text filter searches one language, the code system's own when
             // the request asks for none (terminology ecosystem IG test cases 1.11.0,
             // `search-all-de-no-language`).
@@ -697,10 +705,20 @@ impl CodeSystemProvider for FhirCodeSystem {
                     .map(|d| d.value.as_str()),
             );
             if text_match::matches_all(&words, &terms) {
-                hits.insert(u32::try_from(i).unwrap_or(u32::MAX));
+                let index = u32::try_from(i).unwrap_or(u32::MAX);
+                let named: Vec<(&str, bool)> = terms
+                    .iter()
+                    .enumerate()
+                    .map(|(at, term)| (*term, at < displays))
+                    .collect();
+                hits.insert(index);
+                ranks.insert(index, text_match::best_rank(&words, searched, &named));
             }
         }
-        Ok(hits)
+        Ok(TextMatch {
+            concepts: hits,
+            evidence: Evidence::Concepts(ranks),
+        })
     }
 }
 
