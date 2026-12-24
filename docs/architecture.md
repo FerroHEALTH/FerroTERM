@@ -420,9 +420,10 @@ lifetime, and no statement or lock timeout to choose.
 
 ## Verification
 
-- **Snowstorm and Hermes as reference** for terminology answers: `$lookup`,
-  `$subsumes`, `$validate-code`, `$expand` results are checked against the
-  reference servers over the same edition.
+- **A reference server beside it** for terminology answers: `$lookup`,
+  `$subsumes`, `$validate-code`, `$expand` and `$translate` are compared by hand
+  with Snowstorm Lite over the same edition, and each run is on record
+  (`conformance/differential/README.md`).
 - **ECL against its published grammar**: the evaluator is tested as its own layer
   before the value-set surface leans on it.
 - **Classification parity**: when a reasoner is added, its inferred hierarchy is

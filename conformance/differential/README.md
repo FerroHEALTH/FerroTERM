@@ -34,15 +34,11 @@ The harness never starts the reference server. Snowstorm proper wants
 Elasticsearch and 16 to 32 GB of RAM; Snowstorm Lite runs in one container on
 about 500 MB once its index is built, and `runs/` records how to bring it up.
 
-`.github/workflows/differential.yml` runs the same script weekly and files an
-issue on divergence. It skips itself until two repository secrets are set:
-`SNOMED_RF2_URL`, one licensed RF2 release zip the runner can fetch, and
-`SNOWSTORM_URL`, the FHIR base of a reference server loaded with that same
-release. Each run uploads a `differential-report` artifact holding every answer
-and the divergences. Those runs are the recorded evidence behind the manual
-differential criterion on issue #39; issues #15 and #19 name the Nictiz
-Nationale Terminologieserver instead, and #247 runs this same harness against
-it.
+The comparison runs by hand, and no CI lane makes it. It needs a licensed
+edition and a reference server that holds the same one, and a public
+repository's runner has neither. The runs below are the whole record: a
+comparison that is not in the table was not made. All of them ask Snowstorm
+Lite; neither Snowstorm nor Hermes has been asked.
 
 ## Recorded runs
 

@@ -50,17 +50,16 @@ expectations and the reference servers, NOT a bespoke conformance runner.
   Note: the Validator is a Java tool, so this gate runs a JVM IN CI only,
   never in the server runtime (the "no JVM" property is a runtime property).
   <https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/>
-- **Snowstorm and Hermes are the reference servers** for differential testing.
-  `$lookup`, `$subsumes`, `$validate-code`, `$expand`, and `$translate` results
-  are compared against them over the SAME SNOMED edition. Where a reference
-  server and the spec disagree, the spec wins and the divergence is recorded
-  (the reference server is prior art, never the oracle; a bug in Snowstorm is
-  not a requirement). This is a PERIODIC/manual gate, not per-PR: it needs a
-  licensed SNOMED edition (uncommittable) and a heavy reference stack, so it
-  runs on a schedule or before a release, with the edition + oracle versions
-  pinned in the test artifacts.
-  - Snowstorm: <https://github.com/IHTSDO/snowstorm>
-  - Hermes: <https://github.com/wardle/hermes>
+- **A comparison with a reference server is made by hand.** A sample of
+  `$lookup`, `$subsumes`, `$validate-code`, `$expand` and `$translate` answers
+  is compared with Snowstorm Lite over the SAME SNOMED edition
+  (`scripts/checks/differential.sh`). Where the reference server and the spec
+  disagree, the spec wins and the divergence is recorded: a reference server is
+  prior art, never the oracle. No CI lane runs it, since it needs a licensed
+  edition and a server that holds the same one. Each run is a file under
+  `conformance/differential/runs/` with both versions, and no text claims a
+  comparison that has no such file.
+  - Snowstorm Lite: <https://github.com/IHTSDO/snowstorm-lite>
 - **ECL is tested against its published grammar** (the ECL ANTLR grammar,
   <https://github.com/IHTSDO/snomed-expression-constraint-language>): the
   evaluator is built and tested as its own layer, against the grammar and a
