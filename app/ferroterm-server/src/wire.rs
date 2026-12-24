@@ -9,11 +9,13 @@
 //! goes through the generated codec's schema of the served version
 //! (<https://hl7.org/fhir/R4B/xml.html>).
 
+use std::borrow::Cow;
+
 use axum::body::Body;
 use axum::response::{IntoResponse, Response};
 use fhir_types::codec::Object;
 use fhir_types::schema::Schemas;
-use http::header::CONTENT_TYPE;
+use http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use http::{HeaderMap, StatusCode};
 
 use crate::outcome::Failure;
@@ -235,11 +237,13 @@ impl Wire {
         Ok(self.body(status, body))
     }
 
-    /// The response of `body` with this format's `Content-Type`.
+    /// The response of `body` with this format's `Content-Type`, checked before
+    /// each use, or never kept when it is a refusal ([`crate::freshness`]).
     fn body(self, status: StatusCode, body: Vec<u8>) -> Response {
         Response::builder()
             .status(status)
             .header(CONTENT_TYPE, self.content_type())
+            .header(CACHE_CONTROL, crate::freshness::unstated(status))
             .body(Body::from(body))
             .unwrap_or_else(|_| status.into_response())
     }
@@ -332,12 +336,16 @@ fn encoding(error: &dyn std::fmt::Display) -> Failure {
     )
 }
 
-/// The query without its `_format`, for the operation's own parameters.
+/// The query without the parameters named `name`, the query itself when it
+/// has none: `_format` and the like are no parameter of the operation.
 #[must_use]
-pub fn without_format(query: &[(String, String)]) -> Vec<(String, String)> {
+pub fn without<'a>(query: &'a [(String, String)], name: &str) -> Cow<'a, [(String, String)]> {
+    if query.iter().all(|(own, _)| own != name) {
+        return Cow::Borrowed(query);
+    }
     query
         .iter()
-        .filter(|(name, _)| name != FORMAT)
+        .filter(|(own, _)| own != name)
         .cloned()
         .collect()
 }

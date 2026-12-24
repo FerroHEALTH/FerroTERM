@@ -56,6 +56,7 @@ type Form = {
 type PreviewPage = {
     total: number | null;
     offset: number;
+    unclosed: boolean;
     rows: { key: string; code: string; display: string | null; systemName: string }[];
 };
 
@@ -146,6 +147,7 @@ function PreviewCard({
             </CardHeader>
             <CardContent className="flex flex-col gap-3" aria-live="polite">
                 {body}
+                {page?.unclosed ? <p className="text-sm text-muted-foreground">{t.unclosed}</p> : null}
                 {page && pages > 1 ? (
                     <div className="flex items-center gap-2 text-sm">
                         <span className="font-medium">{t.previewPage(at, pages)}</span>

@@ -34,7 +34,7 @@ type Row = {
     updated: string | null;
 };
 
-type Props = { version: string; codeSystems: Part<Window<Row>>; source: Source[] };
+type Props = { version: string; codeSystems: Part<Window<Row>>; unnamed: boolean; source: Source[] };
 
 /**
  * Whether the root of FHIR `version` says how much of each code system it holds: the
@@ -164,7 +164,7 @@ function List({ version, window, source }: Readonly<{ version: string; window: W
 }
 
 /** The code systems list. */
-export default function CodeSystems({ version, codeSystems, source }: Readonly<Props>) {
+export default function CodeSystems({ version, codeSystems, unnamed, source }: Readonly<Props>) {
     const t = useConsoleMessages().codeSystems;
     const { reader } = usePage().props;
     const canSync = reader?.abilities.sync === true;
@@ -189,6 +189,7 @@ export default function CodeSystems({ version, codeSystems, source }: Readonly<P
                     ) : undefined
                 }
             />
+            {unnamed ? <p className="text-sm text-muted-foreground">{t.unnamed}</p> : null}
             {codeSystems.state === 'failed' ? (
                 <FailureNote failure={codeSystems.failure} />
             ) : (

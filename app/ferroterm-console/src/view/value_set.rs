@@ -317,6 +317,8 @@ pub(crate) struct ExpansionRow {
     pub(crate) display: Option<String>,
     /// Whether the concept is inactive.
     pub(crate) inactive: bool,
+    /// Whether the concept groups others and is no code to select.
+    pub(crate) r#abstract: bool,
 }
 
 /// The `$expand` output parameter naming each code system version used
@@ -364,6 +366,7 @@ impl ExpansionView {
                         code: row.code,
                         display: row.display,
                         inactive: row.inactive,
+                        r#abstract: row.abstract_concept,
                     })
                     .collect(),
                 ask,

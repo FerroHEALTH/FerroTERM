@@ -70,6 +70,7 @@ export const en = {
         request: 'Request',
     },
     codeSystems: {
+        unnamed: 'The names of the code systems could not be read, so each stands by its canonical.',
         title: 'Code systems',
         importRelease: 'Import a release',
         create: 'New code system',
@@ -129,6 +130,7 @@ export const en = {
         readOnly: 'This code system is served from a release or loaded at start, so it cannot be edited here.',
     },
     concepts: {
+        unnamed: 'The names of the code systems could not be read, so each stands by its canonical.',
         title: 'Concepts',
         description: 'Search by words, by code or with an expression constraint.',
         browse: 'Browse the hierarchy',
@@ -304,6 +306,10 @@ export const en = {
         required: 'Required',
     },
     operations: {
+        extent: (listed: number, total: number) => `The first ${listed} of ${total} concepts`,
+        extentUnknown: (listed: number) => `${listed} concepts; the server did not say how many there are`,
+        unclosed: 'The server says this expansion leaves codes out.',
+        marks: { inactive: 'inactive', abstract: 'not selectable' },
         title: 'Operations',
         description: 'Run a FHIR terminology operation. The parameters stay in the address.',
         label: 'Operation',
@@ -367,7 +373,19 @@ export const en = {
         copyRequest: 'Copy request',
         json: 'Parameters JSON',
     },
+    terms: {
+        dependsOn: 'Only when',
+        products: 'Also gives',
+        properties: 'The map also says',
+        rule: (name: string, value: string) => `${name} is ${value}`,
+        unread: 'a value this page cannot show',
+        conditional: (relationship: string) => `${relationship}, under a condition`,
+        errors: 'What the server found wrong with a target',
+    },
     translate: {
+        untranslated: (code: string) => `${code} has no translation`,
+        said: 'What the concept maps say instead',
+        unlisted: 'The concept maps could not be listed, so you can only ask any that applies.',
         title: 'Translate a code',
         description: 'Find what a code means in another code system, through the concept maps.',
         from: 'From code system',
@@ -440,6 +458,7 @@ export const en = {
         delete: 'Delete…',
     },
     valueSet: {
+        abstract: 'Groups others, not selectable',
         meta: (version: string | null) => (version ? `Version ${version}` : 'No business version'),
         tabs: { label: 'Value set views', definition: 'Definition', expansion: 'Expansion', json: 'JSON' },
         include: 'Include',
@@ -523,6 +542,11 @@ export const en = {
         delete: 'Delete…',
     },
     conceptMap: {
+        unmappedRule: {
+            provided: 'Any other code maps to itself',
+            fixed: (code: string) => `Any other code maps to ${code}`,
+            'other-map': (map: string) => `Any other code is translated by ${map}`,
+        },
         meta: (version: string | null, mappings: number, groups: number) =>
             [
                 version ? `Version ${version}` : 'No business version',
@@ -662,6 +686,7 @@ export const en = {
                 : `The server refused the save (${status}). Your draft is kept.`,
     },
     composer: {
+        unclosed: 'The server says the draft selects codes it leaves out.',
         newTitle: 'New value set',
         title: (name: string) => `Edit ${name}`,
         description: (version: string) =>

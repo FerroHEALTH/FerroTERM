@@ -71,6 +71,7 @@ type Row = {
     code: string;
     display: string | null;
     inactive: boolean;
+    abstract: boolean;
 };
 
 /** One page of the expansion (`view::value_set::ExpansionView`). */
@@ -175,9 +176,12 @@ function ExpansionTable({ id, expansion, active }: Readonly<{ id: string; expans
             header: t.display,
             enableSorting: false,
             cell: ({ row }) => (
-                <AppLink href={sheetHref(row.original)} className="font-medium underline-offset-4 hover:underline">
-                    {row.original.display ?? row.original.code}
-                </AppLink>
+                <span className="flex flex-col gap-0.5">
+                    <AppLink href={sheetHref(row.original)} className="font-medium underline-offset-4 hover:underline">
+                        {row.original.display ?? row.original.code}
+                    </AppLink>
+                    {row.original.abstract ? <span className="text-xs text-muted-foreground">{t.abstract}</span> : null}
+                </span>
             ),
         },
         {

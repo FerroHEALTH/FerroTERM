@@ -32,15 +32,20 @@ import { ArrowRightLeftIcon, DownloadIcon, ListIcon, TriangleAlertIcon, Workflow
 import { useMemo, useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
+import { Rules, useRelationship } from '@/components/MatchTerms';
 import { useConsoleMessages } from '@/lang';
 import { SOURCE_TONES, conceptHref } from '@/lib/code-systems';
 import { conceptMapEditHref, conceptMapHref, translateHref } from '@/lib/concept-maps';
 import { useListing } from '@/lib/listing';
 import { STATUS_TONES, historyHref } from '@/lib/value-sets';
 import type { FrameProps } from '@/types/global';
-import type { Part, Source, Window } from '@/types/view';
+import { mappingLines } from '@/lib/mapping-lines';
+import type { NamedValue, Part, Source, Window } from '@/types/view';
 
 type Tab = 'mappings' | 'graph' | 'json';
+
+/** What a group does with a code it does not name (`fhir::concept_map::Unmapped`). */
+type Unmapped = { mode: string | null; code: string | null; display: string | null; canonical: string | null };
 
 /** One group (`view::concept_map::GroupView`). */
 type Group = {
@@ -49,6 +54,7 @@ type Group = {
     target: string | null;
     targetName: string | null;
     elements: number;
+    unmapped: Unmapped | null;
 };
 
 /** A concept map's page (`view::concept_map::ConceptMapPage`). */
@@ -84,6 +90,8 @@ type Mapping = {
     targetCode: string | null;
     targetDisplay: string | null;
     comment: string | null;
+    dependsOn: NamedValue[];
+    products: NamedValue[];
 };
 
 /** The mappings tab (`view::concept_map::MappingsView`). */
@@ -100,7 +108,15 @@ type GraphNode = {
 };
 
 /** One mapping of the graph (`view::concept_map::GraphEdge`). */
-type GraphEdge = { id: string; source: string; target: string; relationship: string | null; comment: string | null };
+type GraphEdge = {
+    id: string;
+    source: string;
+    target: string;
+    relationship: string | null;
+    comment: string | null;
+    dependsOn: NamedValue[];
+    products: NamedValue[];
+};
 
 /** The graph tab (`view::concept_map::GraphView`). */
 type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; shown: number; matching: number; q: string };
@@ -125,6 +141,22 @@ function useRelationshipWord() {
     return (code: string | null) => relationshipWord(words, code);
 }
 
+/** What `group` does with a source code it does not name, in one line. */
+function unmappedLine(unmapped: Unmapped, t: ReturnType<typeof useConsoleMessages>['conceptMap']): string {
+    const words = t.unmappedRule;
+    switch (unmapped.mode) {
+        case 'provided':
+        case 'use-source-code':
+            return words.provided;
+        case 'fixed':
+            return words.fixed([unmapped.code ?? unmapped.canonical, unmapped.display].filter(Boolean).join(' '));
+        case 'other-map':
+            return words['other-map'](unmapped.canonical ?? '–');
+        default:
+            return unmapped.mode ?? '–';
+    }
+}
+
 /** The mappings as a table, searched by source code and narrowed by relationship. */
 function MappingsTable({
     map,
@@ -134,6 +166,7 @@ function MappingsTable({
     const messages = useConsoleMessages();
     const t = messages.conceptMap;
     const word = useRelationshipWord();
+    const conditioned = useRelationship();
     const window = mappings.rows;
     const filters = { id: map.id, relationship: relationship.join(',') || undefined };
     const listing = useListing('/concept-map', window, filters, t.findSource);
@@ -156,7 +189,9 @@ function MappingsTable({
             enableSorting: false,
             cell: ({ row }) =>
                 row.original.targetCode ? (
-                    <Badge variant="secondary">{word(row.original.relationship)}</Badge>
+                    <Badge variant="secondary" className="h-auto max-w-full text-left whitespace-normal">
+                        {conditioned(word(row.original.relationship), row.original.dependsOn)}
+                    </Badge>
                 ) : (
                     <span className="text-muted-foreground">{t.noTarget}</span>
                 ),
@@ -175,15 +210,20 @@ function MappingsTable({
                         {targetDisplay ? <span>{targetDisplay}</span> : null}
                     </span>
                 );
-                return targetSystem ? (
-                    <AppLink
-                        href={conceptHref(targetSystem, targetCode)}
-                        className="underline-offset-4 hover:underline"
-                    >
-                        {shown}
-                    </AppLink>
-                ) : (
-                    shown
+                return (
+                    <span className="flex flex-col gap-1">
+                        {targetSystem ? (
+                            <AppLink
+                                href={conceptHref(targetSystem, targetCode)}
+                                className="underline-offset-4 hover:underline"
+                            >
+                                {shown}
+                            </AppLink>
+                        ) : (
+                            shown
+                        )}
+                        <Rules dependsOn={row.original.dependsOn} products={row.original.products} />
+                    </span>
                 );
             },
         },
@@ -232,8 +272,11 @@ function MappingsTable({
 
 /** The mappings as a graph: source codes on the left, their targets on the right, laid out by ELK. */
 function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: Graph; editable: boolean }>) {
-    const t = useConsoleMessages().conceptMap;
+    const messages = useConsoleMessages();
+    const t = messages.conceptMap;
+    const { conditional } = messages.terms;
     const word = useRelationshipWord();
+    const conditioned = useRelationship();
     // The graph is built once per answer and language, so the layout runs once for it.
     const flow = useMemo<FlowGraph>(
         () => ({
@@ -247,15 +290,17 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
                     partition: node.side === 'source' ? 0 : 2,
                 };
             }),
-            edges: graph.edges.map((edge) => ({
-                id: edge.id,
-                source: edge.source,
-                target: edge.target,
-                type: 'state',
-                label: relationshipWord(t.relationships, edge.relationship),
-            })),
+            edges: mappingLines(
+                graph.edges.map((edge) => ({
+                    source: edge.source,
+                    target: edge.target,
+                    word: relationshipWord(t.relationships, edge.relationship),
+                    conditional: edge.dependsOn.length > 0,
+                })),
+                conditional,
+            ).map((line) => ({ ...line, type: 'state' })),
         }),
-        [graph, t],
+        [graph, t, conditional],
     );
     const layout = useElkLayout(flow, 'pipeline');
     const [picked, setPicked] = useState<string | null>(null);
@@ -324,9 +369,10 @@ function GraphTab({ map, graph, editable }: Readonly<{ map: ConceptMap; graph: G
                                                 {linked.map(({ edge, other }) => (
                                                     <li key={edge.id} className="flex flex-col gap-0.5">
                                                         <span>
-                                                            {word(edge.relationship)} · <code>{other?.code}</code>{' '}
-                                                            {other?.display}
+                                                            {conditioned(word(edge.relationship), edge.dependsOn)} ·{' '}
+                                                            <code>{other?.code}</code> {other?.display}
                                                         </span>
+                                                        <Rules dependsOn={edge.dependsOn} products={edge.products} />
                                                         {edge.comment ? (
                                                             <span className="text-muted-foreground">
                                                                 {edge.comment}
@@ -424,6 +470,11 @@ function Details({ map }: Readonly<{ map: ConceptMap }>) {
                                                 group.sourceName ?? group.source ?? '–',
                                                 group.targetName ?? group.target ?? '–',
                                             )}
+                                            {group.unmapped ? (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {unmappedLine(group.unmapped, t)}
+                                                </span>
+                                            ) : null}
                                         </li>
                                     ))}
                                 </ul>

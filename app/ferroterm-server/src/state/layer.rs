@@ -13,6 +13,7 @@ use fhir_terminology::valueset::store::ValueSetStore;
 
 use crate::artefact;
 use fhir_terminology::supplement::Supplement;
+use uuid::Uuid;
 
 /// The code systems, value sets, and concept maps an operation resolves in.
 ///
@@ -24,6 +25,8 @@ pub struct Layer {
     pub(super) registry: Registry,
     pub(super) value_sets: ValueSetStore,
     pub(super) concept_maps: ConceptMapStore,
+    /// Tells this content from every other; see [`Layer::stamp`].
+    stamp: Uuid,
 }
 
 impl Layer {
@@ -34,12 +37,13 @@ impl Layer {
             registry: Registry::default(),
             value_sets: ValueSetStore::default(),
             concept_maps: ConceptMapStore::default(),
+            stamp: Uuid::now_v7(),
         }
     }
 
     /// The layer these three stores form.
     #[must_use]
-    pub const fn of(
+    pub fn of(
         registry: Registry,
         value_sets: ValueSetStore,
         concept_maps: ConceptMapStore,
@@ -48,7 +52,16 @@ impl Layer {
             registry,
             value_sets,
             concept_maps,
+            stamp: Uuid::now_v7(),
         }
+    }
+
+    /// What tells the content of this layer from that of every other: a new one
+    /// for each layer built and for each resource applied, so an answer that
+    /// carries it is known to be old once the layer is replaced.
+    #[must_use]
+    pub const fn stamp(&self) -> Uuid {
+        self.stamp
     }
 
     /// The registry.
@@ -87,6 +100,7 @@ impl Layer {
     /// Returns [`LayerError`] when a `CodeSystem` cannot be served or a
     /// supplement names no code system.
     pub fn apply(&mut self, resource: &artefact::Loaded) -> Result<(), LayerError> {
+        self.stamp = Uuid::now_v7();
         match resource {
             artefact::Loaded::CodeSystem(model) => {
                 if model.content == ContentMode::Supplement {

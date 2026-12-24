@@ -46,10 +46,18 @@ type Asked = {
 };
 
 /** One line of an answer (`view::operation::Line`). */
-type Line = { kind: 'output' | 'property' | 'designation' | 'concept' | 'issue'; key: string; value: string };
+type Line = {
+    kind: 'output' | 'property' | 'designation' | 'concept' | 'issue';
+    key: string;
+    value: string;
+    marks?: ('inactive' | 'abstract')[];
+};
+
+/** How much of an expansion an answer lists (`view::operation::Extent`). */
+type Extent = { listed: number; total: number | null; unclosed: boolean };
 
 /** What one run answered (`view::operation::Answered`). */
-type Answered = { verdict: string; lines: Line[]; json: string };
+type Answered = { verdict: string; lines: Line[]; extent: Extent | null; json: string };
 
 type Props = { asked: Asked; systems: Part<SystemChoice[]>; request: string | null; result: Part<Answered> | null };
 
@@ -183,6 +191,13 @@ function useLineLabel() {
     };
 }
 
+/** What an expansion's lines leave out: the concepts past the first ones, and the codes the server says are missing. */
+function extentLine(extent: Extent, t: ReturnType<typeof useConsoleMessages>['operations']): string {
+    const { listed, total, unclosed } = extent;
+    const held = total === null ? t.extentUnknown(listed) : listed < total ? t.extent(listed, total) : null;
+    return [held, unclosed ? t.unclosed : null].filter(Boolean).join('. ');
+}
+
 /** The server's answer: the verdict, the request, every line and the JSON. */
 function Result({ request, answered }: Readonly<{ request: string; answered: Answered }>) {
     const t = useConsoleMessages().operations;
@@ -197,13 +212,17 @@ function Result({ request, answered }: Readonly<{ request: string; answered: Ans
             rows={answered.lines.map((line, index) => ({
                 id: `${line.kind}-${line.key}-${index}`,
                 label: label(line),
-                value: line.value || '–',
+                value: [line.value || '–', ...(line.marks ?? []).map((mark) => t.marks[mark])].join(' · '),
             }))}
             request={request}
             copyLabel={t.copyRequest}
             json={answered.json}
             jsonLabel={t.json}
-        />
+        >
+            {answered.extent && extentLine(answered.extent, t) ? (
+                <p className="text-sm text-muted-foreground">{extentLine(answered.extent, t)}</p>
+            ) : null}
+        </RunResult>
     );
 }
 

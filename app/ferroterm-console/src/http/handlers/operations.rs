@@ -166,7 +166,8 @@ pub(crate) async fn translate(
         fhir.published_names(version, CONCEPT_MAP)
     );
     // NOTE: the maps only fill the picker; a root that cannot list them leaves the
-    // reader the server's own choice of map.
+    // reader the server's own choice of map, and the page says so.
+    let unlisted = maps.is_err();
     let maps: Vec<MapChoice> = maps.map_or_else(
         |_unlisted| Vec::new(),
         |named| {
@@ -207,6 +208,7 @@ pub(crate) async fn translate(
             asked => &asked,
             systems => systems,
             maps => maps,
+            unlisted => unlisted,
             request => url,
             result => result,
         },

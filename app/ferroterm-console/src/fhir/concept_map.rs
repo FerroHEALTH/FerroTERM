@@ -11,13 +11,17 @@
 //! are read here, so one screen draws a map from any of the four roots without
 //! claiming one version's element name for another.
 
+use serde::Serialize;
+
 use crate::fhir::facts::Fact;
 use crate::fhir::facts::counted;
 use crate::fhir::facts::fact;
 use crate::fhir::facts::flag;
 use crate::fhir::facts::named;
+use crate::fhir::operation::{Coding, quantity_text};
 use crate::fhir::release::Reads;
 use crate::fhir::searchset::{Found, carries};
+use crate::fhir::translate::NamedValue;
 use crate::said::Msg;
 
 /// The `ConceptMap` a root publishes, as the screen draws it, read from the
@@ -81,6 +85,27 @@ pub(crate) struct MappingRow {
     pub(crate) relationship: Option<String>,
     /// The publisher's comment, when it wrote one.
     pub(crate) comment: Option<String>,
+    /// What the mapping depends on: it holds only when each element named
+    /// has the value beside it
+    /// (<https://hl7.org/fhir/R4B/conceptmap-definitions.html#ConceptMap.group.element.target.dependsOn>).
+    pub(crate) depends_on: Vec<NamedValue>,
+    /// The values the mapping also produces.
+    pub(crate) products: Vec<NamedValue>,
+}
+
+/// What a group does with a source code it does not name
+/// (<https://hl7.org/fhir/R4B/conceptmap-definitions.html#ConceptMap.group.unmapped>).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Unmapped {
+    /// `mode`: the source code itself, one fixed code, or another map's answer.
+    pub(crate) mode: Option<String>,
+    /// The fixed code.
+    pub(crate) code: Option<String>,
+    /// The fixed code's display.
+    pub(crate) display: Option<String>,
+    /// The other map, or the value set the fixed codes come from.
+    pub(crate) canonical: Option<String>,
 }
 
 /// One group of a concept map, as one row of the screen.
@@ -92,6 +117,8 @@ pub(crate) struct GroupRow {
     pub(crate) target: Option<String>,
     /// How many source codes the group maps.
     pub(crate) elements: u32,
+    /// What it does with a source code it does not name.
+    pub(crate) unmapped: Option<Unmapped>,
 }
 
 impl PublishedConceptMap {
@@ -198,23 +225,46 @@ impl PublishedConceptMap {
     }
 }
 
-/// One group's elements as `(code, display, targets)`, each target
-/// `(code, display, relationship, comment)`.
+/// One group's elements as `(code, display, targets)`.
 type Elements = Vec<(Option<String>, Option<String>, Vec<Targeted>)>;
 
-/// One target as `(code, display, relationship, comment)`.
-type Targeted = (
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-);
+/// One target of an element.
+#[derive(Default)]
+struct Targeted {
+    code: Option<String>,
+    display: Option<String>,
+    relationship: Option<String>,
+    comment: Option<String>,
+    depends_on: Vec<NamedValue>,
+    products: Vec<NamedValue>,
+}
+
+/// The rule of an R4 or R4B map: a property and a string value, a code of
+/// `system` when it names one.
+fn coded_rule(
+    property: Option<&String>,
+    (system, value, display): (Option<&String>, Option<&String>, Option<&String>),
+) -> NamedValue {
+    NamedValue {
+        name: property.cloned().unwrap_or_default(),
+        value: value.map(|code| {
+            Coding {
+                system: system.cloned(),
+                code: Some(code.clone()),
+                display: display.cloned(),
+                ..Coding::default()
+            }
+            .rendered()
+        }),
+    }
+}
 
 /// The group row and the mappings of one group over `source` and `target`.
 fn group(
     source: Option<&str>,
     target: Option<&str>,
     elements: &Elements,
+    unmapped: Option<Unmapped>,
 ) -> (GroupRow, Vec<MappingRow>) {
     let source_system = named(source).map(str::to_owned);
     let target_system = named(target).map(str::to_owned);
@@ -234,12 +284,14 @@ fn group(
             rows.push(row);
             continue;
         }
-        for (code, display, relationship, comment) in targets {
+        for target in targets {
             rows.push(MappingRow {
-                target_code: named(code.as_deref()).map(str::to_owned),
-                target_display: named(display.as_deref()).map(str::to_owned),
-                relationship: named(relationship.as_deref()).map(str::to_owned),
-                comment: named(comment.as_deref()).map(str::to_owned),
+                target_code: named(target.code.as_deref()).map(str::to_owned),
+                target_display: named(target.display.as_deref()).map(str::to_owned),
+                relationship: named(target.relationship.as_deref()).map(str::to_owned),
+                comment: named(target.comment.as_deref()).map(str::to_owned),
+                depends_on: target.depends_on.clone(),
+                products: target.products.clone(),
                 ..row.clone()
             });
         }
@@ -254,6 +306,7 @@ fn group(
                 .count(),
         )
         .unwrap_or(u32::MAX),
+        unmapped,
     };
     (row, rows)
 }
@@ -262,11 +315,17 @@ fn group(
 /// reads its source and target scopes, `source[x]` and `target[x]` up to R4B
 /// and `sourceScope[x]` and `targetScope[x]` from R5, and `$relationship`
 /// names a target's `equivalence` up to R4B and its `relationship` from R5.
+/// `$rule` reads what a target depends on or produces, and `$canonical` the
+/// other map or the value set of a group's `unmapped`.
 macro_rules! reads_concept_map {
-    ($module:ident, $scope:expr, $relationship:ident) => {
+    ($module:ident, $scope:expr, $relationship:ident, $rule:expr, $canonical:expr) => {
         impl Reads<PublishedConceptMap> for fhir_types::$module::concept_map::ConceptMap {
             fn read(&self) -> PublishedConceptMap {
-                use fhir_types::$module::concept_map::ConceptMap;
+                use fhir_types::$module::concept_map::{
+                    ConceptMap, ConceptMapGroupElementTargetDependsOn, ConceptMapGroupUnmapped,
+                };
+                let rule: fn(&ConceptMapGroupElementTargetDependsOn) -> NamedValue = $rule;
+                let canonical: fn(&ConceptMapGroupUnmapped) -> Option<String> = $canonical;
                 let scope: fn(&ConceptMap) -> (Option<String>, Option<String>) = $scope;
                 let text = |value: Option<&fhir_types::$module::primitives::String>| {
                     value.and_then(|value| value.value.clone())
@@ -285,16 +344,16 @@ macro_rules! reads_concept_map {
                                 element
                                     .target
                                     .iter()
-                                    .map(|target| {
-                                        (
-                                            target
-                                                .code
-                                                .as_ref()
-                                                .and_then(|code| code.value.clone()),
-                                            text(target.display.as_ref()),
-                                            target.$relationship.value.clone(),
-                                            text(target.comment.as_ref()),
-                                        )
+                                    .map(|target| Targeted {
+                                        code: target
+                                            .code
+                                            .as_ref()
+                                            .and_then(|code| code.value.clone()),
+                                        display: text(target.display.as_ref()),
+                                        relationship: target.$relationship.value.clone(),
+                                        comment: text(target.comment.as_ref()),
+                                        depends_on: target.depends_on.iter().map(rule).collect(),
+                                        products: target.product.iter().map(rule).collect(),
                                     })
                                     .collect(),
                             )
@@ -310,6 +369,12 @@ macro_rules! reads_concept_map {
                             .as_ref()
                             .and_then(|target| target.value.as_deref()),
                         &elements,
+                        declared.unmapped.as_ref().map(|unmapped| Unmapped {
+                            mode: unmapped.mode.value.clone(),
+                            code: unmapped.code.as_ref().and_then(|code| code.value.clone()),
+                            display: text(unmapped.display.as_ref()),
+                            canonical: canonical(unmapped),
+                        }),
                     );
                     groups.push(row);
                     mappings.extend(rows);
@@ -393,10 +458,105 @@ macro_rules! r5_scope {
     };
 }
 
-reads_concept_map!(r4, r4_scope!(r4), equivalence);
-reads_concept_map!(r4b, r4_scope!(r4b), equivalence);
-reads_concept_map!(r5, r5_scope!(r5), relationship);
-reads_concept_map!(r6, r5_scope!(r6), relationship);
+/// The rule of an R4 or R4B map, `property`, `system`, `value` and `display`.
+macro_rules! r4_rule {
+    () => {
+        |rule| {
+            coded_rule(
+                rule.property.value.as_ref(),
+                (
+                    rule.system
+                        .as_ref()
+                        .and_then(|system| system.value.as_ref()),
+                    rule.value.value.as_ref(),
+                    rule.display.as_ref().and_then(|text| text.value.as_ref()),
+                ),
+            )
+        }
+    };
+}
+
+/// The rule of an R5 or R6 map, `attribute` and `value[x]` or the value set
+/// its value is one of.
+macro_rules! r5_rule {
+    ($module:ident) => {
+        |rule| {
+            use fhir_types::$module::concept_map::ConceptMapGroupElementTargetDependsOnValue;
+            NamedValue {
+                name: rule.attribute.value.clone().unwrap_or_default(),
+                value: match &rule.value {
+                    Some(ConceptMapGroupElementTargetDependsOnValue::Code(code)) => {
+                        code.value.clone()
+                    }
+                    Some(ConceptMapGroupElementTargetDependsOnValue::String(text)) => {
+                        text.value.clone()
+                    }
+                    Some(ConceptMapGroupElementTargetDependsOnValue::Boolean(flag)) => {
+                        flag.value.map(|flag| flag.to_string())
+                    }
+                    Some(ConceptMapGroupElementTargetDependsOnValue::Coding(coding)) => Some(
+                        Coding {
+                            system: coding.system.as_ref().and_then(|it| it.value.clone()),
+                            code: coding.code.as_ref().and_then(|it| it.value.clone()),
+                            display: coding.display.as_ref().and_then(|it| it.value.clone()),
+                            ..Coding::default()
+                        }
+                        .rendered(),
+                    ),
+                    Some(ConceptMapGroupElementTargetDependsOnValue::Quantity(quantity)) => {
+                        Some(quantity_text(
+                            quantity.comparator.as_ref().and_then(|it| it.value.clone()),
+                            quantity.value.as_ref().and_then(|it| it.value.clone()),
+                            quantity
+                                .unit
+                                .as_ref()
+                                .and_then(|it| it.value.clone())
+                                .or_else(|| quantity.code.as_ref().and_then(|it| it.value.clone())),
+                        ))
+                    }
+                    None => rule.value_set.as_ref().and_then(|it| it.value.clone()),
+                },
+            }
+        }
+    };
+}
+
+/// The other map of an R4 or R4B group's `unmapped`.
+macro_rules! r4_unmapped {
+    () => {
+        |unmapped| unmapped.url.as_ref().and_then(|url| url.value.clone())
+    };
+}
+
+/// The other map or the value set of an R5 or R6 group's `unmapped`.
+macro_rules! r5_unmapped {
+    () => {
+        |unmapped| {
+            unmapped
+                .other_map
+                .as_ref()
+                .or(unmapped.value_set.as_ref())
+                .and_then(|canonical| canonical.value.clone())
+        }
+    };
+}
+
+reads_concept_map!(r4, r4_scope!(r4), equivalence, r4_rule!(), r4_unmapped!());
+reads_concept_map!(r4b, r4_scope!(r4b), equivalence, r4_rule!(), r4_unmapped!());
+reads_concept_map!(
+    r5,
+    r5_scope!(r5),
+    relationship,
+    r5_rule!(r5),
+    r5_unmapped!()
+);
+reads_concept_map!(
+    r6,
+    r5_scope!(r6),
+    relationship,
+    r5_rule!(r6),
+    r5_unmapped!()
+);
 
 #[cfg(test)]
 mod tests {

@@ -17,9 +17,10 @@
 use ferrobridge_term::concept::{Match, MatchValue};
 use ferrobridge_term::outcome::{BatchOutcome, TranslateOutcome};
 use ferrobridge_term::request::{Request, Translation};
+use serde::Serialize;
 
 use crate::fhir::error::FhirError;
-use crate::fhir::operation::{Coding, coding_of, mismatched, primitive_text};
+use crate::fhir::operation::{Coding, coding_of, mismatched, primitive_text, quantity_of};
 use crate::fhir::version::FhirVersion;
 
 /// The parameters one run of `$translate` sends.
@@ -114,8 +115,8 @@ pub(crate) struct TranslationMatch {
     pub(crate) note: Option<String>,
 }
 
-/// One named value of a `match`: what it is about, and what it says.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+/// One named value of a `match` or of a mapping: what it is about, and what it says.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
 pub(crate) struct NamedValue {
     /// The attribute the value is about.
     pub(crate) name: String,
@@ -217,6 +218,7 @@ fn named_value(value: MatchValue) -> NamedValue {
         value: value.value.as_ref().and_then(|value| {
             coding_of(value)
                 .map(|coding| coding.rendered())
+                .or_else(|| quantity_of(value))
                 .or_else(|| primitive_text(value))
         }),
     }
@@ -496,12 +498,29 @@ mod tests {
     }
 
     #[test]
+    fn a_quantity_reads_as_its_number_and_unit() {
+        let answer = parse_at(
+            FhirVersion::R5,
+            r#"{"parameter":[{"name":"result","valueBoolean":true},{"name":"match","part":[
+                {"name":"product","part":[{"name":"attribute","valueUri":"https://x.example/q"},
+                  {"name":"value","valueQuantity":{"value":3.50,"comparator":"<","unit":"mg"}}]}]}]}"#,
+        )
+        .expect("a valid R5 answer");
+        let matches = answer.matches();
+        let value = matches
+            .first()
+            .and_then(|found| found.products.first())
+            .and_then(|product| product.value.as_deref());
+        assert_eq!(value, Some("<3.50 mg"), "the number as the server wrote it");
+    }
+
+    #[test]
     fn a_value_shape_the_viewer_draws_no_text_for_states_the_absence() {
         let answer = parse_at(
             FhirVersion::R5,
             r#"{"parameter":[{"name":"result","valueBoolean":true},{"name":"match","part":[
                 {"name":"product","part":[{"name":"attribute","valueUri":"https://x.example/q"},
-                  {"name":"value","valueQuantity":{"value":3,"unit":"mg"}}]}]}]}"#,
+                  {"name":"value","valuePeriod":{"start":"2031-01-01"}}]}]}]}"#,
         )
         .expect("a valid R5 answer");
         assert_eq!(

@@ -30,6 +30,7 @@ use fhir_terminology::valueset::model::ValueSetModel;
 use fhir_terminology::versioned::Duplicate;
 
 use crate::artefact::Caches;
+use crate::freshness::Holds;
 use crate::persistence::{ResourceStore, ResourceType, StoreError};
 use crate::state::layer::Layer;
 use crate::state::persisted::{PersistError, Persisted};
@@ -304,6 +305,8 @@ pub struct AppState {
     /// The base URL clients reach this server at, when the deployment named
     /// one; the capability statements state it per version.
     base_url: Option<String>,
+    /// What the answer of an operation says of how long it holds.
+    holds: Holds,
     /// The `Provenance` and `NamingSystem` resources the deployment loaded,
     /// by type and id.
     held: held::HeldResources,
@@ -373,6 +376,12 @@ impl AppState {
             .served
             .get(fhir_version)
             .map_or_else(|| Arc::clone(&persisted.layer), Arc::clone)
+    }
+
+    /// What the answer of an operation says of how long it holds.
+    #[must_use]
+    pub const fn holds(&self) -> &Holds {
+        &self.holds
     }
 
     /// The caches `$cache-control` started.
