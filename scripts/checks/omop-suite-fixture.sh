@@ -124,9 +124,9 @@ jq -r '
 jq -r '
   def prop($c; $k): ([$c.properties[] | select(.key == $k) | .value] | first);
   "vocabulary_id,system",
-  ([.[] | {id: prop(.; "vocabulary-id"), concept: prop(.; "vocabulary-concept-id"),
+  ([.[] | {id: (prop(.; "vocabulary-id") // "OMOP Extension"),
            system: (prop(.; "source-concept-code") | if type == "object" then .system else null end)}
-    | select(.id != null and .concept != null)]
+   ]
     | group_by(.id)[] | "\(.[0].id),\([.[].system | select(. != null)] | first // "")")
 ' <<< "$facts" > "$out/systems.csv"
 

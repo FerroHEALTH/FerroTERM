@@ -441,6 +441,7 @@ fn write_manifest(
     languages: &BTreeSet<String>,
     counts: &Counts,
 ) -> Result<(), artifact::Error> {
+    let (stated, without) = (systems.stated(vocabularies), systems.without(vocabularies));
     artifact::write_manifest(
         out,
         &json!({
@@ -453,8 +454,8 @@ fn write_manifest(
             "text": TEXT_FILE,
             "relations": RELATIONS_FILE,
             "vocabularies": vocabularies,
-            "vocabularySystems": systems.stated(vocabularies),
-            "vocabulariesWithoutSystem": systems.without(vocabularies),
+            "vocabularySystems": stated,
+            "vocabulariesWithoutSystem": without,
             "hierarchical": hierarchical,
             "concepts": counts.concepts,
             "designations": counts.designations,
@@ -490,8 +491,13 @@ pub fn build(
         None => export.release()?.ok_or(Error::NoVersion)?,
     };
     let lookups = lookups(&export)?;
-    systems.check(&lookups.vocabularies)?;
     let read = read_concepts(&export, vocabularies)?;
+    let held: BTreeSet<&str> = read
+        .concepts
+        .values()
+        .map(|c| c.vocabulary.as_str())
+        .collect();
+    systems.check(|id| held.contains(id) || lookups.vocabularies.contains_key(id))?;
     let mut ordinals: BTreeMap<u64, Ordinal> = BTreeMap::new();
     for (i, id) in read.concepts.keys().enumerate() {
         ordinals.insert(*id, artifact::ordinal(i)?);
@@ -522,11 +528,6 @@ pub fn build(
         relationships: relations.edges(),
         words,
     };
-    let held: BTreeSet<&str> = read
-        .concepts
-        .values()
-        .map(|c| c.vocabulary.as_str())
-        .collect();
     write_manifest(
         out,
         &version,

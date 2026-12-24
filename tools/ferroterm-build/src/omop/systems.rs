@@ -121,13 +121,13 @@ impl Systems {
         Ok(Self(systems))
     }
 
-    /// Refuses a vocabulary `known`, the export's own list, does not have.
+    /// Refuses a vocabulary the export does not have, as `known` says.
     ///
     /// # Errors
     ///
     /// Returns [`SystemsError::Unknown`] with the first such vocabulary.
-    pub fn check<T>(&self, known: &BTreeMap<String, T>) -> Result<(), SystemsError> {
-        match self.0.keys().find(|id| !known.contains_key(*id)) {
+    pub fn check(&self, known: impl Fn(&str) -> bool) -> Result<(), SystemsError> {
+        match self.0.keys().find(|id| !known(id)) {
             Some(vocabulary) => Err(SystemsError::Unknown {
                 vocabulary: vocabulary.clone(),
             }),
