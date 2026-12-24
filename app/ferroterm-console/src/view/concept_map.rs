@@ -568,7 +568,6 @@ mod tests {
             .decode(&completed(
                 "ConceptMap",
                 r#"{"id":"m","url":"urn:m","status":"active",
-                  "property":[],
                   "group":[{"source":"urn:a","target":"urn:b",
                     "unmapped":{"mode":"other-map","otherMap":"urn:other"},
                     "element":[{"code":"x","target":[
