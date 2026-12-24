@@ -10,7 +10,7 @@
 //! expansion answers in the order the compose selected: the includes in order,
 //! each include's named concepts as it named them and each filter's concepts in
 //! the provider's concept order, first occurrence winning. A text search over
-//! filters answers with the best match first ([`ranked`]). No version fixes an
+//! filters answers with the best match first (`compose::ranked`). No version fixes an
 //! expansion order, and `ValueSet.compose.include.concept` says an expansion
 //! typically follows the compose, so this is our own design. Includes and
 //! excludes are bitmap algebra; only the page asked for is read from the store.
