@@ -54,7 +54,7 @@ interface then keeps what the sender wrote.
 | `hl7.fhir.uv.v2mappings` | HL7's v2-to-FHIR guide 1.0.0 | the maps from a table to FHIR |
 | `corrections` | FerroTERM and FerroBRIDGE | five entries that correct a published one, each saying which |
 
-HL7's files are there byte for byte. The corrections are few and each has a
+HL7's resources are there byte for byte. The corrections are few and each has a
 report:
 
 - **Short names:** HL7 table 0396 names `LN`, `UCUM` and `SCT`, and no
@@ -67,7 +67,39 @@ report:
 
 ## What is left out
 
-Four maps of the guide list SNOMED CT codes, and FerroTERM distributes no
-SNOMED CT content: tables 0165, 0276, 0443 and 0488. If you hold a SNOMED CT
-licence and need them, load those four files of the guide's package from a
-directory of your own beside this path.
+FerroTERM distributes no SNOMED CT content, so four maps of the guide are
+missing, because they list SNOMED CT codes:
+
+| HL7 table | Holds |
+|---|---|
+| 0165 | administration method |
+| 0276 | appointment reason |
+| 0443 | provider role |
+| 0488 | specimen collection method |
+
+A code of these tables is not translated: `$translate` answers `result`
+`false` and says that it does not know the map. If you hold a SNOMED CT
+licence, take the four files from HL7's own package into a directory beside
+`compose.yaml`:
+
+```sh
+mkdir -p hl7v2-snomed
+curl -fsSL https://packages.fhir.org/hl7.fhir.uv.v2mappings/1.0.0 \
+  | tar -xz -C hl7v2-snomed --strip-components=1 \
+    package/ConceptMap-table-hl70165-to-sct.json \
+    package/ConceptMap-table-hl70276-to-sct.json \
+    package/ConceptMap-table-hl70443-to-v3-participationtype.json \
+    package/ConceptMap-table-hl70488-to-v2-0488.json
+```
+
+Mount the directory read-only and name both paths:
+
+```yaml
+environment:
+  FERROTERM__TERMINOLOGY__CODE_SYSTEMS: /usr/share/ferroterm/hl7v2,/data/hl7v2-snomed
+volumes:
+  - ./hl7v2-snomed:/data/hl7v2-snomed:ro
+```
+
+Take the four files alone. The server refuses to start when two loaded files
+carry the same id, and the rest of the package is in the image already.

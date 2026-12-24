@@ -102,8 +102,15 @@ guide="$work/$GUIDE/package"
 mkdir -p "$dest/$THO" "$dest/$GUIDE" "$dest/corrections"
 find "$dest" -name '*.json' -delete
 
+# manifest FROM TO: the package manifest without its FHIR dependencies. A
+# scanner reads the file as an npm manifest, and an npm package that carries
+# the name of a FHIR package is another party's (GHSA-qg8x-2hq5-hwf3).
+manifest() {
+  jq 'del(.dependencies)' "$1/package.json" >"$2/package.json"
+}
+
 # The guide's maps of a table, but for those that name SNOMED CT.
-cp "$guide/package.json" "$dest/$GUIDE/"
+manifest "$guide" "$dest/$GUIDE"
 left=()
 for map in "$guide"/ConceptMap-table-*.json; do
   if jq -e '[.group[]? | .source, .target] | index("http://snomed.info/sct")' "$map" >/dev/null; then
@@ -114,7 +121,8 @@ for map in "$guide"/ConceptMap-table-*.json; do
 done
 
 # The tables, and every system and value set of HL7 Terminology a map names.
-cp "$tho/package.json" "$tho"/CodeSystem-v2-*.json "$tho"/ValueSet-v2-*.json "$dest/$THO/"
+manifest "$tho" "$dest/$THO"
+cp "$tho"/CodeSystem-v2-*.json "$tho"/ValueSet-v2-*.json "$dest/$THO/"
 while read -r url; do
   kind="${url#http://terminology.hl7.org/}"
   file="$tho/${kind%%/*}-${kind#*/}.json"
@@ -193,6 +201,8 @@ script. The server image carries this directory at
 - Taken, byte for byte: every version 2 table (\`CodeSystem-v2-*\`,
   \`ValueSet-v2-*\`), every other code system and value set a map below names,
   and the \`NamingSystem\` entries.
+- \`package.json\` states no \`dependencies\`, here and below: a scanner reads
+  them as npm packages, and those of the same name are not HL7's.
 - Left out, since FHIR R4 requires a \`type\` they lack (#1705): $(named "${refused[@]}")
 - Left out, since a correction stands in their place: $(named "${replaced[@]}")
 

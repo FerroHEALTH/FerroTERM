@@ -12,6 +12,8 @@ script. The server image carries this directory at
 - Taken, byte for byte: every version 2 table (`CodeSystem-v2-*`,
   `ValueSet-v2-*`), every other code system and value set a map below names,
   and the `NamingSystem` entries.
+- `package.json` states no `dependencies`, here and below: a scanner reads
+  them as npm packages, and those of the same name are not HL7's.
 - Left out, since FHIR R4 requires a `type` they lack (#1705): NamingSystem-MeSH.json
 - Left out, since a correction stands in their place: NamingSystem-v3-loinc.json, NamingSystem-v3-snomed-CT.json, NamingSystem-v3-ucum.json
 
