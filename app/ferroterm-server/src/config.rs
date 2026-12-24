@@ -22,6 +22,7 @@
 //! code_systems = ["/data/codesystems"]
 //! resources = "/data/resources.redb"
 //! default_language = "en"
+//! answer_max_age = "5min"
 //! ecl_scheme_aliases = { LOINC = 30051010000102 }
 //!
 //! [fhir]
@@ -42,6 +43,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use ferrohealth_config::loader::{Loaded, Loader};
+use ferrohealth_config::units::Duration;
 use ferrohealth_server::section::ServerSection;
 use ferrohealth_smart::config::AuthSection;
 use ferrohealth_smart::config::BasicGrants;
@@ -155,6 +157,11 @@ pub struct TerminologySection {
     // NOTE: ECL 2.3 6.1 defines no alias table, and the tx-ecosystem IG tx-source
     // readme names `30051010000102 |LOINC code identifier|`: our own design.
     pub ecl_scheme_aliases: BTreeMap<String, u64>,
+    /// How long a client or a proxy may keep the answer of an operation it
+    /// asked with `GET` before it checks it, so also how long an answer from
+    /// before a reload or a write can live; `"0s"` has it checked before each
+    /// use (`crate::freshness`).
+    pub answer_max_age: Duration,
 }
 
 impl Default for TerminologySection {
@@ -165,6 +172,7 @@ impl Default for TerminologySection {
             resources: None,
             default_language: String::from("en"),
             ecl_scheme_aliases: BTreeMap::from([(String::from("LOINC"), 30_051_010_000_102)]),
+            answer_max_age: Duration::from_mins(5),
         }
     }
 }

@@ -24,6 +24,7 @@ pub mod cli;
 pub mod client_usage;
 pub mod config;
 pub mod elements;
+pub mod freshness;
 pub mod metrics;
 pub mod modifiers;
 pub mod outcome;

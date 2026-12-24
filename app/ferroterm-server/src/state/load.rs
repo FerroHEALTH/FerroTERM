@@ -31,6 +31,7 @@ use fhir_terminology::valueset::store::ValueSetStore;
 
 use crate::artefact::Caches;
 use crate::config::Config;
+use crate::freshness::Holds;
 use crate::persistence::{ResourceStore, ResourceType};
 use crate::state::ids::{
     canonical, check_distinct_ids, registered_id, split_canonical, unique_id_of,
@@ -526,6 +527,7 @@ impl AppState {
             .security_services
             .clone_from(&config.fhir.security_services);
         state.base_url = config.base_url();
+        state.holds = Holds::of(config.terminology.answer_max_age.get());
         state.held = held;
         state.refused = refused;
         state.register_supplements(supplements)?;
@@ -680,11 +682,11 @@ impl AppState {
             let id = unique_id_of(&instances, instance_id(&url, &version));
             instances.insert(id, (url, version));
         }
-        let base = Layer {
+        let base = Layer::of(
             registry,
-            value_sets: ValueSetStore::default(),
-            concept_maps: ConceptMapStore::default(),
-        };
+            ValueSetStore::default(),
+            ConceptMapStore::default(),
+        );
         Self {
             persisted: RwLock::new(Persisted {
                 records: BTreeMap::new(),
@@ -704,6 +706,7 @@ impl AppState {
             software_version: env!("CARGO_PKG_VERSION"),
             security_services: Vec::new(),
             base_url: None,
+            holds: Holds::CHECKED,
             held: BTreeMap::new(),
             refused: Vec::new(),
         }

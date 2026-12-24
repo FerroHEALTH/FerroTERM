@@ -32,6 +32,7 @@ mod elements;
 mod exit;
 mod expand_echo;
 mod fixture;
+mod freshness;
 mod health;
 mod healthcheck;
 mod history;

@@ -43,7 +43,9 @@ macro_rules! operations {
             use fhir_types::$fhir::operations::value_set_validate_code::{
                 VALUE_SET_VALIDATE_CODE, ValueSetValidateCodeRequest,
             };
-            use fhir_types::$fhir::parameters::{Parameters, ParametersParameter};
+            use fhir_types::$fhir::parameters::{
+                Parameters, ParametersParameter, ParametersParameterValue,
+            };
             use fhir_types::$fhir::resource::Resource;
             use fhir_types::codec::Json;
             use http::{HeaderMap, StatusCode};
@@ -53,7 +55,10 @@ macro_rules! operations {
             use crate::outcome::{Failure, Origin};
             use crate::scope::{Scope, scope_of};
             use crate::state::AppState;
-            use crate::wire::{Wire, without_format};
+            use crate::wire::{FORMAT, Wire, without};
+
+            /// The FHIR version this module answers in.
+            const FHIR: &str = crate::served::$fhir::FHIR_VERSION;
 
             /// What one operation produced: this version's `Parameters`, or the
             /// `ValueSet` an expansion answers with.
@@ -73,7 +78,12 @@ macro_rules! operations {
                 pub(super) fn respond(&self, wire: Wire) -> Response {
                     match self {
                         Self::Parameters(parameters) => {
-                            parameters::respond_resource(parameters.as_ref(), wire)
+                            parameters::respond_resource(parameters.as_ref(), wire).map(|mut response| {
+                                if says_no(parameters) {
+                                    response.extensions_mut().insert(crate::freshness::SaysNo);
+                                }
+                                response
+                            })
                         }
                         Self::ValueSet(value_set) => {
                             parameters::respond_resource(value_set.as_ref(), wire)
@@ -89,6 +99,18 @@ macro_rules! operations {
                         Self::ValueSet(value_set) => Resource::ValueSet(value_set),
                     }
                 }
+            }
+
+            /// Whether an operation answered `false`: `$translate` with no match and
+            /// `$validate-code` of a code that is not valid.
+            fn says_no(parameters: &Parameters) -> bool {
+                parameters.parameter.iter().any(|one| {
+                    one.name.value.as_deref() == Some("result")
+                        && matches!(
+                            &one.value,
+                            Some(ParametersParameterValue::Boolean(result)) if result.value == Some(false)
+                        )
+                })
             }
 
             /// What one operation produced, or the failure it answered with.
@@ -207,14 +229,10 @@ macro_rules! operations {
                 headers: &HeaderMap,
                 query: &[(String, String)],
             ) -> Result<(Scope, Parameters), Failure> {
-                let own: Vec<(String, String)> = query
-                    .iter()
-                    .filter(|(name, _)| name != crate::scope::UUID)
-                    .cloned()
-                    .collect();
+                let own = without(query, crate::scope::UUID);
                 let mut parameters = parameters::parameters_from_query(operation, &own)?;
                 parameters::apply_accept_language(operation, headers, &mut parameters);
-                Ok((scope_of(state, crate::served::$fhir::FHIR_VERSION, headers, Vec::new())?, parameters))
+                Ok((scope_of(state, FHIR, headers, Vec::new())?, parameters))
             }
 
             /// A `POST` invocation: the body's `Parameters` less its `tx-resource`s, in
@@ -261,7 +279,7 @@ macro_rules! operations {
                 parameters::refuse_undeclared(operation, also, &parameters)?;
                 parameters::apply_accept_language(operation, headers, &mut parameters);
                 Ok((
-                    scope_of(state, crate::served::$fhir::FHIR_VERSION, headers, resources)?,
+                    scope_of(state, FHIR, headers, resources)?,
                     parameters,
                     origin,
                 ))
@@ -721,7 +739,7 @@ macro_rules! operations {
                     Some(sent) => {
                         let (mut own, resources) = split_resources(sent)?;
                         parameters::apply_accept_language(operation, headers, &mut own);
-                        (scope_of(state, crate::served::$fhir::FHIR_VERSION, headers, resources)?, own)
+                        (scope_of(state, FHIR, headers, resources)?, own)
                     }
                     None => {
                         if which == Which::Translate {
