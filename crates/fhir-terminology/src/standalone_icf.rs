@@ -359,10 +359,6 @@ impl CodeSystemProvider for StandaloneIcf {
         self.inner.all()
     }
 
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
-        self.inner.search(text, language)
-    }
-
     fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
         self.inner.text_match(text, language)
     }

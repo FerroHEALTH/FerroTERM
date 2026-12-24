@@ -561,8 +561,8 @@ impl CodeSystemProvider for Supplemented {
     // NOTE: a text filter searches the designations of the supplements in use, in
     // the language searched (terminology ecosystem IG test cases 1.11.0,
     // `search-all-supplement-fr-yes`).
-    // A concept only a supplement names has no rank, so it follows the ranked ones.
     fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
+        // A concept only a supplement names has no rank, so it follows the ranked ones.
         let mut matched = self.inner.text_match(text, language)?;
         let words = designation_index::tokenize::prefixes(text);
         let searched = language.or_else(|| self.inner.language());
@@ -576,10 +576,6 @@ impl CodeSystemProvider for Supplemented {
             }
         }
         Ok(matched)
-    }
-
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
-        Ok(self.text_match(text, language)?.concepts)
     }
 
     fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {

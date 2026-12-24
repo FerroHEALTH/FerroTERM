@@ -17,6 +17,7 @@ use concept_graph::subsumption::Outcome;
 use super::interned::Interned;
 use crate::provider::declaration::Declaration;
 use crate::provider::filter::Filter;
+use crate::provider::matched::TextMatch;
 use crate::provider::{
     CodeSystemProvider, Concept, ConceptSet, Designation, Identity, Located, Property, Status,
     error::ProviderError,
@@ -263,7 +264,7 @@ impl<G: Grammar> CodeSystemProvider for GrammarProvider<G> {
         Err(ProviderError::NotEnumerable)
     }
 
-    fn search(&self, _text: &str, _language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+    fn text_match(&self, _text: &str, _language: Option<&str>) -> Result<TextMatch, ProviderError> {
         Err(ProviderError::NotEnumerable)
     }
 

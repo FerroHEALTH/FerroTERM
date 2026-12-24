@@ -481,17 +481,17 @@ pub trait CodeSystemProvider: fmt::Debug + Send + Sync {
     /// # Errors
     ///
     /// Returns [`ProviderError::Storage`] when the substrate fails.
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError>;
+    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
+        Ok(self.text_match(text, language)?.concepts)
+    }
 
-    /// The concepts [`Self::search`] finds, with what ranks them; unranked for
-    /// a system that has nothing to rank by.
+    /// The concepts [`Self::search`] answers with, and what ranks them:
+    /// [`TextMatch::unranked`] for a system that has nothing to rank by.
     ///
     /// # Errors
     ///
     /// Returns [`ProviderError::Storage`] when the substrate fails.
-    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError> {
-        Ok(TextMatch::unranked(self.search(text, language)?))
-    }
+    fn text_match(&self, text: &str, language: Option<&str>) -> Result<TextMatch, ProviderError>;
 
     /// The best `wanted` concepts of `within` that `matched` ranks, the best
     /// first; fewer when it ranks fewer. `matched` is an answer of

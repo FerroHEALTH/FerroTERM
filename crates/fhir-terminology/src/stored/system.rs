@@ -607,10 +607,6 @@ impl<S: StoredSystem> CodeSystemProvider for StoredProvider<S> {
         })
     }
 
-    fn search(&self, text: &str, language: Option<&str>) -> Result<ConceptSet, ProviderError> {
-        Ok(self.text_match(text, language)?.concepts)
-    }
-
     fn best(&self, matched: &TextMatch, within: &ConceptSet, wanted: usize) -> Vec<(Rank, u32)> {
         let Evidence::Designations {
             designations,
