@@ -83,9 +83,8 @@ code system with no whole-system value set to expand.
 
 ## The published figures
 
-The README table, the figure tiles on the landing page, and the tables on the
-site's [benchmarks page](https://ferroterm.eu/benchmarks.html) are rendered
-from one committed record set, a directory under `bench/records/` named by the
+The README table, the table on the home page, and the tables on the site's
+[benchmarks page](https://ferroterm.eu/benchmarks.html) are rendered from one committed record set, a directory under `bench/records/` named by the
 date and the machine, by `scripts/checks/bench-table.sh render <target>`; CI
 runs `check` and fails when any of the three and the records disagree. Every
 record in a set comes from the same machine, FerroTERM version, and FHIR

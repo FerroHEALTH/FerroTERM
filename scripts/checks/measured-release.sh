@@ -7,7 +7,7 @@
 #   scripts/checks/measured-release.sh              check the two pages
 #   scripts/checks/measured-release.sh --self-test  prove each refusal
 #
-# website/landing/comparison.html and website/book/src/evaluate/comparison.md
+# website/site/pages/comparison.js and website/book/src/evaluate/comparison.md
 # are written by hand, so a release bump could put a new number above old
 # measurements. Each page has to hold the sentence "Measured with FerroTERM
 # <version> on <day>" with the `ferroterm_version` and the day of `taken_at` of
@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-readonly PAGES=(website/landing/comparison.html website/book/src/evaluate/comparison.md)
+readonly PAGES=(website/site/pages/comparison.js website/book/src/evaluate/comparison.md)
 
 # check ROOT: every page of the tree at ROOT against its newest record set.
 check() {

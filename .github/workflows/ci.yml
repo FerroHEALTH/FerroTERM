@@ -399,7 +399,7 @@ jobs:
 
       # ---- code-systems ------------------------------------------------
       # code-systems — the served code systems are listed once: the book's table
-      # is the source, and the README and the landing page must name every row.
+      # is the source, and the README and the home page must name every row.
       - name: code-systems
         if: ${{ !cancelled() }}
         run: bash scripts/checks/code-systems.sh

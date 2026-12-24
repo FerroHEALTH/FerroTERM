@@ -337,7 +337,8 @@ tx.fhir.org) are behavioural oracles for spec-silent edge cases only.
 - `docs/release.md`: the release checklist (the cut, in order).
 - @docs/VERSIONS.md: the pinned version matrix.
 - `website/book`: the mdBook documentation site (`website/book/src`).
-- `website/landing`: the landing page.
+- `website/site`: the pages of ferroterm.eu, drawn with `@ferrohealth/site`
+  (FerroUI); `scripts/site/assemble.sh` builds them with the book.
 - The FHIR terminology module (per version) and the ECL specification are the
   spec oracles; the FHIR model itself is the `fhir-types` crate from
   crates.io.

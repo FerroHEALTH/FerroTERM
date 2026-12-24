@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: BUSL-1.1
 #
 # The published site names only released versions (no specification governs
-# this: our own design). The release PR moves every version in the book and
-# the landing page to the coming release before its tag exists, so a site
-# deployed from main between that merge and the published release would send
+# this: our own design). The release PR moves every version in the book to
+# the coming release before its tag exists, so a site deployed
+# from main between that merge and the published release would send
 # a reader to an image, a tarball and a compose file that are not there.
 #
 #   site-released.sh
-#       Exit 0 when every FerroTERM version the book or the landing page names
+#       Exit 0 when every FerroTERM version the book or the site's pages name
 #       is a published GitHub release that carries its compose.yaml. Exit 1
 #       naming each version that is not. The versions read are the workspace
 #       version wherever the site names it, and every version an image tag, a
@@ -53,12 +53,10 @@ named_versions() {
     exit 1
   }
   [[ -d "$root/website/book/src" ]] && dirs+=("$root/website/book/src")
-  [[ -d "$root/website/landing" ]] && dirs+=("$root/website/landing")
+  [[ -d "$root/website/site" ]] && dirs+=("$root/website/site")
   [[ "${#dirs[@]}" -gt 0 ]] || return 0
   {
-    # The landing page's badge names the workspace version through the
-    # {{version:ferroterm}} marker the assembly renders.
-    if grep -rqF -e "$current" -e '{{version:ferroterm}}' "${dirs[@]}"; then
+    if grep -rqF -e "$current" "${dirs[@]}"; then
       printf '%s\n' "$current"
     fi
     grep -rhoE -- '(ferroterm(-console|-sync)?:|ferroterm(-console)?-v|release download v)[0-9]+\.[0-9]+\.[0-9]+' "${dirs[@]}" |
@@ -107,7 +105,7 @@ self_test() {
   scratch="$(mktemp -d)"
   trap 'rm -rf "$scratch"' RETURN
   export GITHUB_REPOSITORY=o/r
-  mkdir -p "$scratch/website/book/src" "$scratch/website/landing"
+  mkdir -p "$scratch/website/book/src" "$scratch/website/site/pages"
   printf '[workspace.package]\nversion = "1.2.0"\n' >"$scratch/Cargo.toml"
   # The stub answers `gh release view` from STUB_RELEASES, a JSON object keyed
   # by tag; a missing key is a release that does not exist.
@@ -134,7 +132,7 @@ self_test() {
   }
   local good='{"isDraft":false,"assets":[{"name":"compose.yaml"}]}'
   echo "Run docker run ghcr.io/ferrohealth/ferroterm:1.2.0." >"$scratch/website/book/src/install.md"
-  echo '<p>v1.2.0 released.</p>' >"$scratch/website/landing/index.html"
+  echo '<p>v1.2.0 released.</p>' >"$scratch/website/site/pages/index.js"
   STUB_RELEASES="{\"v1.2.0\":$good}"
   expect "a released version passes" 0 "every version the site names (1)"
   STUB_RELEASES='{}'
@@ -149,7 +147,7 @@ self_test() {
   STUB_RELEASES="{\"v1.2.0\":$good,\"v1.1.0\":$good}"
   expect "every named release published passes" 0 "every version the site names (2)"
   : >"$scratch/website/book/src/install.md"
-  : >"$scratch/website/landing/index.html"
+  : >"$scratch/website/site/pages/index.js"
   STUB_RELEASES='{}'
   expect "a site that names no version passes" 0 "every version the site names (0)"
   unset -f gh

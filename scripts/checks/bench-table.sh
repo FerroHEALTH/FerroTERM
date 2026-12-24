@@ -7,12 +7,12 @@
 #   scripts/checks/bench-table.sh render <target> [DIR]  # print one target's rendering
 #   scripts/checks/bench-table.sh check [DIR]            # fail when any target's file differs from its rendering
 #
-# The targets and the files that carry them between `<!-- <marker>:begin -->`
-# and `<!-- <marker>:end -->`:
-#   readme      README.md                                  (marker bench-table)
-#   book        website/book/src/evaluate/benchmarks.md   (marker bench-table)
-#   figures     website/landing/index.html        (marker bench-figures)
-#   benchmarks  website/landing/benchmarks.html   (marker bench-table)
+# The targets and their files. The first two carry the rendering between
+# `<!-- bench-table:begin -->` and `<!-- bench-table:end -->`; the third is the
+# rendering, whole, and the website's pages draw every figure from it:
+#   readme      README.md
+#   book        website/book/src/evaluate/benchmarks.md
+#   site        website/site/measured.json
 #
 # A record set is one directory under bench/records, named by the date and the
 # machine (bench/records/2026-09-04-apple-m2), holding the records one
@@ -29,16 +29,8 @@ target_file() {
   case "$target" in
     readme) echo README.md ;;
     book) echo website/book/src/evaluate/benchmarks.md ;;
-    figures) echo website/landing/index.html ;;
-    benchmarks) echo website/landing/benchmarks.html ;;
+    site) echo website/site/measured.json ;;
     *) echo "bench-table: unknown target $target" >&2; return 2 ;;
-  esac
-}
-
-target_marker() {
-  case "$1" in
-    figures) echo bench-figures ;;
-    *) echo bench-table ;;
   esac
 }
 
@@ -65,11 +57,14 @@ render() {
 }
 
 check_one() {
-  local target="$1" dir="$2" file marker rendered current
+  local target="$1" dir="$2" file rendered current
   file="$(target_file "$target")"
-  marker="$(target_marker "$target")"
   rendered="$(render "$target" "$dir")" || { echo "bench-table: rendering $target failed" >&2; return 1; }
-  current="$(awk -v m="$marker" '$0 ~ "<!-- " m ":begin -->" {p=1; next} $0 ~ "<!-- " m ":end -->" {p=0} p' "$file")"
+  if [[ "$target" == site ]]; then
+    current="$(cat "$file")"
+  else
+    current="$(awk '/<!-- bench-table:begin -->/ {p=1; next} /<!-- bench-table:end -->/ {p=0} p' "$file")"
+  fi
   if [[ "$rendered" != "$current" ]]; then
     echo "bench-table: $file differs from the records; run: scripts/checks/bench-table.sh render $target" >&2
     diff <(printf '%s\n' "$current") <(printf '%s\n' "$rendered") >&2 || true
@@ -79,15 +74,15 @@ check_one() {
 
 check() {
   local dir="${1:-$(newest_set)}" status=0 target
-  for target in readme book figures benchmarks; do
+  for target in readme book site; do
     check_one "$target" "$dir" || status=1
   done
-  [[ "$status" -eq 0 ]] && echo "bench-table: OK (the README, the book, the landing page, and the benchmarks page match the records)."
+  [[ "$status" -eq 0 ]] && echo "bench-table: OK (the README, the book, and the website's figures match the records)."
   return "$status"
 }
 
 case "${1:-}" in
   render) render "${2:?target}" "${3:-}" ;;
   check) check "${2:-}" ;;
-  *) echo "usage: $0 render <readme|book|figures|benchmarks> [DIR] | check [DIR]" >&2; exit 2 ;;
+  *) echo "usage: $0 render <readme|book|site> [DIR] | check [DIR]" >&2; exit 2 ;;
 esac

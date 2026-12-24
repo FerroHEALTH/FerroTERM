@@ -1,0 +1,19 @@
+/* SPDX-FileCopyrightText: Cadasto B.V. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* Only what this site draws beyond @ferrohealth/site. */
+.whole { white-space: nowrap; }
+.wide td { white-space: nowrap; }
+.stands { margin-top: 24px; }
+.stands p { padding-block: 14px; border-top: 1px solid var(--line); }
+
+/* The comparison: tables with a source under each cell, and lists of prose. */
+.scroll > .compare { min-width: 880px; table-layout: fixed; }
+.compare thead td { width: 16%; }
+.compare th, .compare td { vertical-align: top; }
+.compare td code { white-space: normal; overflow-wrap: anywhere; }
+.src { display: block; margin-top: 8px; font-size: 15px; color: var(--soft); }
+.points { max-width: 760px; }
+.points li { padding-block: 12px; }
+.points li + li { border-top: 1px solid var(--line); }
+.text + .points { margin-top: 12px; }
+.scroll + .text, .scroll + .note { margin-top: 16px; }

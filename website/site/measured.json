@@ -1,0 +1,311 @@
+{
+  "conditions": "Warm p50 over 200 HTTP round trips on one machine (Apple M2, 17.18 GB, macos/aarch64), FerroTERM 0.1.4 serving FHIR R4B, taken 2026-09-22.",
+  "warm_requests": 200,
+  "machine": {
+    "cpu": "Apple M2",
+    "memory": "17 GB",
+    "container": false
+  },
+  "version": "0.1.4",
+  "fhir": "R4B",
+  "taken": "2026-09-22",
+  "systems": [
+    {
+      "name": "ICD-10-CM",
+      "record": "bench/records/2026-09-23-apple-m2/icd-10-cm-2026-09-22T23-23-19-858381Z.json",
+      "release": "2026",
+      "concepts": "98,827",
+      "build": "1.51 s",
+      "build_memory": "359 MB",
+      "disk": "44 MB",
+      "ready": "206.51 ms",
+      "memory_open": "91 MB",
+      "memory_warm": "91 MB",
+      "latency": {
+        "lookup": {
+          "cold": "1.16 ms",
+          "p50": "105 µs",
+          "p95": "146 µs",
+          "p99": "160 µs"
+        },
+        "validate-code": {
+          "cold": "121 µs",
+          "p50": "60 µs",
+          "p95": "92 µs",
+          "p99": "129 µs"
+        },
+        "subsumes": {
+          "cold": "70 µs",
+          "p50": "58 µs",
+          "p95": "70 µs",
+          "p99": "93 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "ICD-10-NL",
+      "record": "bench/records/2026-09-23-apple-m2/icd-10-nl-2026-09-22T23-23-22-144431Z.json",
+      "release": "2021",
+      "concepts": "42,769",
+      "build": "880.52 ms",
+      "build_memory": "221 MB",
+      "disk": "21 MB",
+      "ready": "103.55 ms",
+      "memory_open": "66 MB",
+      "memory_warm": "66 MB",
+      "latency": {
+        "lookup": {
+          "cold": "801 µs",
+          "p50": "96 µs",
+          "p95": "149 µs",
+          "p99": "172 µs"
+        },
+        "validate-code": {
+          "cold": "118 µs",
+          "p50": "60 µs",
+          "p95": "92 µs",
+          "p99": "97 µs"
+        },
+        "subsumes": {
+          "cold": "81 µs",
+          "p50": "64 µs",
+          "p95": "75 µs",
+          "p99": "79 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "ICD-11 MMS",
+      "record": "bench/records/2026-09-23-apple-m2/icd-11-mms-2026-09-22T23-23-27-084934Z.json",
+      "release": "2026-01",
+      "concepts": "37,211",
+      "build": null,
+      "build_memory": null,
+      "disk": "44 MB",
+      "ready": "206.06 ms",
+      "memory_open": "99 MB",
+      "memory_warm": "99 MB",
+      "latency": {
+        "lookup": {
+          "cold": "1.01 ms",
+          "p50": "138 µs",
+          "p95": "182 µs",
+          "p99": "222 µs"
+        },
+        "validate-code": {
+          "cold": "80 µs",
+          "p50": "59 µs",
+          "p95": "76 µs",
+          "p99": "96 µs"
+        },
+        "expand-small": {
+          "cold": "926 µs",
+          "p50": "129 µs",
+          "p95": "149 µs",
+          "p99": "166 µs"
+        },
+        "expand-large": {
+          "cold": "122 µs",
+          "p50": "116 µs",
+          "p95": "149 µs",
+          "p99": "204 µs"
+        },
+        "search": {
+          "cold": "164 µs",
+          "p50": "139 µs",
+          "p95": "157 µs",
+          "p99": "166 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "LOINC",
+      "record": "bench/records/2026-09-23-apple-m2/loinc-2026-09-22T23-23-17-47383Z.json",
+      "release": "2.83",
+      "concepts": "257,266",
+      "build": "8.15 s",
+      "build_memory": "2.54 GB",
+      "disk": "310 MB",
+      "ready": "310.16 ms",
+      "memory_open": "438 MB",
+      "memory_warm": "440 MB",
+      "latency": {
+        "lookup": {
+          "cold": "1.35 ms",
+          "p50": "136 µs",
+          "p95": "174 µs",
+          "p99": "190 µs"
+        },
+        "validate-code": {
+          "cold": "94 µs",
+          "p50": "56 µs",
+          "p95": "70 µs",
+          "p99": "77 µs"
+        },
+        "expand-small": {
+          "cold": "2.79 ms",
+          "p50": "126 µs",
+          "p95": "145 µs",
+          "p99": "160 µs"
+        },
+        "expand-large": {
+          "cold": "10 ms",
+          "p50": "7.23 ms",
+          "p95": "7.9 ms",
+          "p99": "8.77 ms"
+        },
+        "search": {
+          "cold": "3.61 ms",
+          "p50": "283 µs",
+          "p95": "310 µs",
+          "p99": "339 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "RxNorm (prescribable subset)",
+      "record": "bench/records/2026-09-23-apple-m2/rxnorm-prescribable-subset-2026-09-22T23-23-24-615167Z.json",
+      "release": "09082026",
+      "concepts": "81,468",
+      "build": "4.58 s",
+      "build_memory": "667 MB",
+      "disk": "77 MB",
+      "ready": "205.2 ms",
+      "memory_open": "132 MB",
+      "memory_warm": "133 MB",
+      "latency": {
+        "lookup": {
+          "cold": "1.81 ms",
+          "p50": "388 µs",
+          "p95": "505 µs",
+          "p99": "545 µs"
+        },
+        "validate-code": {
+          "cold": "146 µs",
+          "p50": "114 µs",
+          "p95": "134 µs",
+          "p99": "182 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "SNOMED CT (International edition)",
+      "record": "bench/records/2026-09-23-apple-m2/snomed-ct-international-edition-2026-09-22T23-23-13-36281Z.json",
+      "release": "20260901",
+      "concepts": "535,502",
+      "build": "14.12 s",
+      "build_memory": "3.06 GB",
+      "disk": "559 MB",
+      "ready": "512.21 ms",
+      "memory_open": "941 MB",
+      "memory_warm": "943 MB",
+      "latency": {
+        "lookup": {
+          "cold": "2.28 ms",
+          "p50": "217 µs",
+          "p95": "301 µs",
+          "p99": "349 µs"
+        },
+        "validate-code": {
+          "cold": "93 µs",
+          "p50": "66 µs",
+          "p95": "77 µs",
+          "p99": "86 µs"
+        },
+        "subsumes": {
+          "cold": "581 µs",
+          "p50": "59 µs",
+          "p95": "76 µs",
+          "p99": "88 µs"
+        },
+        "expand-small": {
+          "cold": "889 µs",
+          "p50": "215 µs",
+          "p95": "239 µs",
+          "p99": "273 µs"
+        },
+        "expand-large": {
+          "cold": "2.16 ms",
+          "p50": "1.7 ms",
+          "p95": "1.84 ms",
+          "p99": "1.92 ms"
+        },
+        "search": {
+          "cold": "1.33 ms",
+          "p50": "353 µs",
+          "p95": "422 µs",
+          "p99": "488 µs"
+        },
+        "translate": {
+          "cold": "768 µs",
+          "p50": "210 µs",
+          "p95": "255 µs",
+          "p99": "276 µs"
+        }
+      },
+      "comparison": null
+    },
+    {
+      "name": "SNOMED CT (Netherlands edition)",
+      "record": "bench/records/2026-09-23-apple-m2/snomed-ct-netherlands-edition-2026-09-22T23-23-10-140124Z.json",
+      "release": "20260630",
+      "concepts": "548,949",
+      "build": "17.66 s",
+      "build_memory": "3.88 GB",
+      "disk": "864 MB",
+      "ready": "618.67 ms",
+      "memory_open": "1.14 GB",
+      "memory_warm": "1.14 GB",
+      "latency": {
+        "lookup": {
+          "cold": "2.05 ms",
+          "p50": "222 µs",
+          "p95": "263 µs",
+          "p99": "277 µs"
+        },
+        "validate-code": {
+          "cold": "176 µs",
+          "p50": "66 µs",
+          "p95": "84 µs",
+          "p99": "127 µs"
+        },
+        "subsumes": {
+          "cold": "630 µs",
+          "p50": "59 µs",
+          "p95": "74 µs",
+          "p99": "83 µs"
+        },
+        "expand-small": {
+          "cold": "1.31 ms",
+          "p50": "285 µs",
+          "p95": "323 µs",
+          "p99": "343 µs"
+        },
+        "expand-large": {
+          "cold": "3.02 ms",
+          "p50": "2.28 ms",
+          "p95": "2.51 ms",
+          "p99": "2.55 ms"
+        },
+        "search": {
+          "cold": "1.72 ms",
+          "p50": "817 µs",
+          "p95": "898 µs",
+          "p99": "1.02 ms"
+        },
+        "translate": {
+          "cold": "1.08 ms",
+          "p50": "223 µs",
+          "p95": "260 µs",
+          "p99": "285 µs"
+        }
+      },
+      "comparison": null
+    }
+  ]
+}

@@ -28,7 +28,7 @@ base="$(basename "$file")"
 
 watched=0
 case "$rel" in
-docs/VERSIONS.md | LICENSE | NOTICE | Cargo.toml | rust-toolchain.toml | CITATION.cff | compose.yaml | README.md | website/landing/index.html | scripts/vendor/*.sh) watched=1 ;;
+docs/VERSIONS.md | LICENSE | NOTICE | Cargo.toml | rust-toolchain.toml | CITATION.cff | compose.yaml | README.md | website/site/pages/index.js | scripts/vendor/*.sh) watched=1 ;;
 .agents/*) ;;
 *)
   case "$base" in

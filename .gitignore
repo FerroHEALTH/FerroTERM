@@ -61,3 +61,7 @@ der2_*
 
 # The quickstart's secret files (compose.yaml), made on the machine that runs it.
 /secrets/
+
+# The website: the installed package, and the badges the assembly writes for its pages.
+/website/node_modules/
+/website/site/generated/

@@ -49,6 +49,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/docs-toolchain
+      # The site's package, @ferrohealth/site: one file of a FerroUI release,
+      # held by the checksum in website/package-lock.json.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/ferroterm-console/.node-version
+          package-manager-cache: false
+      - name: Install the site's package
+        run: npm ci --prefix website --ignore-scripts --no-audit --no-fund
       - name: The released-version check proves itself on a synthetic site
         run: bash scripts/checks/site-released.sh --self-test
       # Only a deploy needs the versions released: a pull request, the release
@@ -58,15 +66,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/checks/site-released.sh
-      - name: Assemble the site (landing at /, the book under /docs/)
-        run: |
-          set -euo pipefail
-          scripts/site/assemble.sh _site
-          # The conformance badges, from the committed pass lists.
-          scripts/checks/conformance-badges.sh _site/conformance
+      # assemble.sh ends with the package's own check: no script, no inline
+      # style and nothing from another host on the site's pages, and every
+      # address of website/site/addresses.txt answers.
+      - name: Assemble the site (its pages at /, the book under /docs/)
+        env:
+          # Reads this repository's published releases for the home page.
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/site/assemble.sh _site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
+          # .well-known/security.txt (RFC 9116) starts with a dot.
+          include-hidden-files: true
 
   # Publish the artifact to GitHub Pages. Skipped on pull requests: a PR builds
   # and verifies the book but never deploys it.

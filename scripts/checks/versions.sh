@@ -109,8 +109,8 @@ drop_rendered_benchmarks() {
     line="${hit#*:}"
     line="${line%%:*}"
     if awk -v n="$line" '
-      /<!-- bench-(table|figures):begin -->/ { start = NR }
-      /<!-- bench-(table|figures):end -->/ { if (start && n > start && n < NR) { found = 1 } ; start = 0 }
+      /<!-- bench-table:begin -->/ { start = NR }
+      /<!-- bench-table:end -->/ { if (start && n > start && n < NR) { found = 1 } ; start = 0 }
       END { exit found ? 0 : 1 }
     ' "$file"; then
       continue
@@ -120,7 +120,7 @@ drop_rendered_benchmarks() {
 }
 
 # --- No stale product version anywhere the release is named -------------------
-# Every file that names the release (the README, the landing page, the book,
+# Every file that names the release (the README, the site, the book,
 # the compose file, the citation file, the version matrix) must name the
 # current one. A version below the workspace version is stale; a higher one is
 # the roadmap and is allowed. The changelog and the lock file keep history.
@@ -137,7 +137,7 @@ if [[ -f Cargo.toml ]]; then
         bad "stale version $found (current is $current) at ${hit%:*}"
         stale=1
       fi
-    done < <(git grep -n -o -E '(^|[^0-9.])0\.0\.[0-9]+([^0-9.]|$)' -- README.md CITATION.cff compose.yaml compose.sync.yaml docs website/landing website/book/src \
+    done < <(git grep -n -o -E '(^|[^0-9.])0\.0\.[0-9]+([^0-9.]|$)' -- README.md CITATION.cff compose.yaml compose.sync.yaml docs website/site website/book/src \
       | sed -E 's/^([^:]+:[0-9]+):.*[^0-9.]?(0\.0\.[0-9]+).*$/\1:\2/' \
       | drop_rendered_benchmarks || true)
     [[ "$stale" -eq 0 ]] && note "OK: every release mention is $current or a later milestone"
@@ -148,19 +148,19 @@ else
   note "no Cargo.toml yet — skipped"
 fi
 
-# --- The landing page's hero badge is rendered from Cargo.toml ---------------
-# The pill at the top of the landing page is the one place the page names its
-# release. scripts/site/assemble.sh renders it from the workspace version, so
-# the page carries the {{version:ferroterm}} marker and types no release.
-echo "== landing hero badge (website/landing/index.html, rendered from Cargo.toml)"
-if [[ -f website/landing/index.html ]]; then
-  typed="$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+ released' website/landing/index.html || true)"
+# --- The home page types no release ------------------------------------------
+# The home page names the latest published release and its day. It reads both
+# from website/site/figures.json, which scripts/site/assemble.sh reads again
+# from the published releases, so a typed release would go stale at the next cut.
+echo "== the home page's release (website/site/pages/index.js, read from figures.json)"
+if [[ -f website/site/pages/index.js ]]; then
+  typed="$(grep -oE '[Rr]elease v?[0-9]+\.[0-9]+\.[0-9]+' website/site/pages/index.js || true)"
   if [[ -n "$typed" ]]; then
-    bad "website/landing/index.html types a release by hand (${typed//$'\n'/, }); write v{{version:ferroterm}}, which the assembly renders"
-  elif ! grep -qF '{{version:ferroterm}}' website/landing/index.html; then
-    bad "website/landing/index.html carries no {{version:ferroterm}} marker for its hero badge"
+    bad "website/site/pages/index.js types a release by hand (${typed//$'\n'/, }); read it with figures.release('FerroTERM')"
+  elif ! grep -qF "figures.release('FerroTERM')" website/site/pages/index.js; then
+    bad "website/site/pages/index.js does not read its release with figures.release('FerroTERM')"
   else
-    note "OK: the hero badge is rendered from Cargo.toml"
+    note "OK: the home page reads its release from the published ones"
   fi
 fi
 
@@ -179,7 +179,7 @@ if [[ -n "${current:-}" ]]; then
     bad "names release ${hit##*:} where the current one is $current at ${hit%:*}"
     named=1
   done < <(git grep -n -o -E "(ferroterm:|ferroterm-v|release download v)0\.[0-9]+\.[0-9]+" \
-    -- README.md compose.yaml compose.sync.yaml docs website/landing website/book/src \
+    -- README.md compose.yaml compose.sync.yaml docs website/site website/book/src \
     | sed -E "s/^([^:]+:[0-9]+):.*[^0-9.]([0-9]+\.[0-9]+\.[0-9]+)$/\1:\2/" \
     | grep -v ":${current}$" || true)
   [[ "$named" -eq 0 ]] && note "OK: every image tag, download, and attestation names $current"
