@@ -11,11 +11,12 @@ script. The server image carries this directory at
 - License: CC0 1.0 (the package's `license`)
 - Taken, byte for byte: every version 2 table (`CodeSystem-v2-*`,
   `ValueSet-v2-*`), every other code system and value set a map below names,
-  and the `NamingSystem` entries.
+  and the `NamingSystem` entries. Also these systems, which no map names:
+  condition-clinical, v3-ParticipationType, admit-source, discharge-disposition, immunization-origin
 - `package.json` states no `dependencies`, here and below: a scanner reads
   them as npm packages, and those of the same name are not HL7's.
 - Left out, since FHIR R4 requires a `type` they lack (#1705): NamingSystem-MeSH.json
-- Left out, since a correction stands in their place: NamingSystem-v3-loinc.json, NamingSystem-v3-snomed-CT.json, NamingSystem-v3-ucum.json
+- Left out, since a correction stands in their place: NamingSystem-icd10.json, NamingSystem-v3-loinc.json, NamingSystem-v3-snomed-CT.json, NamingSystem-v3-ucum.json
 
 ## hl7.fhir.uv.v2mappings
 
@@ -28,7 +29,8 @@ script. The server image carries this directory at
 ## corrections
 
 - The `NamingSystem` entries are HL7's with one line added, the short name
-  of table 0396: <https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083>
+  of table 0396 (<https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083>) or openEHR's name of the system
+  (<https://github.com/FerroHEALTH/FerroTERM/issues/2050>)
 - The `ConceptMap` files correct the guide's map of table 0202 and are
   FerroBRIDGE's, byte for byte, at commit 824267b4a654c0d76d8d225e3900070b5d7134b0:
   <https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764>
