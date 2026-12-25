@@ -18,6 +18,12 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-25
+
+### Added
+
+- An HL7 version 2 result that is not verified, partial, pending, confirmed or supplemented (table 0085: `R`, `S`, `I`, `V`, `B`) has a FHIR status. HL7's own map gives these codes none, so the image carries a corrected map beside it, `https://ferroterm.eu/fhir/v2mappings/ConceptMap/table-hl70085-result-to-observation-status`. A result nobody verified is `preliminary` and never `final`. The five are FerroTERM's reading and say so; HL7's map stays as HL7 published it (#2059)
+
 ## [0.8.4] - 2026-12-25
 
 **If you load the OMOP vocabularies:** state the FHIR address of each OMOP
@@ -4274,7 +4280,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.5...HEAD
+[0.8.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...v0.8.2
