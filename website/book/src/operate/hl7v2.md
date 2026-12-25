@@ -51,6 +51,27 @@ openEHR's names work the same way: `SNOMED-CT`, `LOINC` and `ICD10`.
 A code HL7 maps to nothing answers `result` `false` and names no code. The
 interface then keeps what the sender wrote.
 
+### A result that is not final yet
+
+HL7's map of table 0085 gives eight result statuses no FHIR status. FerroTERM
+adds a map of its own for five of them, beside HL7's:
+
+| Code | What it says | FHIR status |
+|---|---|---|
+| `R` | entered, not verified | `preliminary` |
+| `S` | partial | `preliminary` |
+| `I` | the specimen is in the laboratory, the result is pending | `registered` |
+| `V` | final, reviewed and confirmed | `final` |
+| `B` | final, with information added | `amended` |
+
+These five are our reading, not HL7's, and each says so in its comment. HL7's own
+rows stand in the map as HL7 wrote them. `N`, `O` and `U` have no status in
+either: the first two are no result, and `U` changes one sent before.
+
+```sh
+curl -s 'http://localhost:8080/r4/ConceptMap/$translate?url=https://ferroterm.eu/fhir/v2mappings/ConceptMap/table-hl70085-result-to-observation-status&system=http://terminology.hl7.org/CodeSystem/v2-0085&code=R'
+```
+
 ## Your laboratory's own test names
 
 An analyser names a test by its maker's own code. Which LOINC code that is,

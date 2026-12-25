@@ -1,0 +1,151 @@
+{
+  "resourceType": "ConceptMap",
+  "id": "table-hl70085-result-to-observation-status",
+  "url": "https://ferroterm.eu/fhir/v2mappings/ConceptMap/table-hl70085-result-to-observation-status",
+  "name": "FerroTERMHl70085ResultToObservationStatus",
+  "title": "FerroTERM correction: HL7 table 0085 to observation-status",
+  "status": "active",
+  "experimental": true,
+  "publisher": "Cadasto B.V. (FerroTERM)",
+  "description": "A correction by FerroTERM, not published by HL7, of http://hl7.org/fhir/uv/v2mappings/ConceptMap/table-hl70085-to-observation-status of hl7.fhir.uv.v2mappings 1.0.0: the rows HL7 gives a target stand as HL7 wrote them, and codes HL7 leaves without one get theirs here, each with its reason as a comment. The report: https://github.com/FerroHEALTH/FerroTERM/issues/2059.",
+  "sourceUri": "http://terminology.hl7.org/ValueSet/v2-0085",
+  "group": [
+    {
+      "source": "http://terminology.hl7.org/CodeSystem/v2-0085",
+      "target": "http://hl7.org/fhir/observation-status",
+      "element": [
+        {
+          "code": "A",
+          "display": "Amended based on adjustments provided by the Placer (Physician) regarding patient demographics (such as age and/or gender or other patient specific information",
+          "target": [
+            {
+              "code": "amended",
+              "display": "Amended",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "C",
+          "display": "Record coming over is a correction and thus replaces a final result",
+          "target": [
+            {
+              "code": "corrected",
+              "display": "Corrected",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "D",
+          "display": "Deletes the OBX record",
+          "target": [
+            {
+              "code": "entered-in-error",
+              "display": "Entered in Error",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "F",
+          "display": "Final results",
+          "target": [
+            {
+              "code": "final",
+              "display": "Final",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "P",
+          "display": "Preliminary results",
+          "target": [
+            {
+              "code": "preliminary",
+              "display": "Preliminary",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "X",
+          "display": "Results cannot be obtained for this observation",
+          "target": [
+            {
+              "code": "cancelled",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "W",
+          "display": "Post original as wrong, e.g., transmitted for wrong patient",
+          "target": [
+            {
+              "code": "entered-in-error",
+              "display": "Entered in Error",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "R",
+          "display": "Results entered -- not verified",
+          "target": [
+            {
+              "code": "preliminary",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM, not HL7: not verified is a result whose data may be incomplete or unverified."
+            }
+          ]
+        },
+        {
+          "code": "S",
+          "display": "Partial results.   Deprecated. Retained only for backward compatibility as of V2.6.",
+          "target": [
+            {
+              "code": "preliminary",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM, not HL7: partial results are data that may be incomplete."
+            }
+          ]
+        },
+        {
+          "code": "I",
+          "display": "Specimen in lab; results pending",
+          "target": [
+            {
+              "code": "registered",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM, not HL7: a pending result is registered and has no value yet."
+            }
+          ]
+        },
+        {
+          "code": "V",
+          "display": "Verified - Final results reviewed and confirmed to be correct, no change to result value, normal range or abnormal flag",
+          "target": [
+            {
+              "code": "final",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM, not HL7: a final result that was confirmed stays final."
+            }
+          ]
+        },
+        {
+          "code": "B",
+          "display": "Appended Report - Final results reviewed and further information provided for clarity without change to the original result values.",
+          "target": [
+            {
+              "code": "amended",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM, not HL7: information added to a final result is new information after final."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
