@@ -18,6 +18,21 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-25
+
+**If you load the OMOP vocabularies:** state the FHIR address of each OMOP
+vocabulary in a file, give it to the build with `--omop-systems`, and build the
+index again. Until you do, concepts are still served, but their source codes come
+without a system and translations name the vocabulary that lacks one.
+
+### Added
+
+- The image finds a code system by the name openEHR gives it (`SNOMED-CT`, `LOINC`, `ICD10`) and serves five more code systems of HL7: `condition-clinical`, `v3-ParticipationType`, `admit-source`, `discharge-disposition` and `immunization-origin`. If you already load HL7 Terminology beside the image's own directory, leave out one of the two: the server refuses two resources with one id (#2050).
+
+### Changed
+
+- **If you load the OMOP vocabularies, state the FHIR code system of each one and build the index again.** `ferroterm-build --omop` takes them from a file you give with `--omop-systems`. FerroTERM no longer holds a list of its own for eleven vocabularies, since nobody publishes one. Until you do, `$lookup` gives the source code of a concept without a system, and `$translate` from OMOP answers that no system was stated, naming the vocabulary. The build and the start of the server name every vocabulary without one. [The book](https://ferroterm.eu/docs/operate/loading-snomed.html#loading-the-omop-vocabularies) says where to find each address (#2053).
+
 ## [0.8.3] - 2026-12-24
 
 ### Added
@@ -4259,7 +4274,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.0...v0.8.1
