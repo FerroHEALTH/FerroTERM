@@ -28,7 +28,9 @@ COPY --chmod=0555 dist/${TARGETOS}/${TARGETARCH}/ferroterm /usr/local/bin/ferrot
 COPY --chmod=0555 dist/${TARGETOS}/${TARGETARCH}/ferroterm-build /usr/local/bin/ferroterm-build
 
 # What HL7 publishes for version 2 (CC0 1.0): its tables, its maps to FHIR and
-# its registry entries (scripts/vendor/hl7v2.sh). Nothing serves it until
+# its registry entries (scripts/vendor/hl7v2.sh). Two packages below it hold
+# openEHR's instruction states (CC BY-SA 3.0, its licence beside it) and our
+# maps from them to FHIR (scripts/vendor/openehr-states.sh). Nothing serves it until
 # FERROTERM__TERMINOLOGY__CODE_SYSTEMS names the path.
 COPY --chmod=0555 share/hl7v2/ /usr/share/ferroterm/hl7v2/
 

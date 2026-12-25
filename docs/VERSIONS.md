@@ -120,6 +120,14 @@ server image carries for HL7 version 2 under `share/hl7v2/`.
 | HL7 v2-to-FHIR guide | 1.0.0 sha256 49004948e7589ccc663b3df89f831b3cbf4c2dd1ef67c859633dd50cc81581a0 (the `hl7.fhir.uv.v2mappings` package tarball, CC0 1.0; its maps of a table) |
 | FerroBRIDGE table 0202 corrections | 824267b4a654c0d76d8d225e3900070b5d7134b0 (the commit whose `terminology/hl7v2-values/` holds the two maps) |
 
+`scripts/vendor/openehr-states.sh` reads this pin and writes openEHR's
+instruction states, with FerroTERM's maps from them to FHIR, into two packages
+below `share/hl7v2/`.
+
+| Item | Pin |
+|---|---|
+| openEHR terminology component | cec544c91c1fbe4f0887b591e93aaea97e1a95ef (the commit of `openEHR/specifications-TERM`, release 3.1.0, CC BY-SA 3.0; its FHIR code system `instruction_states`) |
+
 `scripts/vendor/fhir-published.sh` reads these pins and vendors the published
 resources the console's editors are tested over, under
 `app/ferroterm-console/tests/fixtures/published/`.

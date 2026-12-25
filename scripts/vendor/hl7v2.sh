@@ -37,6 +37,7 @@ readonly MNEMONICS=('LN v3-loinc' 'SCT v3-snomed-CT' 'UCUM v3-ucum')
 # Model (SNOMED-CT, LOINC) and BASE 1.1.0 Base Types, TERMINOLOGY_ID (ICD10).
 readonly OPENEHR=('SNOMED-CT v3-snomed-CT' 'LOINC v3-loinc' 'ICD10 icd10')
 readonly OPENEHR_REPORT=https://github.com/FerroHEALTH/FerroTERM/issues/2050
+readonly RETIRED_REPORT=https://github.com/FerroHEALTH/FerroTERM/issues/2063
 # Systems no map of a table names: two whose hierarchy an interface asks for,
 # and three the FHIR to OMOP guide 2.0.0 maps from.
 readonly SYSTEMS=(condition-clinical v3-ParticipationType admit-source discharge-disposition immunization-origin)
@@ -124,7 +125,7 @@ tho="$work/$THO/package"
 guide="$work/$GUIDE/package"
 
 mkdir -p "$dest/$THO" "$dest/$GUIDE" "$dest/corrections"
-find "$dest" -name '*.json' -delete
+find "$dest/$THO" "$dest/$GUIDE" "$dest/corrections" -name '*.json' -delete
 
 # manifest FROM TO: the package manifest without its FHIR dependencies. A
 # scanner reads the file as an npm manifest, and an npm package that carries
@@ -199,6 +200,10 @@ for pair in "${MNEMONICS[@]}"; do
 done
 # openEHR's names, added to the correction of the same entry where there is
 # one, so that a system has one entry.
+# An entry HL7 retired stands as ours and active: a client that follows FHIR
+# passes a retired one over, and nothing took the place of the address
+# (<https://hl7.org/fhir/R4/codesystem-publication-status.html>).
+revived=()
 for pair in "${OPENEHR[@]}"; do
   read -r name entry <<<"$pair"
   file="$(grep -lF "terminology.hl7.org/NamingSystem/$entry of" "$dest"/corrections/NamingSystem-*.json || true)"
@@ -214,6 +219,15 @@ for pair in "${OPENEHR[@]}"; do
     | .uniqueId += [{type: "other", value: $code, preferred: false, comment: "The openEHR terminology identifier."}]
   ' "$file" >"$work/named.json"
   mv "$work/named.json" "$file"
+  if [[ "$(jq -r .status "$file")" == retired ]]; then
+    jq --arg report "$RETIRED_REPORT" '
+      .status = "active" | .publisher = "Cadasto B.V. (FerroTERM)" | del(.contact)
+      | .description += (" The status is FerroTERM\u0027s correction too: HL7 retired its entry, a client that follows FHIR passes a "
+          + "retired entry over, and FHIR R4 still gives the system this address (http://hl7.org/fhir/R4/icd.html): \($report).")
+    ' "$file" >"$work/active.json"
+    mv "$work/active.json" "$file"
+    revived+=("$name")
+  fi
 done
 for map in "${TELEPHONE[@]}"; do
   curl --proto '=https' --tlsv1.2 -fsSL -o "$dest/corrections/$map" \
@@ -296,6 +310,9 @@ script. The server image carries this directory at
 - The \`NamingSystem\` entries are HL7's with one line added, the short name
   of table 0396 (<$REPORT>) or openEHR's name of the system
   (<$OPENEHR_REPORT>)
+- Of these names, HL7 holds the following in an entry it retired, and the
+  correction is active and FerroTERM's own
+  (<$RETIRED_REPORT>): $(named "${revived[@]}")
 - \`$(basename "$status")\` is the guide's map of table 0085
   with a target of ours for the codes R, S, I, V and B, each marked in its
   comment (<$STATUS_REPORT>)

@@ -2,17 +2,12 @@
   "resourceType": "NamingSystem",
   "id": "openehr-icd10",
   "name": "Icd10",
-  "status": "retired",
+  "status": "active",
   "kind": "codesystem",
   "date": "2021-11-09T10:00:00+10:00",
-  "publisher": "WHO",
-  "contact": [
-    {
-      "name": "World Health Organization"
-    }
-  ],
+  "publisher": "Cadasto B.V. (FerroTERM)",
   "responsible": "WHO",
-  "description": "A correction of http://terminology.hl7.org/NamingSystem/icd10 of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with a name added. openEHR names the system ICD10, and that name is added: https://github.com/FerroHEALTH/FerroTERM/issues/2050.",
+  "description": "A correction of http://terminology.hl7.org/NamingSystem/icd10 of HL7 Terminology 7.5.0, served in its place: the entry of HL7 with a name added. openEHR names the system ICD10, and that name is added: https://github.com/FerroHEALTH/FerroTERM/issues/2050. The status is FerroTERM's correction too: HL7 retired its entry, a client that follows FHIR passes a retired entry over, and FHIR R4 still gives the system this address (http://hl7.org/fhir/R4/icd.html): https://github.com/FerroHEALTH/FerroTERM/issues/2063.",
   "uniqueId": [
     {
       "type": "oid",

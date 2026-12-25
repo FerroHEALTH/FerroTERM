@@ -312,7 +312,93 @@ async fn a_code_system_is_found_once_by_its_short_name_and_by_its_oid() {
                 .any(|id| id["type"] == "uri" && id["preferred"] == true && id["value"] == address),
             "{name}: {body}"
         );
+        // R4 codesystem-publication-status: a `retired` entry "should no longer be used", so a
+        // client that asks for a name passes it over.
+        assert_eq!(
+            body.pointer("/entry/0/resource/status"),
+            Some(&json!("active")),
+            "{name}: {body}"
+        );
     }
+}
+
+/// The code system of openEHR's instruction states.
+const STATES: &str = "https://specifications.openehr.org/fhir/codesystem-instruction_states";
+/// The base of the canonicals of `FerroTERM`'s maps from openEHR's states.
+const STATE_MAPS: &str =
+    "https://ferroterm.eu/fhir/openehr/ConceptMap/openehr-instruction-states-to";
+
+/// Each state with its name, its FHIR request status and its FHIR status of a
+/// medication request; an expired order has neither.
+const STATE_PAIRS: [(&str, &str, Option<[&str; 2]>); 10] = [
+    ("524", "initial", Some(["active", "active"])),
+    ("526", "planned", Some(["active", "active"])),
+    ("527", "postponed", Some(["on-hold", "on-hold"])),
+    ("528", "cancelled", Some(["revoked", "cancelled"])),
+    ("529", "scheduled", Some(["active", "active"])),
+    ("245", "active", Some(["active", "active"])),
+    ("530", "suspended", Some(["on-hold", "on-hold"])),
+    ("531", "aborted", Some(["revoked", "stopped"])),
+    ("532", "completed", Some(["completed", "completed"])),
+    ("533", "expired", None),
+];
+
+#[tokio::test]
+async fn each_openehr_state_has_its_request_status_and_an_expired_one_none() {
+    let server = shipped();
+    let targets = [
+        ("request-status", "http://hl7.org/fhir/request-status"),
+        (
+            "medicationrequest-status",
+            "http://hl7.org/fhir/CodeSystem/medicationrequest-status",
+        ),
+    ];
+    for (code, _, statuses) in STATE_PAIRS {
+        for (place, (map, target)) in targets.into_iter().enumerate() {
+            let query = translate(&format!("{STATE_MAPS}-{map}"), STATES, code, target);
+            let (status, body) = server.get(&format!("/r4/{query}")).await;
+            assert_eq!(status, StatusCode::OK, "{code} {map}: {body}");
+            let expected: Vec<(String, String)> = statuses
+                .iter()
+                .filter_map(|pair| pair.get(place))
+                .map(|status| (target.to_owned(), (*status).to_owned()))
+                .collect();
+            assert_eq!(
+                parameter(&body, "result"),
+                Some(&json!(statuses.is_some())),
+                "{code} {map}: {body}"
+            );
+            assert_eq!(matches(&body), expected, "{code} {map}: {body}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_ten_openehr_states_are_validated_and_looked_up() {
+    let server = shipped();
+    for (code, name, _) in STATE_PAIRS {
+        let (status, body) = server
+            .get(&format!(
+                "/r4/CodeSystem/$validate-code?url={STATES}&code={code}"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{code}: {body}");
+        assert_eq!(parameter(&body, "result"), Some(&json!(true)), "{body}");
+        let (status, body) = server
+            .get(&format!(
+                "/r4/CodeSystem/$lookup?system={STATES}&code={code}"
+            ))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{code}: {body}");
+        assert_eq!(parameter(&body, "display"), Some(&json!(name)), "{body}");
+    }
+    let (status, body) = server
+        .get(&format!(
+            "/r4/CodeSystem/$validate-code?url={STATES}&code=525"
+        ))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(parameter(&body, "result"), Some(&json!(false)), "{body}");
 }
 
 #[tokio::test]

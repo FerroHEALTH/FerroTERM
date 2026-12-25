@@ -1,0 +1,129 @@
+{
+  "resourceType": "ConceptMap",
+  "id": "openehr-instruction-states-to-request-status",
+  "url": "https://ferroterm.eu/fhir/openehr/ConceptMap/openehr-instruction-states-to-request-status",
+  "name": "OpenehrInstructionStatesToRequestStatus",
+  "title": "openEHR instruction states to FHIR request-status",
+  "status": "active",
+  "experimental": false,
+  "publisher": "Cadasto B.V. (FerroTERM)",
+  "description": "A map by FerroTERM, published by neither openEHR nor HL7, from the instruction states of the openEHR terminology 3.1.0 to http://hl7.org/fhir/request-status. It says what one state is; which step of an order counts is for its reader to decide. The pairs are our reading of the definitions, each with its reason as a comment. The report: https://github.com/FerroHEALTH/FerroTERM/issues/2062.",
+  "group": [
+    {
+      "source": "https://specifications.openehr.org/fhir/codesystem-instruction_states",
+      "sourceVersion": "3.1.0",
+      "target": "http://hl7.org/fhir/request-status",
+      "element": [
+        {
+          "code": "524",
+          "display": "initial",
+          "target": [
+            {
+              "code": "active",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order is made and nothing ended it."
+            }
+          ]
+        },
+        {
+          "code": "526",
+          "display": "planned",
+          "target": [
+            {
+              "code": "active",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order is planned and nothing ended it."
+            }
+          ]
+        },
+        {
+          "code": "527",
+          "display": "postponed",
+          "target": [
+            {
+              "code": "on-hold",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order waits before its first step."
+            }
+          ]
+        },
+        {
+          "code": "528",
+          "display": "cancelled",
+          "target": [
+            {
+              "code": "revoked",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order ended before its first step."
+            }
+          ]
+        },
+        {
+          "code": "529",
+          "display": "scheduled",
+          "target": [
+            {
+              "code": "active",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order has a time and nothing ended it."
+            }
+          ]
+        },
+        {
+          "code": "245",
+          "display": "active",
+          "target": [
+            {
+              "code": "active",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM: the order is being carried out."
+            }
+          ]
+        },
+        {
+          "code": "530",
+          "display": "suspended",
+          "target": [
+            {
+              "code": "on-hold",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order waits after its first step."
+            }
+          ]
+        },
+        {
+          "code": "531",
+          "display": "aborted",
+          "target": [
+            {
+              "code": "revoked",
+              "equivalence": "wider",
+              "comment": "FerroTERM: the order ended after its first step and before its completion."
+            }
+          ]
+        },
+        {
+          "code": "532",
+          "display": "completed",
+          "target": [
+            {
+              "code": "completed",
+              "equivalence": "equivalent",
+              "comment": "FerroTERM: the order was carried out."
+            }
+          ]
+        },
+        {
+          "code": "533",
+          "display": "expired",
+          "target": [
+            {
+              "equivalence": "unmatched",
+              "comment": "FerroTERM: the time for the order passed; it may be done, cancelled or never begun, and no status of FHIR says that."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

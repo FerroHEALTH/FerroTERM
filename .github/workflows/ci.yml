@@ -298,7 +298,9 @@ jobs:
       # its owner licenses (.claude/rules/vendored-inputs.md).
       - name: tree-guards / hl7v2 content
         if: ${{ !cancelled() }}
-        run: bash scripts/vendor/hl7v2.sh --check
+        run: |
+          bash scripts/vendor/hl7v2.sh --check
+          bash scripts/vendor/openehr-states.sh --check
       - name: tree-guards / repo-map
         if: ${{ !cancelled() }}
         run: bash scripts/checks/repo-map.sh
