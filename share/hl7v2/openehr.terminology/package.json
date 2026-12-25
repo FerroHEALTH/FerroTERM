@@ -1,0 +1,11 @@
+{
+  "name": "org.openehr.terminology.states",
+  "version": "3.1.0",
+  "license": "CC-BY-SA-3.0",
+  "canonical": "https://specifications.openehr.org/fhir",
+  "fhirVersions": [
+    "4.0.1"
+  ],
+  "description": "The instruction states of openEHR, as FHIR JSON",
+  "author": "openEHR International"
+}

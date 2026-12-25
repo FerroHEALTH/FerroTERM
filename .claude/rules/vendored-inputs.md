@@ -34,6 +34,7 @@ Every vendored tree is:
 | Three public terminology syndication listings, the parser's real corpus | `scripts/vendor/syndication-feeds.sh` | `crates/terminology-syndication/vendor/feeds/` |
 | The FerroPULSE report envelope v2 JSON Schema and its examples (Cadasto B.V.), commit pinned in `docs/VERSIONS.md` | `scripts/vendor/ferropulse-schemas.sh` | `app/ferroterm-server/tests/fixtures/ferropulse/` |
 | HL7 Terminology and the v2-to-FHIR guide (CC0 1.0), what an HL7 version 2 interface asks for, with the corrections of `corrections/`; packages and digests pinned in `docs/VERSIONS.md` | `scripts/vendor/hl7v2.sh` | `share/hl7v2/`, which the server image carries |
+| openEHR's FHIR code system of instruction states (CC BY-SA 3.0, written as JSON), with FerroTERM's own maps from it; commit pinned in `docs/VERSIONS.md` | `scripts/vendor/openehr-states.sh` | `share/hl7v2/openehr.terminology/` and `share/hl7v2/openehr.maps/` |
 
 A vendored tree is protected by discipline and review; a hand-edit of one is a
 defect to revert. The pins it names are checked against `docs/VERSIONS.md` by

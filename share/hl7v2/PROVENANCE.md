@@ -31,6 +31,9 @@ script. The server image carries this directory at
 - The `NamingSystem` entries are HL7's with one line added, the short name
   of table 0396 (<https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083>) or openEHR's name of the system
   (<https://github.com/FerroHEALTH/FerroTERM/issues/2050>)
+- Of these names, HL7 holds the following in an entry it retired, and the
+  correction is active and FerroTERM's own
+  (<https://github.com/FerroHEALTH/FerroTERM/issues/2063>): ICD10
 - `ConceptMap-table-hl70085-result-to-observation-status.json` is the guide's map of table 0085
   with a target of ours for the codes R, S, I, V and B, each marked in its
   comment (<https://github.com/FerroHEALTH/FerroTERM/issues/2059>)
