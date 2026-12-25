@@ -12,20 +12,19 @@ src = "src"
 build-dir = "book"
 
 [output.html]
-# The book is served under /docs/ on the combined Pages site (the landing page
-# sits at the root). site-url makes the book's absolute asset and search links
+# The book is served under /docs/ on the combined Pages site (the site's own pages
+# sit at the root). site-url makes the book's absolute asset and search links
 # resolve under that path.
 site-url = "/docs/"
-# The two themes theme/ferroterm.css recolours with the teal palette, and
-# theme/fonts/fonts.css keeps mdBook's bundled web fonts out. The tab icon is a
-# theme override: theme/favicon.svg and theme/favicon.png are copies of
-# assets/brand/favicon.svg and favicon-32.png.
+# The theme is written by the package the site is built with
+# (scripts/site/assemble.sh): theme/site.css colours "light" and "navy", the two
+# themes the book opens in, theme/fonts/ holds the typeface, and the tab icon is
+# the one of assets/brand.
 default-theme = "light"
 preferred-dark-theme = "navy"
-additional-css = ["theme/ferroterm.css"]
+additional-css = ["theme/site.css"]
 git-repository-url = "https://github.com/FerroHEALTH/FerroTERM"
 edit-url-template = "https://github.com/FerroHEALTH/FerroTERM/edit/main/website/book/src/{path}"
-mathjax-support = true
 additional-js = ["mermaid.min.js", "mermaid-init.js"]
 
 [output.html.search]

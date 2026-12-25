@@ -16,9 +16,7 @@ away, then push a GPG-signed tag (`git tag -s vX.Y.Z`) after it merges so
 `release.yml` publishes. The release PR bumps the version everywhere the
 release is named, not only the manifests: root `Cargo.toml` (workspace and
 path-dependency versions), `Cargo.lock`, `CITATION.cff`, `compose.yaml`,
-`docs/VERSIONS.md`, `README.md` (image tag, roadmap list), the landing page
-`website/landing/index.html` (JSON-LD `version`, the status line, the status
-panel), the book `website/book/src/**` (install, verifying-releases,
+`docs/VERSIONS.md`, `README.md` (image tag, roadmap list), the book `website/book/src/**` (install, verifying-releases,
 introduction, comparison, examples, hardware-sizing, what-ferroterm-is), and
 the `## [X.Y.Z] - date` changelog section. Run `bash scripts/checks/versions.sh`
 before pushing: its "stale product versions" sweep fails on any lower version

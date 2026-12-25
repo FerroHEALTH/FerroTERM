@@ -7,7 +7,7 @@ FerroTERM serves more than one code system through one engine (`architecture.md`
 §5). What is served, with each system's URI, versions, build command, and
 licence position, is the table in `website/book/src/evaluate/code-systems.md`
 (published at <https://ferroterm.eu/docs/evaluate/code-systems.html>), the
-single source the README and the landing page follow. This file holds the
+single source the README and the home page follow. This file holds the
 design notes: for each code system, the identity FHIR gives it, how its
 content is distributed and licensed, what hierarchy it has, what the FHIR
 specification defines for it (filters, properties, implicit value sets), and

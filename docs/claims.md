@@ -4,7 +4,7 @@
 # Claim evidence
 
 Every factual claim FerroTERM makes in public, with the evidence behind it.
-The public surfaces are `README.md`, the landing page (`website/landing/`),
+The public surfaces are `README.md`, the site's pages (`website/site/`),
 and the book (`website/book/src/`). A claim here is anything a reader can
 test: a code system served, a FHIR version, an operation, a performance
 figure, a footprint, a licence statement, a conformance result, a dependency
@@ -116,36 +116,35 @@ claim, not a test that merely touches the area.
 | The repository ships no SNOMED CT, LOINC, ICD, or RxNorm content | `git ls-files data` returns 10 `.gitkeep` files only; `.gitignore:29-31` |
 | UCUM and the IANA and Unicode registries are vendored under their own licences | `crates/fhir-terminology/data/ucum/`, `data/iana/`, `data/cldr/`, each recorded beside the data |
 
-## The landing page
+## The site's pages
 
-`website/landing/index.html`, `benchmarks.html`, `comparison.html`.
+`website/site/pages/index.js`, `benchmarks.js`, `comparison.js`.
 
-### index.html
+### The home page
 
 | Claim | Evidence |
 |---|---|
-| The page loads no external script, style, font, or image | The CSP `default-src 'self'` declared in the head, and no external `src` or `href` in the file |
-| The seven figure tiles (`$lookup` warm p50, resident, on disk, build time per system) | `bench/records/2026-09-23-apple-m2/*.json`, rendered and checked by `scripts/checks/bench-table.sh check` |
-| The 20 code systems listed | `website/book/src/evaluate/code-systems.md` is the single source; `scripts/checks/code-systems.sh` fails when a row is missing from the README or the landing page |
-| Every code system reaches the operations through the same provider seam | `crates/fhir-terminology/src/provider.rs::CodeSystemProvider`; every provider implements it |
-| `$lookup`, `$validate-code`, `$subsumes`, `$expand`, `$translate` under `/r4`, `/r4b`, `/r5`, `/r6`, in JSON or XML | The route and XML tests listed under [The API](#the-api) above |
-| Each version's parameter set is generated from HL7's own packages | The `fhir-types` crate carries one operation module per version; `crates/fhir-terminology/tests/it/capabilities.rs::the_hierarchy_operators_r5_added_reach_the_r5_family_alone` asserts the per-version difference reaches the wire |
-| BUSL 1.1, Apache 2.0 four years after each version | `LICENSE`, `NOTICE` |
+| The page runs no script and loads nothing from another host | The policy `default-src 'none'; script-src 'none'` in its head; `ferrohealth-site check`, the last step of `scripts/site/assemble.sh` |
+| The seven rows of "Measured" (`$lookup` warm p50, resident, on disk, build time per system) and the conditions under them | `bench/records/2026-09-23-apple-m2/*.json`, rendered into `website/site/measured.json` and checked by `scripts/checks/bench-table.sh check` |
+| The two European figures and the count of quantum-safe uses | `scripts/checks/conformance-badges.sh`, run by `scripts/site/assemble.sh` over the checkout it builds |
+| The release and its day | The latest published release, read by `scripts/site/assemble.sh` |
+| The code systems listed | `website/book/src/evaluate/code-systems.md` is the single source; `scripts/checks/code-systems.sh` fails when a row is missing from the README or the home page |
+| `$lookup`, `$validate-code`, `$subsumes`, `$expand`, `$translate`, `$closure` under `/r4`, `/r4b`, `/r5`, `/r6`, in JSON or XML | The route and XML tests listed under [The API](#the-api) above |
 | The JSON-LD `license` field | **WRONG.** See [L1](#l1) |
 
-### benchmarks.html
+### The benchmarks page
 
 | Claim | Evidence |
 |---|---|
 | Every number on the page is rendered from a committed record; a check fails on disagreement | `scripts/checks/bench-table.sh check` |
 | The method (build timed around `ferroterm-build`, peak RSS from `/usr/bin/time`, time to `/health`, the median of five `footprint` readings of the server process on macOS and `ps -o rss=` elsewhere, one cold request then the warm percentiles, nearest-rank) | The `method` field of every record, written by `tools/ferroterm-bench` |
 | A non-2xx answer fails the run and no record is written | `tools/ferroterm-bench`; every record's `latency[][1].status` is 200 |
-| A cell reads `n/a` when the system defines no such operation | `scripts/checks/bench-table.jq`; the ICD-10 rows carry no `$expand` |
+| A cell reads `n/a` when the system defines no such operation | `website/site/pages/benchmarks.js`; the ICD-10 rows carry no `$expand` |
 | The cold, p50, p95, and p99 tables per operation | The `latency` arrays of the same record set |
 | The reference-server comparison reads "not run" for all seven systems | `comparison: null` in every record |
 | A record states whether its machine was a container, and the repository carries one that a record is only from when it says so | `bench/compose.yaml`; `machine.container` in every record, `false` throughout the published set |
 
-### comparison.html
+### The comparison page
 
 | Claim | Evidence |
 |---|---|
@@ -187,7 +186,7 @@ claim, not a test that merely touches the area.
 | `$subsumes` reads the transitive closure | `crates/fhir-terminology/src/operations/subsumes.rs`; `crates/fhir-terminology/tests/it/snomed/concepts.rs::the_hierarchy_answers_subsumption_and_the_filters_from_the_closure` |
 | `$validate-code` returns the correct display when the given one is wrong | `crates/fhir-terminology/src/operations/validate_code.rs`; `app/ferroterm-server/tests/it/operations.rs::validate_code_at_type_and_instance_level` |
 | The per-system "what the provider answers" table | Per system, see [Code systems served](#code-systems-served) |
-| Snowstorm runs on Elasticsearch and wants 16 to 32 GB for an edition | Snowstorm's own Getting Started page, cited on `website/landing/comparison.html`. External documentation |
+| Snowstorm runs on Elasticsearch and wants 16 to 32 GB for an edition | Snowstorm's own Getting Started page, cited on `website/site/pages/comparison.js`. External documentation |
 | "The server exposes the FHIR terminology API on R4B" | **STALE.** See [S3](#s3) |
 | The "What is not built yet" list | **WRONG.** See [S2](#s2) |
 
@@ -220,7 +219,7 @@ claim, not a test that merely touches the area.
 ### Code systems served
 
 The one table is `website/book/src/evaluate/code-systems.md`;
-`scripts/checks/code-systems.sh` holds the README and the landing page to it.
+`scripts/checks/code-systems.sh` holds the README and the home page to it.
 Per system, the loader flag, the provider, and the test that exercises it:
 
 | System | Evidence |
@@ -265,7 +264,7 @@ Per system, the loader flag, the provider, and the test that exercises it:
 | Claim | Evidence |
 |---|---|
 | The other servers' numbers come from their own documentation, cited in `docs/architecture.md` | `docs/architecture.md`. External documentation |
-| Snowstorm is Java on Elasticsearch; Snowstorm Lite is Lucene in about 500 MB; Ontoserver is Postgres plus Lucene; Hermes is a memory-mapped store plus Lucene | Their own documentation, cited on `website/landing/comparison.html` |
+| Snowstorm is Java on Elasticsearch; Snowstorm Lite is Lucene in about 500 MB; Ontoserver is Postgres plus Lucene; Hermes is a memory-mapped store plus Lucene | Their own documentation, cited on `website/site/pages/comparison.js` |
 | ECL, the SNOMED implicit value sets, the R4, R4B, R5, and R6 endpoints, and XML are served | The ECL, implicit value set, version, and XML tests above |
 | Conformance measured by the tx-ecosystem suite on every change | `.github/workflows/ci.yml` job `tx-ecosystem` |
 | A machine-generated FHIR layer across four versions | The `fhir-types` crate's four version modules; the per-version route tests listed under [The API](#the-api) |
@@ -439,7 +438,7 @@ holds every mode run to its row.
 ### Licence
 
 <a id="l1"></a>**L1. The landing page's structured data names the wrong
-licence.** `website/landing/index.html` carried
+licence.** The landing page of that time carried
 `"license": "https://www.apache.org/licenses/LICENSE-2.0"` in its
 `SoftwareSourceCode` JSON-LD block. The project's own code is BUSL-1.1
 (`LICENSE`, `NOTICE`, the `Cargo.toml` `license` key), and every other statement on the same
@@ -452,7 +451,7 @@ list.
 
 <a id="s1"></a>**S1. "Creating and editing resources over REST is not served"**
 and **"FerroTERM reads what its artifacts carry and takes a resource inline in
-the request"** (`website/landing/comparison.html`, the client-authored
+the request"** (`website/site/pages/comparison.js`, the client-authored
 resources row and the "Where the Snowstorm servers are ahead" section). A
 deployment that names `FERROTERM__TERMINOLOGY__RESOURCES` serves `POST`, `PUT`, `GET`,
 `DELETE`, `_history` reads, and `?url=` search of `CodeSystem`, `ValueSet`, and
@@ -542,7 +541,7 @@ is accurate: it names CycloneDX only for the binaries and says "the same
 provenance and SBOM attestations" for the image.
 
 <a id="o3"></a>**O3. "one static binary"** (`README.md`,
-`website/landing/index.html`, `website/book/src/evaluate/comparison.md`,
+the landing page, `website/book/src/evaluate/comparison.md`,
 `website/book/src/operate/install.md`). Two points. Only the two musl targets
 are static; `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` link
 dynamically against glibc, which `release-image.yml` states in its own

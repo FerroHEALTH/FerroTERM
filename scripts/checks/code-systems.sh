@@ -5,14 +5,16 @@
 #
 # The book's table (website/book/src/evaluate/code-systems.md, between the
 # `code-systems:begin` and `code-systems:end` markers) is the single source
-# of the code systems FerroTERM serves. The README and the landing page carry
-# a short form of the same list; this check fails when a system named in the
-# table is missing from either, so the three cannot drift.
+# of the code systems FerroTERM serves. The README carries a
+# short form of the same list, and the website's home page groups of it
+# (website/site/code-systems.js, each group with the rows it stands for); this
+# check fails when a system named in the table is missing from either, so the
+# three cannot drift.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 readonly TABLE=website/book/src/evaluate/code-systems.md
-readonly TARGETS=(README.md website/landing/index.html)
+readonly TARGETS=(README.md website/site/code-systems.js)
 
 # The first column of every table row between the markers, backticks removed.
 names="$(awk '/code-systems:begin/{p=1; next} /code-systems:end/{p=0} p && /^\| [^-|]/{print}' "$TABLE" \
@@ -42,6 +44,6 @@ done <<< "$names"
 
 if [[ "$status" -eq 0 ]]; then
   count="$(printf '%s\n' "$names" | wc -l | tr -d ' ')"
-  echo "code-systems: OK ($count systems listed in the book, the README, and the landing page)."
+  echo "code-systems: OK ($count systems listed in the book, the README, and the home page)."
 fi
 exit "$status"

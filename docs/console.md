@@ -21,8 +21,9 @@ and editors for the resources a deployment writes.
 front of the server.** `ferroterm-console` is a Laravel for Rust app: its
 handlers read the terminology server, build typed view models, and answer an
 Inertia page that React draws in the browser with FerroUI's `@ferrohealth/ui`.
-It reaches the terminology server over the server's public FHIR API, server to
-server, and the terminology server serves no user interface of its own.
+It reaches the terminology server over the server's public FHIR API and its
+admin listener, and the sync service over that service's, all server to
+server. The terminology server serves no user interface of its own.
 
 The console is one of the FerroHEALTH consoles that share one component
 library, `@ferrohealth/ui`, one shell and one operator experience:
@@ -40,11 +41,10 @@ library, `@ferrohealth/ui`, one shell and one operator experience:
   The browser is told only the reader's name and what the granted scopes let
   them change, which decides whether an edit control is drawn. The terminology
   server checks the token on every write.
-- **The API-completeness claim still holds.** The console sends nothing but
-  ordinary requests to the server's public FHIR API, all of them from its own
-  server, whose target is checked against the four FHIR roots, `/health`, the
-  sync service's admin routes and the server admin listener's `/reload`.
-  Anything the console can do, a client can do.
+- **The console has no private way in.** It sends ordinary requests to the
+  server's public FHIR API and to the admin listeners of the server and the
+  sync service, all of them from its own server. What it does with a
+  terminology resource, any FHIR client can do.
 - **Reading is open.** The server's read surface asks for no token, so a
   visitor reads every page. The sign-in is for editing, and a console
   configured with no `[oidc]` offers none and no editor.

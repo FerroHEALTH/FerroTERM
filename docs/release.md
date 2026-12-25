@@ -17,7 +17,7 @@ cut follows, in order.
    `GITHUB_REPOSITORY=FerroHEALTH/FerroTERM bash scripts/release/milestone.sh
    check vX.Y.Z` asks the same question before you tag.
 2. **The version moves everywhere**, not only in the manifests: the workspace
-   `version`, `CITATION.cff`, the README, the landing page, the book.
+   `version`, `CITATION.cff`, the README, the book.
    `scripts/checks/versions.sh` fails on any file left behind.
 3. **The changelog names the release.** Every change since the last release
    is a fragment under `changelog.d/` (`changelog.d/README.md`), and entries
@@ -189,9 +189,8 @@ same scan runs locally over the published images with
 ## When the book is published
 
 The site at ferroterm.eu names only released versions. The release PR moves
-the book and the landing page to the coming version, so from its merge until
-the release publishes, main's book names a version with no image, tarball or
-compose file. The Docs workflow refuses to deploy while that is so:
+the book to the coming version, so from its merge until the release publishes,
+main's book names a version with no image, tarball or compose file. The Docs workflow refuses to deploy while that is so:
 `scripts/checks/site-released.sh` fails when a version the site names is not a
 published release carrying its `compose.yaml`, and ferroterm.eu keeps serving
 the book of the last release. Once `release.yml` publishes the release, its

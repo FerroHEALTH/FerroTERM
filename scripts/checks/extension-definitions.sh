@@ -9,19 +9,20 @@
 #   scripts/checks/extension-definitions.sh
 #
 # Every https://ferroterm.eu/fhir/StructureDefinition/<name> URL in the Rust
-# sources under crates/ and app/ must have, under
-# website/landing/fhir/StructureDefinition, a <name>.json StructureDefinition
-# whose url is that canonical, and a <name>.html page. The site serves the
-# landing tree at its root (scripts/site/assemble.sh), and GitHub Pages
-# answers the extensionless canonical with the .html page, which links the
-# JSON beside it. Exit 0 when every canonical has both.
+# sources under crates/ and app/ must have a <name>.json StructureDefinition
+# whose url is that canonical under
+# website/site/public/fhir/StructureDefinition, and a page of its own,
+# website/site/pages/<name>.js, which draws it. The site serves the page at
+# <canonical>.html (website/site/definition.js), and GitHub Pages answers the
+# extensionless canonical with it. Exit 0 when every canonical has both.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
 readonly PREFIX="https://ferroterm.eu/fhir/StructureDefinition/"
-readonly SITE="website/landing/fhir/StructureDefinition"
+readonly SITE="website/site/public/fhir/StructureDefinition"
+readonly PAGES="website/site/pages"
 
 command -v jq >/dev/null 2>&1 ||
   { echo "extension-definitions: jq is not installed" >&2; exit 1; }
@@ -43,7 +44,7 @@ while IFS= read -r canonical; do
   count=$((count + 1))
   name="${canonical#"$PREFIX"}"
   json="$SITE/$name.json"
-  page="$SITE/$name.html"
+  page="$PAGES/$name.js"
   if [[ ! -f "$json" ]]; then
     echo "extension-definitions: $canonical is emitted, but $json does not exist" >&2
     failed=1
@@ -55,8 +56,8 @@ while IFS= read -r canonical; do
     echo "extension-definitions: $json is not an Extension StructureDefinition with url $canonical" >&2
     failed=1
   fi
-  if [[ ! -f "$page" ]]; then
-    echo "extension-definitions: $canonical is emitted, but $page does not exist" >&2
+  if ! grep -qF "definition('$name')" "$page" 2>/dev/null; then
+    echo "extension-definitions: $canonical is emitted, but $page does not draw it" >&2
     failed=1
   fi
 done <<< "$canonicals"

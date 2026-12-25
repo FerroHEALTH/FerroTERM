@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@ferrohealth/site": "https://github.com/FerroHEALTH/FerroUI/releases/download/v0.36.1/ferrohealth-site-0.36.1.tgz"
+  }
+}

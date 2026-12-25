@@ -1,0 +1,14 @@
+# FerroTERM security contact, per RFC 9116.
+#
+# This file covers FerroTERM and this site. Expires MUST be refreshed before
+# the date below (RFC 9116 2.5.5: a stale file is to be treated as invalid).
+
+# Two contacts, in order of preference: GitHub private vulnerability reporting
+# (needs a GitHub account), and the manufacturer's address for vulnerability
+# reports by email (no account needed). Both reach the same procedure.
+Contact: https://github.com/FerroHEALTH/FerroTERM/security/advisories/new
+Contact: mailto:security@cadasto.com
+Expires: 2027-09-05T00:00:00.000Z
+Preferred-Languages: en, nl
+Canonical: https://ferroterm.eu/.well-known/security.txt
+Policy: https://github.com/FerroHEALTH/FerroTERM/blob/main/SECURITY.md

@@ -9,9 +9,12 @@ beside the server. It is one of the FerroHEALTH consoles and looks like the
 others: the same shell, navigation, tables and forms, drawn with FerroUI, in
 FerroTERM's teal.
 
-The console reads FerroTERM over the public FHIR API, server to server, and
-answers each page to your browser. Anything the console does, any other FHIR
-client can do. The terminology server serves no user interface itself.
+The console calls FerroTERM server to server and answers each page to your
+browser. What it reads and writes of code systems, value sets and concept maps
+goes over the public FHIR API, which any other FHIR client can call. Reloading
+the served set, the API usage and the audit trail come from the server's admin
+listener, and imports, releases and synchronisation from the sync service's.
+The terminology server serves no user interface itself.
 
 ## What it shows
 
