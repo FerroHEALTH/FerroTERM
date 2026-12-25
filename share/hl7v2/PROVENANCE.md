@@ -31,9 +31,12 @@ script. The server image carries this directory at
 - The `NamingSystem` entries are HL7's with one line added, the short name
   of table 0396 (<https://github.com/FerroHEALTH/FerroBRIDGE/issues/3083>) or openEHR's name of the system
   (<https://github.com/FerroHEALTH/FerroTERM/issues/2050>)
-- The `ConceptMap` files correct the guide's map of table 0202 and are
+- `ConceptMap-table-hl70085-result-to-observation-status.json` is the guide's map of table 0085
+  with a target of ours for the codes R, S, I, V and B, each marked in its
+  comment (<https://github.com/FerroHEALTH/FerroTERM/issues/2059>)
+- The other `ConceptMap` files correct the guide's map of table 0202 and are
   FerroBRIDGE's, byte for byte, at commit 824267b4a654c0d76d8d225e3900070b5d7134b0:
   <https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764>
 - License: BUSL-1.1
 
-Fetched: 2026-12-24
+Fetched: 2026-12-25

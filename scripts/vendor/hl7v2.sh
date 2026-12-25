@@ -46,6 +46,21 @@ readonly TELEPHONE=(
   ConceptMap-table-hl70202-to-contact-point-use.json
 )
 
+# The result statuses of HL7 table 0085 the guide's map leaves without a FHIR
+# status, each with the one it gets and what decides it. No specification maps
+# them: our own reading of the two definitions. A result nobody verified never
+# reads as final. N and O are no result and U changes one sent before, so the
+# three stay without a target.
+readonly STATUS_MAP=ConceptMap-table-hl70085-to-observation-status.json
+readonly STATUSES=(
+  'R preliminary not verified is a result whose data may be incomplete or unverified'
+  'S preliminary partial results are data that may be incomplete'
+  'I registered a pending result is registered and has no value yet'
+  'V final a final result that was confirmed stays final'
+  'B amended information added to a final result is new information after final'
+)
+readonly STATUS_REPORT=https://github.com/FerroHEALTH/FerroTERM/issues/2059
+
 # check: the tree holds the three packages, no code of a licensed system, and
 # no entry twice.
 check() {
@@ -204,6 +219,36 @@ for map in "${TELEPHONE[@]}"; do
   curl --proto '=https' --tlsv1.2 -fsSL -o "$dest/corrections/$map" \
     "https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/$bridge_commit/terminology/hl7v2-values/$map"
 done
+# The guide's map of table 0085 with a target for the codes above. A row HL7
+# has filled itself is taken from HL7, so the correction of it goes.
+status="$dest/corrections/ConceptMap-table-hl70085-result-to-observation-status.json"
+jq --arg version "$guide_version" --arg report "$STATUS_REPORT" '
+  del(.text, .meta, .extension)
+  | .id = "table-hl70085-result-to-observation-status"
+  | .url as $corrected
+  | .url = "https://ferroterm.eu/fhir/v2mappings/ConceptMap/\(.id)"
+  | .name = "FerroTERMHl70085ResultToObservationStatus"
+  | .title = "FerroTERM correction: HL7 table 0085 to observation-status"
+  | .publisher = "Cadasto B.V. (FerroTERM)"
+  | del(.contact, .version, .date, .copyright, .jurisdiction)
+  | .description = ("A correction by FerroTERM, not published by HL7, of \($corrected) of hl7.fhir.uv.v2mappings \($version): "
+      + "the rows HL7 gives a target stand as HL7 wrote them, and codes HL7 leaves without one get theirs here, each with its "
+      + "reason as a comment. The report: \($report).")
+  | .group = [.group[] | select(.target != null)]' "$guide/$STATUS_MAP" >"$status"
+for row in "${STATUSES[@]}"; do
+  read -r code to why <<<"$row"
+  if jq -e --arg code "$code" 'any(.group[].element[]; .code == $code and any(.target[]?; .code != null))' \
+    "$guide/$STATUS_MAP" >/dev/null; then
+    echo "hl7v2: HL7 gives $code of table 0085 a status now; drop its correction" >&2
+    exit 1
+  fi
+  display="$(jq -er --arg code "$code" '.concept[] | select(.code == $code) | .display' "$tho/CodeSystem-v2-0085.json")"
+  jq --arg code "$code" --arg to "$to" --arg why "$why" --arg display "$display" '
+    .group[0].element += [{code: $code, display: $display,
+      target: [{code: $to, equivalence: "equivalent", comment: "FerroTERM, not HL7: \($why)."}]}]' \
+    "$status" >"$work/status.json"
+  mv "$work/status.json" "$status"
+done
 jq -n --arg version "$tho_version" '{name: "eu.ferroterm.hl7v2.corrections", version: $version,
   license: "BUSL-1.1", canonical: "https://ferroterm.eu", fhirVersions: ["4.0.1"],
   description: "Corrections of HL7 resources, each naming the one it corrects",
@@ -251,7 +296,10 @@ script. The server image carries this directory at
 - The \`NamingSystem\` entries are HL7's with one line added, the short name
   of table 0396 (<$REPORT>) or openEHR's name of the system
   (<$OPENEHR_REPORT>)
-- The \`ConceptMap\` files correct the guide's map of table 0202 and are
+- \`$(basename "$status")\` is the guide's map of table 0085
+  with a target of ours for the codes R, S, I, V and B, each marked in its
+  comment (<$STATUS_REPORT>)
+- The other \`ConceptMap\` files correct the guide's map of table 0202 and are
   FerroBRIDGE's, byte for byte, at commit $bridge_commit:
   <https://github.com/FerroHEALTH/FerroBRIDGE/issues/1764>
 - License: BUSL-1.1

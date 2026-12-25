@@ -181,6 +181,69 @@ async fn the_codes_of_a_message_translate_in_one_batch() {
     }
 }
 
+/// The answer to a `$translate` of the result status `code` of table 0085
+/// through FerroTERM's correction of HL7's map.
+async fn status_of(server: &Server, code: &str) -> Value {
+    let query = translate(
+        "https://ferroterm.eu/fhir/v2mappings/ConceptMap/table-hl70085-result-to-observation-status",
+        &format!("{TABLE}/v2-0085"),
+        code,
+        "http://hl7.org/fhir/observation-status",
+    );
+    let (status, body) = server.get(&format!("/r4/{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{code}: {body}");
+    body
+}
+
+#[tokio::test]
+async fn a_result_nobody_verified_is_preliminary_and_a_pending_one_registered() {
+    let server = shipped();
+    for (code, expected) in [
+        ("R", "preliminary"),
+        ("S", "preliminary"),
+        ("I", "registered"),
+        ("V", "final"),
+        ("B", "amended"),
+        // HL7's own rows stand as HL7 wrote them.
+        ("A", "amended"),
+        ("C", "corrected"),
+        ("D", "entered-in-error"),
+        ("F", "final"),
+        ("P", "preliminary"),
+        ("W", "entered-in-error"),
+        ("X", "cancelled"),
+    ] {
+        let body = status_of(&server, code).await;
+        assert_eq!(
+            parameter(&body, "result"),
+            Some(&json!(true)),
+            "{code}: {body}"
+        );
+        assert_eq!(
+            matches(&body),
+            [(
+                String::from("http://hl7.org/fhir/observation-status"),
+                expected.to_owned()
+            )],
+            "{code}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn what_is_no_result_has_no_status_in_the_correction_either() {
+    let server = shipped();
+    for code in ["N", "O", "U"] {
+        let body = status_of(&server, code).await;
+        assert_eq!(
+            parameter(&body, "result"),
+            Some(&json!(false)),
+            "{code}: {body}"
+        );
+        assert_eq!(matches(&body), [], "{code}: {body}");
+    }
+}
+
 #[tokio::test]
 async fn a_code_hl7_maps_to_nothing_says_so_and_names_no_code() {
     let server = shipped();
