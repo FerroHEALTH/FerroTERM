@@ -6,16 +6,19 @@
 use concept_graph::relations::Relations;
 use concept_store::record::PropertyValueRef;
 use concept_store::store::{Store, Vocabulary};
+use ferroterm_build::omop::systems::{Systems, SystemsError};
 use ferroterm_build::omop::{self, NAME_USE, SYNONYM_USE, SYSTEM};
 use ferroterm_testkit::omop::{
-    BRANDED, DELETED, INGREDIENT, MEASUREMENT, RESTRICTED, SOURCE, VERSION, write_export,
+    BRANDED, DELETED, INGREDIENT, MEASUREMENT, RESTRICTED, SOURCE, SYSTEMS, VERSION, write_export,
 };
 
 fn built(vocabularies: &[String]) -> (tempfile::TempDir, omop::Report) {
     let export = tempfile::tempdir().expect("tempdir");
     write_export(export.path()).expect("writes");
     let out = tempfile::tempdir().expect("tempdir");
-    let report = omop::build(export.path(), None, vocabularies, out.path()).expect("builds");
+    let systems = Systems::parse(SYSTEMS).expect("states systems");
+    let report =
+        omop::build(export.path(), None, vocabularies, &systems, out.path()).expect("builds");
     (out, report)
 }
 
@@ -190,9 +193,92 @@ fn an_export_naming_no_release_needs_a_version() {
     .expect("writes");
     let out = tempfile::tempdir().expect("tempdir");
     assert!(matches!(
-        omop::build(export.path(), None, &[], out.path()),
+        omop::build(export.path(), None, &[], &Systems::default(), out.path()),
         Err(omop::Error::NoVersion)
     ));
-    let report = omop::build(export.path(), Some("20990101"), &[], out.path()).expect("builds");
+    let report = omop::build(
+        export.path(),
+        Some("20990101"),
+        &[],
+        &Systems::default(),
+        out.path(),
+    )
+    .expect("builds");
     assert_eq!(report.version, "20990101");
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+fn the_manifest_keeps_the_system_the_site_states_for_each_vocabulary() {
+    let (out, _report) = built(&[]);
+    let manifest: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(out.path().join("manifest.json")).expect("manifest"),
+    )
+    .expect("json");
+    assert_eq!(
+        manifest["vocabularySystems"],
+        serde_json::json!({"LOINC": "http://loinc.org"})
+    );
+    assert_eq!(
+        manifest["vocabulariesWithoutSystem"],
+        serde_json::json!(["EXAMPLE"])
+    );
+}
+
+#[test]
+fn a_vocabulary_the_site_states_no_system_for_is_named() {
+    let (_out, report) = built(&[]);
+    assert_eq!(
+        report.unstated,
+        ["RESTRICTED"],
+        "EXAMPLE is stated to have none"
+    );
+    let (_out, report) = built(&[String::from("EXAMPLE"), String::from("LOINC")]);
+    assert_eq!(
+        report.unstated,
+        Vec::<String>::new(),
+        "a vocabulary left out is not asked for"
+    );
+
+    let export = tempfile::tempdir().expect("tempdir");
+    write_export(export.path()).expect("writes");
+    let out = tempfile::tempdir().expect("tempdir");
+    let report = omop::build(export.path(), None, &[], &Systems::default(), out.path())
+        .expect("a load without the file ends well");
+    assert_eq!(report.unstated, ["EXAMPLE", "LOINC", "RESTRICTED"]);
+}
+
+#[test]
+fn a_file_of_systems_that_states_nothing_usable_is_refused_with_its_line() {
+    let refused = |rows: &str| {
+        Systems::parse(&format!("vocabulary_id,system\n{rows}"))
+            .expect_err("refused")
+            .to_string()
+    };
+    for (rows, line) in [
+        ("LOINC\n", "line 2"),
+        ("\n,http://loinc.org\n", "line 3"),
+        ("LOINC,loinc.org\n", "line 2"),
+        ("LOINC,http://loinc.org\nLOINC,\n", "line 3"),
+    ] {
+        let message = refused(rows);
+        assert!(message.contains(line), "{rows:?}: {message}");
+    }
+    assert!(matches!(
+        Systems::parse("LOINC,http://loinc.org\n"),
+        Err(SystemsError::Header)
+    ));
+}
+
+#[test]
+fn a_vocabulary_the_export_does_not_have_is_refused_by_name() {
+    let export = tempfile::tempdir().expect("tempdir");
+    write_export(export.path()).expect("writes");
+    let out = tempfile::tempdir().expect("tempdir");
+    let systems = Systems::parse("vocabulary_id,system\nLOINK,http://loinc.org\n").expect("reads");
+    let error = omop::build(export.path(), None, &[], &systems, out.path()).expect_err("refused");
+    assert!(error.to_string().contains("LOINK"), "{error}");
 }

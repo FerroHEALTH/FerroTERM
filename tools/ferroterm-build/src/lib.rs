@@ -130,6 +130,9 @@ pub struct Cli {
     /// The OMOP vocabularies (`vocabulary_id`) whose concepts are kept, all when absent: leave out any the export carries under a licence you do not hold.
     #[arg(long, value_name = "ID", value_delimiter = ',', action = clap::ArgAction::Append, requires = "omop")]
     pub omop_vocabularies: Vec<String>,
+    /// The FHIR code system of each OMOP vocabulary, stated by you: a file with the columns `vocabulary_id,system`, the system empty for a vocabulary that has none; a vocabulary it does not name is reported and its codes are served without a system.
+    #[arg(long, value_name = "CSV", requires = "omop")]
+    pub omop_systems: Option<PathBuf>,
     /// The `RxNorm` sources (`SAB`) whose names are kept beside the unrestricted `RXNORM` and `MTHSPL` (a full release under a UMLS licence).
     #[arg(long, value_name = "SAB", value_delimiter = ',', action = clap::ArgAction::Append, requires = "rxnorm")]
     pub rxnorm_sources: Vec<String>,
@@ -212,10 +215,18 @@ pub fn run_into(cli: &Cli, out: &Path) -> Result<Report, RunError> {
         return Ok(Report::Icd11(reports));
     }
     if let Some(omop) = &cli.omop {
+        let systems = cli
+            .omop_systems
+            .as_deref()
+            .map(omop::systems::Systems::read)
+            .transpose()
+            .map_err(omop::Error::from)?
+            .unwrap_or_default();
         return Ok(Report::Omop(omop::build(
             omop,
             cli.omop_version.as_deref(),
             &cli.omop_vocabularies,
+            &systems,
             out,
         )?));
     }

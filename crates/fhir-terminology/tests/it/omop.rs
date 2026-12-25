@@ -7,9 +7,9 @@
 use std::sync::Arc;
 
 use ferroterm_testkit::omop::{
-    BRANDED, DELETED, INGREDIENT, MEASUREMENT, SOURCE, VERSION, write_artifact,
+    BRANDED, DELETED, INGREDIENT, MEASUREMENT, RESTRICTED, SOURCE, VERSION, write_artifact,
 };
-use fhir_terminology::omop::{OmopProvider, SOURCE_CODE, SYSTEM};
+use fhir_terminology::omop::{OmopProvider, SOURCE_CODE, SYSTEM, UNSTATED};
 use fhir_terminology::operations::{Invocation, lookup};
 use fhir_terminology::provider::declaration::ContentMode;
 use fhir_terminology::provider::filter::{Filter, FilterOperator};
@@ -148,8 +148,43 @@ fn properties_carry_the_columns_the_source_code_and_the_relationships() {
         .expect("reads");
     assert!(
         local.iter().all(|p| p.code != SOURCE_CODE),
-        "a vocabulary FHIR names no system for has no source code"
+        "a vocabulary stated to have no system has no source code"
     );
+}
+
+#[test]
+fn a_vocabulary_nobody_stated_a_system_for_keeps_its_code_and_is_named() {
+    let (_dir, provider) = provider();
+    assert_eq!(provider.unstated(), ["RESTRICTED"]);
+    let properties = provider
+        .properties(located(&provider, RESTRICTED))
+        .expect("reads");
+    let value = |code: &str| {
+        properties
+            .iter()
+            .find(|p| p.code == code)
+            .and_then(|p| p.value.clone())
+    };
+    assert_eq!(
+        value(UNSTATED),
+        Some(PropertyValue::String(String::from("RESTRICTED")))
+    );
+    assert_eq!(
+        value("concept-code"),
+        Some(PropertyValue::String(String::from("R-1"))),
+        "the code is not lost"
+    );
+    assert_eq!(value(SOURCE_CODE), None, "no system is guessed");
+    for code in [UNSTATED, "concept-code"] {
+        assert!(
+            provider
+                .declaration()
+                .properties
+                .iter()
+                .any(|p| p.code == code),
+            "{code} is declared"
+        );
+    }
 }
 
 #[test]
@@ -277,4 +312,17 @@ fn translate_to_loinc_follows_the_concept_code_of_the_loinc_vocabulary() {
     assert!(!other.result);
     assert_eq!(other.message.as_deref(), Some("No translations found"));
     assert_eq!(other.used_systems, vec![format!("{SYSTEM}|{VERSION}")]);
+    for target in ["http://loinc.org", "http://example.org/other"] {
+        let unstated = translate(
+            &sources,
+            &TranslateInput {
+                target_system: Some(target.to_owned()),
+                ..request(RESTRICTED)
+            },
+        )
+        .expect("translates");
+        assert!(!unstated.result);
+        let message = unstated.message.unwrap_or_default();
+        assert!(message.contains("'RESTRICTED'"), "{target}: {message}");
+    }
 }

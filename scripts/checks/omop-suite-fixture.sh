@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: BUSL-1.1
 # The OMOP fixture the tx-ecosystem omop mode runs over, built from the
 # suite's own omop test files: the concepts those files name, with the columns
-# they state, as the tab-delimited tables of an OHDSI Athena export.
+# they state, as the tab-delimited tables of an OHDSI Athena export, and the
+# FHIR system those files give each vocabulary, as the site's systems.csv.
 #
 #   scripts/checks/omop-suite-fixture.sh <suite>/tests/omop <out-dir>
 #
@@ -117,5 +118,16 @@ jq -r '
   ([.[] | {id: ([.properties[] | select(.key == "concept-class-id") | .value] | first), concept: ([.properties[] | select(.key == "concept-class-concept-id") | .value] | first)}
     | select(.id != null and .concept != null)] | unique[] | [.id, .id, .concept] | @tsv)
 ' <<< "$facts" > "$out/CONCEPT_CLASS.csv"
+
+# The system the files give the source codes of each vocabulary, none where
+# they give none.
+jq -r '
+  def prop($c; $k): ([$c.properties[] | select(.key == $k) | .value] | first);
+  "vocabulary_id,system",
+  ([.[] | {id: (prop(.; "vocabulary-id") // "OMOP Extension"),
+           system: (prop(.; "source-concept-code") | if type == "object" then .system else null end)}
+   ]
+    | group_by(.id)[] | "\(.[0].id),\([.[].system | select(. != null)] | first // "")")
+' <<< "$facts" > "$out/systems.csv"
 
 echo "omop-suite-fixture: $(($(wc -l < "$out/CONCEPT.csv") - 1)) concepts, $(($(wc -l < "$out/CONCEPT_RELATIONSHIP.csv") - 1)) relationships, release $version"

@@ -118,6 +118,11 @@ Options:
           The OMOP vocabularies (`vocabulary_id`) whose concepts are kept, all when absent: leave
           out any the export carries under a licence you do not hold
 
+      --omop-systems <CSV>
+          The FHIR code system of each OMOP vocabulary, stated by you: a file with the columns
+          `vocabulary_id,system`, the system empty for a vocabulary that has none; a vocabulary it
+          does not name is reported and its codes are served without a system
+
       --rxnorm-sources <SAB>
           The `RxNorm` sources (`SAB`) whose names are kept beside the unrestricted `RXNORM` and
           `MTHSPL` (a full release under a UMLS licence)

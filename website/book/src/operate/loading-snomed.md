@@ -327,6 +327,52 @@ sources the UMLS licence restricts by category; name the ones your licence
 covers with `--rxnorm-sources MSH,VANDF` to serve their names too. Point
 `FERROTERM__TERMINOLOGY__INDEX` at the directory as for LOINC.
 
+## Loading the OMOP vocabularies
+
+Download an export of the vocabularies you need from
+[OHDSI Athena](https://athena.ohdsi.org/) and unpack it. Each vocabulary keeps
+its owner's licence.
+
+An OMOP concept keeps the code it has in its source vocabulary. To answer that
+code in FHIR, FerroTERM needs the address FHIR gives that vocabulary. The export
+does not hold it and nobody publishes the list, so you state it, in a file:
+
+```csv
+vocabulary_id,system
+EXAMPLE,https://example.org/fhir/CodeSystem/example
+LOCAL,
+```
+
+- **`vocabulary_id`:** as the export writes it in `VOCABULARY.csv`.
+- **`system`:** the address of the code system. Leave it empty for a vocabulary
+  that has none in FHIR, such as OMOP's own.
+
+```sh
+ferroterm-build --omop /srv/omop/export --omop-systems /srv/omop/systems.csv --out /srv/index/omop
+```
+
+You find the address of a vocabulary in one of these places:
+
+1. The FHIR specification, [Code systems](https://hl7.org/fhir/R4/terminologies-systems.html).
+2. HL7 Terminology, [external code systems](https://terminology.hl7.org/external_code_systems.html).
+3. The organisation that owns the vocabulary.
+
+Take the address of the edition your export holds. A national edition of ICD-10,
+for example, has another address than the international one.
+
+The build names every vocabulary your file leaves out, and so does the server
+when it starts. Their concepts are served, and nothing is guessed:
+
+- **`$lookup`** gives the code as `concept-code`, and the vocabulary as
+  `source-system-not-stated`.
+- **`$translate`** answers `result` `false`, with the vocabulary in the message.
+
+A file that names a vocabulary twice, one the export does not have, or an
+address that is no absolute URI is refused.
+
+An index built before this file existed names every vocabulary this way: build it
+again.
+
 ## Loading ICD-11
 
 ICD-11 comes from the WHO ICD-API. Run the local deployment WHO publishes

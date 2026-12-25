@@ -19,6 +19,8 @@
     reason = "the build tool projects source terminologies into FHIR JSON"
 )]
 
+pub mod systems;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -32,6 +34,7 @@ use serde_json::json;
 
 use crate::artifact::{self, LanguageKey, Placed, PropertyKeys};
 use crate::pipeline::{MANIFEST_VERSION, STORE_FILE, TEXT_FILE};
+use systems::{Systems, SystemsError};
 
 /// The system URI, the one the terminology ecosystem's `omop` cases name.
 pub const SYSTEM: &str = "https://fhir-terminology.ohdsi.org";
@@ -105,6 +108,8 @@ pub struct Report {
     pub relationships: u64,
     /// Words indexed.
     pub words: u64,
+    /// The vocabularies kept whose FHIR system the site did not state.
+    pub unstated: Vec<String>,
 }
 
 /// A failure of the OMOP build.
@@ -119,6 +124,9 @@ pub enum Error {
     /// A table of the export does not read.
     #[error(transparent)]
     Export(#[from] VocabularyError),
+    /// The file of FHIR systems states nothing usable.
+    #[error(transparent)]
+    Systems(#[from] SystemsError),
     /// Neither the export's `None` vocabulary nor `--omop-version` names the release.
     #[error("the export's `None` vocabulary names no release; pass `--omop-version`")]
     NoVersion,
@@ -428,16 +436,12 @@ struct Counts {
 fn write_manifest(
     out: &Path,
     version: &str,
-    read: &Read,
+    (vocabularies, systems): (&BTreeSet<&str>, &Systems),
     hierarchical: &[String],
     languages: &BTreeSet<String>,
     counts: &Counts,
 ) -> Result<(), artifact::Error> {
-    let vocabularies: BTreeSet<&str> = read
-        .concepts
-        .values()
-        .map(|c| c.vocabulary.as_str())
-        .collect();
+    let (stated, without) = (systems.stated(vocabularies), systems.without(vocabularies));
     artifact::write_manifest(
         out,
         &json!({
@@ -450,6 +454,8 @@ fn write_manifest(
             "text": TEXT_FILE,
             "relations": RELATIONS_FILE,
             "vocabularies": vocabularies,
+            "vocabularySystems": stated,
+            "vocabulariesWithoutSystem": without,
             "hierarchical": hierarchical,
             "concepts": counts.concepts,
             "designations": counts.designations,
@@ -465,7 +471,8 @@ fn write_manifest(
 ///
 /// `vocabularies` names the vocabularies (`vocabulary_id`) whose concepts are
 /// kept, all of them when empty, so an operator can leave out a vocabulary the
-/// export carries under a licence they do not hold.
+/// export carries under a licence they do not hold. `systems` states the FHIR
+/// system of each vocabulary; one it does not name is in [`Report::unstated`].
 ///
 /// # Errors
 ///
@@ -475,6 +482,7 @@ pub fn build(
     root: &Path,
     version: Option<&str>,
     vocabularies: &[String],
+    systems: &Systems,
     out: &Path,
 ) -> Result<Report, Error> {
     let export = Export::open(root)?;
@@ -484,6 +492,12 @@ pub fn build(
     };
     let lookups = lookups(&export)?;
     let read = read_concepts(&export, vocabularies)?;
+    let held: BTreeSet<&str> = read
+        .concepts
+        .values()
+        .map(|c| c.vocabulary.as_str())
+        .collect();
+    systems.check(|id| held.contains(id) || lookups.vocabularies.contains_key(id))?;
     let mut ordinals: BTreeMap<u64, Ordinal> = BTreeMap::new();
     for (i, id) in read.concepts.keys().enumerate() {
         ordinals.insert(*id, artifact::ordinal(i)?);
@@ -514,7 +528,14 @@ pub fn build(
         relationships: relations.edges(),
         words,
     };
-    write_manifest(out, &version, &read, &hierarchical, &languages, &counts)?;
+    write_manifest(
+        out,
+        &version,
+        (&held, systems),
+        &hierarchical,
+        &languages,
+        &counts,
+    )?;
     Ok(Report {
         version,
         store: store_path,
@@ -522,5 +543,6 @@ pub fn build(
         designations: u64::try_from(counts.designations).unwrap_or(u64::MAX),
         relationships: u64::try_from(counts.relationships).unwrap_or(u64::MAX),
         words: u64::try_from(counts.words).unwrap_or(u64::MAX),
+        unstated: systems.unstated(&held),
     })
 }
