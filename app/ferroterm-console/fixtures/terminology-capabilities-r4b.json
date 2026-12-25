@@ -1175,9 +1175,9 @@
   "resourceType": "TerminologyCapabilities",
   "software": {
     "name": "FerroTERM",
-    "version": "0.8.3"
+    "version": "0.8.4"
   },
   "status": "active",
   "title": "FerroTERM terminology capabilities (R4B)",
-  "version": "0.8.3"
+  "version": "0.8.4"
 }
