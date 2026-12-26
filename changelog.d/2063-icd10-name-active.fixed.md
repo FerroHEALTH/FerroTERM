@@ -1,1 +1,0 @@
-- The names `ICD10` and `I10` answer an entry that is active, with the address `http://hl7.org/fhir/sid/icd-10`. HL7 retired its entry for ICD-10, so a client that follows FHIR passed it over and found no address. **Affected:** `I10` in v0.8.2 to v0.8.5 and `ICD10` in v0.8.4 and v0.8.5, for a client that looks at the status.

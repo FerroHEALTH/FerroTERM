@@ -18,6 +18,16 @@ fragments here under the version and its date.
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-26
+
+### Added
+
+- The server image translates the state of an openEHR order into FHIR: openEHR's code system of the ten instruction states, and a map from it to `request-status` and one to `medicationrequest-status`. The pairs are FerroTERM's own reading, each with its reason; an expired order has no FHIR status. They stand in `/usr/share/ferroterm/hl7v2`, so the `compose.yaml` of a release serves them with no setting (#2062).
+
+### Fixed
+
+- The names `ICD10` and `I10` answer an entry that is active, with the address `http://hl7.org/fhir/sid/icd-10`. HL7 retired its entry for ICD-10, so a client that follows FHIR passed it over and found no address. **Affected:** `I10` in v0.8.2 to v0.8.5 and `ICD10` in v0.8.4 and v0.8.5, for a client that looks at the status (#2063).
+
 ## [0.8.5] - 2026-12-25
 
 ### Added
@@ -4280,7 +4290,8 @@ binary answers `GET /health` only.
 - No existing Rust terminology or FHIR crate is a dependency; the README
   records the evaluation and the reasons.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.5...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.6...HEAD
+[0.8.6]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/FerroHEALTH/FerroTERM/compare/v0.8.2...v0.8.3
