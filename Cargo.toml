@@ -137,7 +137,7 @@ ferrohealth-usage-report = { version = "=0.10.0" }
 # audits through. Pinned exactly, as across the family; the trail wraps
 # the spool in an outbox of its own to learn each delivery. Verified against
 # crates.io on 2026-12-19.
-ihe-atna = { version = "=0.50.0", default-features = false }
+ihe-atna = { version = "=0.50.1", default-features = false }
 # The `Outbox` trait of ihe-atna is an async trait. Verified against
 # crates.io on 2026-12-19.
 async-trait = "0.1.92"
@@ -227,7 +227,7 @@ fhir-search = { version = "0.2.1", default-features = false }
 # (`Client::from_endpoint`, feature `smart`, which the sync service turns on),
 # 0.38 builds on fhir-types 0.10.0 and ferrohealth-smart 0.41.3 to 0.45.
 # Verified against crates.io on 2026-12-17.
-ferrobridge-term = { version = "0.38.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
+ferrobridge-term = { version = "0.39.0", default-features = false, features = ["r4", "r4b", "r5", "r6"] }
 # Workspace-internal crates. The `crates/*` members carry the published crate
 # line (lockstep, bumped with their packaged content, never the product
 # version); the tools stay on the workspace version.
