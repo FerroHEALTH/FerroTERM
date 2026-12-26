@@ -59,7 +59,7 @@ pub fn start(logging: &Logging) -> Result<Telemetry, LogError> {
 ///
 /// Returns [`LogError::Filter`] for a level that is no filter.
 pub fn section(logging: &Logging) -> Result<TelemetrySection, LogError> {
-    // NOTE: laravel-rust 0.5 `foundation/kernel.rs`, `request_span` and `RequestLine`: the target
+    // NOTE: laravel-rust 0.6 `foundation/kernel.rs`, `request_span` and `RequestLine`: the target
     // `laravel::request` names the path, and an HTTP library names it at `debug`.
     // `laravel::errors` is the failure [`error_line`] writes.
     let filter = format!(

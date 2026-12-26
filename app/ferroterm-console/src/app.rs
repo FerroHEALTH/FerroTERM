@@ -75,6 +75,9 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             // NOTE: RFC 7239 §8.1: a forwarded header is believed only from a proxy the operator
             // names; it says whether the browser is on https.
             middleware.trust_proxies(proxies.iter().map(ToString::to_string));
+            // NOTE: laravel-rust 0.6 middleware.md, "Trusting proxies": a proxy that passes a client's
+            // `X-Forwarded-Host` along would let the client choose the host of a redirect.
+            middleware.trust_forwarded_headers(["X-Forwarded-For", "X-Forwarded-Proto"]);
             middleware.web(|web| {
                 web.append(request_line);
                 // A refused form goes back to its own page: `no-referrer` leaves the browser without a

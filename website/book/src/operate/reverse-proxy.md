@@ -105,7 +105,8 @@ load balancer or a Kubernetes ingress in front of it has to:
 - pass the `Host` header on unchanged, because the console refuses a host
   that is not the one of `APP_URL`;
 - set `X-Forwarded-For` and `X-Forwarded-Proto`, and drop what the client
-  sent under those names;
+  sent under those names, the only forwarded headers the console
+  reads;
 - be the only way in, because the hop behind it is plain HTTP and carries
   session cookies.
 

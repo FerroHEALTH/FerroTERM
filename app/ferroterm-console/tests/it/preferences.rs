@@ -203,9 +203,12 @@ async fn a_refused_form_goes_back_to_the_page_the_script_names() {
     );
 }
 
+/// The page a browser names as the one a form came from.
+const PAGE: (&str, &str) = ("referer", "https://console.example.org/preferences");
+
 /// Where a refused form lands: sent over plain `http` with the headers of a
-/// proxy that ends TLS, to a console that trusts `proxies`.
-async fn refused_form_behind(proxies: &str) -> String {
+/// proxy that ends TLS and `header`, to a console that trusts `proxies`.
+async fn refused_form_behind(proxies: &str, header: (&'static str, &'static str)) -> String {
     let state = console(
         None,
         &format!("[server]\ntrusted_proxies = [\"{proxies}\"]\n"),
@@ -220,7 +223,7 @@ async fn refused_form_behind(proxies: &str) -> String {
         ("x-inertia", "true"),
         ("x-forwarded-proto", "https"),
         ("x-forwarded-for", "203.0.113.7"),
-        ("referer", "https://console.example.org/preferences"),
+        header,
     ] {
         request
             .headers_mut()
@@ -240,7 +243,17 @@ async fn refused_form_behind(proxies: &str) -> String {
 async fn a_refused_form_behind_a_trusted_proxy_goes_back_to_its_page_over_https() {
     assert_eq!(
         "https://console.example.org/preferences",
-        refused_form_behind("127.0.0.1").await
+        refused_form_behind("127.0.0.1", PAGE).await
+    );
+}
+
+// NOTE: laravel-rust 0.6 middleware.md, "Trusting proxies": a proxy may pass a client's
+// `X-Forwarded-Host` along, and a redirect with no page to go back to is built from the host.
+#[tokio::test]
+async fn a_forged_forwarded_host_reaches_no_redirect() {
+    assert_eq!(
+        "https://console.example.org/",
+        refused_form_behind("127.0.0.1", ("x-forwarded-host", "evil.example.org")).await
     );
 }
 
@@ -249,7 +262,7 @@ async fn a_refused_form_behind_a_trusted_proxy_goes_back_to_its_page_over_https(
 async fn the_forwarded_headers_of_any_other_sender_are_ignored() {
     assert_eq!(
         "http://console.example.org/",
-        refused_form_behind("10.0.0.0/8").await,
+        refused_form_behind("10.0.0.0/8", PAGE).await,
         "the console takes the request as it came, over http"
     );
 }
