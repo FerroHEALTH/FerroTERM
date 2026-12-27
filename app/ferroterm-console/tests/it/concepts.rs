@@ -920,7 +920,8 @@ async fn a_canonical_the_server_holds_and_a_code_named_twice_are_refused() {
     )
     .await;
     answer.assert_session_where("errors", |errors: Value| {
-        errors == json!({ "default": { "concepts.1.code": ["twice"] } })
+        errors
+            == json!({ "default": { "concepts.0.code": ["twice"], "concepts.1.code": ["twice"] } })
     });
 }
 

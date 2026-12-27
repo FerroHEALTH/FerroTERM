@@ -112,9 +112,9 @@ pub struct Config {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Server {
-    /// The proxies whose `X-Forwarded-*` headers are believed, each an
-    /// address or a CIDR block. Empty, the headers of every request are
-    /// ignored.
+    /// The proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are
+    /// believed, each an address or a CIDR block. Empty, the headers of every
+    /// request are ignored. No other forwarded header is read.
     pub trusted_proxies: Vec<TrustedProxy>,
 }
 

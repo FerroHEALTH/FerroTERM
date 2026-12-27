@@ -241,7 +241,8 @@ pub(crate) struct CodeSystemInput {
     case_sensitive: bool,
     /// The declared properties.
     properties: Vec<PropertyInput>,
-    /// The concepts.
+    /// The concepts, each code defined once (<https://hl7.org/fhir/R4B/codesystem.html>, csd-1).
+    #[validate(distinct(code).message("twice"))]
     concepts: Vec<ConceptInput>,
 }
 
@@ -278,17 +279,14 @@ pub(crate) struct ConceptInput {
     lifecycle: String,
 }
 
-/// Refuses concepts a code system cannot hold: a code two of them name, since
-/// it defines each code once (<https://hl7.org/fhir/R4B/codesystem.html>,
-/// csd-1), a parent none of them is, and a concept that stands under itself.
+/// Refuses concepts a code system cannot hold: a parent none of them is, and a
+/// concept that stands under itself.
 pub(crate) fn placed(input: &CodeSystemInput) -> Result<(), InvalidInput> {
     let mut errors = InvalidInput::new();
     let mut parents: BTreeMap<&str, &str> = BTreeMap::new();
-    for (position, concept) in input.concepts.iter().enumerate() {
+    for concept in &input.concepts {
         let parent = concept.parent.as_deref().unwrap_or_default().trim();
-        if parents.insert(concept.code.trim(), parent).is_some() {
-            errors.add(format!("concepts.{position}.code"), "twice");
-        }
+        parents.insert(concept.code.trim(), parent);
     }
     for (position, concept) in input.concepts.iter().enumerate() {
         let code = concept.code.trim();
