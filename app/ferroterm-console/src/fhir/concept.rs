@@ -179,6 +179,7 @@ impl LookupRequest {
             version: self.system_version.clone(),
             date: None,
             display_language: self.display_language.clone(),
+            properties: Vec::new(),
         }
     }
 }
