@@ -12,7 +12,8 @@ use http::header::{
     CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
     X_FRAME_OPTIONS,
 };
-use http::{HeaderMap, Request, StatusCode};
+use http::{HeaderMap, Method, Request, StatusCode};
+use laravel::testing::MakesHttpRequests as _;
 
 use crate::provider::{Provider, console, get, send};
 
@@ -43,6 +44,26 @@ async fn the_liveness_route_answers_up() {
     let state = console(None, "").await;
     let response = send(&state, get("/up", &[])).await;
     assert_eq!(StatusCode::OK, response.status());
+}
+
+/// The image's health check asks a loopback address and a kubelet the pod's,
+/// and neither is the host of `APP_URL`, which production requires of every
+/// other request (Laravel for Rust 0.6, `middleware.md`, "Trusting hosts").
+#[tokio::test]
+async fn production_answers_the_liveness_route_at_an_address_that_is_not_its_host() {
+    let state = console(None, "").await;
+    let application = app::testing::configure(state)
+        .with_envs([("APP_ENV", "production")])
+        .create();
+    for (path, expected) in [
+        ("/up", StatusCode::OK),
+        ("/sign-in", StatusCode::BAD_REQUEST),
+    ] {
+        let response = application
+            .request(Method::GET, format!("http://127.0.0.1:3000{path}"))
+            .await;
+        assert_eq!(expected, response.status(), "{path}");
+    }
 }
 
 #[tokio::test]
