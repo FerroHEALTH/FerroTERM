@@ -30,6 +30,12 @@ use crate::http::middleware::security::security_headers;
 use crate::log::{error_line, keep_request_id, request_line};
 use crate::state::{COOKIES, ConsoleState};
 
+/// The liveness probe's path, which `ferroterm-console healthcheck` asks.
+///
+/// Laravel answers it before any middleware, so a probe that names an address
+/// other than the host of `APP_URL` is answered too.
+pub(crate) const UP: &str = "/up";
+
 /// The session flash key a notice for the next page is kept under.
 pub const STATUS: &str = "status";
 
@@ -55,9 +61,7 @@ pub fn configure(state: ConsoleState) -> ApplicationBuilder {
             });
         })
         .with_routing(|routing, _| {
-            routing
-                .web(crate::routes::web::routes)
-                .routes(crate::routes::probe::routes);
+            routing.web(crate::routes::web::routes).health(UP);
         })
         .with_middleware(move |middleware, _| {
             // NOTE: RFC 6265bis §4.1.3.2: the sign-in's cookies carry opaque random ids

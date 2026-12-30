@@ -23,9 +23,9 @@ use std::time::Duration;
 
 use ferrohealth_server::run::{EXIT_CONFIG, chain};
 
+use crate::app::UP;
 use crate::config::Config;
 use crate::config::settings::Settings;
-use crate::routes::probe::UP;
 use crate::state::{ConsoleState, Upstreams};
 
 /// The environment variable naming the configuration file.

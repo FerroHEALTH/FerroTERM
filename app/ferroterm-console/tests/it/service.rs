@@ -66,10 +66,12 @@ async fn production_answers_the_liveness_route_at_an_address_that_is_not_its_hos
     }
 }
 
+/// Every response but the liveness route's, which Laravel answers before any
+/// middleware (Laravel for Rust 0.6, `Routing::health`) with a fixed empty page.
 #[tokio::test]
 async fn every_response_carries_the_browser_security_headers() {
     let state = console(None, "").await;
-    for path in ["/up", "/", "/sign-in", "/no-such-page"] {
+    for path in ["/", "/sign-in", "/no-such-page"] {
         let response = send(&state, get(path, &[])).await;
         let headers = response.headers();
         assert_eq!(
@@ -151,7 +153,7 @@ async fn the_policy_admits_a_form_redirect_to_the_end_session_endpoint_s_origin(
         "",
     )
     .await;
-    let response = send(&state, get("/up", &[])).await;
+    let response = send(&state, get("/sign-in", &[])).await;
     let policy = header(response.headers(), &CONTENT_SECURITY_POLICY).expect("a policy");
     assert_eq!(
         Some("form-action 'self' https://idp.example:8443"),
