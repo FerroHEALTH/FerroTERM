@@ -22,11 +22,16 @@ index directory and the console's secret beside it, and start it:
 
 ```console
 $ curl -fsSLO https://github.com/FerroHEALTH/FerroTERM/releases/latest/download/compose.yaml
-$ mkdir -p index secrets && umask 077
+$ mkdir -p index secrets && chmod 700 secrets
 $ openssl rand -hex 16 > secrets/console_oidc_client_secret
+$ chmod 644 secrets/*
 $ docker compose up --wait
 $ curl 'http://localhost:8080/r4b/CodeSystem/$lookup?system=http://unitsofmeasure.org&code=mg/dL'
 ```
+
+Compose mounts the secret with the mode it has on your machine, and the
+console runs as uid 65532, so the file has to be readable. The directory is
+yours alone (`chmod 700`), so no other user of the machine reaches it.
 
 The server starts with an empty index, serves the four registry systems, and
 answers the lookup with the unit's canonical form. `GET /r4b/metadata?mode=terminology`

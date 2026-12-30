@@ -127,8 +127,9 @@ server:
 
 <!-- tour:start -->
 ```sh
-mkdir -p index secrets && umask 077
+mkdir -p index secrets && chmod 700 secrets
 openssl rand -hex 16 > secrets/console_oidc_client_secret
+chmod 644 secrets/*
 docker compose up --wait
 ```
 

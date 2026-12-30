@@ -1148,6 +1148,10 @@ jobs:
             exit 0
           fi
           bash scripts/quickstart/tour.sh
+          # The console runs as uid 65532 and reads the secret with the mode it
+          # has here; no other user of the machine opens the directory (#2076).
+          [ "$(stat -c %a secrets secrets/console_oidc_client_secret | xargs)" = "700 644" ] \
+            || { echo "::error::the page leaves a secret the console cannot read, or one others can" >&2; exit 1; }
       # compose.yaml is the whole quickstart a release attaches, so it reads
       # no host path from the repository: only the secrets, the index and the
       # releases directory the reader supplies beside it (#1228).
