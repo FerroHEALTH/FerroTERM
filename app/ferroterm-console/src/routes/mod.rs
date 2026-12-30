@@ -3,5 +3,4 @@
 
 //! The console's routes.
 
-pub(crate) mod probe;
 pub(crate) mod web;
