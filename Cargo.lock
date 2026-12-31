@@ -1458,9 +1458,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.17.2"
+version = "0.17.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43779384b69ca3c79c5d207f2324cb1078a53aedfef2e05723e8b0fcbb44d0fd"
+checksum = "b6907905fdad6b0e2a5272dfd41288f875f83136b5df054c209224a3040d8de4"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -2541,9 +2541,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.50.0"
+version = "0.50.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63f73821ea0ff05939373c63dbe832a36070c6914c2bed7a7336562995551f4e"
+checksum = "6ec3c003945dcfba2c03b3f49dd7c528286f9ca477c18c8d8bca16041e78cb98"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
